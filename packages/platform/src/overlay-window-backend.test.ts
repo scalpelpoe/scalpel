@@ -1,5 +1,7 @@
 import type { BrowserWindow } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { __resetLinuxGameDisplayModeForTests, getLinuxGameDisplayModeStatus } from './linux/common/game-display-mode'
+
 const mock = vi.hoisted(() => ({
   display: vi.fn(),
   electronCursor: vi.fn(() => ({ x: 640, y: 360 })),
@@ -12,6 +14,7 @@ const mock = vi.hoisted(() => ({
   toOverlay: vi.fn(() => true),
   ownsActiveWindow: vi.fn(() => true),
   toGame: vi.fn(),
+  on: vi.fn(),
   activateOverlay: vi.fn(),
   focusTarget: vi.fn(),
   setTargetTitles: vi.fn(),
@@ -28,6 +31,7 @@ vi.mock('electron-overlay-window', () => ({
       return mock.targetHasFocus
     },
     events: {
+      on: mock.on,
       prependListener: (_event: string, fn: () => void) => mock.detachListeners.unshift(fn),
     },
     attachByTitles: vi.fn(),
@@ -84,6 +88,7 @@ beforeEach(() => {
   mock.toOverlay.mockReturnValue(true)
   mock.ownsActiveWindow.mockReturnValue(true)
   mock.targetHasFocus = true
+  __resetLinuxGameDisplayModeForTests()
 })
 afterEach(() => vi.useRealTimers())
 
@@ -321,4 +326,17 @@ it('hides the wlroots overlay when another app takes focus or the game detaches'
   expect(mock.releaseKeyboard).toHaveBeenCalledOnce()
   expect(windowTracker.overlayActive()).toBe(false)
   expect(mock.toGame).toHaveBeenCalledOnce()
+})
+
+it('reports the X11 game mode on attach only for the native X11 backend', () => {
+  createOverlayWindowBackend('x11')
+  const attach = mock.on.mock.calls.find(([event]) => event === 'attach')?.[1] as (() => void) | undefined
+  expect(typeof attach).toBe('function')
+  attach?.()
+  expect(getLinuxGameDisplayModeStatus()).toMatchObject({ detected: 'x11', source: 'x11-geometry' })
+
+  __resetLinuxGameDisplayModeForTests()
+  mock.on.mockClear()
+  createOverlayWindowBackend('windows')
+  expect(mock.on).not.toHaveBeenCalled()
 })
