@@ -72,6 +72,17 @@ export const uiohookInput: InputHook = {
   stop: () => lifecycle.stop(),
   keyTap: keys.keyTap,
   keyToggle: keys.keyToggle,
+  injectCombo: async (combo) => {
+    const mods = combo.slice(0, -1)
+    try {
+      for (const mod of mods) keys.keyToggle(mod, 'down')
+      keys.keyTap(combo[combo.length - 1])
+    } finally {
+      // A failed key call must not leave a modifier held down in the game.
+      for (const mod of mods.reverse()) keys.keyToggle(mod, 'up')
+    }
+  },
+  holdsKeys: true,
   seesInjectedKeys: true,
   physicallyHeld: () => null,
   mousePolled: () => pointerFallback?.active() ?? false,
