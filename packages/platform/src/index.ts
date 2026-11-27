@@ -1,4 +1,5 @@
 export { OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
+export { setBreadcrumbReporter, setDiagnosticReporter } from './common/diagnostics'
 export { Key } from './input'
 export { platform } from './platform'
 export { currentEnv, relaunchArgs, selectBackend } from './select'

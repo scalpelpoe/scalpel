@@ -4,6 +4,8 @@ const mock = vi.hoisted(() => ({
   display: vi.fn(),
   electronCursor: vi.fn(() => ({ x: 640, y: 360 })),
   pointer: vi.fn((): { x: number; y: number } | null => null),
+  rect: vi.fn(),
+  point: vi.fn(),
   link: vi.fn(),
   capture: vi.fn(),
   isWlroots: vi.fn(() => false),
@@ -34,9 +36,14 @@ vi.mock('electron-overlay-window', () => ({
     focusTarget: mock.focusTarget,
   },
 }))
-// Electron 32 exposes neither point nor rectangle DIP conversion on Linux.
+// X11 computes DIP from the display scale factor; Windows uses Electron's API.
 vi.mock('electron', () => ({
-  screen: { getDisplayNearestPoint: mock.display, getCursorScreenPoint: mock.electronCursor },
+  screen: {
+    getDisplayNearestPoint: mock.display,
+    getCursorScreenPoint: mock.electronCursor,
+    screenToDipRect: mock.rect,
+    screenToDipPoint: mock.point,
+  },
 }))
 vi.mock('./linux/common/x11-xwayland/pointer', () => ({ x11Pointer: mock.pointer }))
 vi.mock('./linux/common/x11-xwayland/transient', () => ({ linkX11Transient: mock.link }))
@@ -121,6 +128,17 @@ it('reads the X11 pointer from the server, not from the position Electron last s
   expect(mock.pointer).not.toHaveBeenCalled()
 })
 
+it('uses Electron conversion on Windows instead of the X11 scale factor', () => {
+  mock.rect.mockReturnValue({ x: 3840, y: 0, width: 1920, height: 1080 })
+  expect(createOverlayWindowBackend('windows').windowTracker.gameBounds()).toEqual({
+    x: 3840,
+    y: 0,
+    width: 1920,
+    height: 1080,
+  })
+  expect(mock.rect).toHaveBeenCalledWith(null, { x: 3840, y: 0, width: 3840, height: 2160 })
+})
+
 it('links an X11 overlay to the current game but no other native overlay', () => {
   createOverlayWindowBackend('x11').windowTracker.beforeOverlayShow(win, 'Path of Exile 2', true)
   expect(mock.link).toHaveBeenCalledWith(handle, 'Path of Exile 2', true)
@@ -174,9 +192,21 @@ it('leaves overlay window options to the native tracker', () => {
   expect(createOverlayWindowBackend('x11').windowTracker.overlayWindowOptions()).toEqual({ transparent: true })
 })
 
-it('captures through Electron, keeping the caller options', async () => {
+it('captures through Electron, keeping the caller options and converting points on Windows', async () => {
+  mock.point.mockReturnValue({ x: 7, y: 9 })
   await createOverlayWindowBackend('windows').capture.captureGame({ skipFocusGate: true })
-  expect(mock.capture).toHaveBeenCalledWith({ skipFocusGate: true })
+  const [opts, dip] = mock.capture.mock.lastCall!
+  expect(opts).toEqual({ skipFocusGate: true })
+  expect(dip.point({ x: 3840, y: 100 })).toEqual({ x: 7, y: 9 })
+  expect(mock.point).toHaveBeenCalledWith({ x: 3840, y: 100 })
+})
+
+it('converts X11 capture points by the display scale, not through the Windows-only API', async () => {
+  mock.display.mockReturnValue({ scaleFactor: 2 })
+  await createOverlayWindowBackend('x11').capture.captureGame()
+  const [, dip] = mock.capture.mock.lastCall!
+  expect(dip.point({ x: 3840, y: 100 })).toEqual({ x: 1920, y: 50 })
+  expect(mock.point).not.toHaveBeenCalled()
 })
 
 it('skips native X input focus on wlroots, keeps overlayActive while owned, and restores on focusTarget', () => {

@@ -5,35 +5,14 @@ import type { Backend, WindowTracker } from './types'
 import { captureElectronGame } from './common/electron-capture'
 import { adoptMacOverlay, focusMacGame, trackContentBounds } from './macos/native'
 import { electronGameWindowSource } from './common/electron-window-source'
+import { identityScreenDip, type ScreenDip } from './common/screen-dip'
 import { warpWindowsCursorTo } from './ms-windows/cursor'
+import { windowsScreenDip } from './ms-windows/dip'
 import { activeWindowHandoff } from './linux/common/x11-xwayland/active-window'
+import { x11ScaleFactorAt, x11ScreenDip } from './linux/common/x11-xwayland/dip'
 import { x11Pointer } from './linux/common/x11-xwayland/pointer'
 import { overlayKeyboard } from './linux/common/x11-xwayland/overlay-keyboard'
 import { linkX11Transient } from './linux/common/x11-xwayland/transient'
-
-/** Physical pixels per Electron DIP on the display that holds the game. */
-function x11ScaleFactor(): number {
-  const { x, y } = OverlayController.targetBounds ?? { x: 0, y: 0 }
-  return screen.getDisplayNearestPoint({ x, y }).scaleFactor || 1
-}
-
-/** Game bounds in Electron DIP from the native tracker's physical bounds. */
-function gameBounds(id: OverlayWindowBackendId, win: BrowserWindow | null): Electron.Rectangle | null {
-  const tb = OverlayController.targetBounds
-  if (!tb || tb.width <= 0 || tb.height <= 0) return null
-  if (id === 'windows') return screen.screenToDipRect(win, tb)
-  if (id !== 'x11') return { x: tb.x, y: tb.y, width: tb.width, height: tb.height }
-  // Electron 32 exposes neither screenToDipPoint nor screenToDipRect on Linux.
-  // Match the native overlay tracker's Linux conversion so secondary windows
-  // and cursor hit testing use the same DIP rectangle as the main overlay.
-  const scaleFactor = x11ScaleFactor()
-  return {
-    x: Math.round(tb.x / scaleFactor),
-    y: Math.round(tb.y / scaleFactor),
-    width: Math.round(tb.width / scaleFactor),
-    height: Math.round(tb.height / scaleFactor),
-  }
-}
 
 /** The pointer in Electron DIP. X11 reads it from the server and scales it like
  *  `gameBounds`, because callers compare the two. */
@@ -46,7 +25,8 @@ function screenPoint(id: OverlayWindowBackendId): Point {
     // Fall back to Electron if the X11 binding is unavailable.
   }
   if (!pointer) return screen.getCursorScreenPoint()
-  const scaleFactor = x11ScaleFactor()
+  const { x, y } = OverlayController.targetBounds ?? { x: 0, y: 0 }
+  const scaleFactor = x11ScaleFactorAt({ x, y })
   return { x: Math.floor(pointer.x / scaleFactor), y: Math.floor(pointer.y / scaleFactor) }
 }
 
@@ -258,12 +238,17 @@ function macOverlay(): Pick<
 /** Electron-capture overlay backends: the native tracker with per-OS DIP/cursor. */
 export type OverlayWindowBackendId = 'windows' | 'macos' | 'x11'
 
-/** electron-overlay-window's native tracker with Electron capture. Cursor
- *  warping is implemented on Windows only. */
+/** electron-overlay-window's native tracker with Electron capture. OS-only
+ *  details are supplied by the per-OS modules. Cursor warping is implemented on
+ *  Windows only. */
 export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend {
+  const dip: ScreenDip = id === 'windows' ? windowsScreenDip : id === 'x11' ? x11ScreenDip : identityScreenDip
   return {
     traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
-    capture: { captureGame: captureElectronGame, gameWindowSource: electronGameWindowSource },
+    capture: {
+      captureGame: (opts) => captureElectronGame(opts, dip),
+      gameWindowSource: electronGameWindowSource,
+    },
     cursor: {
       screenPoint: () => screenPoint(id),
       trackerPoint: () => null,
@@ -272,7 +257,11 @@ export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend 
       },
     },
     windowTracker: controllerTracker({
-      gameBounds: (win = null) => gameBounds(id, win),
+      gameBounds: (win = null) => {
+        const tb = OverlayController.targetBounds
+        if (!tb || tb.width <= 0 || tb.height <= 0) return null
+        return dip.rect(tb, win)
+      },
       attach: (win, titles) => OverlayController.attachByTitles(win, titles),
       focusOverlay: (win) => win.focus(),
       inputAllowed: () => true,

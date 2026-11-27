@@ -4,12 +4,24 @@ const mock = vi.hoisted(() => ({
   hyprland: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: true },
   native: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: false, activateOverlay: vi.fn(), focusTarget: vi.fn() },
   controller: { events: { on: vi.fn() }, targetHasFocus: true },
+  sharedInput: { on: vi.fn(), injectCombo: vi.fn(), holdsKeys: true },
+  sharedClipboard: { readText: vi.fn(() => 'shared') },
+  sharedShortcuts: { register: vi.fn(() => true) },
+  services: undefined as Record<string, unknown> | undefined,
 }))
 vi.mock('node:child_process', () => ({ execFileSync: mock.version }))
 vi.mock('electron-overlay-window', () => ({ OverlayController: mock.controller }))
 // input.ts resolves layout keycodes and polls the pointer through user32; the native module cannot load under vite.
 vi.mock('./ms-windows/keyboard-layout', () => ({ layoutKeycode: (keycode: number) => keycode }))
 vi.mock('./ms-windows/pointer-fallback', () => ({ loadWindowsPointerReaders: () => null }))
+vi.mock('./input', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./input')>()),
+  uiohookInput: mock.sharedInput,
+}))
+vi.mock('./common/electron', () => ({
+  electronClipboard: mock.sharedClipboard,
+  electronShortcuts: mock.sharedShortcuts,
+}))
 vi.mock('./linux/desktops/hyprland/backend', () => ({
   createHyprlandBackend: () => ({
     traits: { compositorFocus: mock.hyprland.compositorFocus },
@@ -19,6 +31,7 @@ vi.mock('./linux/desktops/hyprland/backend', () => ({
 }))
 vi.mock('./overlay-window-backend', () => ({
   createOverlayWindowBackend: () => ({
+    services: mock.services,
     traits: { compositorFocus: mock.native.compositorFocus },
     cursor: { warpTo: mock.native.warpTo },
     capture: { captureGame: mock.native.capture },
@@ -29,6 +42,7 @@ vi.mock('./overlay-window-backend', () => ({
 beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
+  mock.services = undefined
   vi.stubGlobal('process', { ...process, platform: 'linux' })
   vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'test')
 })
@@ -86,4 +100,37 @@ it('routes focus handoffs through the selected backend', async () => {
   platform().windowTracker.focusTarget()
   expect(mock.native.activateOverlay).toHaveBeenCalledOnce()
   expect(mock.native.focusTarget).toHaveBeenCalledOnce()
+})
+
+it('uses the shared input, shortcuts and clipboard when the backend supplies none', async () => {
+  vi.stubGlobal('process', { ...process, platform: 'win32' })
+  const { platform } = await import('./platform')
+  const { input, shortcuts, clipboard } = platform()
+  const callback = () => {}
+  await input.injectCombo([29, 46])
+  shortcuts.register('Ctrl+D', callback)
+  expect(mock.sharedInput.injectCombo).toHaveBeenCalledWith([29, 46])
+  expect(input.holdsKeys).toBe(true)
+  expect(mock.sharedShortcuts.register).toHaveBeenCalledWith('Ctrl+D', callback)
+  expect(clipboard.readText()).toBe('shared')
+})
+
+it('lets a backend replace one service and keeps the shared others', async () => {
+  vi.stubGlobal('process', { ...process, platform: 'win32' })
+  const readText = vi.fn(() => 'backend')
+  mock.services = { clipboard: { readText } }
+  const { platform } = await import('./platform')
+  const { input, clipboard } = platform()
+  expect(clipboard.readText()).toBe('backend')
+  expect(mock.sharedClipboard.readText).not.toHaveBeenCalled()
+  input.on('keydown', () => {})
+  expect(mock.sharedInput.on).toHaveBeenCalledOnce()
+})
+
+it('selects the backend on the first input listener, not when input is destructured', async () => {
+  const { platform } = await import('./platform')
+  const { input } = platform()
+  expect(mock.version).not.toHaveBeenCalled()
+  input.on('mousemove', () => {})
+  expect(mock.version).toHaveBeenCalledOnce()
 })

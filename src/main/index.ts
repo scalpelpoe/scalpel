@@ -16,13 +16,17 @@ import { installProcessHealthLogging } from './process-health'
 installEarlyDiagnostics()
 installProcessHealthLogging(app, recordMainBreadcrumb)
 
+// Platform mechanisms report recoverable failures without importing app code.
+setDiagnosticReporter(recordMainDiagnostic)
+setBreadcrumbReporter(recordMainBreadcrumb)
+
 // Capture native aborts (the tsfn proxy calling napi_fatal_error, etc.) as local
 // minidumps under userData/Crashpad. A C-level abort never reaches the JS
 // uncaughtException handler, so this is the only trace it leaves on Windows.
 crashReporter.start({ uploadToServer: false })
 
 import Store from 'electron-store'
-import { currentEnv, platform, relaunchArgs } from '@scalpel/platform'
+import { currentEnv, platform, relaunchArgs, setBreadcrumbReporter, setDiagnosticReporter } from '@scalpel/platform'
 import {
   hideOverlay,
   showOverlay,

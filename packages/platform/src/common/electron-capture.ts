@@ -1,12 +1,15 @@
 import { desktopCapturer, screen } from 'electron'
 import { OverlayController } from 'electron-overlay-window'
 import { screenRecordingAllowed } from '../macos/native'
-import { trackerPointToDip, trackerScale } from './tracker-space'
+import { trackerScale } from './tracker-space'
 import type { CaptureOptions, CaptureResult, CaptureFailure } from '../types'
+import type { ScreenDip } from './screen-dip'
 
 const MAX_CAPTURE_HEIGHT = 1080
 
-export async function captureElectronGame(opts?: CaptureOptions): Promise<CaptureResult> {
+/** The DIP conversion is injected because Electron only provides it on
+ *  Windows; Linux/X11 computes it from the display scale factor. */
+export async function captureElectronGame(opts: CaptureOptions | undefined, dip: ScreenDip): Promise<CaptureResult> {
   if (!opts?.skipFocusGate && !OverlayController.targetHasFocus) return fail('focus')
   const tb = OverlayController.targetBounds
   if (!tb?.width || !tb.height) return fail('bounds')
@@ -35,7 +38,7 @@ export async function captureElectronGame(opts?: CaptureOptions): Promise<Captur
     if (full.width === 0 || full.height === 0) return fail('empty-frame')
     const bmp = img.toBitmap() // BGRA, row-major
 
-    const winDip = trackerPointToDip({ x: tb.x, y: tb.y })
+    const winDip = dip.point({ x: tb.x, y: tb.y })
     const tpdX = full.width / display.size.width
     const tpdY = full.height / display.size.height
     const ox = Math.round((winDip.x - display.bounds.x) * tpdX)
