@@ -1,16 +1,16 @@
 import { type BrowserWindow, screen } from 'electron'
 import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
-import { controllerTracker } from '../controller'
-import type { Backend, BackendId, WindowTracker } from '../types'
-import { captureElectronGame } from './capture'
-import { adoptMacOverlay, focusMacGame, trackContentBounds } from './macos'
-import { electronGameWindowSource } from './window-source'
-import { warpWindowsCursorTo } from './windows-pointer'
-import { activeWindowHandoff } from './x11-active-window'
-import { linkX11Transient } from './x11-transient'
+import { controllerTracker } from './common/controller'
+import type { Backend, WindowTracker } from './types'
+import { captureElectronGame } from './common/electron-capture'
+import { adoptMacOverlay, focusMacGame, trackContentBounds } from './macos/native'
+import { electronGameWindowSource } from './common/electron-window-source'
+import { warpWindowsCursorTo } from './ms-windows/cursor'
+import { activeWindowHandoff } from './linux/common/x11-xwayland/active-window'
+import { linkX11Transient } from './linux/common/x11-xwayland/transient'
 
 /** Game bounds in Electron DIP from the native tracker's physical bounds. */
-function gameBounds(id: BackendId, win: BrowserWindow | null): Electron.Rectangle | null {
+function gameBounds(id: OverlayWindowBackendId, win: BrowserWindow | null): Electron.Rectangle | null {
   const tb = OverlayController.targetBounds
   if (!tb || tb.width <= 0 || tb.height <= 0) return null
   if (id === 'windows') return screen.screenToDipRect(win, tb)
@@ -175,9 +175,12 @@ function macOverlay(): Pick<
   }
 }
 
+/** Electron-capture overlay backends: the native tracker with per-OS DIP/cursor. */
+export type OverlayWindowBackendId = 'windows' | 'macos' | 'x11'
+
 /** electron-overlay-window's native tracker with Electron capture. Cursor
  *  warping is implemented on Windows only. */
-export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend {
+export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend {
   return {
     traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
     capture: { captureGame: captureElectronGame, gameWindowSource: electronGameWindowSource },

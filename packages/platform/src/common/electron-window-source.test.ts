@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { matchGameWindowSource } from './window-source'
+import { matchGameWindowSource } from './electron-window-source'
 
 describe('matchGameWindowSource', () => {
   it('prefers an exact title match', () => {

@@ -1,5 +1,5 @@
 import { OverlayController } from 'electron-overlay-window'
-import type { WindowTracker } from './types'
+import type { WindowTracker } from '../types'
 
 type ControllerMembers =
   | 'events'

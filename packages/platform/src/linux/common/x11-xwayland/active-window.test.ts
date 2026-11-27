@@ -39,7 +39,7 @@ vi.mock('./xcb', () => ({
       },
     }),
 }))
-import { activeWindowHandoff } from './x11-active-window'
+import { activeWindowHandoff } from './active-window'
 
 const GAME = 0x400001
 const OVERLAY = 0x600002

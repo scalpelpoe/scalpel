@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { syncGameModifiers } from './macos-keys'
+import { syncGameModifiers } from './keys'
 
 const CTRL = 1
 const ALT = 2

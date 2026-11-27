@@ -1,7 +1,7 @@
 // Warps the OS cursor back to the radial menu's open point so item-reading
 // actions (price check, filter check, wiki) target the item the menu was
 // opened over. SetCursorPos wants physical px; stored points are DIP.
-// Native Windows implementation; the desktop backend handles other platforms.
+// Windows-only OS warp; other backends leave the cursor where Electron put it.
 import { screen } from 'electron'
 import koffi from 'koffi'
 

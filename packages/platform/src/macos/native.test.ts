@@ -9,8 +9,8 @@ vi.mock('electron', () => ({
   systemPreferences: {},
 }))
 vi.mock('electron-overlay-window', () => ({ OverlayController: controller }))
-import { contentBounds, gateOnAccessibility, trackContentBounds } from './macos'
-import { trackerScale } from './tracker-space'
+import { contentBounds, gateOnAccessibility, trackContentBounds } from './native'
+import { trackerScale } from '../common/tracker-space'
 
 beforeEach(() => {
   vi.useFakeTimers()

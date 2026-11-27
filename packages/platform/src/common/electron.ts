@@ -1,5 +1,5 @@
 import { clipboard, globalShortcut } from 'electron'
-import type { Clipboard, GlobalShortcuts } from './types'
+import type { Clipboard, GlobalShortcuts } from '../types'
 
 export const electronShortcuts: GlobalShortcuts = {
   register: (accelerator, callback) => globalShortcut.register(accelerator, callback),

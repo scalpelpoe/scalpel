@@ -1,4 +1,4 @@
-import { mapPointBetweenRects } from '../coordinates'
+import { mapPointBetweenRects } from '@platform/common/coordinates'
 import { execFile, execFileSync } from 'node:child_process'
 import { promisify } from 'node:util'
 import { createConnection } from 'node:net'

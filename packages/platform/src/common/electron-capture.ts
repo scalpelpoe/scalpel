@@ -1,6 +1,6 @@
 import { desktopCapturer, screen } from 'electron'
 import { OverlayController } from 'electron-overlay-window'
-import { screenRecordingAllowed } from './macos'
+import { screenRecordingAllowed } from '../macos/native'
 import { trackerPointToDip, trackerScale } from './tracker-space'
 import type { CaptureOptions, CaptureResult, CaptureFailure } from '../types'
 

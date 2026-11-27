@@ -3,7 +3,7 @@ import { promisify } from 'node:util'
 import { nativeImage, screen } from 'electron'
 import { getHyprlandGame } from './tracker'
 import { type HyprClient, hyprlandOverlayBounds, isHyprlandGameContext } from './policy'
-import type { CaptureOptions, CaptureResult } from '../types'
+import type { CaptureOptions, CaptureResult } from '@platform/types'
 
 const exec = promisify(execFile)
 
