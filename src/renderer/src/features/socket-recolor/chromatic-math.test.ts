@@ -73,7 +73,7 @@ describe('diluteChances', () => {
 
 /**
  * Captured from Siveran's shipped calculator (siveran.github.io, bundle.js dated
- * 2026-07-24) driven headlessly in jsdom, reading `Probability.favg` for full float
+ * 2026-07-24; tainted values from the 2026-11-16 build, commit 073d508c) driven headlessly in jsdom, reading `Probability.favg` for full float
  * precision rather than the 5-decimal rendered table. `chances` omits any recipe the
  * reference excluded for that input, which the "offers exactly" assertion checks.
  */
@@ -102,6 +102,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.85831703807798,
       chromatic: 0.97451191324173,
+      tainted: 0.62352771253385, // even-split guarantee, not the reference value
       trichrome: 1,
       nonwhite2: 0.9945155715875,
       nonwhite3: 0.99892095826037,
@@ -121,6 +122,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.53103674639835,
       chromatic: 0.53983508446424,
+      tainted: 0.13034901595318,
       trichrome: 0.62359202728685,
       nonwhite2: 0.91982361937596,
       nonwhite3: 0.97812416046894,
@@ -140,6 +142,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.0004613425187113,
       chromatic: 0.00047287865712398,
+      tainted: 0.000001586874322944,
       nonwhite2: 0.0043947427860777,
       nonwhite3: 0.013564020944684,
       nonwhite4: 0.041864262174952,
@@ -158,6 +161,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 4.2551920667085e-7,
       chromatic: 0.000017543001129439,
+      tainted: 0.0000093593823242189,
       trichrome: 0.00026635514018692,
       nonwhite2: 0.0051153336607283,
       nonwhite3: 0.01446725577024,
@@ -177,6 +181,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 4.2551920667085e-7,
       chromatic: 0.000017543001129439,
+      tainted: 0.0000093593823242189,
       trichrome: 0.00026635514018692,
       nonwhite2: 0.0051153336607283,
       nonwhite3: 0.01446725577024,
@@ -196,6 +201,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.000025826101565966,
       chromatic: 0.00014336502997891,
+      tainted: 0.00056298723563672,
       trichrome: 0.0020775700934579,
       nonwhite2: 0.0055964750957421,
       nonwhite3: 0.01480031868451,
@@ -215,6 +221,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.000025826101565966,
       chromatic: 0.00014336502997891,
+      tainted: 0.00056298723563672,
       trichrome: 0.0020775700934579,
       nonwhite2: 0.0055964750957421,
       nonwhite3: 0.01480031868451,
@@ -234,6 +241,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.097868303000456,
       chromatic: 0.10437474617543,
+      tainted: 0.060314450688,
       trichrome: 0.14085762711864,
       nonwhite2: 0.32405029043634,
       nonwhite3: 0.46137254396309,
@@ -253,6 +261,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.000029098534563003,
       chromatic: 0.00002923930937293,
+      tainted: 0.00011173832540471,
       nonwhite2: 0.00016554839530085,
       nonwhite3: 0.00039486796732463,
       nonwhite4: 0.00094184369069679,
@@ -271,6 +280,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.051772589339859,
       chromatic: 0.053075635190505,
+      tainted: 0.051772589339859,
       trichrome: 1,
       nonwhite2: 0.18633333333333,
       nonwhite3: 0.31538888888889,
@@ -290,6 +300,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.000307546875,
       chromatic: 0.00043418889182845,
+      tainted: 0.000307546875,
       nonwhite2: 0.0075,
       nonwhite3: 0.037037037037037,
     },
@@ -307,6 +318,7 @@ const REFERENCE_CASES: {
     chances: {
       drop: 0.43467279080869,
       chromatic: 0.9231269951944,
+      tainted: 0.42029583333333, // even-split guarantee, not the reference value
       trichrome: 1,
       nonwhite2: 0.9826152159375,
       nonwhite3: 0.996951375,
@@ -322,7 +334,7 @@ const REFERENCE_CASES: {
     want: [1, 0, 0],
     white: 0.676,
     diluted: { r: 0.27702, g: 0.02349, b: 0.02349, w: 0.676 },
-    chances: { drop: 0.27702, chromatic: 0.8954933654551 },
+    chances: { drop: 0.27702, chromatic: 0.8954933654551, tainted: 0.33333333333333 },
   },
   {
     note: 'two sockets: of the bench recipes only 2-non-white fits',
@@ -334,7 +346,26 @@ const REFERENCE_CASES: {
     want: [1, 1, 0],
     white: 0.676,
     diluted: { r: 0.022918894009217, g: 0.27816221198157, b: 0.022918894009217, w: 0.676 },
-    chances: { drop: 0.01275034050755, chromatic: 0.019886020104048, nonwhite2: 0.12145957654654 },
+    chances: { drop: 0.01275034050755, chromatic: 0.019886020104048, tainted: 0.023328, nonwhite2: 0.12145957654654 },
+  },
+  {
+    note: 'off-colour target on a mono base: tainted ignores attributes and wins by orders of magnitude',
+    base: 'Vaal Regalia (int only)',
+    reqs: [0, 0, 194],
+    itemLevel: 86,
+    quality: 20,
+    sockets: 6,
+    want: [3, 3, 0],
+    white: 0.676,
+    diluted: { r: 0.02301308411215, g: 0.02301308411215, b: 0.2779738317757, w: 0.676 },
+    chances: {
+      drop: 2.9708378230725556e-9,
+      chromatic: 3.045142915603094e-9,
+      tainted: 0.00003173748645888,
+      nonwhite2: 2.830016216156602e-8,
+      nonwhite3: 8.734617951100622e-8,
+      nonwhite4: 2.6958697379940185e-7,
+    },
   },
 ]
 
@@ -428,14 +459,14 @@ describe('calculateMethods', () => {
     wantG: 0,
     wantB: 0,
   }
-  const rates = { chromChaos: 2, omenChaos: 600 }
+  const rates = { chromChaos: 2, omenChaos: 600, taintedChaos: 7 }
 
   it('offers every recipe that fits three sockets', () => {
     expect(
       calculateMethods(input, rates)
         .map((r) => r.key)
         .sort(),
-    ).toEqual(['chromatic', 'drop', 'nonwhite2', 'nonwhite3', 'trichrome'].sort())
+    ).toEqual(['chromatic', 'drop', 'nonwhite2', 'nonwhite3', 'tainted', 'trichrome'].sort())
   })
 
   it('prices chromatic recipes off the chromatic rate', () => {
@@ -461,10 +492,19 @@ describe('calculateMethods', () => {
     expect(row?.avgChaos).toBeCloseTo((row?.omens as number) * 600, 10)
   })
 
+  it('prices tainted chromatics off the tainted rate', () => {
+    const row = calculateMethods(input, rates).find((r) => r.key === 'tainted')
+    expect(row?.chroms).toBeNull()
+    expect(row?.omens).toBeNull()
+    expect(row?.tainted).toBeCloseTo(1 / (row?.chance as number), 10)
+    expect(row?.avgChaos).toBeCloseTo((row?.tainted as number) * 7, 10)
+  })
+
   it('leaves the natural roll unpriced', () => {
     const row = calculateMethods(input, rates).find((r) => r.key === 'drop')
     expect(row?.chroms).toBeNull()
     expect(row?.omens).toBeNull()
+    expect(row?.tainted).toBeNull()
     expect(row?.avgChaos).toBeNull()
   })
 
@@ -476,8 +516,8 @@ describe('calculateMethods', () => {
   })
 
   it('re-ranks when the omen gets expensive', () => {
-    const cheapOmen = calculateMethods(input, { chromChaos: 2, omenChaos: 1 })
-    const dearOmen = calculateMethods(input, { chromChaos: 2, omenChaos: 100000 })
+    const cheapOmen = calculateMethods(input, { chromChaos: 2, omenChaos: 1, taintedChaos: 7 })
+    const dearOmen = calculateMethods(input, { chromChaos: 2, omenChaos: 100000, taintedChaos: 7 })
     expect(cheapOmen[0].key).toBe('trichrome')
     expect(dearOmen[dearOmen.length - 2].key).toBe('trichrome')
   })
@@ -492,6 +532,7 @@ describe('calculateMethods', () => {
   it('ships usable default rates', () => {
     expect(DEFAULT_RATES.chromChaos).toBeGreaterThan(0)
     expect(DEFAULT_RATES.omenChaos).toBeGreaterThan(0)
+    expect(DEFAULT_RATES.taintedChaos).toBeGreaterThan(0)
   })
 })
 

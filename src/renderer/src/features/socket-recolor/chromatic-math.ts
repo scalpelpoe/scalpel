@@ -66,7 +66,11 @@ export function diluteChances(rgb: Chances, white: number): Chances {
   return { r: rgb.r * colored, g: rgb.g * colored, b: rgb.b * colored, w: white }
 }
 
-export type RecipeKey = 'drop' | 'chromatic' | 'trichrome' | 'nonwhite2' | 'nonwhite3' | 'nonwhite4'
+/** Tainted Chromatic Orbs ignore attribute requirements and roll each colour evenly,
+ *  but still go white at the item's usual rate (Siveran's poedata-tainted.csv). */
+const TAINTED_COLORS: Chances = { r: 1 / 3, g: 1 / 3, b: 1 / 3, w: 0 }
+
+export type RecipeKey = 'drop' | 'chromatic' | 'tainted' | 'trichrome' | 'nonwhite2' | 'nonwhite3' | 'nonwhite4'
 
 export interface RecipeDef {
   key: RecipeKey
@@ -79,15 +83,49 @@ export interface RecipeDef {
   chromCost: number | null
   /** Cost in Omens of Trichromatism. */
   omenCost: number
+  /** Cost in Tainted Chromatic Orbs. */
+  taintedCost: number
 }
 
 const NO_FORCED = { r: 0, g: 0, b: 0 } as const
 
 export const RECIPES: readonly RecipeDef[] = [
-  { key: 'chromatic', label: 'Chromatic Orb', forced: NO_FORCED, guaranteedNonWhite: 1, chromCost: 1, omenCost: 0 },
-  { key: 'nonwhite2', label: '2 Non-White', forced: NO_FORCED, guaranteedNonWhite: 2, chromCost: 5, omenCost: 0 },
-  { key: 'nonwhite3', label: '3 Non-White', forced: NO_FORCED, guaranteedNonWhite: 3, chromCost: 20, omenCost: 0 },
-  { key: 'nonwhite4', label: '4 Non-White', forced: NO_FORCED, guaranteedNonWhite: 4, chromCost: 75, omenCost: 0 },
+  {
+    key: 'chromatic',
+    label: 'Chromatic Orb',
+    forced: NO_FORCED,
+    guaranteedNonWhite: 1,
+    chromCost: 1,
+    omenCost: 0,
+    taintedCost: 0,
+  },
+  {
+    key: 'nonwhite2',
+    label: '2 Non-White',
+    forced: NO_FORCED,
+    guaranteedNonWhite: 2,
+    chromCost: 5,
+    omenCost: 0,
+    taintedCost: 0,
+  },
+  {
+    key: 'nonwhite3',
+    label: '3 Non-White',
+    forced: NO_FORCED,
+    guaranteedNonWhite: 3,
+    chromCost: 20,
+    omenCost: 0,
+    taintedCost: 0,
+  },
+  {
+    key: 'nonwhite4',
+    label: '4 Non-White',
+    forced: NO_FORCED,
+    guaranteedNonWhite: 4,
+    chromCost: 75,
+    omenCost: 0,
+    taintedCost: 0,
+  },
   {
     key: 'trichrome',
     label: 'Omen of Trichromatism',
@@ -95,8 +133,26 @@ export const RECIPES: readonly RecipeDef[] = [
     guaranteedNonWhite: 0,
     chromCost: null,
     omenCost: 1,
+    taintedCost: 0,
   },
-  { key: 'drop', label: 'Natural roll', forced: NO_FORCED, guaranteedNonWhite: 0, chromCost: null, omenCost: 0 },
+  {
+    key: 'tainted',
+    label: 'Tainted Chromatic Orb',
+    forced: NO_FORCED,
+    guaranteedNonWhite: 1,
+    chromCost: null,
+    omenCost: 0,
+    taintedCost: 1,
+  },
+  {
+    key: 'drop',
+    label: 'Natural roll',
+    forced: NO_FORCED,
+    guaranteedNonWhite: 0,
+    chromCost: null,
+    omenCost: 0,
+    taintedCost: 0,
+  },
 ]
 
 export interface ChanceInput {
@@ -243,8 +299,10 @@ export function calculateChances(input: ChanceInput): RecipeChance[] {
   // resulting 100% rows would be meaningless. The reference calculator refuses this too.
   if (desiredTotal === 0) return []
 
-  const rgbOnlyChances = getColorChances(input.reqStr, input.reqDex, input.reqInt)
-  const full = diluteChances(rgbOnlyChances, whiteSocketChance(input.itemLevel, input.quality))
+  const white = whiteSocketChance(input.itemLevel, input.quality)
+  const attributeColors = getColorChances(input.reqStr, input.reqDex, input.reqInt)
+  const attributeFull = diluteChances(attributeColors, white)
+  const taintedFull = diluteChances(TAINTED_COLORS, white)
 
   const out: RecipeChance[] = []
   for (const recipe of RECIPES) {
@@ -273,8 +331,16 @@ export function calculateChances(input: ChanceInput): RecipeChance[] {
     }
 
     // The chromatic guarantee only fires when the roll would have been all white, so it
-    // buys nothing once more than one coloured socket is wanted.
-    const guaranteed = recipe.key === 'chromatic' && desiredTotal > 1 ? 0 : recipe.guaranteedNonWhite
+    // buys nothing once more than one coloured socket is wanted. Tainted orbs share it.
+    const rerolls = recipe.key === 'chromatic' || recipe.key === 'tainted'
+    const guaranteed = rerolls && desiredTotal > 1 ? 0 : recipe.guaranteedNonWhite
+
+    // Siveran's calculator draws the tainted guaranteed socket from the attribute
+    // weights; we draw it from the tainted even split, since the orb ignores attributes
+    // for every socket it colours. Only single-colour targets see the difference.
+    const tainted = recipe.key === 'tainted'
+    const rgbOnlyChances = tainted ? TAINTED_COLORS : attributeColors
+    const full = tainted ? taintedFull : attributeFull
 
     let chance = enumerateOutcomes(full, rgbOnlyChances, target, flexible, 1, guaranteed, 1, ZERO_TARGET, chanceLeaf)
     if (recipe.key === 'chromatic') {
@@ -291,10 +357,12 @@ export interface Rates {
   chromChaos: number
   /** Chaos per Omen of Trichromatism. */
   omenChaos: number
+  /** Chaos per Tainted Chromatic Orb. */
+  taintedChaos: number
 }
 
 /** Only ever shown in the window before the price fetch lands, or if it fails. */
-export const DEFAULT_RATES: Rates = { chromChaos: 1, omenChaos: 300 }
+export const DEFAULT_RATES: Rates = { chromChaos: 1, omenChaos: 300, taintedChaos: 4 }
 
 export interface CraftResult {
   key: RecipeKey
@@ -306,6 +374,7 @@ export interface CraftResult {
   avgChaos: number | null
   chroms: number | null
   omens: number | null
+  tainted: number | null
 }
 
 /** Crafting options for one item, cheapest first, with the unpriced natural roll last. */
@@ -313,8 +382,16 @@ export function calculateMethods(input: ChanceInput, rates: Rates): CraftResult[
   const rows = calculateChances(input).map(({ recipe, chance }): CraftResult => {
     const chroms = recipe.chromCost != null && chance > 0 ? recipe.chromCost / chance : null
     const omens = recipe.omenCost > 0 && chance > 0 ? recipe.omenCost / chance : null
-    const avgChaos = chroms != null ? chroms * rates.chromChaos : omens != null ? omens * rates.omenChaos : null
-    return { key: recipe.key, label: recipe.label, forced: recipe.forced, chance, avgChaos, chroms, omens }
+    const tainted = recipe.taintedCost > 0 && chance > 0 ? recipe.taintedCost / chance : null
+    const avgChaos =
+      chroms != null
+        ? chroms * rates.chromChaos
+        : omens != null
+          ? omens * rates.omenChaos
+          : tainted != null
+            ? tainted * rates.taintedChaos
+            : null
+    return { key: recipe.key, label: recipe.label, forced: recipe.forced, chance, avgChaos, chroms, omens, tainted }
   })
 
   rows.sort((a, b) => {

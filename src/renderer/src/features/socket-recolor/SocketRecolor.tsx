@@ -38,6 +38,7 @@ for (const { bases } of Object.values(getItemClasses(1))) {
 const icons = itemIcons as Record<string, string>
 const chromIcon = icons['Chromatic Orb']
 const omenIcon = icons['Omen of Trichromatism']
+const taintedIcon = icons['Tainted Chromatic Orb']
 
 const SOCKET_IMG: Record<string, string> = { R: socketRed, G: socketGreen, B: socketBlue, W: socketColorless }
 // White is a legitimate target now that most sockets roll white, so it is in the cycle.
@@ -72,7 +73,8 @@ function formatAmount(v: number): string {
 
 export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: Props): JSX.Element {
   const [rates, setRates] = useState<Rates>(DEFAULT_RATES)
-  const [omenPriceResolved, setOmenPriceResolved] = useState(false)
+  // Recipes priced off a fallback rate because the live lookup came back empty.
+  const [estimatedKeys, setEstimatedKeys] = useState<Set<string>>(new Set(['trichrome', 'tainted']))
 
   // Fetch currency prices
   useEffect(() => {
@@ -80,14 +82,18 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
       try {
         const settings = await window.api.getSettings()
         const prices = await window.api.batchLookupPrices(
-          ['Chromatic Orb', 'Omen of Trichromatism'],
+          ['Chromatic Orb', 'Omen of Trichromatism', 'Tainted Chromatic Orb'],
           settings.activeProfile?.league ?? '',
         )
         setRates({
           chromChaos: prices['Chromatic Orb']?.chaosValue ?? DEFAULT_RATES.chromChaos,
           omenChaos: prices['Omen of Trichromatism']?.chaosValue ?? DEFAULT_RATES.omenChaos,
+          taintedChaos: prices['Tainted Chromatic Orb']?.chaosValue ?? DEFAULT_RATES.taintedChaos,
         })
-        setOmenPriceResolved(prices['Omen of Trichromatism']?.chaosValue != null)
+        const estimated = new Set<string>()
+        if (prices['Omen of Trichromatism']?.chaosValue == null) estimated.add('trichrome')
+        if (prices['Tainted Chromatic Orb']?.chaosValue == null) estimated.add('tainted')
+        setEstimatedKeys(estimated)
       } catch {
         /* use defaults */
       }
@@ -217,6 +223,7 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
                 if (r.avgChaos != null) views.push({ value: `~${formatAmount(r.avgChaos)}`, icon: chaosIcon })
                 if (r.chroms != null) views.push({ value: `~${formatAmount(r.chroms)}`, icon: chromIcon })
                 if (r.omens != null) views.push({ value: `~${formatAmount(r.omens)}`, icon: omenIcon })
+                if (r.tainted != null) views.push({ value: `~${formatAmount(r.tainted)}`, icon: taintedIcon })
                 const view = views[(costModes[r.key] ?? 0) % (views.length || 1)]
 
                 return (
@@ -265,8 +272,8 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
                           cursor: views.length > 1 ? 'pointer' : 'default',
                         }}
                         title={
-                          r.key === 'trichrome' && !omenPriceResolved
-                            ? 'Omen price unavailable, cost is an estimate'
+                          estimatedKeys.has(r.key)
+                            ? 'Price unavailable, cost is an estimate'
                             : views.length > 1
                               ? 'Click to cycle currency'
                               : undefined
