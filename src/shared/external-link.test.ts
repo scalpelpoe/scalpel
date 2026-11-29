@@ -280,6 +280,43 @@ describe('ninjaLinkUrl', () => {
     )
   })
 
+  it('routes ShrineBelt (Screams of the Desiccated) with sorted shrine buffs', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Screams of the Desiccated',
+          baseType: 'Leather Belt',
+          rarity: 'Unique',
+          itemClass: 'Belts',
+          explicits: [
+            'Players have Replenishing Shrine Buff while affected by no Flasks',
+            'Players have Echoing Shrine Buff while affected by no Flasks',
+            '+28 to Intelligence',
+          ],
+        },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/shrine-belts/screams-of-the-desiccated-echoing-replenishing')
+
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Screams of the Desiccated',
+          baseType: 'Leather Belt',
+          rarity: 'Unique',
+          itemClass: 'Belts',
+          explicits: ['Players have Acceleration Shrine Buff while affected by no Flasks'],
+        },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/shrine-belts/screams-of-the-desiccated-acceleration')
+  })
+
   it('routes skill gems to /skill-gems/<name>-<level>-<quality> with optional corrupt suffix', () => {
     const item = {
       name: 'Lightning Strike',
@@ -482,6 +519,14 @@ describe('ninjaUniqueDetailsUrl', () => {
     expect(
       ninjaUniqueDetailsUrl('Covens', { Covens: 'covens' }, 'UniqueAccessory', 'mageblood-4-flasks-heavy-belt'),
     ).toBe('https://poe.ninja/poe1/economy/covens/unique-accessories/mageblood-4-flasks-heavy-belt')
+    expect(
+      ninjaUniqueDetailsUrl(
+        'Covens',
+        { Covens: 'covens' },
+        'ShrineBelt',
+        'screams-of-the-desiccated-echoing-replenishing',
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/shrine-belts/screams-of-the-desiccated-echoing-replenishing')
   })
 
   it('returns null for an unknown league or type', () => {

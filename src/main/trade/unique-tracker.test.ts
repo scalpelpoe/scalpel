@@ -249,6 +249,77 @@ describe('resolveUniqueNinjaUrl', () => {
     expect(await resolveUniqueNinjaUrl('Covens', q('Divine Orb', 'Divine Orb'), d)).toBeNull()
     expect(d.fetchJson).not.toHaveBeenCalled()
   })
+
+  it('resolves ShrineBelt URLs', async () => {
+    const shrineLines: OverviewLine[] = [
+      {
+        id: 1,
+        name: 'Screams of the Desiccated',
+        baseType: 'Leather Belt',
+        variant: 'Echoing, Replenishing',
+        chaosValue: 935900,
+        detailsId: 'screams-of-the-desiccated-echoing-replenishing',
+      },
+      {
+        id: 2,
+        name: 'Screams of the Desiccated',
+        baseType: 'Leather Belt',
+        variant: 'Acceleration',
+        chaosValue: 1000,
+        detailsId: 'screams-of-the-desiccated-acceleration',
+      },
+    ]
+    const shrineMods = [
+      'Players have Replenishing Shrine Buff while affected by no Flasks',
+      'Players have Echoing Shrine Buff while affected by no Flasks',
+    ]
+    expect(
+      await resolveUniqueNinjaUrl(
+        'Covens',
+        q('Screams of the Desiccated', 'Leather Belt', shrineMods),
+        linkDeps(shrineLines, 'ShrineBelt'),
+      ),
+    ).toBe('ninja/ShrineBelt/screams-of-the-desiccated-echoing-replenishing')
+  })
+})
+
+describe('fetchUniqueTracker ShrineBelt', () => {
+  beforeEach(() => _resetUniqueTrackerCacheForTests())
+
+  it('tracks ShrineBelt items worth 1 divine or more', async () => {
+    const shrineLines: OverviewLine[] = [
+      {
+        id: 1,
+        name: 'Screams of the Desiccated',
+        baseType: 'Leather Belt',
+        variant: 'Echoing, Replenishing',
+        chaosValue: 935900,
+        divineValue: 6933,
+        detailsId: 'screams-of-the-desiccated-echoing-replenishing',
+      },
+    ]
+    const res = await fetchUniqueTracker(
+      'Covens',
+      q('Screams of the Desiccated', 'Leather Belt', [
+        'Players have Replenishing Shrine Buff while affected by no Flasks',
+        'Players have Echoing Shrine Buff while affected by no Flasks',
+      ]),
+      {
+        fetchJson: async (url: string) =>
+          url.includes('/overview') ? { lines: shrineLines } : [{ count: 1, value: 935900, daysAgo: 0 }],
+        getNinjaType: () => 'ShrineBelt',
+        chaosPerDivine: 135,
+        divineHistory: async () => [],
+        detailsUrl: (t, id) => `ninja/${t}/${id}`,
+        now: () => NOW,
+      },
+    )
+    expect(res?.ninjaUrl).toBe('ninja/ShrineBelt/screams-of-the-desiccated-echoing-replenishing')
+    expect(res?.pairs.map((p) => [p.currency, p.rate])).toEqual([
+      ['divine', 6933],
+      ['chaos', 935900],
+    ])
+  })
 })
 
 describe('fetchUniqueTracker ninjaUrl', () => {

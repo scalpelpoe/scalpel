@@ -220,6 +220,10 @@ async function cachedHistory(
   return points
 }
 
+function isTrackedStashType(type: string | undefined): type is string {
+  return !!type && (type.startsWith('Unique') || type === 'ShrineBelt')
+}
+
 /** Resolve the tracker for one unique, or null when it isn't a ninja-priced
  *  unique, has no unlinked line, or that line is under one divine. */
 export async function fetchUniqueTracker(
@@ -229,7 +233,7 @@ export async function fetchUniqueTracker(
 ): Promise<UniqueTrackerDetails | null> {
   if (!league) return null
   const type = deps.getNinjaType(q.name)
-  if (!type?.startsWith('Unique')) return null
+  if (!isTrackedStashType(type)) return null
   const now = (deps.now ?? Date.now)()
   try {
     const line = pickUnlinkedLine(await cachedOverview(league, type, deps, now), q)
@@ -272,7 +276,7 @@ export async function resolveUniqueNinjaUrl(
 ): Promise<string | null> {
   if (!league) return null
   const type = deps.getNinjaType(q.name)
-  if (!type?.startsWith('Unique')) return null
+  if (!isTrackedStashType(type)) return null
   try {
     const lines = await cachedOverview(league, type, deps, (deps.now ?? Date.now)())
     const line = pickLine(lines, q, q.linkedSockets) ?? pickLine(lines, q, 0)

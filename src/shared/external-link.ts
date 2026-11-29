@@ -81,6 +81,8 @@ export interface NinjaItemRef {
    *  its own line, slugged by the area name, so it names both the price and
    *  the page. */
   scryingArea?: string
+  /** Explicit modifier lines (used to extract ShrineBelt buffs). */
+  explicits?: string[]
 }
 
 const NINJA_HOST_BY_VERSION: Record<1 | 2, string> = {
@@ -99,6 +101,7 @@ const NINJA_UNIQUE_TYPE_CATEGORY: Record<string, string> = {
   UniqueMap: 'unique-maps',
   UniqueRelic: 'unique-relics',
   UniqueTincture: 'unique-tinctures',
+  ShrineBelt: 'shrine-belts',
 }
 
 /** PoE1 unique page URL from a stash-overview line's `detailsId`. The derived
@@ -184,12 +187,25 @@ export function ninjaLeagueSegment(league: string, leagueSlugMap: Record<string,
   return leagueSlugMap[league] ?? null
 }
 
+const SHRINE_BUFF_RE = /^Players have (.+?) Shrine Buff while affected by no Flasks$/i
+
+/** Extract sorted shrine names from Screams of the Desiccated explicit lines. */
+function extractShrineBeltVariant(explicits?: string[]): string | undefined {
+  const shrines: string[] = []
+  for (const line of explicits ?? []) {
+    const m = SHRINE_BUFF_RE.exec(line)
+    if (m) shrines.push(m[1])
+  }
+  return shrines.length > 0 ? shrines.sort().join(', ') : undefined
+}
+
 /** Map an item to its poe.ninja category segment, or null if the item isn't
  *  the kind of thing poe.ninja prices (rare equipment, magic flasks, etc.).
  *  Returned slugs are taken from APT's NAMESPACE_MAP -- the source of truth. */
-function ninjaCategory(item: { name: string; baseType: string; rarity: string; itemClass: string }): string | null {
+function ninjaCategory(item: NinjaItemRef): string | null {
   const cls = item.itemClass
   if (item.rarity === 'Unique') {
+    if (item.name === 'Screams of the Desiccated') return 'shrine-belts'
     if (cls === 'Maps') return 'unique-maps'
     if (cls === 'Stackable Currency') return 'beasts' // captured beasts are Stackable Currency + Unique
     if (cls === 'Tinctures') return 'unique-tinctures'
@@ -323,9 +339,15 @@ function gemVariant(item: {
  */
 export function deriveItemVariant(item: NinjaItemRef): string | undefined {
   if (SKILL_GEM_CLASSES.has(item.itemClass)) return gemVariant(item)
-  if (item.rarity === 'Unique' && item.baseType && item.baseType !== item.name) {
-    const links = item.linkedSockets ?? 0
-    return links >= 5 ? `${item.baseType}, ${links}L` : item.baseType
+  if (item.rarity === 'Unique') {
+    if (item.name === 'Screams of the Desiccated') {
+      const shrineVariant = extractShrineBeltVariant(item.explicits)
+      if (shrineVariant) return shrineVariant
+    }
+    if (item.baseType && item.baseType !== item.name) {
+      const links = item.linkedSockets ?? 0
+      return links >= 5 ? `${item.baseType}, ${links}L` : item.baseType
+    }
   }
   return undefined
 }
