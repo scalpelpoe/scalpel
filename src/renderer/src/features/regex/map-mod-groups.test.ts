@@ -1,38 +1,91 @@
 import { describe, expect, it } from 'vitest'
 import type { MapMod } from '@shared/data/regex/map-mods'
-import { groupByAffix, parseMapModGrouping, type MapModGroup } from './map-mod-groups'
+import {
+  groupMapMods,
+  parseMapModGrouping,
+  serializeMapModGrouping,
+  toggleMapModGrouping,
+  withAffixKeys,
+  type MapModGroup,
+} from './map-mod-groups'
 
 function mod(id: number, affix: MapMod['affix'], nightmare = false): MapMod {
   return { id, regex: '', text: `mod ${id}`, danger: 'harmless', nightmare, affix }
 }
 
 function group(key: string, mods: MapMod[]): MapModGroup {
-  return { key, label: key, color: '#fff', mods }
+  return { key, label: key[0].toUpperCase() + key.slice(1), color: `#${key}`, mods }
 }
 
-describe('groupByAffix', () => {
-  it('splits the danger groups into Prefixes then Suffixes, keeping row order', () => {
-    const grouped = groupByAffix([
-      group('nightmare', [mod(1, 'suffix', true), mod(2, 'prefix', true)]),
-      group('lethal', [mod(3, 'prefix'), mod(4, 'suffix')]),
-      group('mild', [mod(5, 'prefix')]),
-    ])
-    expect(grouped.map((g) => [g.key, g.label, g.mods.map((m) => m.id)])).toEqual([
+const DANGER_GROUPS = [
+  group('nightmare', [mod(1, 'suffix', true), mod(2, 'prefix', true)]),
+  group('lethal', [mod(3, 'prefix'), mod(4, 'suffix')]),
+  group('mild', [mod(5, 'prefix')]),
+]
+
+const summary = (groups: MapModGroup[]) => groups.map((g) => [g.key, g.label, g.mods.map((m) => m.id)])
+
+describe('groupMapMods', () => {
+  it('passes danger groups through when only danger is on', () => {
+    expect(groupMapMods(DANGER_GROUPS, { danger: true, affix: false })).toBe(DANGER_GROUPS)
+  })
+
+  it('splits into Prefixes then Suffixes, keeping row order, when only affix is on', () => {
+    expect(summary(groupMapMods(DANGER_GROUPS, { danger: false, affix: true }))).toEqual([
       ['prefix', 'Prefixes', [2, 3, 5]],
       ['suffix', 'Suffixes', [1, 4]],
     ])
   })
 
-  it('drops an affix group with no visible mods', () => {
-    const grouped = groupByAffix([group('lethal', [mod(1, 'suffix')])])
-    expect(grouped.map((g) => g.key)).toEqual(['suffix'])
+  it('nests danger groups inside each affix when both are on, dropping empty halves', () => {
+    const grouped = groupMapMods(DANGER_GROUPS, { danger: true, affix: true })
+    expect(summary(grouped)).toEqual([
+      ['prefix:nightmare', 'Nightmare prefixes', [2]],
+      ['prefix:lethal', 'Lethal prefixes', [3]],
+      ['prefix:mild', 'Mild prefixes', [5]],
+      ['suffix:nightmare', 'Nightmare suffixes', [1]],
+      ['suffix:lethal', 'Lethal suffixes', [4]],
+    ])
+    expect(grouped[1].color).toBe('#lethal')
   })
 })
 
-describe('parseMapModGrouping', () => {
-  it('falls back to danger for anything but a stored affix choice', () => {
-    expect(parseMapModGrouping('affix')).toBe('affix')
-    expect(parseMapModGrouping('danger')).toBe('danger')
-    expect(parseMapModGrouping('garbage')).toBe('danger')
+describe('toggleMapModGrouping', () => {
+  it('turns either axis on or off', () => {
+    expect(toggleMapModGrouping({ danger: true, affix: false }, 'affix')).toEqual({ danger: true, affix: true })
+    expect(toggleMapModGrouping({ danger: true, affix: true }, 'danger')).toEqual({ danger: false, affix: true })
+  })
+
+  it('keeps the last axis on', () => {
+    const only = { danger: true, affix: false }
+    expect(toggleMapModGrouping(only, 'danger')).toBe(only)
+  })
+})
+
+describe('withAffixKeys', () => {
+  it('adds the prefix and suffix variant of each key', () => {
+    expect(withAffixKeys(['mild'])).toEqual(['mild', 'prefix:mild', 'suffix:mild'])
+  })
+})
+
+describe('map grouping storage', () => {
+  it('round-trips every reachable state', () => {
+    for (const g of [
+      { danger: true, affix: false },
+      { danger: false, affix: true },
+      { danger: true, affix: true },
+    ]) {
+      expect(parseMapModGrouping(serializeMapModGrouping(g))).toEqual(g)
+    }
+  })
+
+  it('reads the single value the one-axis switch stored', () => {
+    expect(parseMapModGrouping('affix')).toEqual({ danger: false, affix: true })
+    expect(parseMapModGrouping('danger')).toEqual({ danger: true, affix: false })
+  })
+
+  it('falls back to danger for anything unrecognised', () => {
+    expect(parseMapModGrouping('garbage')).toEqual({ danger: true, affix: false })
+    expect(parseMapModGrouping('')).toEqual({ danger: true, affix: false })
   })
 })

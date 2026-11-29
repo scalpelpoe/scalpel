@@ -25,7 +25,16 @@ import poereIconTight from '../../assets/other/poere-logo-tight.svg'
 import { TradeResults } from './TradeResults'
 import { MAP_TIER_ICONS, ORIGINATOR_TIER_ICONS, TierPicker } from './TierPicker'
 import { ModList } from './ModList'
-import { groupByAffix, parseMapModGrouping, type MapModGroup, type MapModGrouping } from './map-mod-groups'
+import {
+  DEFAULT_MAP_MOD_GROUPING,
+  groupMapMods,
+  parseMapModGrouping,
+  serializeMapModGrouping,
+  toggleMapModGrouping,
+  withAffixKeys,
+  type MapModGroup,
+  type MapModGrouping,
+} from './map-mod-groups'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { generatePresetTags } from './preset-tags'
 import { InfoChip } from '../../shared/InfoChip'
@@ -72,7 +81,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   )
   const [showNightmare, setShowNightmare] = useState(() => loadStorage(key('nightmare'), false, (s) => s === 'true'))
   const [grouping, setGrouping] = useState<MapModGrouping>(() =>
-    loadStorage(key('map-grouping'), 'danger' as MapModGrouping, parseMapModGrouping),
+    loadStorage(key('map-grouping'), DEFAULT_MAP_MOD_GROUPING, parseMapModGrouping),
   )
 
   useEffect(() => {
@@ -94,7 +103,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
     localStorage.setItem(key('nightmare'), String(showNightmare))
   }, [showNightmare, key])
   useEffect(() => {
-    localStorage.setItem(key('map-grouping'), grouping)
+    localStorage.setItem(key('map-grouping'), serializeMapModGrouping(grouping))
   }, [grouping, key])
   useEffect(() => {
     localStorage.setItem(key('optimize'), String(optimizeNumbers))
@@ -124,10 +133,10 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   const [search, setSearch] = useState('')
   const [showAllTiers, setShowAllTiers] = useState(false)
   const [avoidCollapsed, setAvoidCollapsed] = useState<Set<string>>(
-    new Set(['dangerous', 'annoying', 'mild', 'harmless', 'beneficial']),
+    new Set(withAffixKeys(['dangerous', 'annoying', 'mild', 'harmless', 'beneficial'])),
   )
   const [wantCollapsed, setWantCollapsed] = useState<Set<string>>(
-    new Set(['nightmare', 'lethal', 'dangerous', 'annoying', 'mild', 'harmless']),
+    new Set(withAffixKeys(['nightmare', 'lethal', 'dangerous', 'annoying', 'mild', 'harmless'])),
   )
   const [qualCollapsed, setQualCollapsed] = useState<Set<string>>(
     () => new Set(QUALIFIER_GROUPS.filter((g) => !g.defaultOpen).map((g) => g.label)),
@@ -186,9 +195,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   const dangerGrouped = tab === 'want' ? [...regularGroups, ...nightmareGroup] : [...nightmareGroup, ...regularGroups]
   const grouped = sortingByReward
     ? rankMapRewards(visibleMods, targets).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
-    : grouping === 'affix'
-      ? groupByAffix(dangerGrouped)
-      : dangerGrouped
+    : groupMapMods(dangerGrouped, grouping)
 
   const avoidMods = MAP_MODS.filter((m) => avoid.has(m.id))
   const wantMods = MAP_MODS.filter((m) => want.has(m.id))
@@ -976,28 +983,34 @@ function MapStateFilterRow({
   )
 }
 
-/** "By danger" / "By affix": how the Avoid and Want lists are sectioned. Takes the
- *  toolbar's left slot (flex-1) so the Nightmare chip stays centered between it and
- *  the Want tab's Any/All pair. nowrap keeps the slot from being squeezed to its
- *  even share on a narrow panel, which would break each label onto two lines. */
+/** "By danger" / "By affix": independent toggles for how the Avoid and Want lists are
+ *  sectioned; both on nests danger groups inside each affix. Takes the toolbar's left
+ *  slot (flex-1) so the Nightmare chip stays centered between it and the Want tab's
+ *  Any/All pair. nowrap keeps the slot from being squeezed to its even share on a
+ *  narrow panel, which would break each label onto two lines. */
 function GroupingChips({
   grouping,
   setGrouping,
   color,
 }: {
   grouping: MapModGrouping
-  setGrouping: (g: MapModGrouping) => void
+  setGrouping: React.Dispatch<React.SetStateAction<MapModGrouping>>
   color: string
 }): JSX.Element {
   return (
     <div className="flex-1 flex gap-[6px] whitespace-nowrap">
       <FilterChip
         label="By danger"
-        active={grouping === 'danger'}
-        onClick={() => setGrouping('danger')}
+        active={grouping.danger}
+        onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'danger'))}
         color={color}
       />
-      <FilterChip label="By affix" active={grouping === 'affix'} onClick={() => setGrouping('affix')} color={color} />
+      <FilterChip
+        label="By affix"
+        active={grouping.affix}
+        onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'affix'))}
+        color={color}
+      />
     </div>
   )
 }

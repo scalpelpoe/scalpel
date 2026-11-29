@@ -98,12 +98,16 @@ describe('Maps reward sort', () => {
   it('ranks by total rewards without minimums and leaves the qualifiers alone', () => {
     const { ref, regex } = openMaps()
     const original = regex()
-    sortByReward()
+    fireEvent.click(screen.getByText(/^Avoid/))
+    fireEvent.click(screen.getByText('By affix'))
+    expect(screen.getByText('Dangerous prefixes')).toBeVisible()
+    fireEvent.click(screen.getByText('Sort by reward'))
     expect(screen.getByText('Sorted by Rewards')).toBeVisible()
+    expect(screen.queryByText('Dangerous prefixes')).toBeNull()
     expect(ref.current!.getPresetPayload().qualifiers).toEqual({})
     expect(regex()).toBe(original)
-    // The toggle is a view preference: off restores the danger grouping.
     fireEvent.click(screen.getByText('Sort by reward'))
     expect(screen.queryByText('Sorted by Rewards')).toBeNull()
+    expect(screen.getByText('Dangerous prefixes')).toBeVisible()
   })
 })
