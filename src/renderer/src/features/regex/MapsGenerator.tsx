@@ -622,7 +622,7 @@ function MapsGeneratorBody({
 
       {!showTradeResults && tab === 'avoid' && (
         <div
-          className="flex flex-wrap items-center justify-center gap-[6px] px-3 py-[6px] border-b border-border"
+          className={`flex flex-wrap items-center gap-[6px] px-3 py-[6px] border-b border-border ${sortByReward ? 'justify-center' : ''}`}
           style={{ background: 'var(--bg-solid)' }}
         >
           {!sortByReward && <GroupingChips grouping={grouping} setGrouping={setGrouping} color={TAB_COLORS.avoid} />}
