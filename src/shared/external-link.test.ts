@@ -280,6 +280,39 @@ describe('ninjaLinkUrl', () => {
     )
   })
 
+  it('routes ForbiddenJewel (Flame/Flesh) by allocated notable', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Forbidden Flame',
+          baseType: 'Crimson Jewel',
+          rarity: 'Unique',
+          itemClass: 'Jewels',
+          explicits: ['Allocates Profane Bloom if you have the matching modifier on Forbidden Flesh'],
+        },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/forbidden-jewels/forbidden-flame-profane-bloom')
+
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Forbidden Flesh',
+          baseType: 'Cobalt Jewel',
+          rarity: 'Unique',
+          itemClass: 'Jewels',
+          explicits: ["Allocates Ngamahu, Flame's Advance if you have the matching modifier on Forbidden Flame"],
+        },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/forbidden-jewels/forbidden-flesh-ngamahu-flames-advance')
+  })
+
   it('routes skill gems to /skill-gems/<name>-<level>-<quality> with optional corrupt suffix', () => {
     const item = {
       name: 'Lightning Strike',
@@ -482,6 +515,9 @@ describe('ninjaUniqueDetailsUrl', () => {
     expect(
       ninjaUniqueDetailsUrl('Covens', { Covens: 'covens' }, 'UniqueAccessory', 'mageblood-4-flasks-heavy-belt'),
     ).toBe('https://poe.ninja/poe1/economy/covens/unique-accessories/mageblood-4-flasks-heavy-belt')
+    expect(
+      ninjaUniqueDetailsUrl('Covens', { Covens: 'covens' }, 'ForbiddenJewel', 'forbidden-flame-profane-bloom'),
+    ).toBe('https://poe.ninja/poe1/economy/covens/forbidden-jewels/forbidden-flame-profane-bloom')
   })
 
   it('returns null for an unknown league or type', () => {

@@ -8,6 +8,7 @@
 import type { ExchangePoint } from '@shared/contracts/exchange'
 import type { UniqueTrackerDetails, UniqueTrackerQuery } from '@shared/contracts/unique-tracker'
 import { POE_NINJA_STASH_HISTORY, POE_NINJA_STASH_OVERVIEW } from '@shared/endpoints'
+import { extractForbiddenNotable } from '@shared/external-link'
 
 /** Same TTL as the dense price cache -- ninja recomputes on that timescale. */
 const CACHE_TTL = 10 * 60 * 1000
@@ -220,6 +221,30 @@ async function cachedHistory(
   return points
 }
 
+async function resolveTrackedLine(
+  league: string,
+  q: UniqueTrackerQuery,
+  deps: UniqueLinkDeps,
+  links: number,
+  now: number,
+): Promise<{ type: string; line: OverviewLine } | null> {
+  if (q.name === 'Forbidden Flame' || q.name === 'Forbidden Flesh') {
+    const notable = extractForbiddenNotable(q.modText)
+    if (notable) {
+      const lines = await cachedOverview(league, 'ForbiddenJewel', deps, now)
+      const line = lines.find(
+        (l) => l.name === notable && l.variant === q.name && typeof l.id === 'number' && (l.chaosValue ?? 0) > 0,
+      )
+      return line ? { type: 'ForbiddenJewel', line } : null
+    }
+  }
+  const type = deps.getNinjaType(q.name)
+  if (!type?.startsWith('Unique')) return null
+  const lines = await cachedOverview(league, type, deps, now)
+  const line = pickLine(lines, q, links) ?? (links ? pickLine(lines, q, 0) : null)
+  return line ? { type, line } : null
+}
+
 /** Resolve the tracker for one unique, or null when it isn't a ninja-priced
  *  unique, has no unlinked line, or that line is under one divine. */
 export async function fetchUniqueTracker(
@@ -228,19 +253,18 @@ export async function fetchUniqueTracker(
   deps: UniqueTrackerDeps,
 ): Promise<UniqueTrackerDetails | null> {
   if (!league) return null
-  const type = deps.getNinjaType(q.name)
-  if (!type?.startsWith('Unique')) return null
   const now = (deps.now ?? Date.now)()
   try {
-    const line = pickUnlinkedLine(await cachedOverview(league, type, deps, now), q)
-    if (!line || typeof line.id !== 'number') return null
+    const resolved = await resolveTrackedLine(league, q, deps, 0, now)
+    if (!resolved || typeof resolved.line.id !== 'number') return null
+    const { type, line } = resolved
     const chaosValue = line.chaosValue ?? 0
     const divineValue =
       line.divineValue ?? (deps.chaosPerDivine && deps.chaosPerDivine > 0 ? chaosValue / deps.chaosPerDivine : 0)
     if (divineValue < 1) return null
 
     const [history, divineHistory] = await Promise.all([
-      cachedHistory(league, type, line.id, deps, now),
+      cachedHistory(league, type, line.id!, deps, now),
       deps.divineHistory().catch(() => [] as ExchangePoint[]),
     ])
     const divineByDay = new Map(divineHistory.map((p) => [utcDay(p.t), p.rate]))
@@ -271,12 +295,9 @@ export async function resolveUniqueNinjaUrl(
   deps: UniqueLinkDeps,
 ): Promise<string | null> {
   if (!league) return null
-  const type = deps.getNinjaType(q.name)
-  if (!type?.startsWith('Unique')) return null
   try {
-    const lines = await cachedOverview(league, type, deps, (deps.now ?? Date.now)())
-    const line = pickLine(lines, q, q.linkedSockets) ?? pickLine(lines, q, 0)
-    return line?.detailsId ? deps.detailsUrl(type, line.detailsId) : null
+    const resolved = await resolveTrackedLine(league, q, deps, q.linkedSockets ?? 0, (deps.now ?? Date.now)())
+    return resolved?.line.detailsId ? deps.detailsUrl(resolved.type, resolved.line.detailsId) : null
   } catch (e) {
     console.error('[FilterScalpel] Unique ninja link lookup failed:', e)
     return null

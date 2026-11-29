@@ -286,6 +286,7 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
   for (const overview of allOverviews) {
     const isDivCards = overview.type === 'DivinationCard'
     const isScryingOrb = overview.type === 'ScryingOrb'
+    const isForbiddenJewel = overview.type === 'ForbiddenJewel'
     const isSkillGem = overview.type === 'SkillGem'
     const category = poe1Category(overview.type)
     for (const line of overview.lines ?? []) {
@@ -307,6 +308,14 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
       // have one). Lets lookupPriceForItem hit the exact gem/link variant when
       // the caller has full item context.
       pricesByVariant.set(`${name.toLowerCase()}|${line.variant ?? ''}`, info)
+      if (isForbiddenJewel && line.variant) {
+        const jewel = line.variant.startsWith('Forbidden Flame, ')
+          ? 'forbidden flame'
+          : line.variant.startsWith('Forbidden Flesh, ')
+            ? 'forbidden flesh'
+            : null
+        if (jewel) pricesByVariant.set(`${jewel}|${name}`, info)
+      }
       if (isDivCards) divCardPriceMap.set(name.toLowerCase(), info)
       if (isScryingOrb) scryingOrbPriceMap.set(name.toLowerCase(), info)
 

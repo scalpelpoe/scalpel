@@ -81,6 +81,8 @@ export interface NinjaItemRef {
    *  its own line, slugged by the area name, so it names both the price and
    *  the page. */
   scryingArea?: string
+  /** Explicit modifier lines (used to identify Forbidden Jewel notables). */
+  explicits?: string[]
 }
 
 const NINJA_HOST_BY_VERSION: Record<1 | 2, string> = {
@@ -99,6 +101,7 @@ const NINJA_UNIQUE_TYPE_CATEGORY: Record<string, string> = {
   UniqueMap: 'unique-maps',
   UniqueRelic: 'unique-relics',
   UniqueTincture: 'unique-tinctures',
+  ForbiddenJewel: 'forbidden-jewels',
 }
 
 /** PoE1 unique page URL from a stash-overview line's `detailsId`. The derived
@@ -184,12 +187,25 @@ export function ninjaLeagueSegment(league: string, leagueSlugMap: Record<string,
   return leagueSlugMap[league] ?? null
 }
 
+const FORBIDDEN_NOTABLE_RE = /^Allocates (.+?) if you have the matching modifier on Forbidden (?:Flame|Flesh)$/i
+
+/** Extract the allocated ascendancy notable from Forbidden Flame / Forbidden Flesh explicit lines. */
+export function extractForbiddenNotable(explicits?: string[]): string | undefined {
+  for (const line of explicits ?? []) {
+    const m = FORBIDDEN_NOTABLE_RE.exec(line)
+    if (m) return m[1]
+  }
+  return undefined
+}
+
 /** Map an item to its poe.ninja category segment, or null if the item isn't
  *  the kind of thing poe.ninja prices (rare equipment, magic flasks, etc.).
  *  Returned slugs are taken from APT's NAMESPACE_MAP -- the source of truth. */
-function ninjaCategory(item: { name: string; baseType: string; rarity: string; itemClass: string }): string | null {
+function ninjaCategory(item: NinjaItemRef): string | null {
   const cls = item.itemClass
   if (item.rarity === 'Unique') {
+    if ((item.name === 'Forbidden Flame' || item.name === 'Forbidden Flesh') && extractForbiddenNotable(item.explicits))
+      return 'forbidden-jewels'
     if (cls === 'Maps') return 'unique-maps'
     if (cls === 'Stackable Currency') return 'beasts' // captured beasts are Stackable Currency + Unique
     if (cls === 'Tinctures') return 'unique-tinctures'
@@ -323,9 +339,15 @@ function gemVariant(item: {
  */
 export function deriveItemVariant(item: NinjaItemRef): string | undefined {
   if (SKILL_GEM_CLASSES.has(item.itemClass)) return gemVariant(item)
-  if (item.rarity === 'Unique' && item.baseType && item.baseType !== item.name) {
-    const links = item.linkedSockets ?? 0
-    return links >= 5 ? `${item.baseType}, ${links}L` : item.baseType
+  if (item.rarity === 'Unique') {
+    if (item.name === 'Forbidden Flame' || item.name === 'Forbidden Flesh') {
+      const notable = extractForbiddenNotable(item.explicits)
+      if (notable) return notable
+    }
+    if (item.baseType && item.baseType !== item.name) {
+      const links = item.linkedSockets ?? 0
+      return links >= 5 ? `${item.baseType}, ${links}L` : item.baseType
+    }
   }
   return undefined
 }
