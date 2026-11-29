@@ -25,6 +25,7 @@ import poereIconTight from '../../assets/other/poere-logo-tight.svg'
 import { TradeResults } from './TradeResults'
 import { MAP_TIER_ICONS, ORIGINATOR_TIER_ICONS, TierPicker } from './TierPicker'
 import { ModList } from './ModList'
+import { groupByAffix, parseMapModGrouping, type MapModGroup, type MapModGrouping } from './map-mod-groups'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { generatePresetTags } from './preset-tags'
 import { InfoChip } from '../../shared/InfoChip'
@@ -70,6 +71,9 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
     loadStorage(key('optimize'), false, (s) => s !== 'false'),
   )
   const [showNightmare, setShowNightmare] = useState(() => loadStorage(key('nightmare'), false, (s) => s === 'true'))
+  const [grouping, setGrouping] = useState<MapModGrouping>(() =>
+    loadStorage(key('map-grouping'), 'danger' as MapModGrouping, parseMapModGrouping),
+  )
 
   useEffect(() => {
     localStorage.setItem(key('map-avoid'), JSON.stringify([...avoid]))
@@ -89,6 +93,9 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   useEffect(() => {
     localStorage.setItem(key('nightmare'), String(showNightmare))
   }, [showNightmare, key])
+  useEffect(() => {
+    localStorage.setItem(key('map-grouping'), grouping)
+  }, [grouping, key])
   useEffect(() => {
     localStorage.setItem(key('optimize'), String(optimizeNumbers))
   }, [optimizeNumbers, key])
@@ -176,11 +183,12 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
 
   const targets = rewardTargets(qualifiers)
   const sortingByReward = tab === 'avoid' && sortByReward
+  const dangerGrouped = tab === 'want' ? [...regularGroups, ...nightmareGroup] : [...nightmareGroup, ...regularGroups]
   const grouped = sortingByReward
     ? rankMapRewards(visibleMods, targets).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
-    : tab === 'want'
-      ? [...regularGroups, ...nightmareGroup]
-      : [...nightmareGroup, ...regularGroups]
+    : grouping === 'affix'
+      ? groupByAffix(dangerGrouped)
+      : dangerGrouped
 
   const avoidMods = MAP_MODS.filter((m) => avoid.has(m.id))
   const wantMods = MAP_MODS.filter((m) => want.has(m.id))
@@ -426,6 +434,8 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
         setQualifiers={setQualifiers}
         showNightmare={showNightmare}
         setShowNightmare={setShowNightmare}
+        grouping={grouping}
+        setGrouping={setGrouping}
         wantMode={wantMode}
         setWantMode={setWantMode}
         qualifiers={qualifiers}
@@ -477,6 +487,8 @@ interface MapsGeneratorBodyProps {
   setQualifiers: React.Dispatch<React.SetStateAction<QualifierValues>>
   showNightmare: boolean
   setShowNightmare: React.Dispatch<React.SetStateAction<boolean>>
+  grouping: MapModGrouping
+  setGrouping: React.Dispatch<React.SetStateAction<MapModGrouping>>
   wantMode: WantMode
   setWantMode: React.Dispatch<React.SetStateAction<WantMode>>
   qualifiers: QualifierValues
@@ -485,7 +497,7 @@ interface MapsGeneratorBodyProps {
   search: string
   qualCollapsed: Set<string>
   setQualCollapsed: React.Dispatch<React.SetStateAction<Set<string>>>
-  grouped: Array<{ mods: typeof MAP_MODS; label: string; color: string; key: string }>
+  grouped: MapModGroup[]
   selected: Set<number>
   collapsed: Set<string>
   toggle: (id: string | number) => void
@@ -507,6 +519,8 @@ function MapsGeneratorBody({
   setQualifiers,
   showNightmare,
   setShowNightmare,
+  grouping,
+  setGrouping,
   wantMode,
   setWantMode,
   qualifiers,
@@ -611,27 +625,30 @@ function MapsGeneratorBody({
           className="flex flex-wrap items-center justify-center gap-[6px] px-3 py-[6px] border-b border-border"
           style={{ background: 'var(--bg-solid)' }}
         >
-          <FilterChip
-            label="Sort by reward"
-            active={sortByReward}
-            onClick={() => setSortByReward((v) => !v)}
-            color={TAB_COLORS.qualifiers}
-          />
+          {!sortByReward && <GroupingChips grouping={grouping} setGrouping={setGrouping} color={TAB_COLORS.avoid} />}
           <FilterChip
             label="Show Nightmare mods"
             active={showNightmare}
             onClick={() => setShowNightmare((v) => !v)}
             color={TAB_COLORS.avoid}
           />
+          <div className={sortByReward ? undefined : 'flex-1 flex justify-end'}>
+            <FilterChip
+              label="Sort by reward"
+              active={sortByReward}
+              onClick={() => setSortByReward((v) => !v)}
+              color={TAB_COLORS.qualifiers}
+            />
+          </div>
         </div>
       )}
 
       {!showTradeResults && tab === 'want' && (
         <div
-          className="flex items-center gap-[6px] px-3 py-[6px] border-b border-border"
+          className="flex flex-wrap items-center gap-[6px] px-3 py-[6px] border-b border-border"
           style={{ background: 'var(--bg-solid)' }}
         >
-          <div className="flex-1" />
+          <GroupingChips grouping={grouping} setGrouping={setGrouping} color={TAB_COLORS.want} />
           <FilterChip
             label="Show Nightmare mods"
             active={showNightmare}
@@ -955,6 +972,32 @@ function MapStateFilterRow({
       </div>
       <FilterChip label="Include" active={includeActive} onClick={onInclude} color={TAB_COLORS.qualifiers} />
       <FilterChip label="Exclude" active={excludeActive} onClick={onExclude} color={TAB_COLORS.qualifiers} />
+    </div>
+  )
+}
+
+/** "By danger" / "By affix": how the Avoid and Want lists are sectioned. Takes the
+ *  toolbar's left slot (flex-1) so the Nightmare chip stays centered between it and
+ *  the Want tab's Any/All pair. nowrap keeps the slot from being squeezed to its
+ *  even share on a narrow panel, which would break each label onto two lines. */
+function GroupingChips({
+  grouping,
+  setGrouping,
+  color,
+}: {
+  grouping: MapModGrouping
+  setGrouping: (g: MapModGrouping) => void
+  color: string
+}): JSX.Element {
+  return (
+    <div className="flex-1 flex gap-[6px] whitespace-nowrap">
+      <FilterChip
+        label="By danger"
+        active={grouping === 'danger'}
+        onClick={() => setGrouping('danger')}
+        color={color}
+      />
+      <FilterChip label="By affix" active={grouping === 'affix'} onClick={() => setGrouping('affix')} color={color} />
     </div>
   )
 }
