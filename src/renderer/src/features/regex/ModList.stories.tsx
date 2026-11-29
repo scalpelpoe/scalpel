@@ -54,7 +54,7 @@ const SAMPLE_GROUPS = [
       {
         id: 8,
         text: 'Monsters have X% increased Area of Effect',
-        badges: [{ label: 'NM', color: TAB_COLORS.avoid, title: 'Nightmare mod' }, AFFIX_BADGES.prefix],
+        badges: [{ label: 'NM', color: TAB_COLORS.nightmare, title: 'Nightmare mod' }, AFFIX_BADGES.prefix],
       },
     ],
   },

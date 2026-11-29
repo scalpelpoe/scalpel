@@ -12,7 +12,9 @@ export const TAB_COLORS = {
   qualifiers: '#81c784',
   avoid: '#ef5350',
   want: '#81c784',
-  nightmare: '#b71c1c',
+  // Rose, not a darker red: 5.8:1 on the group header's --bg-solid (the old #b71c1c
+  // was 2.7:1), and far enough in hue from Lethal's coral to keep the two apart.
+  nightmare: '#f06292',
   custom: '#90a4ae',
 } as const
 

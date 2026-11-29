@@ -798,7 +798,7 @@ function MapsGeneratorBody({
               text: m.text,
               detail: formatRewards(m.rewards),
               badges: [
-                ...(m.nightmare ? [{ label: 'NM', color: TAB_COLORS.avoid, title: 'Nightmare mod' }] : []),
+                ...(m.nightmare ? [{ label: 'NM', color: TAB_COLORS.nightmare, title: 'Nightmare mod' }] : []),
                 AFFIX_BADGES[m.affix],
               ],
             })),
