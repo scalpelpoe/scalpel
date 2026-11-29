@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { AddOne, Forbid, CheckOne } from '@icon-park/react'
 import type { RegexPresetTag } from '@shared/types'
+import type { MapAffix } from '@shared/data/regex/map-mods'
 import { usePoeVersion } from '../../shared/poe-version-context'
+import type { ModListBadge } from './ModList'
 
 /** Shared palette for the regex-tool UI. Keyed by semantic role so every tab / list /
  *  tag that wants "the avoid color" resolves to the same hex, re-themeable from one
@@ -13,6 +15,13 @@ export const TAB_COLORS = {
   nightmare: '#b71c1c',
   custom: '#90a4ae',
 } as const
+
+/** The P/S badge on every map mod row. Pass it last in a row's badges so the letters
+ *  sit in one column at the row's right edge. */
+export const AFFIX_BADGES: Record<MapAffix, ModListBadge> = {
+  prefix: { label: 'P', color: 'var(--text-dim)', title: 'Prefix' },
+  suffix: { label: 'S', color: 'var(--text-dim)', title: 'Suffix' },
+}
 
 /** The custom checkbox visual shared across the regex tool's tabs: a small rounded
  *  square that fills with the given color and shows a check when on. Keeps the

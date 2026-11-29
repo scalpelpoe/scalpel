@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { ModList } from './ModList'
-import { TAB_COLORS } from './mapmods-helpers'
+import { AFFIX_BADGES, TAB_COLORS } from './mapmods-helpers'
 
 /** ModList renders a grouped, scrollable mod-checkbox column -- the core of
  *  the regex tool's avoid/want tabs. Stories use a stateful host so the
@@ -30,9 +30,9 @@ const SAMPLE_GROUPS = [
     label: 'Lethal',
     color: '#ef5350',
     mods: [
-      { id: 1, text: 'Players have -X% to all maximum Resistances' },
-      { id: 2, text: 'Monsters reflect X% of Physical Damage' },
-      { id: 3, text: 'X% increased Monster Damage' },
+      { id: 1, text: 'Players have -X% to all maximum Resistances', badges: [AFFIX_BADGES.suffix] },
+      { id: 2, text: 'Monsters reflect X% of Physical Damage', badges: [AFFIX_BADGES.prefix] },
+      { id: 3, text: 'X% increased Monster Damage', badges: [AFFIX_BADGES.prefix] },
     ],
   },
   {
@@ -40,8 +40,8 @@ const SAMPLE_GROUPS = [
     label: 'Dangerous',
     color: '#ff9800',
     mods: [
-      { id: 4, text: 'Monsters fire X additional Projectiles' },
-      { id: 5, text: 'X% chance for Rare Monsters to Fracture on death' },
+      { id: 4, text: 'Monsters fire X additional Projectiles', badges: [AFFIX_BADGES.prefix] },
+      { id: 5, text: 'X% chance for Rare Monsters to Fracture on death', badges: [AFFIX_BADGES.prefix] },
     ],
   },
   {
@@ -49,12 +49,12 @@ const SAMPLE_GROUPS = [
     label: 'Annoying',
     color: '#ffd54f',
     mods: [
-      { id: 6, text: 'Players cannot Regenerate Life, Mana or Energy Shield' },
-      { id: 7, text: 'X% reduced effect of Curses on Monsters' },
+      { id: 6, text: 'Players cannot Regenerate Life, Mana or Energy Shield', badges: [AFFIX_BADGES.suffix] },
+      { id: 7, text: 'X% reduced effect of Curses on Monsters', badges: [AFFIX_BADGES.suffix] },
       {
         id: 8,
         text: 'Monsters have X% increased Area of Effect',
-        badges: [{ label: 'NM', color: TAB_COLORS.nightmare }],
+        badges: [{ label: 'NM', color: TAB_COLORS.avoid, title: 'Nightmare mod' }, AFFIX_BADGES.prefix],
       },
     ],
   },

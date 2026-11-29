@@ -1,13 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useRegexTrade } from './useRegexTrade'
-import {
-  MAP_MODS,
-  DANGER_COLORS,
-  DANGER_LABELS,
-  NIGHTMARE_REGROUPED,
-  type Danger,
-  type MapAffix,
-} from '@shared/data/regex/map-mods'
+import { MAP_MODS, DANGER_COLORS, DANGER_LABELS, NIGHTMARE_REGROUPED, type Danger } from '@shared/data/regex/map-mods'
 import { DEFAULT_MAP_STATE, sanitizeMapState, type MapStateSettings } from '@shared/data/regex/map-state'
 import { buildMapRegex } from './regex-engine'
 import { buildMapStateRegex } from './map-state-regex'
@@ -25,13 +18,13 @@ import {
   Search,
   CloseSmall,
 } from '@icon-park/react'
-import { TAB_COLORS, RegexCheckbox, loadSet, loadStorage, useRegexKey } from './mapmods-helpers'
+import { AFFIX_BADGES, TAB_COLORS, RegexCheckbox, loadSet, loadStorage, useRegexKey } from './mapmods-helpers'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { PoeReImportPanel } from './PoeReImportPanel'
 import poereIconTight from '../../assets/other/poere-logo-tight.svg'
 import { TradeResults } from './TradeResults'
 import { MAP_TIER_ICONS, ORIGINATOR_TIER_ICONS, TierPicker } from './TierPicker'
-import { ModList, type ModListBadge } from './ModList'
+import { ModList } from './ModList'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { generatePresetTags } from './preset-tags'
 import { InfoChip } from '../../shared/InfoChip'
@@ -40,12 +33,6 @@ import type { GeneratorHandle, GeneratorProps } from './generator-types'
 import { zebraRowBg } from '../../shared/utils'
 
 const DANGER_ORDER: Danger[] = ['lethal', 'dangerous', 'annoying', 'mild', 'harmless', 'beneficial']
-
-/** Rendered last on every mod row, so the P/S letters line up in one column. */
-const AFFIX_BADGES: Record<MapAffix, ModListBadge> = {
-  prefix: { label: 'P', color: 'var(--text-dim)', title: 'Prefix' },
-  suffix: { label: 'S', color: 'var(--text-dim)', title: 'Suffix' },
-}
 
 type Tab = 'qualifiers' | 'avoid' | 'want'
 type WantMode = 'any' | 'all'

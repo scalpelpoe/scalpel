@@ -141,13 +141,16 @@ export function ModList({
                       </span>
                     )}
                     {m.badges?.map((b) => (
+                      // Same dark pill as InfoChip; the fixed min width keeps one-letter
+                      // badges (P/S) stacked in a straight column down the list.
                       <span
                         key={b.label}
-                        className="text-[8px] font-semibold shrink-0"
+                        className="inline-flex items-center justify-center h-4 min-w-[16px] px-[3px] rounded-[4px] bg-black/30 text-[10px] font-bold leading-none shrink-0"
                         style={{ color: b.color }}
                         title={b.title}
                       >
-                        {b.label}
+                        <span aria-hidden={b.title ? true : undefined}>{b.label}</span>
+                        {b.title && <span className="sr-only">{b.title}</span>}
                       </span>
                     ))}
                   </div>

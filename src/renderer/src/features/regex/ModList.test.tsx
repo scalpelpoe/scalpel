@@ -24,11 +24,16 @@ describe('ModList badges', () => {
       { label: 'NM', color: 'red', title: 'Nightmare mod' },
       { label: 'S', color: 'grey', title: 'Suffix' },
     ])
-    const badges = [...container.querySelectorAll('span[title]')].filter((el) => el.textContent?.length)
-    expect(badges.map((b) => [b.textContent, b.getAttribute('title')])).toEqual([
+    const badges = [...container.querySelectorAll('span[title]')]
+    expect(badges.map((b) => [b.querySelector('[aria-hidden]')?.textContent, b.getAttribute('title')])).toEqual([
       ['NM', 'Nightmare mod'],
       ['S', 'Suffix'],
     ])
+  })
+
+  it('spells a titled badge out for screen readers', () => {
+    const container = renderList([{ label: 'P', color: 'grey', title: 'Prefix' }])
+    expect(container.querySelector('.sr-only')?.textContent).toBe('Prefix')
   })
 
   it('renders no badge when a row has none', () => {
