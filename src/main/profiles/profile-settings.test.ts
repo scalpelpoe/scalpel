@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'fs'
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
@@ -14,6 +14,7 @@ import {
   ensureProfileForGame,
   getEffectiveSettings,
   getProfileBackedSetting,
+  hydrateActiveProfileSettings,
   listProfileSummaries,
   switchActiveProfileByGameVariant,
   writeActiveRegexPresetsByGameVariant,
@@ -466,5 +467,79 @@ describe('profile-settings', () => {
     expect(store.get(LAST_PROFILE_ID_POE1_KEY)).toBe(poe1.id)
     expect(store.get(LAST_PROFILE_ID_POE2_KEY)).toBe(poe2.id)
     expect(profiles.listProfiles()).toHaveLength(2)
+  })
+
+  // #672: an active id whose file no longer loads (missing, or zeroed by a
+  // crash mid-write) left activeProfile null forever. The league row read ''
+  // as Private League, and league picks wrote silently to another profile.
+  it('falls back to the last-used profile when the active id does not resolve', () => {
+    const profiles = setupProfiles()
+    const poe1 = { ...profiles.createDefault(1), league: 'Covens' }
+    profiles.saveProfile(poe1)
+
+    const store = makeStore({
+      [PROFILE_VERSION_KEY]: 1,
+      [ACTIVE_PROFILE_ID_KEY]: 'gone',
+      [LAST_PROFILE_ID_POE1_KEY]: poe1.id,
+    })
+
+    const changes = hydrateActiveProfileSettings(store)
+
+    expect(store.get(ACTIVE_PROFILE_ID_KEY)).toBe(poe1.id)
+    expect(changes.some((c) => c.key === 'activeProfile')).toBe(true)
+    expect(getEffectiveSettings(store).activeProfile?.id).toBe(poe1.id)
+  })
+
+  it('leaves an intentionally empty active id alone', () => {
+    setupProfiles()
+    const store = makeStore({ [PROFILE_VERSION_KEY]: 1, [ACTIVE_PROFILE_ID_KEY]: '' })
+
+    expect(hydrateActiveProfileSettings(store)).toEqual([])
+    expect(store.get(ACTIVE_PROFILE_ID_KEY)).toBe('')
+  })
+
+  it('activates the written profile when the active id does not resolve', () => {
+    const profiles = setupProfiles()
+    const poe1 = { ...profiles.createDefault(1), league: '' }
+    profiles.saveProfile(poe1)
+
+    const store = makeStore({
+      [PROFILE_VERSION_KEY]: 1,
+      [ACTIVE_PROFILE_ID_KEY]: 'gone',
+      [LAST_PROFILE_ID_POE1_KEY]: poe1.id,
+    })
+
+    const changes = writeLastUsedProfileSettingByGameVariant(store, 1, 'league', 'Covens')
+
+    expect(store.get(ACTIVE_PROFILE_ID_KEY)).toBe(poe1.id)
+    const active = changes.find((c) => c.key === 'activeProfile')
+    expect(active?.value).toMatchObject({ id: poe1.id, league: 'Covens' })
+    expect(getEffectiveSettings(store).activeProfile?.league).toBe('Covens')
+  })
+
+  it('does not activate an other-game profile when the active id does not resolve', () => {
+    const profiles = setupProfiles()
+    const poe2 = profiles.createDefault(2)
+    profiles.saveProfile(poe2)
+
+    const store = makeStore({
+      [PROFILE_VERSION_KEY]: 1,
+      [ACTIVE_PROFILE_ID_KEY]: 'gone',
+      [LAST_PROFILE_ID_POE2_KEY]: poe2.id,
+    })
+
+    expect(writeLastUsedProfileSettingByGameVariant(store, 2, 'league', 'Standard')).toEqual([])
+    expect(store.get(ACTIVE_PROFILE_ID_KEY)).toBe('gone')
+  })
+
+  it('saves profiles without leaving temp files behind', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'scalpel-profiles-'))
+    const profiles = initProfileStore(dir)
+    const poe1 = profiles.createDefault(1)
+    profiles.saveProfile(poe1)
+    profiles.saveProfile({ ...poe1, league: 'Covens' })
+
+    expect(readdirSync(join(dir, 'profiles'))).toEqual([`${poe1.id}.json`])
+    expect(profiles.getProfile(poe1.id)?.league).toBe('Covens')
   })
 })

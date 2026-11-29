@@ -228,6 +228,9 @@ export function applyProfileSettingForGame<K extends ProfileSettingKey>(
   const previous = capturePreviousSettings(store)
   const changes = writeLastUsedProfileSettingByGameVariant(store, variant, key, value)
   if (changes.length > 0) {
+    // A write that had to adopt a profile (no loadable active one) activates
+    // it, so load its filter/hotkeys like any other activation.
+    applyProfileHydrationSideEffects(changes, previous)
     applyProfileEditSideEffect(key, value)
     broadcastSettingUpdates(sender, changes, previous, getEffectiveSettings(store))
   }

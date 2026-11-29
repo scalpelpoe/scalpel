@@ -126,8 +126,16 @@ export function hydrateProfileSettings(store: Store<AppSettings>, profile: PoePr
 
 export function hydrateActiveProfileSettings(store: Store<AppSettings>): ProfileChangedSetting[] {
   const id = store.get(ACTIVE_PROFILE_ID_KEY)
-  const profile = id ? profileStore().getProfile(id) : null
-  return profile ? hydrateProfileSettings(store, profile) : []
+  if (!id) return []
+  const profile = profileStore().getProfile(id)
+  if (profile) return hydrateProfileSettings(store, profile)
+  // The id names a profile that no longer loads: its file is missing, or was
+  // zeroed by a crash mid-write. Nothing else repairs this, so activeProfile
+  // stayed null until a game switch: the league row read '' as Private League
+  // and every pick wrote to another profile (#672). Fall back the way a game
+  // switch would.
+  console.warn(`[profiles] active profile ${id} did not load; falling back`)
+  return switchActiveProfileByGameVariant(store, store.get(PROFILE_VERSION_KEY) === 2 ? 2 : 1)
 }
 
 export function switchActiveProfileById(store: Store<AppSettings>, id: string): ProfileChangedSetting[] {
@@ -245,6 +253,11 @@ export function writeLastUsedProfileSettingByGameVariant<K extends ProfileSettin
   const activeId = store.get(ACTIVE_PROFILE_ID_KEY)
   if (activeId && profile && profile.id === activeId) {
     return [{ key: 'activeProfile', value: getActiveProfile(store), reason: 'edit' }]
+  }
+  // No loadable active profile and this edit is for the current game: adopt the
+  // profile just written, or the edit lands nowhere the settings UI reads (#672).
+  if (!active && profile && variant === (store.get(PROFILE_VERSION_KEY) === 2 ? 2 : 1)) {
+    return hydrateProfileSettings(store, profile)
   }
   return []
 }

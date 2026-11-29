@@ -1,4 +1,4 @@
-import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, unlinkSync } from 'fs'
+import { writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync, renameSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
 import type Store from 'electron-store'
@@ -124,7 +124,13 @@ export class ProfileStore {
     this.ensureDir()
     const normalized = this.normalize(profile)
     if (!normalized) return
-    writeFileSync(this.filePath(normalized.id), JSON.stringify(normalized, null, 2), 'utf-8')
+    // Write-then-rename so a crash mid-write can't leave a zeroed profile. An
+    // unreadable active profile stranded the settings UI on Private League (#672).
+    // The .tmp suffix keeps a stray temp file out of listProfiles' *.json scan.
+    const path = this.filePath(normalized.id)
+    const tmp = `${path}.tmp`
+    writeFileSync(tmp, JSON.stringify(normalized, null, 2), 'utf-8')
+    renameSync(tmp, path)
   }
 
   deleteProfile(id: string): void {
