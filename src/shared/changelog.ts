@@ -1,6 +1,6 @@
 export const CHANGELOG: { version: string; notes: string[] }[] = [
   {
-    version: '1.0.7-rc4',
+    version: '1.0.7-rc5',
     notes: [
       'Added a price tracker for uniques over a div.',
       "Added a font size a11y setting for jacksenic's bat eyes.",
@@ -10,6 +10,8 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       "Scrying Orb price checks now price the orb's map area.",
       'Added map modifier rewards to the PoE1 Regex Tool, with a Sort by reward toggle.',
       'Added a Timeless Jewel setting to search by seed, leader, or both.',
+      'Added the Tainted Chromatic Orb to the Socket Recolor calculator.',
+      'Added icons for 3.30 items like Threads and Viscera.',
       'Refreshed mod tier data.',
       "Updated the regex tool's map, gem, item and beast data.",
       'Updated plugin sdk with some new features.',
