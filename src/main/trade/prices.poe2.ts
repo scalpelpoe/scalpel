@@ -204,6 +204,7 @@ export function applyProxyResponse(
         divineValue: info.divineValue,
         graph: line.sparkline?.data,
         ninjaType: overview.type,
+        ...(line.variant ? { variant: line.variant } : {}),
       })
     }
   }

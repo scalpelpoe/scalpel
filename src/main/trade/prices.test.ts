@@ -355,6 +355,28 @@ describe('processDenseResponse price entries', () => {
     expect(doctor?.category).toBe('divination-cards')
   })
 
+  it('carries the ninja variant onto plugin entries when a row has one', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 200 }] }],
+      itemOverviews: [
+        {
+          type: 'UniqueAccessory',
+          lines: [
+            { name: 'Mageblood', variant: '5 Flasks, Heavy Belt', chaos: 350000 },
+            { name: 'Mageblood', variant: '2 Flasks, Heavy Belt', chaos: 10000 },
+          ],
+        },
+      ],
+    }
+    const entries: PriceEntry[] = []
+    processDenseResponse(resp as never, entries)
+    expect(entries.filter((e) => e.name === 'Mageblood').map((e) => e.variant)).toEqual([
+      '5 Flasks, Heavy Belt',
+      '2 Flasks, Heavy Belt',
+    ])
+    expect(entries.find((e) => e.name === 'Divine Orb')).not.toHaveProperty('variant')
+  })
+
   it('backfills divineValue for entries seen before Divine Orb in the response', () => {
     const resp = {
       currencyOverviews: [

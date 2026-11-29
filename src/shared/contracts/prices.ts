@@ -17,4 +17,8 @@ export interface PriceEntry {
    *  details endpoint only accepts the raw form. Captured live on each refresh
    *  so a new GGG category needs no code change. */
   ninjaType?: string
+  /** poe.ninja's variant label when one name has several priced rows (e.g.
+   *  Mageblood "5 Flasks, Heavy Belt", "Foul Staff, 6L"). Absent for rows
+   *  without a variant. */
+  variant?: string
 }
