@@ -1172,7 +1172,7 @@ export function buildTradeQuery(
     'pseudo.pseudo_number_of_empty_suffix_mods',
     'pseudo.pseudo_number_of_affix_mods',
   ])
-  // Map pseudo stats (More Scarabs, etc.) go through stat filters too
+  // Map pseudo stats (More Threads, etc.) go through stat filters too
   const mapPseudoIds = new Set([
     'pseudo.pseudo_map_more_scarab_drops',
     'pseudo.pseudo_map_more_currency_drops',
@@ -2218,7 +2218,7 @@ export async function searchMapsByRegex(
   if (qualifiers.packsize) mapFilterObj.map_packsize = { min: qualifiers.packsize }
   if (qualifiers.rarity) mapFilterObj.map_iir = { min: qualifiers.rarity }
 
-  // Pseudo stat qualifiers (More Maps, More Currency, More Scarabs, More Div Cards)
+  // Pseudo stat qualifiers (More Maps, More Currency, More Threads, More Div Cards)
   const pseudoQualMap: Record<string, string> = {
     moremaps: 'pseudo.pseudo_map_more_map_drops',
     morecurrency: 'pseudo.pseudo_map_more_currency_drops',

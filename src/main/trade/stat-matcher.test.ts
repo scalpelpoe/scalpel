@@ -1365,6 +1365,8 @@ describe('matchItemMods', () => {
       const moreScarabs = filters.find((f) => f.id === 'pseudo.pseudo_map_more_scarab_drops')!
       expect(moreScarabs.value).toBe(20)
       expect(moreScarabs.enabled).toBe(true)
+      // #668: 3.30 renamed the drop to Threads; the chip names what the map prints.
+      expect(moreScarabs.text).toBe('More Threads: +20%')
     })
 
     // 3.30: map mods roll "Atlas Drops" (trade key map_bonus). The Item Quantity

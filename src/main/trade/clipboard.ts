@@ -352,7 +352,9 @@ export function parseItemText(rawText: string): PoeItem | null {
         .trim()
         .replace(/^Foil\s+/i, '')
     : undefined
-  const mapMoreScarabs = extractNum(allLines, 'More Scarabs:')
+  // 3.30 replaced Scarabs with Threads; the line now reads "More Threads:" but trade
+  // still indexes it on pseudo_map_more_scarab_drops (#668). Old text kept as fallback.
+  const mapMoreScarabs = extractNum(allLines, 'More Threads:') ?? extractNum(allLines, 'More Scarabs:')
   const mapMoreCurrency = extractNum(allLines, 'More Currency:')
   const mapMoreMaps = extractNum(allLines, 'More Maps:')
   const mapMoreDivCards = extractNum(allLines, 'More Divination Cards:')

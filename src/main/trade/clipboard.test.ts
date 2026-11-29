@@ -1248,6 +1248,49 @@ describe('parseItemText', () => {
       expect(item.mapPackSize).toBe(25)
     })
 
+    // #668: 3.30 replaced Scarabs with Threads, so the map property line now reads
+    // "More Threads:". Trade still indexes it on pseudo_map_more_scarab_drops.
+    it('reads More Threads as the map scarab/thread drop property (#668)', () => {
+      const text = [
+        'Item Class: Maps',
+        'Rarity: Rare',
+        'Dream Path',
+        'Map (Tier 16)',
+        '--------',
+        'Atlas Drops: +72% (augmented)',
+        'Item Rarity: +50% (augmented)',
+        'Monster Pack Size: +29% (augmented)',
+        'More Threads: +148% (augmented)',
+        'More Currency: +45% (augmented)',
+        '--------',
+        'Item Level: 84',
+        '--------',
+        'Monster Level: 83',
+        '--------',
+        "Area is Influenced by the Originator's Memories (implicit)",
+      ].join('\n')
+
+      const item = parseItemText(text)!
+
+      expect(item.mapMoreScarabs).toBe(148)
+      expect(item.mapMoreCurrency).toBe(45)
+    })
+
+    it('still reads the pre-3.30 More Scarabs line', () => {
+      const text = [
+        'Item Class: Maps',
+        'Rarity: Rare',
+        'Dream Path',
+        'Map (Tier 16)',
+        '--------',
+        'More Scarabs: +40% (augmented)',
+        '--------',
+        'Item Level: 84',
+      ].join('\n')
+
+      expect(parseItemText(text)!.mapMoreScarabs).toBe(40)
+    })
+
     // 3.30 prints a zero-width space (U+200B) in front of keyworded effect names.
     // The trade stat text has none, so a line that keeps it matches nothing.
     it('drops the zero-width space printed before keyworded effect names', () => {

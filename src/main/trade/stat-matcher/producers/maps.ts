@@ -112,11 +112,12 @@ export function buildMapFilters(
         enabled: true,
         type: 'map',
       })
-    // More Scarabs/Currency/Maps/Div Cards are pseudo stats
+    // More Threads/Currency/Maps/Div Cards are pseudo stats. Threads replaced Scarabs
+    // in 3.30; trade kept the scarab id (and its "More Scarabs" label) for them (#668).
     if (itemInfo.mapMoreScarabs)
       out.push({
         id: 'pseudo.pseudo_map_more_scarab_drops',
-        text: `More Scarabs: +${itemInfo.mapMoreScarabs}%`,
+        text: `More Threads: +${itemInfo.mapMoreScarabs}%`,
         value: itemInfo.mapMoreScarabs,
         min: MAP_MIN(itemInfo.mapMoreScarabs, pct),
         max: null,
