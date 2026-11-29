@@ -6,6 +6,15 @@ import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle } from './generator-types'
 import { MapsGenerator } from './MapsGenerator'
 
+function sortByReward() {
+  fireEvent.click(screen.getByText(/^Avoid/))
+  fireEvent.click(screen.getByText('Sort by reward'))
+}
+
+function preset(qualifiers: RegexPreset['qualifiers'], extra: Partial<RegexPreset> = {}): RegexPreset {
+  return { id: 'p', name: 'p', regex: '', avoid: [], want: [], wantMode: 'any', qualifiers, nightmare: true, ...extra }
+}
+
 function openMaps() {
   const ref = createRef<GeneratorHandle>()
   const onRegexChange = vi.fn<(regex: string) => void>()
@@ -32,7 +41,7 @@ function matchesMap(regex: string, currency: number, rarity: number, mod = '') {
   )
 }
 
-describe('Maps reward optimizer', () => {
+describe('Maps reward sort', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.stubGlobal('api', { onRateLimit: () => () => {} })
@@ -40,7 +49,8 @@ describe('Maps reward optimizer', () => {
 
   it('matches both inclusive totals, ranks contributors and lets the player veto one', () => {
     const { ref, regex } = openMaps()
-    fireEvent.click(screen.getByRole('button', { name: 'Optimize' }))
+    act(() => ref.current!.applyPreset(preset({ morecurrency: 90, rarity: 70 })))
+    sortByReward()
     expect(ref.current!.getPresetPayload()).toMatchObject({
       qualifiers: { morecurrency: 90, rarity: 70 },
       avoid: [],
@@ -63,29 +73,37 @@ describe('Maps reward optimizer', () => {
 
   it('uses custom minimums and preserves existing preset constraints when ranking', () => {
     const { ref, regex } = openMaps()
-    const preset: RegexPreset = {
-      id: 'custom',
-      name: 'Threads',
-      regex: '',
-      avoid: [1305115176],
-      want: [583869527],
-      wantMode: 'all',
-      qualifiers: { morescarabs: 43, quality: 18 },
-      nightmare: false,
-    }
-    act(() => ref.current!.applyPreset(preset))
+    const p = preset(
+      { morescarabs: 43, quality: 18 },
+      { avoid: [1305115176], want: [583869527], wantMode: 'all', nightmare: false },
+    )
+    act(() => ref.current!.applyPreset(p))
     const original = regex()
-    fireEvent.click(screen.getByRole('button', { name: 'Optimize' }))
+    sortByReward()
     expect(regex()).toBe(original)
     expect(ref.current!.getPresetPayload()).toMatchObject({
-      qualifiers: preset.qualifiers,
-      avoid: preset.avoid,
-      want: preset.want,
+      qualifiers: p.qualifiers,
+      avoid: p.avoid,
+      want: p.want,
       wantMode: 'all',
+      nightmare: false,
     })
-    expect(screen.getByText('More Threads ≥43%')).toBeVisible()
+    // Threads mods are Nightmare-only; sorting leaves the Nightmare toggle as the player set it.
+    fireEvent.click(screen.getAllByText('Show Nightmare mods')[0])
     expect(screen.getAllByRole('checkbox')[0]).toHaveTextContent('More Threads')
     fireEvent.click(screen.getByRole('button', { name: /Want/ }))
     expect(screen.getByRole('checkbox', { name: /increased Magic Monsters/ })).toHaveTextContent('Pack Size')
+  })
+
+  it('ranks by total rewards without minimums and leaves the qualifiers alone', () => {
+    const { ref, regex } = openMaps()
+    const original = regex()
+    sortByReward()
+    expect(screen.getByText('Sorted by Rewards')).toBeVisible()
+    expect(ref.current!.getPresetPayload().qualifiers).toEqual({})
+    expect(regex()).toBe(original)
+    // The toggle is a view preference: off restores the danger grouping.
+    fireEvent.click(screen.getByText('Sort by reward'))
+    expect(screen.queryByText('Sorted by Rewards')).toBeNull()
   })
 })

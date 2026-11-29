@@ -5,7 +5,7 @@ import { DEFAULT_MAP_STATE, sanitizeMapState, type MapStateSettings } from '@sha
 import { buildMapRegex } from './regex-engine'
 import { buildMapStateRegex } from './map-state-regex'
 import { buildQualifierRegex, QUALIFIERS, QUALIFIER_GROUPS, type QualifierValues } from './Qualifiers'
-import { DEFAULT_REWARD_TARGETS, formatRewards, rankMapRewards, rewardTargets } from './map-reward-plan'
+import { formatRewards, rankMapRewards, rewardTargets } from './map-reward-plan'
 import {
   AddOne,
   Forbid,
@@ -92,6 +92,11 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   useEffect(() => {
     localStorage.setItem(key('optimize'), String(optimizeNumbers))
   }, [optimizeNumbers, key])
+  // Avoid-tab view preference: rank mods by map reward instead of grouping by danger.
+  const [sortByReward, setSortByReward] = useState(() => loadStorage(key('reward-sort'), false, (s) => s === 'true'))
+  useEffect(() => {
+    localStorage.setItem(key('reward-sort'), String(sortByReward))
+  }, [sortByReward, key])
 
   // ---- Ephemeral UI state --------------------------------------------------
   const [panel, setPanel] = useState<MapsPanel>(null)
@@ -110,7 +115,6 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
     if (panel !== null) onPanelOpenRef.current?.()
   }, [panel])
   const [search, setSearch] = useState('')
-  const [reviewRewards, setReviewRewards] = useState(false)
   const [showAllTiers, setShowAllTiers] = useState(false)
   const [avoidCollapsed, setAvoidCollapsed] = useState<Set<string>>(
     new Set(['dangerous', 'annoying', 'mild', 'harmless', 'beneficial']),
@@ -171,28 +175,12 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
       : []
 
   const targets = rewardTargets(qualifiers)
-  const hasTargets = Object.keys(targets).length > 0
-  const reviewing = tab === 'avoid' && reviewRewards && hasTargets
-  const grouped = reviewing
+  const sortingByReward = tab === 'avoid' && sortByReward
+  const grouped = sortingByReward
     ? rankMapRewards(visibleMods, targets).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
     : tab === 'want'
       ? [...regularGroups, ...nightmareGroup]
       : [...nightmareGroup, ...regularGroups]
-
-  const optimize = (): void => {
-    if (!hasTargets) setQualifiers((prev) => ({ ...prev, ...DEFAULT_REWARD_TARGETS }))
-    setSearch('')
-    setPanel(null)
-    onPanelOpen?.()
-    setShowNightmare(true)
-    setReviewRewards(true)
-    setAvoidCollapsed((prev) => {
-      const next = new Set(prev)
-      next.delete('contributors')
-      return next
-    })
-    setTab('avoid')
-  }
 
   const avoidMods = MAP_MODS.filter((m) => avoid.has(m.id))
   const wantMods = MAP_MODS.filter((m) => want.has(m.id))
@@ -249,7 +237,6 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   // Hydrate every piece of Maps state a preset carries. Shared by the container's
   // load-a-saved-preset path and the poe.re import, which builds the same shape.
   const hydrate = (preset: RegexPreset): void => {
-    setReviewRewards(false)
     setAvoid(new Set(preset.avoid))
     setWant(new Set(preset.want))
     setWantMode(preset.wantMode)
@@ -431,11 +418,8 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
         avoid={avoid}
         want={want}
         qualifierCount={qualifierCount}
-        targetSummary={formatRewards(hasTargets ? targets : DEFAULT_REWARD_TARGETS, true)}
-        hasTargets={hasTargets}
-        reviewing={reviewing}
-        optimize={optimize}
-        endReview={() => setReviewRewards(false)}
+        sortByReward={sortByReward}
+        setSortByReward={setSortByReward}
         showTradeResults={showTradeResults}
         optimizeNumbers={optimizeNumbers}
         setOptimizeNumbers={setOptimizeNumbers}
@@ -485,11 +469,8 @@ interface MapsGeneratorBodyProps {
   avoid: Set<number>
   want: Set<number>
   qualifierCount: number
-  targetSummary: string
-  hasTargets: boolean
-  reviewing: boolean
-  optimize: () => void
-  endReview: () => void
+  sortByReward: boolean
+  setSortByReward: React.Dispatch<React.SetStateAction<boolean>>
   showTradeResults: boolean
   optimizeNumbers: boolean
   setOptimizeNumbers: React.Dispatch<React.SetStateAction<boolean>>
@@ -518,11 +499,8 @@ function MapsGeneratorBody({
   avoid,
   want,
   qualifierCount,
-  targetSummary,
-  hasTargets,
-  reviewing,
-  optimize,
-  endReview,
+  sortByReward,
+  setSortByReward,
   showTradeResults,
   optimizeNumbers,
   setOptimizeNumbers,
@@ -625,19 +603,6 @@ function MapsGeneratorBody({
             }}
             color={TAB_COLORS.qualifiers}
           />
-          <button
-            type="button"
-            onClick={optimize}
-            aria-describedby="map-optimize-hint"
-            className="ml-auto shrink-0 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold text-accent hover:bg-white/20 focus-visible:ring-1 focus-visible:ring-accent"
-          >
-            Optimize
-          </button>
-          <span id="map-optimize-hint" className="w-full text-[11px] text-text-dim">
-            {hasTargets
-              ? 'Optimize ranks mods by their contribution to your minimums.'
-              : `Optimize starts with ${targetSummary}.`}
-          </span>
         </div>
       )}
 
@@ -646,21 +611,12 @@ function MapsGeneratorBody({
           className="flex flex-wrap items-center justify-center gap-[6px] px-3 py-[6px] border-b border-border"
           style={{ background: 'var(--bg-solid)' }}
         >
-          {reviewing && (
-            <div className="flex-1 min-w-[160px] text-[11px]">
-              <div className="font-semibold text-text">{targetSummary}</div>
-              <div className="text-text-dim">Check mods you avoid. Maps must meet every minimum.</div>
-            </div>
-          )}
-          {reviewing && (
-            <button
-              type="button"
-              className="text-[11px] text-accent focus-visible:ring-1 focus-visible:ring-accent"
-              onClick={endReview}
-            >
-              Group by danger
-            </button>
-          )}
+          <FilterChip
+            label="Sort by reward"
+            active={sortByReward}
+            onClick={() => setSortByReward((v) => !v)}
+            color={TAB_COLORS.qualifiers}
+          />
           <FilterChip
             label="Show Nightmare mods"
             active={showNightmare}
