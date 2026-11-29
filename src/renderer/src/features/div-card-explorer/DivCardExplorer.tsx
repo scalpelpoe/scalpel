@@ -225,9 +225,6 @@ export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
   }
 
   const topEv = sorted.length > 0 ? sorted[0].totalEv : 1
-  // No column at all when ninja priced no area (fetch failed, or a league
-  // without the ScryingOrb overview), rather than a blank strip on every row.
-  const showScryingColumn = Object.keys(scryingPrices).length > 0
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
@@ -293,13 +290,11 @@ export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
                     onSelectItem?.()
                   }}
                 />
-                {showScryingColumn && (
-                  <ScryingOrbPriceChip
-                    area={scryingAreaForMap(entry.map.name)}
-                    chaosValue={scryingPrices[scryingAreaForMap(entry.map.name)]}
-                    divineRate={divineRate}
-                  />
-                )}
+                <ScryingOrbPriceChip
+                  area={scryingAreaForMap(entry.map.name)}
+                  chaosValue={scryingPrices[scryingAreaForMap(entry.map.name)]}
+                  divineRate={divineRate}
+                />
               </div>
 
               {isExpanded && (

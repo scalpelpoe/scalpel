@@ -8,7 +8,7 @@ afterEach(() => {
 })
 
 describe('ScryingOrbPriceChip', () => {
-  it('shows the chaos price under the Scrying Orb icon', () => {
+  it('shows the Scrying Orb icon inline with the chaos price', () => {
     const { container, getByAltText } = render(<ScryingOrbPriceChip area="Dunes" chaosValue={8} divineRate={172} />)
     expect(container.textContent).toBe('8')
     expect(getByAltText('Scrying Orb').getAttribute('src')).toContain('ScryingOrb.png')
@@ -29,12 +29,8 @@ describe('ScryingOrbPriceChip', () => {
     expect(screen.getByTestId('hover-tooltip').textContent).toBe('Scrying Orb (Dunes) on poe.ninja')
   })
 
-  it('renders an empty spacer when the area is unpriced', () => {
-    const { container, queryByAltText } = render(
-      <ScryingOrbPriceChip area="Colonnade" chaosValue={undefined} divineRate={172} />,
-    )
-    expect(container.textContent).toBe('')
-    expect(queryByAltText('Scrying Orb')).toBeNull()
-    expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
+  it('renders nothing when the area is unpriced', () => {
+    const { container } = render(<ScryingOrbPriceChip area="Colonnade" chaosValue={undefined} divineRate={172} />)
+    expect(container.firstElementChild).toBeNull()
   })
 })

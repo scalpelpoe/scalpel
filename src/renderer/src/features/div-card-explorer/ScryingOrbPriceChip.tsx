@@ -14,26 +14,26 @@ interface ScryingOrbPriceChipProps {
   divineRate: number
 }
 
-/** Right-hand bookend of a Div Card Explorer map row, mirroring MapInfoBlock on
- *  the left: the orb where the map icon sits, and ninja's price for that area's
- *  Scrying Orb in the same pill and type as the map's EV, so cost and EV read
- *  against each other. It is ninja's aggregate, not a live listing; the
- *  expanded panel's ScryingOrbButton still runs the live trade search. An
- *  unpriced area keeps the column's width so the bookends stay aligned. */
-export function ScryingOrbPriceChip({ area, chaosValue, divineRate }: ScryingOrbPriceChipProps): JSX.Element {
-  if (chaosValue == null || chaosValue <= 0) return <div className="w-16 shrink-0" aria-hidden />
+/** poe.ninja's price for a map area's Scrying Orb, pinned to the bottom-right
+ *  corner of its Div Card Explorer row, where the card chips rarely reach.
+ *  Absolutely positioned so it takes no width from the card chips. It is
+ *  ninja's aggregate, not a live listing; the expanded
+ *  panel's ScryingOrbButton still runs the live trade search. Renders nothing
+ *  for an unpriced area. */
+export function ScryingOrbPriceChip({ area, chaosValue, divineRate }: ScryingOrbPriceChipProps): JSX.Element | null {
+  if (chaosValue == null || chaosValue <= 0) return null
   const { text, currencyKey } = formatDivCardPrice(chaosValue, divineRate)
   return (
-    // min-w, not w: a four-character price ("15.8") at a raised font scale
-    // outgrows 64px, and the pill should widen rather than spill.
-    <HoverTooltip text={`Scrying Orb (${area}) on poe.ninja`} className="min-w-[64px] shrink-0 justify-center z-[1]">
-      <div className="flex flex-col items-center gap-[2px]">
-        <img src={SCRYING_ORB_ICON} alt="Scrying Orb" className="w-8 h-8 object-contain" />
-        <span className="text-xs font-bold font-mono text-text inline-flex items-center gap-[3px] bg-black/30 rounded-full py-[3px] px-2">
+    // flex, not block: a block wrapper around the inline-flex tooltip span
+    // reserves line descender space below the pill.
+    <div className="absolute bottom-0 right-0 z-[2] flex">
+      <HoverTooltip text={`Scrying Orb (${area}) on poe.ninja`}>
+        <span className="text-xs font-bold font-mono text-text inline-flex items-center gap-1 bg-black/40 rounded-tl-lg py-[3px] pl-1 pr-[6px] leading-none">
+          <img src={SCRYING_ORB_ICON} alt="Scrying Orb" className="w-4 h-4 object-contain" />
           {text}
-          <CurrencyIcon name={currencyKey} className="w-3 h-3" />
+          <CurrencyIcon name={currencyKey} className="w-[14px] h-[14px]" />
         </span>
-      </div>
-    </HoverTooltip>
+      </HoverTooltip>
+    </div>
   )
 }
