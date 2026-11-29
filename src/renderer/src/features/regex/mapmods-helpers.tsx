@@ -16,6 +16,11 @@ export const TAB_COLORS = {
   custom: '#90a4ae',
 } as const
 
+/** Label text for a row in the regex tool's lists (mods, qualifiers, map state).
+ *  12px in --text whether or not the row is on: the checkbox and row tint carry the
+ *  state, so the label itself stays readable over a busy game frame. */
+export const ROW_LABEL_CLASS = 'text-[12px] leading-snug text-text'
+
 /** The P/S badge on every map mod row. Pass it last in a row's badges so the letters
  *  sit in one column at the row's right edge. */
 export const AFFIX_BADGES: Record<MapAffix, ModListBadge> = {

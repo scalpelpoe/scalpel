@@ -18,7 +18,15 @@ import {
   Search,
   CloseSmall,
 } from '@icon-park/react'
-import { AFFIX_BADGES, TAB_COLORS, RegexCheckbox, loadSet, loadStorage, useRegexKey } from './mapmods-helpers'
+import {
+  AFFIX_BADGES,
+  ROW_LABEL_CLASS,
+  TAB_COLORS,
+  RegexCheckbox,
+  loadSet,
+  loadStorage,
+  useRegexKey,
+} from './mapmods-helpers'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { PoeReImportPanel } from './PoeReImportPanel'
 import poereIconTight from '../../assets/other/poere-logo-tight.svg'
@@ -752,14 +760,7 @@ function MapsGeneratorBody({
                           qualifiers[q.id] != null && qualifiers[q.id]! > 0 ? 'rgba(129,199,132,0.08)' : zebraRowBg(qi),
                       }}
                     >
-                      <span
-                        className="text-[11px] flex-1"
-                        style={{
-                          color: qualifiers[q.id] != null && qualifiers[q.id]! > 0 ? 'var(--text)' : 'var(--text-dim)',
-                        }}
-                      >
-                        {q.label}
-                      </span>
+                      <span className={`${ROW_LABEL_CLASS} flex-1`}>{q.label}</span>
                       <ScrubInput
                         value={qualifiers[q.id] ?? null}
                         placeholder="--"
@@ -893,7 +894,7 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
             onChange={() => setMapState((prev) => ({ ...prev, rarityRare: !prev.rarityRare }))}
           />
           <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(4) }}>
-            <span className="text-[11px] flex-1 text-text-dim">Rarity match</span>
+            <span className={`${ROW_LABEL_CLASS} flex-1`}>Rarity match</span>
             <FilterChip
               label="Include"
               active={mapState.rarityInclude}
@@ -943,9 +944,7 @@ function ToggleRow({
       onClick={onChange}
     >
       <RegexCheckbox checked={checked} color={TAB_COLORS.qualifiers} />
-      <span className="text-[11px] flex-1" style={{ color: checked ? 'var(--text)' : 'var(--text-dim)' }}>
-        {label}
-      </span>
+      <span className={`${ROW_LABEL_CLASS} flex-1`}>{label}</span>
     </div>
   )
 }
@@ -973,9 +972,7 @@ function MapStateFilterRow({
     <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(index) }}>
       <div className="flex items-center gap-2 flex-1 cursor-pointer select-none" onClick={onToggle}>
         <RegexCheckbox checked={active} color={TAB_COLORS.qualifiers} />
-        <span className="text-[11px]" style={{ color: active ? 'var(--text)' : 'var(--text-dim)' }}>
-          {label}
-        </span>
+        <span className={ROW_LABEL_CLASS}>{label}</span>
       </div>
       <FilterChip label="Include" active={includeActive} onClick={onInclude} color={TAB_COLORS.qualifiers} />
       <FilterChip label="Exclude" active={excludeActive} onClick={onExclude} color={TAB_COLORS.qualifiers} />

@@ -1,6 +1,6 @@
 import { Down, Right } from '@icon-park/react'
 import { InfoChip } from '../../shared/InfoChip'
-import { formatModText, RegexCheckbox } from './mapmods-helpers'
+import { formatModText, RegexCheckbox, ROW_LABEL_CLASS } from './mapmods-helpers'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { zebraRowBg } from '../../shared/utils'
 
@@ -114,10 +114,7 @@ export function ModList({
                     }}
                   >
                     <RegexCheckbox checked={isSelected} color={tabColor} />
-                    <span
-                      className="text-[11px] flex-1"
-                      style={{ color: isSelected || m.detail ? 'var(--text)' : 'var(--text-dim)' }}
-                    >
+                    <span className={`${ROW_LABEL_CLASS} flex-1`}>
                       {formatModText(m.text)}
                       {m.detail && (
                         <span
