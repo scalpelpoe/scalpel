@@ -81,6 +81,8 @@ export interface NinjaItemRef {
    *  its own line, slugged by the area name, so it names both the price and
    *  the page. */
   scryingArea?: string
+  /** Gem imbue lines ("Supported by Level 1 Disempower") for PoE1 ImbuedGem items. */
+  imbues?: string[]
 }
 
 const NINJA_HOST_BY_VERSION: Record<1 | 2, string> = {
@@ -184,10 +186,21 @@ export function ninjaLeagueSegment(league: string, leagueSlugMap: Record<string,
   return leagueSlugMap[league] ?? null
 }
 
+const IMBUE_SUPPORT_RE = /^Supported by Level \d+\s+(.+?)(?:\s*\([^)]*\))?$/i
+
+/** Extract the imbue support name from a skill gem's imbues array. */
+function extractImbueSupport(imbues?: string[]): string | undefined {
+  for (const line of imbues ?? []) {
+    const m = IMBUE_SUPPORT_RE.exec(line)
+    if (m) return m[1].replace(/\s+Support$/i, '').trim()
+  }
+  return undefined
+}
+
 /** Map an item to its poe.ninja category segment, or null if the item isn't
  *  the kind of thing poe.ninja prices (rare equipment, magic flasks, etc.).
  *  Returned slugs are taken from APT's NAMESPACE_MAP -- the source of truth. */
-function ninjaCategory(item: { name: string; baseType: string; rarity: string; itemClass: string }): string | null {
+function ninjaCategory(item: NinjaItemRef): string | null {
   const cls = item.itemClass
   if (item.rarity === 'Unique') {
     if (cls === 'Maps') return 'unique-maps'
@@ -203,7 +216,7 @@ function ninjaCategory(item: { name: string; baseType: string; rarity: string; i
   }
   if (cls === 'Divination Cards') return 'divination-cards'
   if (cls === 'Maps') return 'maps'
-  if (SKILL_GEM_CLASSES.has(cls)) return 'skill-gems'
+  if (SKILL_GEM_CLASSES.has(cls)) return extractImbueSupport(item.imbues) ? 'imbued-gems' : 'skill-gems'
   // The clipboard's Class field is a single bucket "Stackable Currency" for nearly
   // every stackable currency-like item -- essences, scarabs, oils, etc. all arrive
   // tagged that way, not under their named classes. So we route subcategories by
@@ -322,7 +335,7 @@ function gemVariant(item: {
  *   - Beasts (name == baseType), currency, div cards, etc.: no variant.
  */
 export function deriveItemVariant(item: NinjaItemRef): string | undefined {
-  if (SKILL_GEM_CLASSES.has(item.itemClass)) return gemVariant(item)
+  if (SKILL_GEM_CLASSES.has(item.itemClass)) return extractImbueSupport(item.imbues) ?? gemVariant(item)
   if (item.rarity === 'Unique' && item.baseType && item.baseType !== item.name) {
     const links = item.linkedSockets ?? 0
     return links >= 5 ? `${item.baseType}, ${links}L` : item.baseType

@@ -428,6 +428,46 @@ describe('processDenseResponse price entries', () => {
     expect(entries.filter((e) => e.name === 'Chaos Orb')).toHaveLength(1)
     expect(lookupPrice('Chaos Orb', 'Chaos Orb')?.graph).toEqual([0, 1])
   })
+
+  it('prices ImbuedGem variants by imbue support without colliding with regular SkillGem prices', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],
+      itemOverviews: [
+        {
+          type: 'SkillGem',
+          lines: [{ name: 'Flame Surge', variant: '20 20', chaos: 15 }],
+        },
+        {
+          type: 'ImbuedGem',
+          lines: [{ name: 'Flame Surge', variant: 'Disempower', chaos: 1234689 }],
+        },
+      ],
+    }
+    processDenseResponse(resp as never, [])
+
+    expect(
+      lookupPriceForItem({
+        name: 'Flame Surge',
+        baseType: 'Flame Surge',
+        rarity: 'Gem',
+        itemClass: 'Active Skill Gems',
+        gemLevel: 20,
+        quality: 20,
+        imbues: ['Supported by Level 1 Disempower'],
+      })?.chaosValue,
+    ).toBe(1234689)
+
+    expect(
+      lookupPriceForItem({
+        name: 'Flame Surge',
+        baseType: 'Flame Surge',
+        rarity: 'Gem',
+        itemClass: 'Active Skill Gems',
+        gemLevel: 20,
+        quality: 20,
+      })?.chaosValue,
+    ).toBe(15)
+  })
 })
 
 describe('Scrying Orb prices', () => {
