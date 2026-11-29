@@ -47,7 +47,7 @@
   },
   "dependencies": {
     "@coooookies/windows-smtc-monitor": "^1.0.12",
-    "@scalpel/item-data": "file:vendor/scalpel-item-data-0.1.0.tgz",
+    "@scalpel/item-data": "file:vendor/scalpel-item-data-0.1.1.tgz",
     "electron-overlay-window": "github:scalpelpoe/electron-overlay-window#c78dc44651cac99c462eefa5654a628c545e07ba",
     "electron-store": "^8.2.0",
     "koffi": "^3.1.6",

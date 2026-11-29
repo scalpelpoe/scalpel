@@ -1,6 +1,6 @@
 {
   "name": "@scalpel/item-data",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Bundled Path of Exile 1 and 2 item-name to artwork URL indexes",
   "license": "AGPL-3.0-only",
   "repository": {
