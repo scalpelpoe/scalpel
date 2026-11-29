@@ -428,6 +428,62 @@ describe('processDenseResponse price entries', () => {
     expect(entries.filter((e) => e.name === 'Chaos Orb')).toHaveLength(1)
     expect(lookupPrice('Chaos Orb', 'Chaos Orb')?.graph).toEqual([0, 1])
   })
+
+  it('prices Viscera variants by normalized implicit modifiers and backfills divineValue', () => {
+    const resp = {
+      currencyOverviews: [],
+      itemOverviews: [
+        {
+          type: 'Viscera',
+          lines: [
+            { name: "Coven Queen's Crown", variant: '+# to maximum number of Spectres', chaos: 47210 },
+            { name: "Coven Queen's Crown", variant: '#% more Maximum Life', chaos: 2025 },
+            {
+              name: 'Greater Solar Shield',
+              variant:
+                '#% of Cold Damage from Hits taken as Fire Damage / #% of Lightning Damage from Hits taken as Fire Damage',
+              chaos: 405,
+            },
+          ],
+        },
+      ],
+      // Put Divine Orb after Viscera so backfill is exercised on visceraPriceMap too
+    }
+    resp.currencyOverviews.push({ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] } as never)
+    processDenseResponse(resp as never, [])
+
+    const spectres = lookupPriceForItem({
+      name: "Coven Queen's Crown",
+      baseType: 'Head',
+      rarity: 'Unique',
+      itemClass: 'Viscera',
+      implicits: ['+1 to maximum number of Spectres (implicit)'],
+    })
+    expect(spectres?.chaosValue).toBe(47210)
+    expect(spectres?.divineValue).toBeCloseTo(47210 / 135)
+
+    const life = lookupPriceForItem({
+      name: "Coven Queen's Crown",
+      baseType: 'Head',
+      rarity: 'Unique',
+      itemClass: 'Viscera',
+      implicits: ['6% more Maximum Life (implicit)'],
+    })
+    expect(life?.chaosValue).toBe(2025)
+
+    const multi = lookupPriceForItem({
+      name: 'Greater Solar Shield',
+      baseType: 'Torso',
+      rarity: 'Normal',
+      itemClass: 'Viscera',
+      implicits: [
+        '9% of Cold Damage from Hits taken as Fire Damage (implicit)',
+        '8% of Lightning Damage from Hits taken as Fire Damage (implicit)',
+      ],
+    })
+    expect(multi?.chaosValue).toBe(405)
+    expect(multi?.divineValue).toBe(3)
+  })
 })
 
 describe('Scrying Orb prices', () => {

@@ -81,6 +81,8 @@ export interface NinjaItemRef {
    *  its own line, slugged by the area name, so it names both the price and
    *  the page. */
   scryingArea?: string
+  /** Implicit modifier lines (used to disambiguate PoE1 Viscera variants). */
+  implicits?: string[]
 }
 
 const NINJA_HOST_BY_VERSION: Record<1 | 2, string> = {
@@ -99,6 +101,7 @@ const NINJA_UNIQUE_TYPE_CATEGORY: Record<string, string> = {
   UniqueMap: 'unique-maps',
   UniqueRelic: 'unique-relics',
   UniqueTincture: 'unique-tinctures',
+  Viscera: 'viscera',
 }
 
 /** PoE1 unique page URL from a stash-overview line's `detailsId`. The derived
@@ -189,6 +192,7 @@ export function ninjaLeagueSegment(league: string, leagueSlugMap: Record<string,
  *  Returned slugs are taken from APT's NAMESPACE_MAP -- the source of truth. */
 function ninjaCategory(item: { name: string; baseType: string; rarity: string; itemClass: string }): string | null {
   const cls = item.itemClass
+  if (cls === 'Viscera') return 'viscera'
   if (item.rarity === 'Unique') {
     if (cls === 'Maps') return 'unique-maps'
     if (cls === 'Stackable Currency') return 'beasts' // captured beasts are Stackable Currency + Unique
