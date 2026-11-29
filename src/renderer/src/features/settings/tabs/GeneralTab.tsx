@@ -40,6 +40,7 @@ export function GeneralTab({
     loadDebugLog()
   }, [])
   const [refreshingLeagues, setRefreshingLeagues] = useState(false)
+  const [leagueRefreshFailed, setLeagueRefreshFailed] = useState(false)
   const leagueOptions = resolveLeagueOptions(settings, settings.poeVersion)
   const activeLeague = settings.activeProfile?.league ?? ''
   const isListedLeague = (league: string): boolean => leagueOptions.includes(league)
@@ -116,11 +117,17 @@ export function GeneralTab({
   // got migrated off a league the fetch says is gone.
   const refreshLeagues = async (): Promise<void> => {
     setRefreshingLeagues(true)
+    setLeagueRefreshFailed(false)
     try {
-      await window.api.refreshLeagues(true)
+      const result = await window.api.refreshLeagues(true)
+      // A failed fetch keeps the stored list, which looks identical to a
+      // successful refresh with nothing new. Say so, or a launch-day user
+      // can't tell "not listed yet" from "couldn't reach trade".
+      const fetched = result?.fetched
+      if (fetched && !(settings.poeVersion === 2 ? fetched.poe2 : fetched.poe1)) setLeagueRefreshFailed(true)
       onSettingsChange(await window.api.getSettings())
     } catch {
-      /* keep the cached list on screen */
+      setLeagueRefreshFailed(true)
     } finally {
       setRefreshingLeagues(false)
     }
@@ -239,6 +246,11 @@ export function GeneralTab({
                 <option value={PRIVATE_LEAGUE_LABEL}>{PRIVATE_LEAGUE_LABEL}</option>
               </select>
             </div>
+            {leagueRefreshFailed && (
+              <p role="alert" className="mt-[6px] text-[11px] text-danger">
+                {m.settings_league_refresh_failed()}
+              </p>
+            )}
             {privateMode && (
               <input
                 type="text"

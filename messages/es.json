@@ -30,6 +30,7 @@
   "settings_start_in_tray": "Iniciar en la bandeja",
   "settings_league_label": "Liga",
   "settings_league_refresh_title": "Actualizar la lista de ligas desde el sitio de comercio",
+  "settings_league_refresh_failed": "No se pudo conectar con el sitio de comercio. Se muestra la última lista de ligas obtenida.",
   "settings_private_league": "Liga privada",
   "settings_private_league_placeholder": "Introduce la liga privada: nombre completo incluyendo (PL#####)",
   "settings_update_channel": "Canal de actualización",

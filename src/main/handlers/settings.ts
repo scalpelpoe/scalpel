@@ -5,7 +5,7 @@ import { backfillPresetNames } from './regex-preset-names'
 import { broadcastToWindows } from '../window-broadcast'
 import { getColorFrequencies } from '../filter-state'
 import { refreshPrices } from '../trade/prices'
-import { refreshLeagues } from '../trade/leagues'
+import { refreshLeaguesDetailed } from '../trade/leagues'
 import {
   applyProfileHydrationSideEffects,
   applyProfileSettingForGame,
@@ -118,7 +118,7 @@ export function register(store: Store<AppSettings>): void {
   // deliberate user action, so it must always hit the network.
   ipcMain.handle('refresh-leagues', async (event, force = false) => {
     const previous = getEffectiveSettings(store)
-    const changed = await refreshLeagues(store, undefined, { force })
+    const { changed, fetched } = await refreshLeaguesDetailed(store, undefined, { force })
     const settings = getEffectiveSettings(store)
     const changes: ProfileChangedSetting[] = changed.map((key) => {
       if (key === 'activeProfile') return { key, value: settings.activeProfile, reason: 'migration' }
@@ -128,6 +128,7 @@ export function register(store: Store<AppSettings>): void {
     return {
       leaguesPoe1: store.get('leaguesPoe1'),
       leaguesPoe2: store.get('leaguesPoe2'),
+      fetched,
     }
   })
 

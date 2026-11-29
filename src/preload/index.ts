@@ -66,6 +66,8 @@ export const api = {
   ): Promise<{
     leaguesPoe1: string[]
     leaguesPoe2: string[]
+    /** Per-game live fetch success; null when the hourly cooldown skipped it. */
+    fetched: { poe1: boolean; poe2: boolean } | null
   }> => ipcRenderer.invoke('refresh-leagues', force),
   pickFilterFile: (): Promise<string | null> => ipcRenderer.invoke('pick-filter-file'),
   pickFilterDir: (): Promise<string | null> => ipcRenderer.invoke('pick-filter-dir'),

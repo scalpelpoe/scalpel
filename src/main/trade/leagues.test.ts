@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import type { AppSettings } from '@shared/types'
 import { ACTIVE_PROFILE_ID_KEY, LAST_PROFILE_ID_POE1_KEY, PROFILE_VERSION_KEY } from '../profiles/profile-settings'
 import { initProfileStore } from '../profiles/store'
-import { migrateLeague, parseLeagueList, refreshLeagues } from './leagues'
+import { leaguesUrl, migrateLeague, parseLeagueList, refreshLeagues, refreshLeaguesDetailed } from './leagues'
 
 describe('parseLeagueList', () => {
   it('keeps the pc realm and drops console duplicates for PoE1', () => {
@@ -359,5 +359,38 @@ describe('refreshLeagues', () => {
     expect(profiles.getProfile(poe1Hc.id)?.league).toBe('Hardcore Return of the Settlers')
     expect(profiles.getProfile(poe2Active.id)?.league).toBe('Fate of the Vaal')
     expect(changed).not.toContain('activeProfile')
+  })
+})
+
+describe('leaguesUrl', () => {
+  it('appends a per-minute cache-buster so Cloudflare edges go to origin', () => {
+    const t = Date.UTC(2026, 10, 29, 13, 0, 5)
+    expect(leaguesUrl(1, t)).toBe(`https://www.pathofexile.com/api/trade/data/leagues?_=${Math.floor(t / 60_000)}`)
+    expect(leaguesUrl(2, t)).toMatch(/\/api\/trade2\/data\/leagues\?_=\d+$/)
+  })
+
+  it('shares one URL within a minute and changes across minutes', () => {
+    const t = Date.UTC(2026, 10, 29, 13, 0, 0)
+    expect(leaguesUrl(1, t + 59_000)).toBe(leaguesUrl(1, t))
+    expect(leaguesUrl(1, t + 60_000)).not.toBe(leaguesUrl(1, t))
+  })
+})
+
+describe('refreshLeaguesDetailed', () => {
+  it('reports per-game fetch success so the UI can flag a failed refresh', async () => {
+    initProfileStore(mkdtempSync(join(tmpdir(), 'scalpel-league-profiles-')))
+    const store = makeFakeStore({ poeVersion: 1, leaguesPoe1: ['Allflame'], leaguesPoe2: [] })
+    const fetcher = async (v: 1 | 2): Promise<string[] | null> => (v === 1 ? null : ['Runes of Aldur', 'Standard'])
+
+    const result = await refreshLeaguesDetailed(store, fetcher, { force: true })
+
+    expect(result.fetched).toEqual({ poe1: false, poe2: true })
+    expect(store.get('leaguesPoe1')).toEqual(['Allflame'])
+  })
+
+  it('reports null when the cooldown skips the network', async () => {
+    const store = makeFakeStore({ leaguesFetchedAt: Date.now(), leaguesPoe1: [], leaguesPoe2: [] })
+    const result = await refreshLeaguesDetailed(store, async () => ['X'])
+    expect(result).toEqual({ changed: [], fetched: null })
   })
 })

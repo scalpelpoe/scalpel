@@ -107,3 +107,30 @@ describe('GeneralTab league row', () => {
     expect(screen.queryByPlaceholderText(/private/i)).not.toBeInTheDocument()
   })
 })
+
+describe('GeneralTab league refresh', () => {
+  const refreshButton = (): HTMLElement => screen.getByTitle('Refresh the league list from the trade site')
+
+  it('says so when the current game fetch failed', async () => {
+    ;(window.api as unknown as { refreshLeagues: unknown }).refreshLeagues = vi.fn(async () => ({
+      leaguesPoe1: LIVE,
+      leaguesPoe2: [],
+      fetched: { poe1: false, poe2: true },
+    }))
+    renderTab(makeSettings())
+    fireEvent.click(refreshButton())
+    expect(await screen.findByRole('alert')).toBeTruthy()
+  })
+
+  it('stays quiet when the current game fetch succeeded', async () => {
+    ;(window.api as unknown as { refreshLeagues: unknown }).refreshLeagues = vi.fn(async () => ({
+      leaguesPoe1: LIVE,
+      leaguesPoe2: [],
+      fetched: { poe1: true, poe2: false },
+    }))
+    renderTab(makeSettings())
+    fireEvent.click(refreshButton())
+    await waitFor(() => expect(window.api.getSettings).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

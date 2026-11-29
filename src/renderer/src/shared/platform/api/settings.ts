@@ -88,7 +88,11 @@ export function setActiveProfile(
   return window.api.setActiveProfile(id, restartIfNeeded)
 }
 
-export function refreshLeagues(force = false): Promise<{ leaguesPoe1: string[]; leaguesPoe2: string[] }> {
+export function refreshLeagues(force = false): Promise<{
+  leaguesPoe1: string[]
+  leaguesPoe2: string[]
+  fetched: { poe1: boolean; poe2: boolean } | null
+}> {
   return window.api.refreshLeagues(force)
 }
 
