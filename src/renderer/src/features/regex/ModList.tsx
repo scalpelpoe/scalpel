@@ -120,7 +120,10 @@ export function ModList({
                     >
                       {formatModText(m.text)}
                       {m.detail && (
-                        <span className="block text-[10px] text-text-dim tabular-nums" title="Base map bonuses">
+                        <span
+                          className="block text-[11px] leading-snug text-text-dim tabular-nums"
+                          title="Base map bonuses"
+                        >
                           {m.detail}
                         </span>
                       )}
