@@ -38,6 +38,12 @@ describe('MAP_MODS', () => {
       'Rare Monsters have Physical Thorns reflecting # Physical Damage|Rare Monsters have Elemental Thorns reflecting # Elemental Damage',
     )
   })
+  it('carries the prefix/suffix flag from the generated data', () => {
+    expect(MAP_MODS.find((m) => m.id === -1934587276)?.affix).toBe('prefix') // Cultists of Kitava
+    expect(MAP_MODS.find((m) => m.id === -2038489408)?.affix).toBe('suffix') // -20% maximum Resistances
+    const affixes = new Set(MAP_MODS.map((m) => m.affix))
+    expect(affixes).toEqual(new Set(['prefix', 'suffix']))
+  })
   it('does not file reflect damage under beneficial', () => {
     for (const id of [-235013251, 1078205993]) {
       expect(MAP_MODS.find((m) => m.id === id)?.danger, `mod ${id}`).toBe('harmless')

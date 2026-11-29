@@ -51,7 +51,11 @@ const SAMPLE_GROUPS = [
     mods: [
       { id: 6, text: 'Players cannot Regenerate Life, Mana or Energy Shield' },
       { id: 7, text: 'X% reduced effect of Curses on Monsters' },
-      { id: 8, text: 'Monsters have X% increased Area of Effect', badge: { label: 'NM', color: TAB_COLORS.nightmare } },
+      {
+        id: 8,
+        text: 'Monsters have X% increased Area of Effect',
+        badges: [{ label: 'NM', color: TAB_COLORS.nightmare }],
+      },
     ],
   },
 ]

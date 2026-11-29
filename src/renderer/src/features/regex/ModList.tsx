@@ -9,8 +9,15 @@ export interface ModListMod {
   text: string
   /** Secondary line for map reward percentages. */
   detail?: string
-  /** Optional badge label rendered on the right (e.g. "NM" for nightmare on maps). */
-  badge?: { label: string; color: string }
+  /** Short labels rendered on the right, in order (e.g. "NM" for nightmare, "P"/"S"
+   *  for a map mod's affix). `title` is the hover text spelling out the label. */
+  badges?: ModListBadge[]
+}
+
+export interface ModListBadge {
+  label: string
+  color: string
+  title?: string
 }
 
 export interface ModGroup {
@@ -133,11 +140,16 @@ export function ModList({
                         />
                       </span>
                     )}
-                    {m.badge && (
-                      <span className="text-[8px] font-semibold shrink-0" style={{ color: m.badge.color }}>
-                        {m.badge.label}
+                    {m.badges?.map((b) => (
+                      <span
+                        key={b.label}
+                        className="text-[8px] font-semibold shrink-0"
+                        style={{ color: b.color }}
+                        title={b.title}
+                      >
+                        {b.label}
                       </span>
-                    )}
+                    ))}
                   </div>
                 )
               })}

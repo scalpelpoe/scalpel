@@ -4,6 +4,8 @@ import rewardData from './map-rewards.json'
 
 export type Danger = 'lethal' | 'dangerous' | 'annoying' | 'mild' | 'harmless' | 'beneficial'
 
+export type MapAffix = 'prefix' | 'suffix'
+
 export const MAP_REWARD_LABELS = {
   morecurrency: 'More Currency',
   morescarabs: 'More Threads',
@@ -23,6 +25,7 @@ export interface MapMod {
   text: string
   danger: Danger
   nightmare: boolean
+  affix: MapAffix
   /** Known base bonuses, keyed by the Maps generator's saved qualifier IDs. */
   rewards?: MapRewards
 }
@@ -73,6 +76,7 @@ function tokensToMods(data: Regex<MapModsTokenOption>): MapMod[] {
     text: formatText(t.rawText),
     danger: DANGER_OVERRIDES[t.id] ?? scaryToDanger(t.options.scary),
     nightmare: t.options.nm,
+    affix: t.options.prefix ? 'prefix' : 'suffix',
     rewards: rewardsById[t.id],
   }))
 }
