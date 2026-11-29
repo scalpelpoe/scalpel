@@ -6,7 +6,7 @@ import type { AppSettings, FilterFile } from '@shared/types'
 import { planBatchMove } from '@shared/filter-move'
 import { checkRemovable } from '@shared/filter-removal'
 import { record } from '../filter/intent-recorder'
-import { moveBaseTypeBetweenTiers } from '../filter/writer'
+import { applyBaseTypeMoves } from '../filter/writer'
 import { getCurrentFilter, loadFilter, onFilterLoaded } from '../filter-state'
 import { captureSnapshot } from '../history'
 import { reloadFilterInGame } from '../overlay'
@@ -245,15 +245,19 @@ export function registerPluginFilterHandlers(
       // Reload the file this write targeted, not the profile setting: the two
       // agree in the app, and the loaded path is the one the revision covers.
       const path = current.path
-      let moved = 0
       try {
         captureSnapshot(path, 'tier-move', `Plugin ${id}: move ${apply.length} base types`)
-        let working = current
-        for (const m of apply) {
-          const fromBlock = working.blocks[m.fromIndex]
-          const toBlock = working.blocks[m.toIndex]
-          const linesBefore = working.rawLines.length
-          const res = moveBaseTypeBetweenTiers(working, m.name, m.fromIndex, m.toIndex)
+        // One in-memory pass and one file write for the whole batch. The writer
+        // re-parses only when a strip deletes a BaseType line, so no mid-batch
+        // loadFilter (and no onFilterLoaded fan-out) runs while lines are in flux.
+        const results = applyBaseTypeMoves(
+          current,
+          apply.map((m) => ({ baseType: m.name, fromBlockIndex: m.fromIndex, toBlockIndex: m.toIndex })),
+        )
+        let moved = 0
+        const now = Date.now()
+        apply.forEach((m, i) => {
+          const res = results[i]
           // Stripped is what makes it a move: if the destination already listed
           // the base, nothing is added but the source no longer catches it.
           if (res.stripped) moved++
@@ -264,30 +268,24 @@ export function registerPluginFilterHandlers(
               toBlockLine: m.toBlockLine,
               reason: 'unchanged',
             })
+          // Planned indexes refer to the pre-write blocks, whose tier tags a move
+          // never changes.
+          const fromBlock = current.blocks[m.fromIndex]
+          const toBlock = current.blocks[m.toIndex]
           if ((res.added || res.stripped) && toBlock.tierTag && fromBlock.tierTag) {
             record({
               type: 'move-basetype',
               target: { typePath: toBlock.tierTag.typePath, tier: toBlock.tierTag.tier },
               payload: { value: m.name, fromTier: fromBlock.tierTag.tier },
-              timestamp: Date.now(),
+              timestamp: now + i,
             })
           }
-          // A strip that deleted a BaseType line shifts every later block's line
-          // numbers. Re-parse so the next raw-line edit lands in the right place.
-          // Block count is unchanged by a move, so the planned indexes stay valid.
-          if (working.rawLines.length !== linesBefore) {
-            const fresh = loadFilter(path)
-            if (!fresh) throw new Error('The filter could not be re-read mid-write')
-            working = fresh
-          }
-        }
+        })
         return { ok: true, moved, skipped }
       } catch (err) {
-        return {
-          ok: false,
-          error: `${String(err)} (${moved} moved before the error; one undo reverts them)`,
-          skipped,
-        }
+        // The file is written once, after every edit is staged, so an error here
+        // leaves it untouched.
+        return { ok: false, error: String(err), skipped }
       } finally {
         // Also after a throw: the file may be partly written, and Scalpel's
         // parsed state and the game must match what is on disk.

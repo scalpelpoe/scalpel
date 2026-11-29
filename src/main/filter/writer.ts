@@ -2,6 +2,7 @@ import { writeFileSync } from 'node:fs'
 import type { FilterBlock, FilterFile } from '@shared/types'
 import { checkRemovable } from '@shared/filter-removal'
 import { NUMERIC_CONDITION_TYPES } from './condition-types'
+import { parseFilterFile } from './parser'
 import { validateBlock } from './validate'
 
 /** Detect the indentation style used in a file (tab or spaces). */
@@ -151,6 +152,76 @@ export function moveBaseTypeBetweenTiers(
   writeFileSync(filterFile.path, lines.join(filterFile.eol ?? '\n'), 'utf-8')
   filterFile.rawLines = lines
   return { added, stripped: canStrip }
+}
+
+/** One planned move for `applyBaseTypeMoves`. Indices refer to `filterFile.blocks`. */
+export interface PlannedBaseTypeMove {
+  baseType: string
+  fromBlockIndex: number
+  toBlockIndex: number
+}
+
+/**
+ * Apply several tier moves to the raw lines in memory and write the file once.
+ *
+ * Callers plan the batch up front (`planBatchMove`), so this does not re-run
+ * `checkRemovable`: it strips the base from the source and appends it to the
+ * destination, nothing more. Stripping the last value off a `BaseType` line deletes
+ * that line, which shifts every later block's recorded line range, so the blocks
+ * are re-parsed after any edit that changes the line count. Moves never add or
+ * remove blocks, so block indices stay valid across the re-parse.
+ *
+ * Returns one result per input move, in order. Nothing is written when no move
+ * changed a line.
+ */
+export function applyBaseTypeMoves(filterFile: FilterFile, moves: PlannedBaseTypeMove[]): TierMoveResult[] {
+  const eol = filterFile.eol ?? '\n'
+  const lines = [...filterFile.rawLines]
+  // Shallow copies: removeBaseTypeFromRawLines adjusts `lineEnd` on the block it is given.
+  let blocks = filterFile.blocks.map((b) => ({ ...b }))
+  const results: TierMoveResult[] = []
+  let touched = false
+
+  for (const move of moves) {
+    const fromBlock = blocks[move.fromBlockIndex]
+    const toBlock = blocks[move.toBlockIndex]
+    if (!fromBlock || !toBlock || move.fromBlockIndex === move.toBlockIndex) {
+      results.push({ added: false, stripped: false })
+      continue
+    }
+
+    const canAdd = toBlock.conditions.some((c) => c.type === 'BaseType')
+    const countBefore = lines.length
+    let added = false
+    let stripped = false
+    const strip = (): void => {
+      // Compare only the source block's range: joining the whole file per move is
+      // quadratic on a full-filter re-tier.
+      const start = fromBlock.lineStart - 1
+      const before = lines.slice(start, fromBlock.lineEnd).join('\n')
+      removeBaseTypeFromRawLines(lines, fromBlock, move.baseType)
+      stripped = lines.slice(start, fromBlock.lineEnd).join('\n') !== before
+    }
+    if (fromBlock.lineStart < toBlock.lineStart) {
+      if (canAdd) added = addBaseTypeToRawLines(lines, toBlock, move.baseType)
+      strip()
+    } else {
+      strip()
+      if (canAdd) added = addBaseTypeToRawLines(lines, toBlock, move.baseType)
+    }
+
+    if (added || stripped) touched = true
+    results.push({ added, stripped })
+
+    if (lines.length !== countBefore) {
+      blocks = parseFilterFile(filterFile.path, lines.join(eol)).blocks
+    }
+  }
+
+  if (!touched) return results
+  writeFileSync(filterFile.path, lines.join(eol), 'utf-8')
+  filterFile.rawLines = lines
+  return results
 }
 
 /**
