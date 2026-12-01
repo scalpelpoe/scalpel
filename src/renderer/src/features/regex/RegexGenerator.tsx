@@ -416,7 +416,12 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   const sharedSavePanel = (
     <div
       className="overflow-hidden transition-all duration-150"
-      style={{ maxHeight: saveOpen ? 400 : 0, marginTop: saveOpen ? 8 : 0, opacity: saveOpen ? 1 : 0 }}
+      style={{
+        maxHeight: saveOpen ? 400 : 0,
+        marginTop: saveOpen ? 8 : 0,
+        opacity: saveOpen ? 1 : 0,
+        visibility: saveOpen ? 'visible' : 'hidden',
+      }}
     >
       <div className="flex flex-col gap-2">
         <span className="text-[9px] text-text-dim font-semibold uppercase tracking-wider">Saved Regex Name</span>

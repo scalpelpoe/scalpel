@@ -398,7 +398,12 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
         {/* Search input drawer */}
         <div
           className="overflow-hidden transition-all duration-150"
-          style={{ maxHeight: searchOpen ? 40 : 0, marginTop: searchOpen ? 8 : 0, opacity: searchOpen ? 1 : 0 }}
+          style={{
+            maxHeight: searchOpen ? 40 : 0,
+            marginTop: searchOpen ? 8 : 0,
+            opacity: searchOpen ? 1 : 0,
+            visibility: searchOpen ? 'visible' : 'hidden',
+          }}
         >
           <div className="relative">
             <input

@@ -103,6 +103,8 @@ export function TierPicker({
       style={{
         maxHeight: open ? 150 : 0,
         opacity: open ? 1 : 0,
+        // Hidden once collapsed so its chips and tier buttons leave the Tab order.
+        visibility: open ? 'visible' : 'hidden',
         margin: open ? '8px -12px 0' : '0',
         padding: open ? '0 12px' : '0',
         borderTop: '1px solid var(--border)',
@@ -148,7 +150,11 @@ export function TierPicker({
           {/* T1-T13 expandable row. */}
           <div
             className="overflow-hidden transition-all duration-150"
-            style={{ maxHeight: showAllTiers ? 50 : 0, marginBottom: showAllTiers ? 4 : 0 }}
+            style={{
+              maxHeight: showAllTiers ? 50 : 0,
+              marginBottom: showAllTiers ? 4 : 0,
+              visibility: showAllTiers ? 'visible' : 'hidden',
+            }}
           >
             <div className="flex gap-[3px] flex-wrap">
               {Array.from({ length: 13 }, (_, i) => i + 1).map((t) => (

@@ -148,6 +148,27 @@ describe('Maps reward sort', () => {
   })
 })
 
+describe('Maps collapsed panels', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubGlobal('api', { onRateLimit: () => () => {} })
+  })
+
+  it('hides a closed panel so its controls leave the Tab order', () => {
+    openMaps()
+    const panelOf = (el: HTMLElement) => el.closest('.overflow-hidden') as HTMLElement
+    const search = panelOf(screen.getByPlaceholderText(/Search mods/))
+    const tradeOptions = panelOf(screen.getByText('Originator'))
+    expect(search.style.visibility).toBe('hidden')
+    expect(tradeOptions.style.visibility).toBe('hidden')
+    // Out of the accessibility tree, so neither Tab nor a screen reader lands on it.
+    expect(screen.queryByRole('button', { name: 'Originator' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(search.style.visibility).toBe('visible')
+  })
+})
+
 describe('Maps Nightmare filter', () => {
   beforeEach(() => {
     localStorage.clear()

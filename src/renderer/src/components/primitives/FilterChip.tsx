@@ -84,14 +84,15 @@ export function FilterChip({
   // A real button so the chip is reachable with Tab and works with Enter/Space. The
   // inline colours win over the global button background/hover rules; leading-[1.5]
   // undoes the global button line-height so chips keep their height; the ring is the
-  // focus indicator the global `outline: none` removes. Ternary chips announce their
-  // state through the visible Yes/No/Min/Max badge rather than aria-pressed.
+  // focus indicator the global `outline: none` removes. Only on/off chips carry
+  // aria-pressed: ternary chips announce their state through the visible Yes/No/Min/Max
+  // badge, and a chip without `active` (e.g. Start New) is an action, not a toggle.
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={disabled}
-      aria-pressed={ternary ? undefined : effectiveActive}
+      aria-pressed={ternary || active === undefined ? undefined : active}
       aria-disabled={readOnly || undefined}
       title={title}
       className="flex items-center gap-1 px-[10px] py-1 rounded-full cursor-pointer text-[11px] leading-[1.5] font-semibold select-none relative overflow-visible focus-visible:ring-2 focus-visible:ring-accent"

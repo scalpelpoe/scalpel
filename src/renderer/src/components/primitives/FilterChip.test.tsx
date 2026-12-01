@@ -30,6 +30,11 @@ describe('FilterChip', () => {
     expect(onClick).not.toHaveBeenCalled()
   })
 
+  it('leaves aria-pressed off an action chip that has no on/off state', () => {
+    render(<FilterChip label="Start New" onClick={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Start New' })).not.toHaveAttribute('aria-pressed')
+  })
+
   it('leaves aria-pressed off a ternary chip, whose badge carries the state', () => {
     render(<FilterChip label="Corrupted" state="yes" onChange={vi.fn()} />)
     const chip = screen.getByRole('button', { name: /Corrupted/ })
