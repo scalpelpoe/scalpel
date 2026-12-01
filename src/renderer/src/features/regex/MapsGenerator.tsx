@@ -92,7 +92,8 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   useEffect(() => {
     localStorage.setItem(key('optimize'), String(optimizeNumbers))
   }, [optimizeNumbers, key])
-  // Avoid-tab view preference: rank mods by map reward instead of grouping by danger.
+  // Avoid/Want view preference, shared by both lists: rank mods by map reward
+  // instead of grouping by danger.
   const [sortByReward, setSortByReward] = useState(() => loadStorage(key('reward-sort'), false, (s) => s === 'true'))
   useEffect(() => {
     localStorage.setItem(key('reward-sort'), String(sortByReward))
@@ -175,8 +176,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
       : []
 
   const targets = rewardTargets(qualifiers)
-  const sortingByReward = tab === 'avoid' && sortByReward
-  const grouped = sortingByReward
+  const grouped = sortByReward
     ? rankMapRewards(visibleMods, targets).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
     : tab === 'want'
       ? [...regularGroups, ...nightmareGroup]
@@ -628,10 +628,18 @@ function MapsGeneratorBody({
 
       {!showTradeResults && tab === 'want' && (
         <div
-          className="flex items-center gap-[6px] px-3 py-[6px] border-b border-border"
+          className="flex flex-wrap items-center gap-[6px] px-3 py-[6px] border-b border-border"
           style={{ background: 'var(--bg-solid)' }}
         >
-          <div className="flex-1" />
+          {/* nowrap: a squeezed flex-1 slot would break the label onto two lines. */}
+          <div className="flex-1 flex whitespace-nowrap">
+            <FilterChip
+              label="Sort by reward"
+              active={sortByReward}
+              onClick={() => setSortByReward((v) => !v)}
+              color={TAB_COLORS.qualifiers}
+            />
+          </div>
           <FilterChip
             label="Show Nightmare mods"
             active={showNightmare}
