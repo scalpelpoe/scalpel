@@ -1,4 +1,5 @@
-import type { MapAffix, MapMod } from '@shared/data/regex/map-mods'
+import type { MapAffix, MapMod, MapRewards } from '@shared/data/regex/map-mods'
+import { orderByReward } from './map-reward-plan'
 
 /** Which axes section the Avoid/Want lists. Independent: both on nests prefix/suffix
  *  inside each danger tier, both off is one flat list. */
@@ -55,6 +56,12 @@ export function groupMapMods(dangerGroups: MapModGroup[], grouping: MapModGroupi
       })),
     )
     .filter((g) => g.mods.length > 0)
+}
+
+/** Sort by reward inside each final group. Runs after `groupMapMods`, so an affix-only
+ *  "Prefixes" list ranks across every danger tier instead of tier by tier. */
+export function orderGroupsByReward(groups: MapModGroup[], targets: MapRewards): MapModGroup[] {
+  return groups.map((g) => ({ ...g, label: `${g.label} · by reward`, mods: orderByReward(g.mods, targets) }))
 }
 
 export function toggleMapModGrouping(grouping: MapModGrouping, axis: keyof MapModGrouping): MapModGrouping {

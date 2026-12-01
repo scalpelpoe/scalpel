@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { MapMod } from '@shared/data/regex/map-mods'
 import {
   groupMapMods,
+  orderGroupsByReward,
   parseMapModGrouping,
   serializeMapModGrouping,
   toggleMapModGrouping,
@@ -91,5 +92,23 @@ describe('map grouping storage', () => {
   it('falls back to danger for anything unrecognised', () => {
     expect(parseMapModGrouping('garbage')).toEqual({ danger: true, affix: false })
     expect(parseMapModGrouping('')).toEqual({ danger: true, affix: false })
+  })
+})
+
+describe('orderGroupsByReward', () => {
+  const rewarded = (id: number, danger: MapMod['danger'], quantity: number): MapMod => ({
+    ...mod(id, 'prefix'),
+    danger,
+    rewards: { quantity },
+  })
+
+  it('ranks an affix-only group across danger tiers, not tier by tier', () => {
+    const tiers = [
+      group('lethal', [rewarded(1, 'lethal', 10)]),
+      group('dangerous', [rewarded(2, 'dangerous', 30), rewarded(3, 'dangerous', 5)]),
+    ]
+    const [prefixes] = orderGroupsByReward(groupMapMods(tiers, { danger: false, affix: true }), {})
+    expect(prefixes.label).toBe('Prefixes · by reward')
+    expect(prefixes.mods.map((m) => m.id)).toEqual([2, 1, 3])
   })
 })

@@ -5,7 +5,7 @@ import { DEFAULT_MAP_STATE, sanitizeMapState, type MapStateSettings } from '@sha
 import { buildMapRegex } from './regex-engine'
 import { buildMapStateRegex } from './map-state-regex'
 import { buildQualifierRegex, QUALIFIERS, QUALIFIER_GROUPS, type QualifierValues } from './Qualifiers'
-import { formatRewards, orderByReward, rankMapRewards, rewardTargets } from './map-reward-plan'
+import { formatRewards, rankMapRewards, rewardTargets } from './map-reward-plan'
 import {
   AddOne,
   Forbid,
@@ -36,6 +36,7 @@ import { ModList } from './ModList'
 import {
   DEFAULT_MAP_MOD_GROUPING,
   groupMapMods,
+  orderGroupsByReward,
   parseMapModGrouping,
   serializeMapModGrouping,
   toggleMapModGrouping,
@@ -213,10 +214,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
           dangerGrouped.flatMap((g) => g.mods),
           targets,
         ).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
-      : groupMapMods(
-          dangerGrouped.map((g) => ({ ...g, mods: orderByReward(g.mods, targets) })),
-          grouping,
-        ).map((g) => ({ ...g, label: `${g.label} · by reward` }))
+      : orderGroupsByReward(groupMapMods(dangerGrouped, grouping), targets)
 
   const avoidMods = MAP_MODS.filter((m) => avoid.has(m.id))
   const wantMods = MAP_MODS.filter((m) => want.has(m.id))
