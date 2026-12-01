@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { SavedPresetsGrid } from './SavedPresetsGrid'
+import { duplicatePreset } from './duplicate-preset'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorKey } from './generator-types'
 
 /** SavedPresetsGrid renders a wrapping grid of "Saved Regex" boxes beneath the
- *  regex tool's chip header. Each box shows the preset name, has an X to delete,
- *  and loads on click. The component filters by `generator` so only matching
+ *  regex tool's chip header. Each box shows the preset name, has a copy button to
+ *  duplicate and an X to delete, and loads on click. The component filters by `generator` so only matching
  *  presets show; an empty filtered list returns null and renders nothing. */
 const meta: Meta<typeof SavedPresetsGrid> = {
   title: 'Regex Tool / SavedPresetsGrid',
@@ -69,6 +70,7 @@ const Host = (props: { generator: GeneratorKey; presets: RegexPreset[] }): JSX.E
       generator={props.generator}
       loadPreset={(p) => alert(`Load ${p.id}`)}
       deletePreset={(id) => setPresets((cur) => cur.filter((p) => p.id !== id))}
+      duplicatePreset={(p) => setPresets((cur) => [...cur, duplicatePreset(p, cur)])}
       boundHotkeyFor={(p) => (p.id === 'p1' ? 'CommandOrControl+1' : undefined)}
     />
   )
