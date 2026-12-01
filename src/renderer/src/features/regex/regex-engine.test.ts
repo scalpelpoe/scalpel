@@ -6,7 +6,7 @@ import type { MapMod } from '@shared/data/regex/map-mods'
  *  chosen not to collide with anything in the real optimization table so the tests
  *  exercise the "no optimization applies" path deterministically. */
 function mod(id: number, regex: string): MapMod {
-  return { id, regex, text: '', danger: 'harmless', nightmare: false }
+  return { id, regex, text: '', danger: 'harmless', nightmare: false, affix: 'prefix' }
 }
 
 describe('buildMapRegex', () => {

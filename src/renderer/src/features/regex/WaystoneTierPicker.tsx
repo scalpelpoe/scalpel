@@ -7,7 +7,7 @@ export function WaystoneTierPicker({
 }): JSX.Element {
   return (
     <div className="px-3 py-[8px]" style={{ background: 'var(--bg-solid)' }}>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-text mb-2">
+      <div className="text-[11px] uppercase tracking-wider font-bold text-text mb-2">
         {searching ? 'Searching...' : 'Buy waystone - pick tier'}
       </div>
       <div className="grid grid-cols-8 gap-1">
