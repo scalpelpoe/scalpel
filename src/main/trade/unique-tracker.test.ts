@@ -250,6 +250,63 @@ describe('resolveUniqueNinjaUrl', () => {
     expect(d.fetchJson).not.toHaveBeenCalled()
   })
 
+  it('resolves Viscera variant URLs by implicitModifiers including (implicit) suffix and multi-line implicits', async () => {
+    const visceraLines: OverviewLine[] = [
+      {
+        id: 101,
+        name: "Coven Queen's Crown",
+        variant: '#% more Maximum Life',
+        chaosValue: 2025,
+        detailsId: 'coven-queens-crown-more-maximum-life',
+        implicitModifiers: [{ text: '(5-7)% more Maximum Life' }],
+      },
+      {
+        id: 102,
+        name: "Coven Queen's Crown",
+        variant: '+# to maximum number of Spectres',
+        chaosValue: 47210,
+        detailsId: 'coven-queens-crown-to-maximum-number-of-spectres',
+        implicitModifiers: [{ text: '+1 to maximum number of Spectres' }],
+      },
+      {
+        id: 201,
+        name: 'Greater Solar Shield',
+        variant:
+          '#% of Cold Damage from Hits taken as Fire Damage / #% of Lightning Damage from Hits taken as Fire Damage',
+        chaosValue: 300,
+        detailsId: 'greater-solar-shield-dual-fire',
+        implicitModifiers: [
+          { text: '(8-10)% of Cold Damage from Hits taken as Fire Damage' },
+          { text: '(8-10)% of Lightning Damage from Hits taken as Fire Damage' },
+        ],
+      },
+      {
+        id: 202,
+        name: 'Greater Solar Shield',
+        variant: '#% increased Armour',
+        chaosValue: 100,
+        detailsId: 'greater-solar-shield-armour',
+        implicitModifiers: [{ text: '(40-60)% increased Armour' }],
+      },
+    ]
+    const crownUrl = await resolveUniqueNinjaUrl(
+      'Covens',
+      q("Coven Queen's Crown", 'Head', ['+1 to maximum number of Spectres (implicit)']),
+      linkDeps(visceraLines, 'Viscera'),
+    )
+    expect(crownUrl).toBe('ninja/Viscera/coven-queens-crown-to-maximum-number-of-spectres')
+
+    const shieldUrl = await resolveUniqueNinjaUrl(
+      'Covens',
+      q('Greater Solar Shield', 'Torso', [
+        '9% of Cold Damage from Hits taken as Fire Damage (implicit)',
+        '10% of Lightning Damage from Hits taken as Fire Damage (implicit)',
+      ]),
+      linkDeps(visceraLines, 'Viscera'),
+    )
+    expect(shieldUrl).toBe('ninja/Viscera/greater-solar-shield-dual-fire')
+  })
+
   it('resolves ShrineBelt URLs', async () => {
     const shrineLines: OverviewLine[] = [
       {
@@ -280,6 +337,41 @@ describe('resolveUniqueNinjaUrl', () => {
         linkDeps(shrineLines, 'ShrineBelt'),
       ),
     ).toBe('ninja/ShrineBelt/screams-of-the-desiccated-echoing-replenishing')
+  })
+})
+
+describe('fetchUniqueTracker Viscera', () => {
+  beforeEach(() => _resetUniqueTrackerCacheForTests())
+
+  it('tracks Viscera items worth 1 divine or more', async () => {
+    const lines: OverviewLine[] = [
+      {
+        id: 102,
+        name: "Coven Queen's Crown",
+        chaosValue: 47210,
+        divineValue: 349.7,
+        detailsId: 'coven-queens-crown-to-maximum-number-of-spectres',
+        implicitModifiers: [{ text: '+1 to maximum number of Spectres' }],
+      },
+    ]
+    const res = await fetchUniqueTracker(
+      'Covens',
+      q("Coven Queen's Crown", 'Head', ['+1 to maximum number of Spectres (implicit)']),
+      {
+        fetchJson: async (url: string) =>
+          url.includes('/overview') ? { lines } : [{ count: 5, value: 47210, daysAgo: 0 }],
+        getNinjaType: () => 'Viscera',
+        chaosPerDivine: 135,
+        divineHistory: async () => [],
+        detailsUrl: (t, id) => `ninja/${t}/${id}`,
+        now: () => NOW,
+      },
+    )
+    expect(res?.ninjaUrl).toBe('ninja/Viscera/coven-queens-crown-to-maximum-number-of-spectres')
+    expect(res?.pairs.map((p) => [p.currency, p.rate])).toEqual([
+      ['divine', 349.7],
+      ['chaos', 47210],
+    ])
   })
 })
 

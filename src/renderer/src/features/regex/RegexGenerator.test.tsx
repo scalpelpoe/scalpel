@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RegexPreset, RuntimeSettings } from '@shared/types'
+import { RegexGenerator } from './RegexGenerator'
+
+const original: RegexPreset = {
+  id: 'orig',
+  name: 'Vendor rares',
+  color: '#66bb6a',
+  generator: 'custom',
+  avoid: [],
+  want: [],
+  wantMode: 'any',
+  qualifiers: {},
+  nightmare: false,
+  customRegex: 'rare',
+  regex: 'rare',
+}
+
+let stored: RegexPreset[] = []
+
+function installApi(): void {
+  ;(window as unknown as { api: Partial<typeof window.api> }).api = {
+    getRegexPresets: vi.fn(async () => stored),
+    onRegexPresetsChanged: vi.fn(() => () => {}),
+    reportRegex: vi.fn(),
+    saveRegexPreset: vi.fn(async (preset: RegexPreset) => {
+      const i = stored.findIndex((p) => p.id === preset.id)
+      stored = i >= 0 ? stored.map((p) => (p.id === preset.id ? preset : p)) : [...stored, preset]
+      return stored
+    }),
+    deleteRegexPreset: vi.fn(async (id: string) => {
+      stored = stored.filter((p) => p.id !== id)
+      return stored
+    }),
+    openExternal: vi.fn(),
+  }
+}
+
+describe('RegexGenerator duplicate', () => {
+  beforeEach(() => {
+    stored = [structuredClone(original)]
+    const storage = new Map<string, string>([
+      ['scalpel:regex:poe1:generator', 'custom'],
+      ['scalpel:regex:poe1:custom', 'rare'],
+    ])
+    Object.defineProperty(window, 'localStorage', {
+      configurable: true,
+      value: {
+        get length() {
+          return storage.size
+        },
+        key: (i: number) => [...storage.keys()][i] ?? null,
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => storage.set(key, value),
+        removeItem: (key: string) => storage.delete(key),
+      },
+    })
+    installApi()
+  })
+
+  it('saves a copy, then writes later edits to the copy and leaves the original alone', async () => {
+    render(
+      <RegexGenerator
+        settings={{ appMacros: [] } as unknown as RuntimeSettings}
+        update={vi.fn()}
+        tryHotkey={() => true}
+      />,
+    )
+
+    // Load opens on its own when the tab already has saved presets.
+    const chip = (await screen.findByText('Vendor rares')).closest('[role="button"]') as HTMLElement
+    fireEvent.click(within(chip).getByRole('button', { name: 'Duplicate preset' }))
+
+    await screen.findByText('Vendor rares copy')
+    const copy = stored.find((p) => p.name === 'Vendor rares copy')
+    expect(copy).toBeDefined()
+    expect(copy?.id).not.toBe('orig')
+    expect(copy).toMatchObject({ color: '#66bb6a', customRegex: 'rare', generator: 'custom' })
+
+    fireEvent.change(screen.getByPlaceholderText('Paste your custom regex here'), { target: { value: 'rare|magic' } })
+
+    await waitFor(() => expect(stored.find((p) => p.id === copy?.id)?.regex).toBe('rare|magic'), { timeout: 2000 })
+    expect(stored.find((p) => p.id === copy?.id)?.customRegex).toBe('rare|magic')
+    expect(stored.find((p) => p.id === 'orig')).toEqual(original)
+    expect(vi.mocked(window.api.saveRegexPreset).mock.calls.every(([p]) => p.id !== 'orig')).toBe(true)
+  })
+})

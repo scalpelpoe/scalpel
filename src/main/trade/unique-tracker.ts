@@ -28,6 +28,9 @@ export interface OverviewLine {
    *  label only abbreviates these ("Fast Bleed"), so they are what identifies
    *  which Foulborn line an item is. */
   mutatedModifiers?: { text?: string }[]
+  /** Implicit mod templates ("(5-7)% more Maximum Life"), used to match Viscera
+   *  items whose variants are keyed by their implicit modifier. */
+  implicitModifiers?: { text?: string }[]
 }
 
 interface HistoryPoint {
@@ -93,7 +96,9 @@ function partMatches(part: string, text: string): boolean {
 export function modTemplate(text: string): string {
   return text
     .toLowerCase()
+    .replace(/\s*\((?:implicit|mutated)\)$/i, '')
     .replace(/[+-]?(\(-?[\d.]+--?[\d.]+\)|\d+(\.\d+)?)/g, '#')
+    .replace(/[+-]#/g, '#')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -139,9 +144,19 @@ export function pickLine(lines: OverviewLine[], q: UniqueTrackerQuery, links = 0
   const rank = (l: OverviewLine): number[] => {
     const mutated = (l.mutatedModifiers ?? []).map((m) => modTemplate(m.text ?? '')).filter(Boolean)
     const mutMatched = mutated.filter((m) => templates.has(m)).length
+    const impl = (l.implicitModifiers ?? []).map((m) => modTemplate(m.text ?? '')).filter(Boolean)
+    const implMatched = impl.filter((m) => templates.has(m)).length
     const parts = variantParts(l)
     const matched = parts.filter((p) => partMatches(p, text)).length
-    return [-mutMatched, mutated.length - mutMatched, parts.length - matched, -matched, l.chaosValue ?? 0]
+    return [
+      -mutMatched,
+      mutated.length - mutMatched,
+      -implMatched,
+      impl.length - implMatched,
+      parts.length - matched,
+      -matched,
+      l.chaosValue ?? 0,
+    ]
   }
   return [...pool].sort((a, b) => {
     const ra = rank(a)
@@ -221,7 +236,7 @@ async function cachedHistory(
 }
 
 function isTrackedStashType(type: string | undefined): type is string {
-  return !!type && (type.startsWith('Unique') || type === 'ShrineBelt')
+  return !!type && (type.startsWith('Unique') || type === 'Viscera' || type === 'ShrineBelt')
 }
 
 /** Resolve the tracker for one unique, or null when it isn't a ninja-priced
