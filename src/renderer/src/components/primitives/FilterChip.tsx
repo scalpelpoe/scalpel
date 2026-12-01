@@ -21,6 +21,8 @@ interface FilterChipProps {
   disabled?: boolean
   /** Keeps the normal active/inactive look but swallows clicks and shows a default cursor. */
   readOnly?: boolean
+  /** Hover text explaining what the chip does. */
+  title?: string
 }
 
 const TERNARY_GREEN = '#5ba85b'
@@ -58,6 +60,7 @@ export function FilterChip({
   solidInactive = false,
   disabled = false,
   readOnly = false,
+  title,
 }: FilterChipProps): JSX.Element {
   // Ternary/minmax mode is enabled when an `onChange` handler is provided -- this lets
   // us distinguish "ternary chip with current state = any" from "binary chip"
@@ -78,10 +81,20 @@ export function FilterChip({
     else onClick?.()
   }
 
+  // A real button so the chip is reachable with Tab and works with Enter/Space. The
+  // inline colours win over the global button background/hover rules; leading-[1.5]
+  // undoes the global button line-height so chips keep their height; the ring is the
+  // focus indicator the global `outline: none` removes. Ternary chips announce their
+  // state through the visible Yes/No/Min/Max badge rather than aria-pressed.
   return (
-    <div
+    <button
+      type="button"
       onClick={handleClick}
-      className="flex items-center gap-1 px-[10px] py-1 rounded-full cursor-pointer text-[11px] font-semibold select-none relative overflow-visible"
+      disabled={disabled}
+      aria-pressed={ternary ? undefined : effectiveActive}
+      aria-disabled={readOnly || undefined}
+      title={title}
+      className="flex items-center gap-1 px-[10px] py-1 rounded-full cursor-pointer text-[11px] leading-[1.5] font-semibold select-none relative overflow-visible focus-visible:ring-2 focus-visible:ring-accent"
       style={{
         cursor: disabled || readOnly ? 'default' : undefined,
         background: disabled
@@ -136,6 +149,6 @@ export function FilterChip({
           {badgeLabel(state, mode)}
         </span>
       )}
-    </div>
+    </button>
   )
 }

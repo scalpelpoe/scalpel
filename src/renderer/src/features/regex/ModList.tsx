@@ -71,10 +71,21 @@ export function ModList({
         const selectedInGroup = mods.filter((m) => selected.has(m.id)).length
         return (
           <div key={key}>
+            {/* role="button" rather than <button>: the header holds block-level InfoChip.
+                Same keyboard pattern as the mod rows below. */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={!isCollapsed}
               className="flex items-center gap-2 px-3 py-[8px] sticky-group-header cursor-pointer select-none sticky top-0 z-[1]"
               style={{ height: 39, boxSizing: 'border-box' }}
               onClick={() => toggleCollapse(key)}
+              onKeyDown={(event) => {
+                if (event.key === ' ' || event.key === 'Enter') {
+                  event.preventDefault()
+                  toggleCollapse(key)
+                }
+              }}
             >
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
               <span className="text-[11px] uppercase tracking-wider font-bold flex-1" style={{ color }}>

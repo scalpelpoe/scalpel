@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
-import { render } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { ModList } from './ModList'
 
 function renderList(badges?: Array<{ label: string; color: string; title?: string }>): HTMLElement {
@@ -39,5 +39,43 @@ describe('ModList badges', () => {
   it('renders no badge when a row has none', () => {
     const container = renderList()
     expect(container.textContent).not.toMatch(/NM|\bP\b|\bS\b/)
+  })
+})
+
+describe('ModList group headers', () => {
+  it('are focusable buttons that report and toggle their expanded state from the keyboard', () => {
+    const toggleCollapse = vi.fn()
+    const { rerender } = render(
+      <ModList
+        grouped={[{ key: 'g', label: 'Group', color: '#fff', mods: [{ id: 1, text: 'Some mod' }] }]}
+        selected={new Set()}
+        collapsed={new Set()}
+        tabColor="#fff"
+        selectedTint="transparent"
+        toggle={() => {}}
+        toggleCollapse={toggleCollapse}
+      />,
+    )
+    const header = screen.getByRole('button', { name: /Group/ })
+    expect(header).toHaveAttribute('tabindex', '0')
+    expect(header).toHaveAttribute('aria-expanded', 'true')
+
+    fireEvent.keyDown(header, { key: 'Enter' })
+    fireEvent.keyDown(header, { key: ' ' })
+    fireEvent.keyDown(header, { key: 'a' })
+    expect(toggleCollapse.mock.calls).toEqual([['g'], ['g']])
+
+    rerender(
+      <ModList
+        grouped={[{ key: 'g', label: 'Group', color: '#fff', mods: [{ id: 1, text: 'Some mod' }] }]}
+        selected={new Set()}
+        collapsed={new Set(['g'])}
+        tabColor="#fff"
+        selectedTint="transparent"
+        toggle={() => {}}
+        toggleCollapse={toggleCollapse}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Group/ })).toHaveAttribute('aria-expanded', 'false')
   })
 })

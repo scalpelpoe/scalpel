@@ -400,7 +400,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   )
   // Rendered as a FilterChip (always-inactive + solidInactive) so it is exactly the
   // same element/box-model as the Search/Save/Load chips it sits beside -- a bespoke
-  // <button> rendered a hair shorter than the chip <div>s.
+  // <button> picks up the global button line-height and renders a hair shorter.
   const sharedNewChip = (
     <FilterChip
       label={
