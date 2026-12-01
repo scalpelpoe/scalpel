@@ -306,6 +306,110 @@ describe('ninjaLinkUrl', () => {
     )
   })
 
+  it('routes PoE1 Viscera items (both Unique and Normal) to /viscera/<slug>', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    expect(
+      ninjaLinkUrl(
+        { name: "Coven Queen's Crown", baseType: 'Head', rarity: 'Unique', itemClass: 'Viscera' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/viscera/coven-queens-crown-head')
+    expect(
+      ninjaLinkUrl(
+        { name: "Greater King Crab's Claw", baseType: 'Upper Limb', rarity: 'Normal', itemClass: 'Viscera' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/viscera/greater-king-crabs-claw')
+  })
+
+  it('routes PoE1 threads, astrolabes, enshrouding crystals, ducats, and wombgifts via fallback patterns', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    expect(
+      ninjaLinkUrl(
+        { name: 'Abyss Thread', baseType: 'Abyss Thread', rarity: 'Normal', itemClass: 'Map Fragments' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/threads/abyss-thread')
+    expect(
+      ninjaLinkUrl(
+        { name: 'Abyss Thread', baseType: 'Abyss Thread', rarity: 'Currency', itemClass: 'Stackable Currency' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/threads/abyss-thread')
+    expect(
+      ninjaLinkUrl(
+        { name: 'Feral Astrolabe', baseType: 'Feral Astrolabe', rarity: 'Normal', itemClass: 'Map Fragments' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/astrolabes/feral-astrolabe')
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Afarud Enshrouding Crystal',
+          baseType: 'Afarud Enshrouding Crystal',
+          rarity: 'Currency',
+          itemClass: 'Stackable Currency',
+        },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/enshrouding-crystals/afarud-enshrouding-crystal')
+    expect(
+      ninjaLinkUrl(
+        { name: "Merrick's Ducat", baseType: "Merrick's Ducat", rarity: 'Currency', itemClass: 'Stackable Currency' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/ducats/merricks-ducat')
+    expect(
+      ninjaLinkUrl(
+        { name: 'Ancient Wombgift', baseType: 'Ancient Wombgift', rarity: 'Normal', itemClass: 'Wombgifts' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift-84')
+  })
+
+  it('prefers priceInfo.ninjaCategory in PoE1 when provided', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    expect(
+      ninjaLinkUrl(
+        { name: 'Abyss Thread', baseType: 'Abyss Thread', rarity: 'Normal', itemClass: 'Map Fragments' },
+        1,
+        'Covens',
+        slugs,
+        { chaosValue: 4.5, divineValue: 0.03, ninjaCategory: 'threads' },
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/threads/abyss-thread')
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Perfect Forest Tiger',
+          baseType: 'Perfect Forest Tiger',
+          rarity: 'Normal',
+          itemClass: 'Itemised Corpses',
+        },
+        1,
+        'Covens',
+        slugs,
+        { chaosValue: 10, divineValue: 0.07, ninjaCategory: 'corpses' },
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/corpses/perfect-forest-tiger')
+  })
+
   it('routes skill gems to /skill-gems/<name>-<level>-<quality> with optional corrupt suffix', () => {
     const item = {
       name: 'Lightning Strike',
@@ -508,6 +612,14 @@ describe('ninjaUniqueDetailsUrl', () => {
     expect(
       ninjaUniqueDetailsUrl('Covens', { Covens: 'covens' }, 'UniqueAccessory', 'mageblood-4-flasks-heavy-belt'),
     ).toBe('https://poe.ninja/poe1/economy/covens/unique-accessories/mageblood-4-flasks-heavy-belt')
+    expect(
+      ninjaUniqueDetailsUrl(
+        'Covens',
+        { Covens: 'covens' },
+        'Viscera',
+        'coven-queens-crown-to-maximum-number-of-spectres',
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/viscera/coven-queens-crown-to-maximum-number-of-spectres')
   })
 
   it('returns null for an unknown league or type', () => {

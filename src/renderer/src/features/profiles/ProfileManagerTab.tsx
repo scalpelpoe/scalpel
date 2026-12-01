@@ -189,7 +189,6 @@ export function ProfileManagerTab({
                 <p className="text-[11px] text-text-dim m-0">No profiles yet.</p>
               ) : (
                 matching.map((profile) => {
-                  const needsRestart = profile.gameVariant !== settings.poeVersion
                   return (
                     <div
                       key={profile.id}
@@ -209,11 +208,11 @@ export function ProfileManagerTab({
                       <div className="flex flex-wrap gap-1.5">
                         {profile.id !== settings.activeProfileId && (
                           <button className="primary text-[11px] px-3 py-1.5" onClick={() => void activate(profile)}>
-                            {needsRestart ? 'Restart to Switch' : 'Switch'}
+                            Switch
                           </button>
                         )}
                         <button className="text-[11px] px-3 py-1.5" onClick={() => onEditProfile(profile)}>
-                          {needsRestart ? 'Restart to Edit' : 'Edit'}
+                          Edit
                         </button>
                         <button className="text-[11px] px-3 py-1.5" onClick={() => void duplicate(profile)}>
                           Duplicate

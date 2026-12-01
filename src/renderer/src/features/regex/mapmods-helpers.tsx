@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { AddOne, Forbid, CheckOne } from '@icon-park/react'
 import type { RegexPresetTag } from '@shared/types'
+import type { MapAffix } from '@shared/data/regex/map-mods'
 import { usePoeVersion } from '../../shared/poe-version-context'
+import type { ModListBadge } from './ModList'
 
 /** Shared palette for the regex-tool UI. Keyed by semantic role so every tab / list /
  *  tag that wants "the avoid color" resolves to the same hex, re-themeable from one
@@ -10,9 +12,23 @@ export const TAB_COLORS = {
   qualifiers: '#81c784',
   avoid: '#ef5350',
   want: '#81c784',
-  nightmare: '#b71c1c',
+  // Rose, not a darker red: 5.8:1 on the group header's --bg-solid (the old #b71c1c
+  // was 2.7:1), and far enough in hue from Lethal's coral to keep the two apart.
+  nightmare: '#f06292',
   custom: '#90a4ae',
 } as const
+
+/** Label text for a row in the regex tool's lists (mods, qualifiers, map state).
+ *  12px in --text whether or not the row is on: the checkbox and row tint carry the
+ *  state, so the label itself stays readable over a busy game frame. */
+export const ROW_LABEL_CLASS = 'text-[12px] leading-snug text-text'
+
+/** The P/S badge on every map mod row. Pass it last in a row's badges so the letters
+ *  sit in one column at the row's right edge. */
+export const AFFIX_BADGES: Record<MapAffix, ModListBadge> = {
+  prefix: { label: 'P', color: 'var(--text-dim)', title: 'Prefix' },
+  suffix: { label: 'S', color: 'var(--text-dim)', title: 'Suffix' },
+}
 
 /** The custom checkbox visual shared across the regex tool's tabs: a small rounded
  *  square that fills with the given color and shows a check when on. Keeps the
@@ -281,7 +297,7 @@ export function QualifierSection({ label, children }: { label: string; children:
         className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]"
         style={{ height: 39, boxSizing: 'border-box' }}
       >
-        <span className="text-[10px] uppercase tracking-wider font-bold flex-1 text-text">{label}</span>
+        <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">{label}</span>
       </div>
       {children}
     </div>

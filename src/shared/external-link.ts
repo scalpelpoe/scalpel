@@ -82,6 +82,8 @@ export interface NinjaItemRef {
    *  its own line, slugged by the area name, so it names both the price and
    *  the page. */
   scryingArea?: string
+  /** Implicit modifier lines (used to disambiguate PoE1 Viscera variants). */
+  implicits?: string[]
 }
 
 const NINJA_HOST_BY_VERSION: Record<1 | 2, string> = {
@@ -100,6 +102,7 @@ const NINJA_UNIQUE_TYPE_CATEGORY: Record<string, string> = {
   UniqueMap: 'unique-maps',
   UniqueRelic: 'unique-relics',
   UniqueTincture: 'unique-tinctures',
+  Viscera: 'viscera',
 }
 
 /** PoE1 unique page URL from a stash-overview line's `detailsId`. The derived
@@ -190,6 +193,7 @@ export function ninjaLeagueSegment(league: string, leagueSlugMap: Record<string,
  *  Returned slugs are taken from APT's NAMESPACE_MAP -- the source of truth. */
 function ninjaCategory(item: { name: string; baseType: string; rarity: string; itemClass: string }): string | null {
   const cls = item.itemClass
+  if (cls === 'Viscera') return 'viscera'
   if (item.rarity === 'Unique') {
     if (cls === 'Maps') return 'unique-maps'
     if (cls === 'Stackable Currency') return 'beasts' // captured beasts are Stackable Currency + Unique
@@ -229,6 +233,10 @@ function ninjaCategory(item: { name: string; baseType: string; rarity: string; i
       return 'artifacts'
     if (/^The .* Invitation$|Invitation$/.test(bt)) return 'invitations'
     if (bt === 'Scrying Orb') return 'scrying-orbs'
+    if (/ Thread$/.test(bt)) return 'threads'
+    if (/ Astrolabe$/.test(bt)) return 'astrolabes'
+    if (/ Enshrouding Crystal$/.test(bt)) return 'enshrouding-crystals'
+    if (/ Ducat$/.test(bt)) return 'ducats'
     // Map Fragments / Misc Map Items default to /fragments when no specific
     // baseType pattern matched (sacrifice frags, breach splinters, timeless
     // emblems, etc.); everything else falls through to /currency, which also
@@ -350,7 +358,8 @@ export function deriveItemVariant(item: NinjaItemRef): string | undefined {
  * we return null so the button hides -- PoE2's catalogue is incomplete and the
  * base-type routing logic is unreliable for PoE2 items.
  *
- * For PoE1, priceInfo is ignored and the existing baseType-pattern routing applies. */
+ * For PoE1, prefers priceInfo.ninjaCategory when available and falls back to
+ * the existing baseType-pattern routing in ninjaCategory(item). */
 export function ninjaLinkUrl(
   item: NinjaItemRef,
   poeVersion: 1 | 2,
@@ -361,7 +370,8 @@ export function ninjaLinkUrl(
   const leagueSegment = ninjaLeagueSegment(league, leagueSlugMap)
   if (!leagueSegment) return null
 
-  const category = poeVersion === 2 ? (priceInfo?.ninjaCategory ?? null) : ninjaCategory(item)
+  const category =
+    poeVersion === 2 ? (priceInfo?.ninjaCategory ?? null) : (priceInfo?.ninjaCategory ?? ninjaCategory(item))
   if (!category) return null
 
   // A Scrying Orb's page is its bound area's (/scrying-orbs/necropolis); with
