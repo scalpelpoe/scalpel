@@ -77,7 +77,7 @@ export function ModList({
               onClick={() => toggleCollapse(key)}
             >
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
-              <span className="text-[10px] uppercase tracking-wider font-bold flex-1" style={{ color }}>
+              <span className="text-[11px] uppercase tracking-wider font-bold flex-1" style={{ color }}>
                 {label}
               </span>
               {selectedInGroup > 0 && (
@@ -118,7 +118,7 @@ export function ModList({
                       {formatModText(m.text)}
                       {m.detail && (
                         <span
-                          className="block text-[11px] leading-snug text-text-dim tabular-nums"
+                          className="block text-[12px] leading-snug text-text-dim tabular-nums"
                           title="Base map bonuses"
                         >
                           {m.detail}

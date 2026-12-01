@@ -486,7 +486,7 @@ function QualifierSection({ label, children }: { label: string; children: React.
         className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]"
         style={{ height: 39, boxSizing: 'border-box' }}
       >
-        <span className="text-[10px] uppercase tracking-wider font-bold flex-1 text-text">{label}</span>
+        <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">{label}</span>
       </div>
       {children}
     </div>

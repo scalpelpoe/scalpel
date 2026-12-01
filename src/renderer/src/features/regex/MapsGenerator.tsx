@@ -741,7 +741,7 @@ function MapsGeneratorBody({
                       style={{ marginTop: 1, marginLeft: -2 }}
                     />
                   )}
-                  <span className="text-[10px] uppercase tracking-wider font-bold flex-1 text-text">{group.label}</span>
+                  <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">{group.label}</span>
                   {activeInGroup > 0 && (
                     <InfoChip color={TAB_COLORS.qualifiers}>
                       <span className="font-bold">{activeInGroup}</span>
@@ -862,7 +862,7 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
           })
         }
       >
-        <span className="text-[10px] uppercase tracking-wider font-bold flex-1 text-text">Map State</span>
+        <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">Map State</span>
         {activeCount > 0 && (
           <InfoChip color={TAB_COLORS.qualifiers}>
             <span className="font-bold">{activeCount}</span>
