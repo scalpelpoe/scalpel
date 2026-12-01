@@ -280,6 +280,32 @@ describe('ninjaLinkUrl', () => {
     )
   })
 
+  it('routes PoE1 Wombgifts to /wombgifts/<slug>-<tier> by itemLevel bucket', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    const womb = (itemLevel?: number) => ({
+      name: 'Ancient Wombgift',
+      baseType: 'Ancient Wombgift',
+      rarity: 'Normal',
+      itemClass: 'Wombgifts',
+      itemLevel,
+    })
+    expect(ninjaLinkUrl(womb(45), 1, 'Covens', slugs)).toBe(
+      'https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift-40',
+    )
+    expect(ninjaLinkUrl(womb(70), 1, 'Covens', slugs)).toBe(
+      'https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift-68',
+    )
+    expect(ninjaLinkUrl(womb(80), 1, 'Covens', slugs)).toBe(
+      'https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift-75',
+    )
+    expect(ninjaLinkUrl(womb(84), 1, 'Covens', slugs)).toBe(
+      'https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift-84',
+    )
+    expect(ninjaLinkUrl(womb(undefined), 1, 'Covens', slugs)).toBe(
+      'https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift-84',
+    )
+  })
+
   it('routes PoE1 Viscera items (both Unique and Normal) to /viscera/<slug>', () => {
     const slugs = { ...POE1_SLUGS, Covens: 'covens' }
     expect(
@@ -354,7 +380,7 @@ describe('ninjaLinkUrl', () => {
         'Covens',
         slugs,
       ),
-    ).toBe('https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift')
+    ).toBe('https://poe.ninja/poe1/economy/covens/wombgifts/ancient-wombgift-84')
   })
 
   it('prefers priceInfo.ninjaCategory in PoE1 when provided', () => {

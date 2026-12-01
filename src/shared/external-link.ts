@@ -77,6 +77,7 @@ export interface NinjaItemRef {
   quality?: number
   corrupted?: boolean
   linkedSockets?: number
+  itemLevel?: number
   /** Bound map area of a PoE1 Scrying Orb ("Dunes"). Ninja lists each area as
    *  its own line, slugged by the area name, so it names both the price and
    *  the page. */
@@ -322,15 +323,25 @@ function gemVariant(item: {
   return snappedQuality != null ? `${level} ${snappedQuality}${suffix}` : `${level}${suffix}`
 }
 
+/** Map a Wombgift's item level to poe.ninja's level tier ('40', '68', '75', '84'). */
+function wombgiftVariant(itemLevel?: number): string {
+  if (itemLevel == null || itemLevel <= 0 || itemLevel >= 84) return '84'
+  if (itemLevel >= 75) return '75'
+  if (itemLevel >= 68) return '68'
+  return '40'
+}
+
 /** Compute the variant string ninja's dense API uses to disambiguate items of
  *  the same name. Single source of truth -- both the URL builder and the price
  *  lookup pull from this so they always agree.
  *   - Uniques: variant = baseType (e.g. "Heavy Belt"), with optional ", NL"
  *     link suffix for 5L/6L items.
  *   - Skill gems: snapped (level, quality, corrupted) per gemVariant rules.
+ *   - Wombgifts: item-level tier ('40', '68', '75', '84').
  *   - Beasts (name == baseType), currency, div cards, etc.: no variant.
  */
 export function deriveItemVariant(item: NinjaItemRef): string | undefined {
+  if (item.itemClass === 'Wombgifts') return wombgiftVariant(item.itemLevel)
   if (SKILL_GEM_CLASSES.has(item.itemClass)) return gemVariant(item)
   if (item.rarity === 'Unique' && item.baseType && item.baseType !== item.name) {
     const links = item.linkedSockets ?? 0

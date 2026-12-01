@@ -429,6 +429,36 @@ describe('processDenseResponse price entries', () => {
     expect(lookupPrice('Chaos Orb', 'Chaos Orb')?.graph).toEqual([0, 1])
   })
 
+  it('prices Wombgifts by itemLevel tier variant', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],
+      itemOverviews: [
+        {
+          type: 'Wombgift',
+          lines: [
+            { name: 'Ancient Wombgift', variant: '40', chaos: 67.6 },
+            { name: 'Ancient Wombgift', variant: '68', chaos: 18.6 },
+            { name: 'Ancient Wombgift', variant: '75', chaos: 18 },
+            { name: 'Ancient Wombgift', variant: '84', chaos: 18 },
+          ],
+        },
+      ],
+    }
+    processDenseResponse(resp as never, [])
+
+    const womb = (itemLevel: number) => ({
+      name: 'Ancient Wombgift',
+      baseType: 'Ancient Wombgift',
+      rarity: 'Normal',
+      itemClass: 'Wombgifts',
+      itemLevel,
+    })
+    expect(lookupPriceForItem(womb(45))?.chaosValue).toBe(67.6)
+    expect(lookupPriceForItem(womb(70))?.chaosValue).toBe(18.6)
+    expect(lookupPriceForItem(womb(80))?.chaosValue).toBe(18)
+    expect(lookupPriceForItem(womb(84))?.chaosValue).toBe(18)
+  })
+
   it('prices Viscera variants by normalized implicit modifiers and backfills divineValue', () => {
     const resp = {
       currencyOverviews: [],
