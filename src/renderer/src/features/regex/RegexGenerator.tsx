@@ -13,6 +13,7 @@ import poereIconTight from '../../assets/other/poere-logo-tight.svg'
 import { POE_RE_URL, POE2_RE_URL } from '@shared/endpoints'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { SavedPresetsGrid } from './SavedPresetsGrid'
+import { duplicatePreset } from './duplicate-preset'
 import { InfoChip } from '../../shared/InfoChip'
 import { MapsGenerator } from './MapsGenerator'
 import { CustomGenerator } from './CustomGenerator'
@@ -303,6 +304,15 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     })
   }
 
+  // Save the copy, then load it: once it is the editing preset, tweaks auto-save
+  // into the copy. Left unloaded, its state would match the original's and the
+  // next save would dedup onto the original instead.
+  const duplicate = async (preset: RegexPreset): Promise<void> => {
+    const copy = duplicatePreset(preset, presets)
+    setPresets(await window.api.saveRegexPreset(copy))
+    loadPreset(copy)
+  }
+
   const deletePreset = async (id: string): Promise<void> => {
     const updated = await window.api.deleteRegexPreset(id)
     setPresets(updated)
@@ -465,6 +475,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       generator={generator}
       loadPreset={loadPreset}
       deletePreset={deletePreset}
+      duplicatePreset={(preset) => void duplicate(preset)}
       boundHotkeyFor={(preset) =>
         (settings.appMacros ?? []).find((m) => m.action === 'useSavedRegex' && m.presetId === preset.id)?.hotkey
       }

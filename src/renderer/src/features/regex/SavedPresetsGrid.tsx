@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CloseSmall } from '@icon-park/react'
+import { CloseSmall, Copy } from '@icon-park/react'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorKey } from './generator-types'
 import { prettyHotkey } from '../../components/primitives/hotkey-utils'
@@ -16,18 +16,22 @@ interface SavedPresetsGridProps {
   generator: GeneratorKey
   loadPreset: (preset: RegexPreset) => void
   deletePreset: (id: string) => void
+  /** Save a copy of the preset and open the copy for editing. */
+  duplicatePreset: (preset: RegexPreset) => void
   /** Returns a hotkey accelerator string if the preset has a bound macro, else undefined. */
   boundHotkeyFor: (preset: RegexPreset) => string | undefined
 }
 
 /** Wrapping grid of saved preset boxes. Newest-first, capped at ~3 rows then
- *  vertical scroll. Click loads, hover reveals delete button. Color-tinted left
- *  accent border when a color is set. Shows hotkey badge when a binding exists. */
+ *  vertical scroll. Click loads, hover reveals duplicate and delete buttons.
+ *  Color-tinted left accent border when a color is set. Shows hotkey badge when
+ *  a binding exists. */
 export function SavedPresetsGrid({
   presets,
   generator,
   loadPreset,
   deletePreset,
+  duplicatePreset,
   boundHotkeyFor,
 }: SavedPresetsGridProps): JSX.Element | null {
   const filtered = presets.filter((p) => (p.generator ?? 'maps') === generator)
@@ -59,6 +63,14 @@ export function SavedPresetsGrid({
     }
   }, [filtered.length, generator, updateFades])
 
+  // A new preset (a duplicate, say) lands first in the newest-first list, which
+  // may be scrolled out of view; scroll up so the new box is visible.
+  const prevCount = useRef(filtered.length)
+  useEffect(() => {
+    if (filtered.length > prevCount.current && scrollRef.current) scrollRef.current.scrollTop = 0
+    prevCount.current = filtered.length
+  }, [filtered.length])
+
   if (filtered.length === 0) return null
 
   const reversed = [...filtered].reverse()
@@ -88,7 +100,7 @@ export function SavedPresetsGrid({
               key={p.id}
               role="button"
               tabIndex={0}
-              className={`rounded cursor-pointer relative group flex items-center gap-2 pl-2 pr-[22px] py-[5px] overflow-hidden ${tinted ? '' : 'bg-black/20 hover:bg-black/30 text-text'}`}
+              className={`rounded cursor-pointer relative group flex items-center gap-2 pl-2 pr-[40px] py-[5px] overflow-hidden ${tinted ? '' : 'bg-black/20 hover:bg-black/30 text-text'}`}
               style={{
                 minWidth: 80,
                 maxWidth: 225,
@@ -107,6 +119,20 @@ export function SavedPresetsGrid({
                 {p.name?.trim() || `Preset ${p.id.slice(0, 6)}`}
               </span>
               {hotkey && <span className="text-[9px] opacity-70 shrink-0">{prettyHotkey(hotkey)}</span>}
+              {/* Duplicate - left of delete, revealed on hover. */}
+              <button
+                className="absolute top-1/2 -translate-y-1/2 right-[22px] opacity-0 group-hover:opacity-100 transition-opacity hover:text-accent bg-black/25 rounded-full border-none cursor-pointer p-[2px] flex items-center justify-center"
+                style={{ color: 'inherit' }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  duplicatePreset(p)
+                }}
+                tabIndex={-1}
+                aria-label="Duplicate preset"
+                title="Duplicate"
+              >
+                <Copy size={12} theme="outline" fill="currentColor" />
+              </button>
               {/* Delete - sits at the right edge, revealed on hover. */}
               <button
                 className="absolute top-1/2 -translate-y-1/2 right-[4px] opacity-0 group-hover:opacity-100 transition-opacity hover:text-[#ef5350] bg-black/25 rounded-full border-none cursor-pointer p-[2px] flex items-center justify-center"
