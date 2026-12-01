@@ -5,7 +5,7 @@ import { DEFAULT_MAP_STATE, sanitizeMapState, type MapStateSettings } from '@sha
 import { buildMapRegex } from './regex-engine'
 import { buildMapStateRegex } from './map-state-regex'
 import { buildQualifierRegex, QUALIFIERS, QUALIFIER_GROUPS, type QualifierValues } from './Qualifiers'
-import { formatRewards, rankMapRewards, rewardTargets } from './map-reward-plan'
+import { formatRewards, orderByReward, rankMapRewards, rewardTargets } from './map-reward-plan'
 import {
   AddOne,
   Forbid,
@@ -116,8 +116,8 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   useEffect(() => {
     localStorage.setItem(key('optimize'), String(optimizeNumbers))
   }, [optimizeNumbers, key])
-  // Avoid/Want view preference, shared by both lists: rank mods by map reward
-  // instead of grouping by danger.
+  // Avoid/Want view preference, shared by both lists: order mods by map reward
+  // within the current grouping.
   const [sortByReward, setSortByReward] = useState(() => loadStorage(key('reward-sort'), false, (s) => s === 'true'))
   useEffect(() => {
     localStorage.setItem(key('reward-sort'), String(sortByReward))
@@ -203,9 +203,20 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
 
   const targets = rewardTargets(qualifiers)
   const dangerGrouped = tab === 'want' ? [...regularGroups, ...nightmareGroup] : [...nightmareGroup, ...regularGroups]
-  const grouped = sortByReward
-    ? rankMapRewards(visibleMods, targets).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
-    : groupMapMods(dangerGrouped, grouping)
+  // Sort by reward orders rows inside whatever grouping is on, so a lethal mod still
+  // reads as lethal; with no grouping it is the one global "Sorted by Rewards" ranking.
+  const ungrouped = !grouping.danger && !grouping.affix
+  const grouped: MapModGroup[] = !sortByReward
+    ? groupMapMods(dangerGrouped, grouping)
+    : ungrouped
+      ? rankMapRewards(
+          dangerGrouped.flatMap((g) => g.mods),
+          targets,
+        ).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
+      : groupMapMods(
+          dangerGrouped.map((g) => ({ ...g, mods: orderByReward(g.mods, targets) })),
+          grouping,
+        ).map((g) => ({ ...g, label: `${g.label} · by reward` }))
 
   const avoidMods = MAP_MODS.filter((m) => avoid.has(m.id))
   const wantMods = MAP_MODS.filter((m) => want.has(m.id))
@@ -637,67 +648,17 @@ function MapsGeneratorBody({
         </div>
       )}
 
-      {!showTradeResults && tab === 'avoid' && (
-        <div
-          className={`flex flex-wrap items-center gap-[6px] px-3 py-[6px] border-b border-border ${sortByReward ? 'justify-center' : ''}`}
-          style={{ background: 'var(--bg-solid)' }}
-        >
-          {!sortByReward && <GroupingChips grouping={grouping} setGrouping={setGrouping} color={TAB_COLORS.avoid} />}
-          <FilterChip
-            label="Show Nightmare mods"
-            active={showNightmare}
-            onClick={() => setShowNightmare((v) => !v)}
-            color={TAB_COLORS.avoid}
-          />
-          <div className={sortByReward ? undefined : 'flex-1 flex justify-end'}>
-            <FilterChip
-              label="Sort by reward"
-              active={sortByReward}
-              onClick={() => setSortByReward((v) => !v)}
-              color={TAB_COLORS.qualifiers}
-            />
-          </div>
-        </div>
-      )}
-
-      {!showTradeResults && tab === 'want' && (
-        <div
-          className="flex flex-wrap items-center gap-[6px] px-3 py-[6px] border-b border-border"
-          style={{ background: 'var(--bg-solid)' }}
-        >
-          {/* As on Avoid: the reward ranking replaces grouping, so its chips hide while sorting. */}
-          {sortByReward ? (
-            <div className="flex-1" />
-          ) : (
-            <GroupingChips grouping={grouping} setGrouping={setGrouping} color={TAB_COLORS.want} />
-          )}
-          <FilterChip
-            label="Show Nightmare mods"
-            active={showNightmare}
-            onClick={() => setShowNightmare((v) => !v)}
-            color={TAB_COLORS.avoid}
-          />
-          <div className="flex-1 flex justify-end gap-[6px] whitespace-nowrap">
-            <FilterChip
-              label="Sort by reward"
-              active={sortByReward}
-              onClick={() => setSortByReward((v) => !v)}
-              color={TAB_COLORS.qualifiers}
-            />
-            <FilterChip
-              label="Any"
-              active={wantMode === 'any'}
-              onClick={() => setWantMode('any')}
-              color={TAB_COLORS.want}
-            />
-            <FilterChip
-              label="All"
-              active={wantMode === 'all'}
-              onClick={() => setWantMode('all')}
-              color={TAB_COLORS.want}
-            />
-          </div>
-        </div>
+      {!showTradeResults && (tab === 'avoid' || tab === 'want') && (
+        <ModListToolbar
+          grouping={grouping}
+          setGrouping={setGrouping}
+          sortByReward={sortByReward}
+          setSortByReward={setSortByReward}
+          showNightmare={showNightmare}
+          setShowNightmare={setShowNightmare}
+          wantMode={tab === 'want' ? wantMode : undefined}
+          setWantMode={setWantMode}
+        />
       )}
 
       {!showTradeResults && tab === 'qualifiers' && (
@@ -993,34 +954,92 @@ function MapStateFilterRow({
   )
 }
 
-/** "By danger" / "By affix": independent toggles for how the Avoid and Want lists are
- *  sectioned; both on nests danger groups inside each affix. Takes the toolbar's left
- *  slot (flex-1) so the Nightmare chip stays centered between it and the Want tab's
- *  Any/All pair. nowrap keeps the slot from being squeezed to its even share on a
- *  narrow panel, which would break each label onto two lines. */
-function GroupingChips({
+/** The control row above the Avoid and Want lists, identical on both tabs so nothing
+ *  moves when you switch. Three kinds of control, told apart by place and colour:
+ *  - view (gold): how the list is sectioned (Group: Danger, P/S) and ordered (Sort by
+ *    reward). Each is an independent toggle and never hides another.
+ *  - content (pink, like the NM row badges): whether the Nightmare pool is listed.
+ *  - regex (Want's green, Want only): Match Any/All, the one control here that
+ *    changes the generated regex, pushed to the right edge.
+ *  Clusters keep their chips together (nowrap) and the row wraps between clusters on
+ *  a narrow panel. */
+function ModListToolbar({
   grouping,
   setGrouping,
-  color,
+  sortByReward,
+  setSortByReward,
+  showNightmare,
+  setShowNightmare,
+  wantMode,
+  setWantMode,
 }: {
   grouping: MapModGrouping
   setGrouping: React.Dispatch<React.SetStateAction<MapModGrouping>>
-  color: string
+  sortByReward: boolean
+  setSortByReward: React.Dispatch<React.SetStateAction<boolean>>
+  showNightmare: boolean
+  setShowNightmare: React.Dispatch<React.SetStateAction<boolean>>
+  /** Undefined on Avoid, which has no Match control. */
+  wantMode: WantMode | undefined
+  setWantMode: (mode: WantMode) => void
 }): JSX.Element {
+  const label = 'text-[11px] font-semibold text-text-dim'
   return (
-    <div className="flex-1 flex gap-[6px] whitespace-nowrap">
+    <div
+      className="flex flex-wrap items-center gap-x-3 gap-y-[6px] px-3 py-[6px] border-b border-border"
+      style={{ background: 'var(--bg-solid)' }}
+    >
+      <div role="group" aria-label="Group by" className="flex items-center gap-[6px] whitespace-nowrap">
+        <span aria-hidden="true" className={label}>
+          Group
+        </span>
+        <FilterChip
+          label="Danger"
+          active={grouping.danger}
+          onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'danger'))}
+          title="Group mods by how dangerous they are"
+        />
+        <FilterChip
+          label="P/S"
+          active={grouping.affix}
+          onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'affix'))}
+          title="Split mods into prefixes and suffixes"
+        />
+      </div>
       <FilterChip
-        label="By danger"
-        active={grouping.danger}
-        onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'danger'))}
-        color={color}
+        label="Sort by reward"
+        active={sortByReward}
+        onClick={() => setSortByReward((v) => !v)}
+        title="Order each group by the map bonus its mods add (toward your Qualifier minimums, when set)"
       />
       <FilterChip
-        label="By affix"
-        active={grouping.affix}
-        onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'affix'))}
-        color={color}
+        label="Nightmare"
+        active={showNightmare}
+        onClick={() => setShowNightmare((v) => !v)}
+        color={TAB_COLORS.nightmare}
+        title="List Nightmare mods (checked ones always show)"
       />
+      {wantMode && (
+        <div role="group" aria-label="Match" className="ml-auto flex items-center gap-[6px] whitespace-nowrap">
+          <span aria-hidden="true" className={label}>
+            Match
+          </span>
+          <FilterChip
+            label="Any"
+            active={wantMode === 'any'}
+            onClick={() => setWantMode('any')}
+            color={TAB_COLORS.want}
+            title="Highlight maps with at least one wanted mod"
+          />
+          <FilterChip
+            label="All"
+            active={wantMode === 'all'}
+            onClick={() => setWantMode('all')}
+            color={TAB_COLORS.want}
+            title="Highlight maps with every wanted mod"
+          />
+        </div>
+      )}
     </div>
   )
 }

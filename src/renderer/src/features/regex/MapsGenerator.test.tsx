@@ -89,26 +89,45 @@ describe('Maps reward sort', () => {
       nightmare: false,
     })
     // Threads mods are Nightmare-only; sorting leaves the Nightmare toggle as the player set it.
-    fireEvent.click(screen.getAllByText('Show Nightmare mods')[0])
+    fireEvent.click(screen.getByTitle(/List Nightmare mods/))
     expect(screen.getAllByRole('checkbox')[0]).toHaveTextContent('More Threads')
     fireEvent.click(screen.getByRole('button', { name: /Want/ }))
     expect(screen.getByRole('checkbox', { name: /increased Magic Monsters/ })).toHaveTextContent('Pack Size')
   })
 
-  it('ranks by total rewards without minimums and leaves the qualifiers alone', () => {
+  it('ranks the ungrouped list by total rewards without minimums and leaves the qualifiers alone', () => {
     const { ref, regex } = openMaps()
     const original = regex()
     fireEvent.click(screen.getByText(/^Avoid/))
-    fireEvent.click(screen.getByText('By affix'))
-    expect(screen.getByText('Dangerous prefixes')).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Danger' }))
+    expect(screen.getByText('All modifiers')).toBeVisible()
     fireEvent.click(screen.getByText('Sort by reward'))
     expect(screen.getByText('Sorted by Rewards')).toBeVisible()
-    expect(screen.queryByText('Dangerous prefixes')).toBeNull()
+    expect(screen.queryByText('All modifiers')).toBeNull()
     expect(ref.current!.getPresetPayload().qualifiers).toEqual({})
     expect(regex()).toBe(original)
     fireEvent.click(screen.getByText('Sort by reward'))
     expect(screen.queryByText('Sorted by Rewards')).toBeNull()
-    expect(screen.getByText('Dangerous prefixes')).toBeVisible()
+    expect(screen.getByText('All modifiers')).toBeVisible()
+  })
+
+  it('orders rows inside each group when grouped, so danger tiers stay visible', () => {
+    const { regex } = openMaps()
+    const original = regex()
+    fireEvent.click(screen.getByText(/^Avoid/))
+    fireEvent.click(screen.getByRole('button', { name: 'P/S' }))
+    // The grouping chips stay put while sorting; nothing hides or moves.
+    fireEvent.click(screen.getByText('Sort by reward'))
+    expect(screen.getByRole('button', { name: 'Danger' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'P/S' })).toHaveAttribute('aria-pressed', 'true')
+    // Danger is the outer level: Lethal's half comes before Dangerous's.
+    const headers = screen.getAllByText(/ · by reward$/).map((h) => h.textContent)
+    expect(headers.indexOf('Lethal suffixes · by reward')).toBeLessThan(
+      headers.indexOf('Dangerous prefixes · by reward'),
+    )
+    expect(headers.indexOf('Lethal suffixes · by reward')).toBeGreaterThanOrEqual(0)
+    expect(screen.queryByText('Sorted by Rewards')).toBeNull()
+    expect(regex()).toBe(original)
   })
 
   it('sorts the Want list by reward with the same toggle as Avoid', () => {
@@ -117,15 +136,15 @@ describe('Maps reward sort', () => {
     const original = regex()
     fireEvent.click(screen.getByRole('button', { name: /Want/ }))
     fireEvent.click(screen.getByText('Sort by reward'))
-    expect(screen.getByText('Sorted by Rewards')).toBeVisible()
-    expect(screen.getAllByRole('checkbox')[0]).toHaveTextContent('Debuffs on Monsters expire')
+    expect(screen.getByText('Beneficial · by reward')).toBeVisible()
     expect(regex()).toBe(original)
 
     fireEvent.click(screen.getByText(/^Avoid/))
-    expect(screen.getByText('Sorted by Rewards')).toBeVisible()
+    expect(screen.getByText('Lethal · by reward')).toBeVisible()
     fireEvent.click(screen.getByText('Sort by reward'))
     fireEvent.click(screen.getByRole('button', { name: /Want/ }))
-    expect(screen.queryByText('Sorted by Rewards')).toBeNull()
+    expect(screen.getByText('Beneficial')).toBeVisible()
+    expect(screen.queryByText('Beneficial · by reward')).toBeNull()
   })
 })
 

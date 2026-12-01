@@ -37,28 +37,31 @@ describe('groupMapMods', () => {
     ])
   })
 
-  it('nests danger groups inside each affix when both are on, dropping empty halves', () => {
+  it('splits each danger tier into prefixes then suffixes when both are on, dropping empty halves', () => {
     const grouped = groupMapMods(DANGER_GROUPS, { danger: true, affix: true })
     expect(summary(grouped)).toEqual([
       ['prefix:nightmare', 'Nightmare prefixes', [2]],
-      ['prefix:lethal', 'Lethal prefixes', [3]],
-      ['prefix:mild', 'Mild prefixes', [5]],
       ['suffix:nightmare', 'Nightmare suffixes', [1]],
+      ['prefix:lethal', 'Lethal prefixes', [3]],
       ['suffix:lethal', 'Lethal suffixes', [4]],
+      ['prefix:mild', 'Mild prefixes', [5]],
     ])
-    expect(grouped[1].color).toBe('#lethal')
+    expect(grouped[2].color).toBe('#lethal')
+  })
+
+  it('lists every mod in one flat group, in danger order, when both are off', () => {
+    expect(summary(groupMapMods(DANGER_GROUPS, { danger: false, affix: false }))).toEqual([
+      ['all', 'All modifiers', [1, 2, 3, 4, 5]],
+    ])
+    expect(groupMapMods([], { danger: false, affix: false })).toEqual([])
   })
 })
 
 describe('toggleMapModGrouping', () => {
-  it('turns either axis on or off', () => {
+  it('turns either axis on or off independently, down to no grouping at all', () => {
     expect(toggleMapModGrouping({ danger: true, affix: false }, 'affix')).toEqual({ danger: true, affix: true })
     expect(toggleMapModGrouping({ danger: true, affix: true }, 'danger')).toEqual({ danger: false, affix: true })
-  })
-
-  it('keeps the last axis on', () => {
-    const only = { danger: true, affix: false }
-    expect(toggleMapModGrouping(only, 'danger')).toBe(only)
+    expect(toggleMapModGrouping({ danger: true, affix: false }, 'danger')).toEqual({ danger: false, affix: false })
   })
 })
 
@@ -74,6 +77,7 @@ describe('map grouping storage', () => {
       { danger: true, affix: false },
       { danger: false, affix: true },
       { danger: true, affix: true },
+      { danger: false, affix: false },
     ]) {
       expect(parseMapModGrouping(serializeMapModGrouping(g))).toEqual(g)
     }
