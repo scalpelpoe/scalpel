@@ -121,7 +121,7 @@ export function SavedPresetsGrid({
               {hotkey && <span className="text-[9px] opacity-70 shrink-0">{prettyHotkey(hotkey)}</span>}
               {/* Duplicate - left of delete, revealed on hover. */}
               <button
-                className="absolute top-1/2 -translate-y-1/2 right-[22px] opacity-0 group-hover:opacity-100 transition-opacity hover:text-accent bg-black/25 rounded-full border-none cursor-pointer p-[2px] flex items-center justify-center"
+                className="absolute top-1/2 -translate-y-1/2 right-[22px] opacity-0 group-hover:opacity-100 transition-opacity hover:text-accent bg-black/25 rounded-full border-none cursor-pointer p-[3px] flex items-center justify-center"
                 style={{ color: 'inherit' }}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -131,7 +131,7 @@ export function SavedPresetsGrid({
                 aria-label="Duplicate preset"
                 title="Duplicate"
               >
-                <Copy size={12} theme="outline" fill="currentColor" />
+                <Copy size={10} theme="outline" fill="currentColor" />
               </button>
               {/* Delete - sits at the right edge, revealed on hover. */}
               <button
