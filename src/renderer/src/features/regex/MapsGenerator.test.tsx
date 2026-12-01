@@ -110,4 +110,21 @@ describe('Maps reward sort', () => {
     expect(screen.queryByText('Sorted by Rewards')).toBeNull()
     expect(screen.getByText('Dangerous prefixes')).toBeVisible()
   })
+
+  it('sorts the Want list by reward with the same toggle as Avoid', () => {
+    const { ref, regex } = openMaps()
+    act(() => ref.current!.applyPreset(preset({ morecurrency: 90, rarity: 70 })))
+    const original = regex()
+    fireEvent.click(screen.getByRole('button', { name: /Want/ }))
+    fireEvent.click(screen.getByText('Sort by reward'))
+    expect(screen.getByText('Sorted by Rewards')).toBeVisible()
+    expect(screen.getAllByRole('checkbox')[0]).toHaveTextContent('Debuffs on Monsters expire')
+    expect(regex()).toBe(original)
+
+    fireEvent.click(screen.getByText(/^Avoid/))
+    expect(screen.getByText('Sorted by Rewards')).toBeVisible()
+    fireEvent.click(screen.getByText('Sort by reward'))
+    fireEvent.click(screen.getByRole('button', { name: /Want/ }))
+    expect(screen.queryByText('Sorted by Rewards')).toBeNull()
+  })
 })
