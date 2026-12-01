@@ -277,7 +277,7 @@ export function PriceCheck({
   const [tracker, setTracker] = useState<UniqueTrackerDetails | null>(null)
   useEffect(() => {
     setTracker(null)
-    if (poeVersion !== 1 || item.rarity !== 'Unique' || !item.identified) return
+    if (poeVersion !== 1 || !((item.rarity === 'Unique' && item.identified) || item.itemClass === 'Viscera')) return
     let cancelled = false
     window.api
       .uniqueTracker({ name: item.name, baseType: item.baseType, modText: [...item.implicits, ...item.explicits] })
@@ -288,7 +288,16 @@ export function PriceCheck({
     return () => {
       cancelled = true
     }
-  }, [item.name, item.baseType, item.rarity, item.identified, item.implicits, item.explicits, poeVersion])
+  }, [
+    item.name,
+    item.baseType,
+    item.rarity,
+    item.identified,
+    item.itemClass,
+    item.implicits,
+    item.explicits,
+    poeVersion,
+  ])
 
   // Opening preset (see resolveDefaultPreset): PoE2 Crafting Ready wins where eligible,
   // then BASE_DEFAULT_ITEM_CLASSES force Base, then the "Affixes prechecked" setting --

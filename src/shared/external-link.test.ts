@@ -280,6 +280,26 @@ describe('ninjaLinkUrl', () => {
     )
   })
 
+  it('routes PoE1 Viscera items (both Unique and Normal) to /viscera/<slug>', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    expect(
+      ninjaLinkUrl(
+        { name: "Coven Queen's Crown", baseType: 'Head', rarity: 'Unique', itemClass: 'Viscera' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/viscera/coven-queens-crown-head')
+    expect(
+      ninjaLinkUrl(
+        { name: "Greater King Crab's Claw", baseType: 'Upper Limb', rarity: 'Normal', itemClass: 'Viscera' },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/viscera/greater-king-crabs-claw')
+  })
+
   it('routes PoE1 threads, astrolabes, enshrouding crystals, ducats, and wombgifts via fallback patterns', () => {
     const slugs = { ...POE1_SLUGS, Covens: 'covens' }
     expect(
@@ -566,6 +586,14 @@ describe('ninjaUniqueDetailsUrl', () => {
     expect(
       ninjaUniqueDetailsUrl('Covens', { Covens: 'covens' }, 'UniqueAccessory', 'mageblood-4-flasks-heavy-belt'),
     ).toBe('https://poe.ninja/poe1/economy/covens/unique-accessories/mageblood-4-flasks-heavy-belt')
+    expect(
+      ninjaUniqueDetailsUrl(
+        'Covens',
+        { Covens: 'covens' },
+        'Viscera',
+        'coven-queens-crown-to-maximum-number-of-spectres',
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/viscera/coven-queens-crown-to-maximum-number-of-spectres')
   })
 
   it('returns null for an unknown league or type', () => {

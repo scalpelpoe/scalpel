@@ -784,10 +784,11 @@ export default function App(): JSX.Element {
     const leagueSlugMap = getManifest().ninjaLeagues[poeVersion === 1 ? 'poe1' : 'poe2']
     const url = ninjaLinkUrl(item, poeVersion, settings.activeProfile.league, leagueSlugMap, priceInfo)
     if (!url) return undefined
-    // PoE1 uniques: ninja splits many into variant pages (Foulborn mutations,
-    // flask counts, links) the derived slug can't name, so ask main for the
-    // line's own detailsId and keep the derived URL as the fallback.
-    if (poeVersion === 1 && item.rarity === 'Unique' && item.identified) {
+    // PoE1 uniques and Viscera: ninja splits many into variant pages (Foulborn
+    // mutations, "4 Flasks", links, Viscera implicits) the derived slug can't
+    // name, so ask main for the line's own detailsId and keep the derived URL
+    // as the fallback.
+    if (poeVersion === 1 && ((item.rarity === 'Unique' && item.identified) || item.itemClass === 'Viscera')) {
       return () => {
         const query = {
           name: item.name,
