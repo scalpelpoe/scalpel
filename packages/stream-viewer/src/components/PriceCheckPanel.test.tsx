@@ -110,7 +110,8 @@ describe('PriceCheckPanel', () => {
   it('renders a locked chip as applied: active colour, default cursor, titled', () => {
     render(<PriceCheckPanel item={item()} onBack={() => {}} />)
     const before = href()
-    const chip = screen.getByText('Corrupted').closest('div') as HTMLElement
+    const chip = screen.getByText('Corrupted').closest('button') as HTMLElement
+    expect(chip).toHaveAttribute('aria-disabled', 'true')
     expect(chip.style.opacity).toBe('1')
     expect(chip.style.cursor).toBe('default')
     expect(chip.style.color).not.toBe('var(--text-dim)')

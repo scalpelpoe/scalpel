@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { SavedPresetsGrid } from './SavedPresetsGrid'
 import type { RegexPreset } from '@shared/types'
 
@@ -26,6 +26,7 @@ describe('SavedPresetsGrid', () => {
         generator="maps"
         loadPreset={onLoad}
         deletePreset={vi.fn()}
+        duplicatePreset={vi.fn()}
         boundHotkeyFor={() => undefined}
       />,
     )
@@ -42,10 +43,30 @@ describe('SavedPresetsGrid', () => {
         generator="maps"
         loadPreset={vi.fn()}
         deletePreset={vi.fn()}
+        duplicatePreset={vi.fn()}
         boundHotkeyFor={() => undefined}
       />,
     )
     expect(screen.queryByText('CustomPreset')).toBeNull()
     expect(screen.getByText('MapPreset')).toBeTruthy()
+  })
+
+  it('duplicates the hovered preset without loading the original', () => {
+    const onLoad = vi.fn()
+    const onDuplicate = vi.fn()
+    render(
+      <SavedPresetsGrid
+        presets={[p('a', 'First'), p('b', 'Second')]}
+        generator="maps"
+        loadPreset={onLoad}
+        deletePreset={vi.fn()}
+        duplicatePreset={onDuplicate}
+        boundHotkeyFor={() => undefined}
+      />,
+    )
+    const second = screen.getByText('Second').closest('[role="button"]') as HTMLElement
+    fireEvent.click(within(second).getByRole('button', { name: 'Duplicate preset' }))
+    expect(onDuplicate).toHaveBeenCalledWith(expect.objectContaining({ id: 'b' }))
+    expect(onLoad).not.toHaveBeenCalled()
   })
 })

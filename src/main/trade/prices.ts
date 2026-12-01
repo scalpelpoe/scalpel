@@ -287,6 +287,48 @@ function poe1Category(type: string): string {
   return POE1_DENSE_CATEGORY[type] ?? type.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
+// Dense overview.type -> poe.ninja web URL category segment for deep links.
+// Intentionally omits BaseType/Flask/etc. so rare equipment lookups do not get
+// tagged with a ninjaCategory and expose a Ninja link.
+const POE1_NINJA_CATEGORY: Record<string, string> = {
+  Currency: 'currency',
+  Fragment: 'fragments',
+  DivinationCard: 'divination-cards',
+  Essence: 'essences',
+  Scarab: 'scarabs',
+  Fossil: 'fossils',
+  Resonator: 'resonators',
+  Oil: 'oils',
+  Incubator: 'incubators',
+  DeliriumOrb: 'delirium-orbs',
+  Vial: 'vials',
+  Omen: 'omens',
+  Tattoo: 'tattoos',
+  Artifact: 'artifacts',
+  Invitation: 'invitations',
+  Coffin: 'coffins',
+  AllflameEmber: 'allflame-embers',
+  Runegraft: 'runegrafts',
+  ScryingOrb: 'scrying-orbs',
+  Thread: 'threads',
+  Astrolabe: 'astrolabes',
+  EnshroudingCrystal: 'enshrouding-crystals',
+  Ducat: 'ducats',
+  Wombgift: 'wombgifts',
+  Corpse: 'corpses',
+  Beast: 'beasts',
+  Map: 'maps',
+  SkillGem: 'skill-gems',
+  UniqueWeapon: 'unique-weapons',
+  UniqueArmour: 'unique-armours',
+  UniqueAccessory: 'unique-accessories',
+  UniqueJewel: 'unique-jewels',
+  UniqueFlask: 'unique-flasks',
+  UniqueMap: 'unique-maps',
+  UniqueRelic: 'unique-relics',
+  UniqueTincture: 'unique-tinctures',
+}
+
 export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry[]): void {
   let divineRate = 0
 
@@ -298,6 +340,7 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
     const isViscera = overview.type === 'Viscera'
     const isSkillGem = overview.type === 'SkillGem'
     const category = poe1Category(overview.type)
+    const ninjaCategory = POE1_NINJA_CATEGORY[overview.type]
     for (const line of overview.lines ?? []) {
       const name = line.name
       const chaos = line.chaos
@@ -307,10 +350,11 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
 
       if (name === 'Divine Orb') divineRate = chaos
 
-      const info = {
+      const info: PriceInfo = {
         chaosValue: chaos,
         divineValue: divineRate > 0 ? chaos / divineRate : undefined,
         graph: line.graph,
+        ...(ninjaCategory ? { ninjaCategory } : {}),
       }
       priceMap.set(name.toLowerCase(), info)
       // Variant-keyed entry too (with empty-string variant for items that don't

@@ -58,6 +58,8 @@ export function PoeReImportPanel({ open, onImport }: PoeReImportPanelProps): JSX
       style={{
         maxHeight: open ? 240 : 0,
         opacity: open ? 1 : 0,
+        // Hidden once collapsed so the textarea and buttons leave the Tab order.
+        visibility: open ? 'visible' : 'hidden',
         margin: open ? '8px -12px 0' : '0',
         padding: open ? '0 12px' : '0',
         borderTop: '1px solid var(--border)',

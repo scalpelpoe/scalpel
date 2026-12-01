@@ -484,6 +484,20 @@ describe('processDenseResponse price entries', () => {
     expect(multi?.chaosValue).toBe(405)
     expect(multi?.divineValue).toBe(3)
   })
+
+  it('tags known PoE1 overview types with ninjaCategory and omits it for BaseType', () => {
+    const resp = {
+      currencyOverviews: [],
+      itemOverviews: [
+        { type: 'Thread', lines: [{ name: 'Abyss Thread', chaos: 4.5 }] },
+        { type: 'BaseType', lines: [{ name: 'Chain Belt', chaos: 5 }] },
+      ],
+    }
+    const entries: PriceEntry[] = []
+    processDenseResponse(resp as never, entries)
+    expect(lookupPrice('Abyss Thread', 'Abyss Thread')?.ninjaCategory).toBe('threads')
+    expect(lookupPrice('Chain Belt', 'Chain Belt')?.ninjaCategory).toBeUndefined()
+  })
 })
 
 describe('Scrying Orb prices', () => {
