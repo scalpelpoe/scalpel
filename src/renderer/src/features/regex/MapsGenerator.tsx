@@ -167,7 +167,9 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   const setSelected = tab === 'avoid' ? setAvoid : setWant
 
   const visibleMods = MAP_MODS.filter((m) => {
-    if (!showNightmare && m.nightmare) return false
+    // Hiding Nightmare mods never hides a checked one: it still feeds the regex and
+    // the tab count, so it stays listed where it can be seen and unchecked.
+    if (!showNightmare && m.nightmare && !selected.has(m.id)) return false
     if (search && !`${m.text} ${formatRewards(m.rewards)}`.toLowerCase().includes(search.toLowerCase())) return false
     return true
   })
@@ -176,7 +178,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   const WANT_PRIORITY = new Set([583869527, -683043845, -1647756153]) // magic monsters, rare monsters, rare+modifier
 
   const nonNightmareMods = visibleMods.filter((m) => !m.nightmare || NIGHTMARE_REGROUPED.has(m.id))
-  const nightmareMods = showNightmare ? visibleMods.filter((m) => m.nightmare && !NIGHTMARE_REGROUPED.has(m.id)) : []
+  const nightmareMods = visibleMods.filter((m) => m.nightmare && !NIGHTMARE_REGROUPED.has(m.id))
 
   const regularGroups = dangerOrder
     .map((danger) => {

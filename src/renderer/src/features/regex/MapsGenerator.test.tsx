@@ -128,3 +128,29 @@ describe('Maps reward sort', () => {
     expect(screen.queryByText('Sorted by Rewards')).toBeNull()
   })
 })
+
+describe('Maps Nightmare filter', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubGlobal('api', { onRateLimit: () => () => {} })
+  })
+
+  const SYNTHESIS_BOSS = -2064669900 // Nightmare-only: "Map Boss is accompanied by a Synthesis Boss"
+
+  it('keeps a checked Nightmare mod listed when Nightmare mods are hidden', () => {
+    const { ref, regex } = openMaps()
+    act(() => ref.current!.applyPreset(preset({}, { avoid: [SYNTHESIS_BOSS], nightmare: false })))
+    fireEvent.click(screen.getByText(/^Avoid/))
+
+    const row = screen.getByRole('checkbox', { name: /Synthesis Boss/ })
+    expect(row).toHaveAttribute('aria-checked', 'true')
+    expect(regex()).toContain('cco')
+    // Only the checked one comes back; the rest of the Nightmare pool stays hidden.
+    expect(screen.queryByRole('checkbox', { name: /Shaper-Touched/ })).toBeNull()
+
+    // Unchecking it from the list drops it from the regex, and it leaves the list.
+    fireEvent.click(row)
+    expect(regex()).not.toContain('cco')
+    expect(screen.queryByRole('checkbox', { name: /Synthesis Boss/ })).toBeNull()
+  })
+})
