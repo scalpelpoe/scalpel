@@ -558,6 +558,42 @@ describe('processDenseResponse price entries', () => {
     ).toBe(935900)
   })
 
+  it('prices ForbiddenJewel variants by jewel name and allocated notable', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],
+      itemOverviews: [
+        {
+          type: 'ForbiddenJewel',
+          lines: [
+            { name: 'Profane Bloom', variant: 'Forbidden Flame, Profane Bloom', chaos: 42390 },
+            { name: "Ngamahu, Flame's Advance", variant: "Forbidden Flesh, Ngamahu, Flame's Advance", chaos: 29700 },
+          ],
+        },
+      ],
+    }
+    processDenseResponse(resp as never, [])
+
+    expect(
+      lookupPriceForItem({
+        name: 'Forbidden Flame',
+        baseType: 'Crimson Jewel',
+        rarity: 'Unique',
+        itemClass: 'Jewels',
+        explicits: ['Allocates Profane Bloom if you have the matching modifier on Forbidden Flesh'],
+      })?.chaosValue,
+    ).toBe(42390)
+
+    expect(
+      lookupPriceForItem({
+        name: 'Forbidden Flesh',
+        baseType: 'Cobalt Jewel',
+        rarity: 'Unique',
+        itemClass: 'Jewels',
+        explicits: ["Allocates Ngamahu, Flame's Advance if you have the matching modifier on Forbidden Flame"],
+      })?.chaosValue,
+    ).toBe(29700)
+  })
+
   it('prices ImbuedGem variants by imbue support without colliding with regular SkillGem prices', () => {
     const resp = {
       currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],

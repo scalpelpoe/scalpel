@@ -108,6 +108,7 @@ const NINJA_UNIQUE_TYPE_CATEGORY: Record<string, string> = {
   UniqueTincture: 'unique-tinctures',
   Viscera: 'viscera',
   ShrineBelt: 'shrine-belts',
+  ForbiddenJewel: 'forbidden-jewels',
 }
 
 /** PoE1 unique page URL from a stash-overview line's `detailsId`. The derived
@@ -205,6 +206,17 @@ function extractShrineBeltVariant(explicits?: string[]): string | undefined {
   return shrines.length > 0 ? shrines.sort().join(', ') : undefined
 }
 
+const FORBIDDEN_NOTABLE_RE = /^Allocates (.+?) if you have the matching modifier on Forbidden (?:Flame|Flesh)$/i
+
+/** Extract the allocated ascendancy notable from Forbidden Flame / Forbidden Flesh explicit lines. */
+export function extractForbiddenNotable(explicits?: string[]): string | undefined {
+  for (const line of explicits ?? []) {
+    const m = FORBIDDEN_NOTABLE_RE.exec(line)
+    if (m) return m[1]
+  }
+  return undefined
+}
+
 const IMBUE_SUPPORT_RE = /^Supported by Level \d+\s+(.+?)(?:\s*\([^)]*\))?$/i
 
 /** Extract the imbue support name from a skill gem's imbues array. */
@@ -224,6 +236,8 @@ function ninjaCategory(item: NinjaItemRef): string | null {
   if (cls === 'Viscera') return 'viscera'
   if (item.rarity === 'Unique') {
     if (item.name === 'Screams of the Desiccated') return 'shrine-belts'
+    if ((item.name === 'Forbidden Flame' || item.name === 'Forbidden Flesh') && extractForbiddenNotable(item.explicits))
+      return 'forbidden-jewels'
     if (cls === 'Maps') return 'unique-maps'
     if (cls === 'Stackable Currency') return 'beasts' // captured beasts are Stackable Currency + Unique
     if (cls === 'Tinctures') return 'unique-tinctures'
@@ -376,6 +390,10 @@ export function deriveItemVariant(item: NinjaItemRef): string | undefined {
     if (item.name === 'Screams of the Desiccated') {
       const shrineVariant = extractShrineBeltVariant(item.explicits)
       if (shrineVariant) return shrineVariant
+    }
+    if (item.name === 'Forbidden Flame' || item.name === 'Forbidden Flesh') {
+      const notable = extractForbiddenNotable(item.explicits)
+      if (notable) return notable
     }
     if (item.baseType && item.baseType !== item.name) {
       const links = item.linkedSockets ?? 0

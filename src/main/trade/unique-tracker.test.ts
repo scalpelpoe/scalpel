@@ -338,6 +338,36 @@ describe('resolveUniqueNinjaUrl', () => {
       ),
     ).toBe('ninja/ShrineBelt/screams-of-the-desiccated-echoing-replenishing')
   })
+
+  it('resolves ForbiddenJewel URLs', async () => {
+    const forbiddenLines: OverviewLine[] = [
+      {
+        id: 10,
+        name: 'Profane Bloom',
+        baseType: 'Crimson Jewel',
+        variant: 'Forbidden Flame',
+        chaosValue: 42390,
+        detailsId: 'forbidden-flame-profane-bloom',
+      },
+      {
+        id: 11,
+        name: 'Profane Bloom',
+        baseType: 'Cobalt Jewel',
+        variant: 'Forbidden Flesh',
+        chaosValue: 20000,
+        detailsId: 'forbidden-flesh-profane-bloom',
+      },
+    ]
+    expect(
+      await resolveUniqueNinjaUrl(
+        'Covens',
+        q('Forbidden Flame', 'Crimson Jewel', [
+          'Allocates Profane Bloom if you have the matching modifier on Forbidden Flesh',
+        ]),
+        linkDeps(forbiddenLines, 'UniqueJewel'),
+      ),
+    ).toBe('ninja/ForbiddenJewel/forbidden-flame-profane-bloom')
+  })
 })
 
 describe('fetchUniqueTracker Viscera', () => {
@@ -410,6 +440,44 @@ describe('fetchUniqueTracker ShrineBelt', () => {
     expect(res?.pairs.map((p) => [p.currency, p.rate])).toEqual([
       ['divine', 6933],
       ['chaos', 935900],
+    ])
+  })
+})
+
+describe('fetchUniqueTracker ForbiddenJewel', () => {
+  beforeEach(() => _resetUniqueTrackerCacheForTests())
+
+  it('tracks ForbiddenJewel items worth 1 divine or more', async () => {
+    const forbiddenLines: OverviewLine[] = [
+      {
+        id: 11,
+        name: "Ngamahu, Flame's Advance",
+        baseType: 'Cobalt Jewel',
+        variant: 'Forbidden Flesh',
+        chaosValue: 29700,
+        divineValue: 220,
+        detailsId: 'forbidden-flesh-ngamahu-flames-advance',
+      },
+    ]
+    const res = await fetchUniqueTracker(
+      'Covens',
+      q('Forbidden Flesh', 'Cobalt Jewel', [
+        "Allocates Ngamahu, Flame's Advance if you have the matching modifier on Forbidden Flame",
+      ]),
+      {
+        fetchJson: async (url: string) =>
+          url.includes('/overview') ? { lines: forbiddenLines } : [{ count: 5, value: 29700, daysAgo: 0 }],
+        getNinjaType: () => undefined,
+        chaosPerDivine: 135,
+        divineHistory: async () => [],
+        detailsUrl: (t, id) => `ninja/${t}/${id}`,
+        now: () => NOW,
+      },
+    )
+    expect(res?.ninjaUrl).toBe('ninja/ForbiddenJewel/forbidden-flesh-ngamahu-flames-advance')
+    expect(res?.pairs.map((p) => [p.currency, p.rate])).toEqual([
+      ['divine', 220],
+      ['chaos', 29700],
     ])
   })
 })

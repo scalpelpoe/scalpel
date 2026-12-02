@@ -338,6 +338,7 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
     const isDivCards = overview.type === 'DivinationCard'
     const isScryingOrb = overview.type === 'ScryingOrb'
     const isViscera = overview.type === 'Viscera'
+    const isForbiddenJewel = overview.type === 'ForbiddenJewel'
     const isSkillGem = overview.type === 'SkillGem'
     const isImbuedGem = overview.type === 'ImbuedGem'
     const category = poe1Category(overview.type)
@@ -369,6 +370,14 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
       if (isDivCards) divCardPriceMap.set(name.toLowerCase(), info)
       if (isScryingOrb) scryingOrbPriceMap.set(name.toLowerCase(), info)
       if (isViscera && line.variant) visceraPriceMap.set(visceraKey(name, line.variant.split(' / ')), info)
+      if (isForbiddenJewel && line.variant) {
+        const jewel = line.variant.startsWith('Forbidden Flame, ')
+          ? 'forbidden flame'
+          : line.variant.startsWith('Forbidden Flesh, ')
+            ? 'forbidden flesh'
+            : null
+        if (jewel) pricesByVariant.set(`${jewel}|${name}`, info)
+      }
 
       entriesOut.push({
         name,
