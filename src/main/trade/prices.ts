@@ -339,6 +339,7 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
     const isScryingOrb = overview.type === 'ScryingOrb'
     const isViscera = overview.type === 'Viscera'
     const isSkillGem = overview.type === 'SkillGem'
+    const isImbuedGem = overview.type === 'ImbuedGem'
     const category = poe1Category(overview.type)
     const ninjaCategory = POE1_NINJA_CATEGORY[overview.type]
     for (const line of overview.lines ?? []) {
@@ -356,11 +357,15 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
         graph: line.graph,
         ...(ninjaCategory ? { ninjaCategory } : {}),
       }
-      priceMap.set(name.toLowerCase(), info)
+      // Imbued copies share the plain gem's name; keep them out of the
+      // name-only map so a variant miss never prices a plain gem as one.
+      if (!isImbuedGem) priceMap.set(name.toLowerCase(), info)
       // Variant-keyed entry too (with empty-string variant for items that don't
       // have one). Lets lookupPriceForItem hit the exact gem/link variant when
-      // the caller has full item context.
-      pricesByVariant.set(`${name.toLowerCase()}|${line.variant ?? ''}`, info)
+      // the caller has full item context. ninja writes gem variants as
+      // "21/20c"; deriveItemVariant spells them "21 20c".
+      const variant = isSkillGem ? (line.variant ?? '').replace('/', ' ') : (line.variant ?? '')
+      pricesByVariant.set(`${name.toLowerCase()}|${variant}`, info)
       if (isDivCards) divCardPriceMap.set(name.toLowerCase(), info)
       if (isScryingOrb) scryingOrbPriceMap.set(name.toLowerCase(), info)
       if (isViscera && line.variant) visceraPriceMap.set(visceraKey(name, line.variant.split(' / ')), info)
@@ -499,7 +504,9 @@ export function getNinjaType(name: string): string | undefined {
   if (ninjaTypeByName === null) {
     ninjaTypeByName = new Map()
     for (const e of priceEntries) {
-      if (e.ninjaType) ninjaTypeByName.set(e.name.toLowerCase(), e.ninjaType)
+      // An imbued copy can't be fetched by its bare name, so it never claims
+      // the plain gem's name.
+      if (e.ninjaType && e.ninjaType !== 'ImbuedGem') ninjaTypeByName.set(e.name.toLowerCase(), e.ninjaType)
     }
   }
   return ninjaTypeByName.get(name.toLowerCase())
