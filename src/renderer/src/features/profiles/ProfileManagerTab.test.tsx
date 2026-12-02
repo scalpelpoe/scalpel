@@ -116,6 +116,21 @@ describe('ProfileManagerTab', () => {
     expect(window.api.renameProfile).not.toHaveBeenCalled()
   })
 
+  it('labels a profile for the other game as a plain switch, without a restart', async () => {
+    const profiles = [
+      profile({ id: 'poe1', name: 'PoE1 mapper', gameVariant: 1, active: true }),
+      profile({ id: 'poe2', name: 'PoE2 mapper', gameVariant: 2 }),
+    ]
+    installApi(profiles)
+
+    render(<ProfileManagerTab settings={settings()} onSettingsChange={vi.fn()} onEditProfile={vi.fn()} />)
+
+    await screen.findByText('PoE2 mapper')
+    expect(screen.getByRole('button', { name: 'Switch' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Edit' })).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /restart/i })).not.toBeInTheDocument()
+  })
+
   it('applies dev restart-to-switch settings after one confirmed click', async () => {
     const profiles = [
       profile({ id: 'poe1', name: 'PoE1 mapper', gameVariant: 1, active: true }),
@@ -137,7 +152,7 @@ describe('ProfileManagerTab', () => {
     render(<ProfileManagerTab settings={settings()} onSettingsChange={onSettingsChange} onEditProfile={vi.fn()} />)
 
     await screen.findByText('PoE2 mapper')
-    fireEvent.click(screen.getByRole('button', { name: 'Restart to Switch' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Switch' }))
 
     await waitFor(() => expect(onSettingsChange).toHaveBeenCalledWith(nextSettings))
     expect(window.api.setActiveProfile).toHaveBeenCalledTimes(2)
