@@ -86,6 +86,8 @@ export interface NinjaItemRef {
   implicits?: string[]
   /** Explicit modifier lines (used to extract ShrineBelt buffs). */
   explicits?: string[]
+  /** Gem imbue lines ("Supported by Level 1 Disempower") for PoE1 ImbuedGem items. */
+  imbues?: string[]
 }
 
 const NINJA_HOST_BY_VERSION: Record<1 | 2, string> = {
@@ -215,6 +217,17 @@ export function extractForbiddenNotable(explicits?: string[]): string | undefine
   return undefined
 }
 
+const IMBUE_SUPPORT_RE = /^Supported by Level \d+\s+(.+?)(?:\s*\([^)]*\))?$/i
+
+/** Extract the imbue support name from a skill gem's imbues array. */
+function extractImbueSupport(imbues?: string[]): string | undefined {
+  for (const line of imbues ?? []) {
+    const m = IMBUE_SUPPORT_RE.exec(line)
+    if (m) return m[1].replace(/\s+Support$/i, '').trim()
+  }
+  return undefined
+}
+
 /** Map an item to its poe.ninja category segment, or null if the item isn't
  *  the kind of thing poe.ninja prices (rare equipment, magic flasks, etc.).
  *  Returned slugs are taken from APT's NAMESPACE_MAP -- the source of truth. */
@@ -239,7 +252,7 @@ function ninjaCategory(item: NinjaItemRef): string | null {
   if (cls === 'Divination Cards') return 'divination-cards'
   if (cls === 'Maps') return 'maps'
   if (cls === 'Wombgifts') return 'wombgifts'
-  if (SKILL_GEM_CLASSES.has(cls)) return 'skill-gems'
+  if (SKILL_GEM_CLASSES.has(cls)) return extractImbueSupport(item.imbues) ? 'imbued-gems' : 'skill-gems'
   // The clipboard's Class field is a single bucket "Stackable Currency" for nearly
   // every stackable currency-like item -- essences, scarabs, oils, etc. all arrive
   // tagged that way, not under their named classes. So we route subcategories by
@@ -372,7 +385,7 @@ function wombgiftVariant(itemLevel?: number): string {
  */
 export function deriveItemVariant(item: NinjaItemRef): string | undefined {
   if (item.itemClass === 'Wombgifts') return wombgiftVariant(item.itemLevel)
-  if (SKILL_GEM_CLASSES.has(item.itemClass)) return gemVariant(item)
+  if (SKILL_GEM_CLASSES.has(item.itemClass)) return extractImbueSupport(item.imbues) ?? gemVariant(item)
   if (item.rarity === 'Unique') {
     if (item.name === 'Screams of the Desiccated') {
       const shrineVariant = extractShrineBeltVariant(item.explicits)

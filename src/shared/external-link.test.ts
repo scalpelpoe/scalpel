@@ -480,6 +480,41 @@ describe('ninjaLinkUrl', () => {
     ).toBe('https://poe.ninja/poe1/economy/covens/forbidden-jewels/forbidden-flesh-ngamahu-flames-advance')
   })
 
+  it('routes ImbuedGem by gem name and imbue support name', () => {
+    const slugs = { ...POE1_SLUGS, Covens: 'covens' }
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Flame Surge',
+          baseType: 'Flame Surge',
+          rarity: 'Gem',
+          itemClass: 'Active Skill Gems',
+          gemLevel: 20,
+          quality: 20,
+          imbues: ['Supported by Level 1 Disempower'],
+        },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/imbued-gems/flame-surge-disempower')
+
+    expect(
+      ninjaLinkUrl(
+        {
+          name: 'Flame Surge',
+          baseType: 'Flame Surge',
+          rarity: 'Gem',
+          itemClass: 'Active Skill Gems',
+          imbues: ['Supported by Level 1 Added Cold Damage (imbued)'],
+        },
+        1,
+        'Covens',
+        slugs,
+      ),
+    ).toBe('https://poe.ninja/poe1/economy/covens/imbued-gems/flame-surge-added-cold-damage')
+  })
+
   it('routes skill gems to /skill-gems/<name>-<level>-<quality> with optional corrupt suffix', () => {
     const item = {
       name: 'Lightning Strike',

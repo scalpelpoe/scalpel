@@ -593,6 +593,81 @@ describe('processDenseResponse price entries', () => {
       })?.chaosValue,
     ).toBe(29700)
   })
+
+  it('prices ImbuedGem variants by imbue support without colliding with regular SkillGem prices', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],
+      itemOverviews: [
+        {
+          // poe.ninja's live gem variants separate level and quality with "/".
+          type: 'SkillGem',
+          lines: [
+            { name: 'Flame Surge', variant: '1', chaos: 1 },
+            { name: 'Flame Surge', variant: '20/20', chaos: 15 },
+            { name: 'Flame Surge', variant: '21/23c', chaos: 330 },
+          ],
+        },
+        {
+          // Listed after SkillGem, as in the live response.
+          type: 'ImbuedGem',
+          lines: [
+            { name: 'Flame Surge', variant: 'Disempower', chaos: 1234689 },
+            { name: 'Flame Surge', variant: 'Ice Bite', chaos: 26 },
+          ],
+        },
+      ],
+    }
+    processDenseResponse(resp as never, [])
+
+    expect(
+      lookupPriceForItem({
+        name: 'Flame Surge',
+        baseType: 'Flame Surge',
+        rarity: 'Gem',
+        itemClass: 'Active Skill Gems',
+        gemLevel: 20,
+        quality: 20,
+        imbues: ['Supported by Level 1 Disempower'],
+      })?.chaosValue,
+    ).toBe(1234689)
+
+    expect(
+      lookupPriceForItem({
+        name: 'Flame Surge',
+        baseType: 'Flame Surge',
+        rarity: 'Gem',
+        itemClass: 'Active Skill Gems',
+        gemLevel: 20,
+        quality: 20,
+      })?.chaosValue,
+    ).toBe(15)
+
+    expect(
+      lookupPriceForItem({
+        name: 'Flame Surge',
+        baseType: 'Flame Surge',
+        rarity: 'Gem',
+        itemClass: 'Active Skill Gems',
+        gemLevel: 21,
+        quality: 23,
+        corrupted: true,
+      })?.chaosValue,
+    ).toBe(330)
+
+    // The name-only fallback must never hold an imbued copy's price.
+    expect(lookupPrice('Flame Surge', 'Flame Surge')?.chaosValue).not.toBe(26)
+  })
+
+  it('resolves a gem name to SkillGem even when ImbuedGem entries share it', () => {
+    _setPriceEntriesForTests(
+      [
+        { name: 'Flame Surge', category: 'skill-gem', chaosValue: 15, ninjaType: 'SkillGem', variant: '20/20' },
+        { name: 'Flame Surge', category: 'imbued-gem', chaosValue: 26, ninjaType: 'ImbuedGem', variant: 'Ice Bite' },
+      ],
+      Date.now(),
+    )
+    expect(getNinjaType('Flame Surge')).toBe('SkillGem')
+  })
 })
 
 describe('Scrying Orb prices', () => {
