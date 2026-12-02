@@ -1,4 +1,5 @@
-import { app, crashReporter, ipcMain, screen } from 'electron'
+import { app, crashReporter, ipcMain, screen, shell } from 'electron'
+import { externalLinkUrl } from '@shared/external-link'
 import { installEarlyDiagnostics, recordMainBreadcrumb, recordMainDiagnostic } from './diagnostics'
 
 // Prevent unhandled JS exceptions from crashing the native overlay thread
@@ -381,6 +382,8 @@ app.whenReady().then(() => {
     return Math.abs(anchor.fracX - leftDockFracX(platform().windowTracker.targetBounds)) < REGEX_REMOTE_FLUSH_EPS
   }
   let regexRemoteToggleBusy = false
+  // Held-key repeat would otherwise open one browser tab per repeat.
+  let externalLinkBusy = false
 
   ipcMain.handle('regex-remote:mount-state', () => regexRemoteFlushLeft(getOverlayAnchor('regex-remote')))
 
@@ -477,15 +480,29 @@ app.whenReady().then(() => {
       overlayWin.webContents.send('plugin-macro', action)
       return
     }
+    if (action === 'openWiki' || action === 'openPoeDb') {
+      // Private read of the hovered item, then straight to the browser: the
+      // overlay never opens and the item view isn't hijacked (#684).
+      if (externalLinkBusy) return
+      externalLinkBusy = true
+      const target = action === 'openWiki' ? 'wiki' : 'poedb'
+      void runMainHotkeyFlow(store, isElevated, { showOverlay: false, dispatch: false })
+        .then((item) => {
+          if (!item?.name) return
+          const version = store.get(PROFILE_VERSION_KEY) === 2 ? 2 : 1
+          return shell.openExternal(externalLinkUrl(target, item, version))
+        })
+        .catch((e) => recordMainDiagnostic('open-external-link', e))
+        .finally(() => {
+          externalLinkBusy = false
+        })
+      return
+    }
     const overlayWin = getOverlayWindow()
     if (!overlayWin || overlayWin.isDestroyed()) return
     if (action === 'openAudit') {
       onHotkeyFired()
       overlayWin.webContents.send('open-view', 'audit')
-    } else if (action === 'openWiki' || action === 'openPoeDb') {
-      onHotkeyFired()
-      const target = action === 'openWiki' ? 'wiki' : 'poedb'
-      overlayWin.webContents.send('open-link-pending', target)
     } else {
       const view = APP_MACRO_VIEWS[action] ?? 'setup'
       overlayWin.webContents.send('open-view', view)

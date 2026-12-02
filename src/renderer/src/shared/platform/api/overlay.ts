@@ -6,7 +6,6 @@
  * screens.
  */
 
-import type { ExternalLinkTarget } from '@shared/external-link'
 import type { OverlayData, Zone } from '@shared/contracts/items'
 
 export function closeOverlay(): void {
@@ -92,10 +91,6 @@ export function onOpenSettings(cb: () => void): () => void {
 
 export function onOpenView(cb: (view: string, tab?: string) => void): () => void {
   return window.api.onOpenView(cb)
-}
-
-export function onOpenLinkPending(cb: (target: ExternalLinkTarget) => void): () => void {
-  return window.api.onOpenLinkPending(cb)
 }
 
 export function onOverlayHide(cb: () => void): () => void {

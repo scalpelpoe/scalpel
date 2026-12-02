@@ -60,12 +60,6 @@ interface ScalpelGlobal {
 const PANEL_WIDTH = 540
 const PANEL_TOP = 8
 
-/** How long the macro's pending-target ref stays armed before we drop it.
- *  Without this, a failed price-check (no overlay-data ever arrives) would
- *  leave the ref true and fire the wiki/poedb open on the user's NEXT
- *  unrelated price-check. 5s is well past a normal round-trip. */
-const EXTERNAL_LINK_PENDING_TTL_MS = 5000
-
 export default function App(): JSX.Element {
   const [view, setView] = useState<View>('idle')
   // External requests to focus a specific settings tab (e.g. cheat-sheets
@@ -112,17 +106,12 @@ export default function App(): JSX.Element {
   // the next overlay-data arrival so that drill-down synth items don't invalidate
   // the tier sister freeze (real hotkey arrivals will, since they leave it false).
   const drillDownPendingRef = useRef(false)
-  const externalLinkPendingRef = useRef<ExternalLinkTarget | null>(null)
-  const externalLinkPendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Mirror of poeVersion state for IPC listeners that capture a stale closure.
-  const poeVersionRef = useRef<1 | 2 | null>(null)
   const [auditBlockIndex, setAuditBlockIndex] = useState<number | null>(null)
   const contentRef = useRef<HTMLDivElement>(null)
 
   // PoE version detection. `features` is the single source of truth for UI
   // divergence between PoE1 and PoE2 -- prefer it over branching on poeVersion.
   const [poeVersion, setPoeVersion] = useState<1 | 2 | null>(null)
-  poeVersionRef.current = poeVersion
   const features = getGameFeatures(poeVersion)
 
   // Swap the per-version icon CDN sheet into the shared iconMap whenever the
@@ -358,26 +347,6 @@ export default function App(): JSX.Element {
           // ('no-item', 'no-filter') since the user explicitly surfaced an item.
           setView((prev) => (prev === 'idle' || prev === 'no-item' || prev === 'no-filter' ? 'item' : prev))
         }
-
-        // Wiki / PoEDB app-macro: hotkey set this flag, then triggered a price-check.
-        // Now that we have item context, open the requested target in the system browser.
-        const pending = externalLinkPendingRef.current
-        if (pending) {
-          externalLinkPendingRef.current = null
-          if (externalLinkPendingTimerRef.current) clearTimeout(externalLinkPendingTimerRef.current)
-          const v = poeVersionRef.current
-          if (data.item?.name && v) window.api.openExternal(externalLinkUrl(pending, data.item, v))
-        }
-      }),
-      window.api.onOpenLinkPending((target) => {
-        externalLinkPendingRef.current = target
-        // TTL guard: drop the flag if no overlay-data arrives in time so a failed
-        // price-check doesn't open the link on the user's next unrelated price-check.
-        if (externalLinkPendingTimerRef.current) clearTimeout(externalLinkPendingTimerRef.current)
-        externalLinkPendingTimerRef.current = setTimeout(() => {
-          externalLinkPendingRef.current = null
-          externalLinkPendingTimerRef.current = null
-        }, EXTERNAL_LINK_PENDING_TTL_MS)
       }),
       window.api.onPriceCheck((data) => {
         setPriceCheckData({ ...data, _key: Date.now() } as typeof data & { _key: number })
@@ -441,7 +410,6 @@ export default function App(): JSX.Element {
     return () => {
       for (const unsub of unsubs) unsub()
       unsubElevation()
-      if (externalLinkPendingTimerRef.current) clearTimeout(externalLinkPendingTimerRef.current)
     }
   }, [])
 

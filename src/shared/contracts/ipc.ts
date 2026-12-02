@@ -126,7 +126,6 @@ export const IPC_CHANNELS = {
     NO_ITEM_IN_CLIPBOARD_EVENT: 'no-item-in-clipboard',
     OPEN_SETTINGS_EVENT: 'open-settings',
     OPEN_VIEW_EVENT: 'open-view',
-    OPEN_LINK_PENDING_EVENT: 'open-link-pending',
     OVERLAY_HIDE_EVENT: 'overlay-hide',
     OVERLAY_SHOW_EVENT: 'overlay-show',
     GAME_BOUNDS_EVENT: 'game-bounds',
