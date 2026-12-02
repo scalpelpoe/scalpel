@@ -757,6 +757,7 @@ export function parseItemText(rawText: string): PoeItem | null {
   const itemSize = getItemSizes()[itemClass]
 
   return {
+    originalItemText: text,
     itemClass,
     rarity,
     name: isVaalGem ? vaalGemType(cleanName) : cleanName,

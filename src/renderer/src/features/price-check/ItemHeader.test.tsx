@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { PoeVersionProvider } from '../../shared/poe-version-context'
 
 // PNG imports resolve to asset URLs in vite; in vitest they return the path string.
@@ -31,6 +31,30 @@ function renderHeader(version: 1 | 2, props: Partial<HeaderProps>): ReturnType<t
     </PoeVersionProvider>,
   )
 }
+
+it('opens only the current Craft link when clicked and hides it for an unsupported item', () => {
+  const openExternal = vi.fn()
+  vi.stubGlobal('api', { openExternal })
+  try {
+    const props = { heroName: 'Iron Ring', baseType: 'Iron Ring', heroIcon: null, color: '#fff', isDivCard: false }
+    const header = (craftUrl?: string) => (
+      <PoeVersionProvider version={1}>
+        <ItemHeader {...props} craftUrl={craftUrl} />
+      </PoeVersionProvider>
+    )
+    const first = 'https://beta.craftofexile.com/?game=poe1&eimport=first'
+    const second = 'https://beta.craftofexile.com/?game=poe1&eimport=second'
+    const view = render(header(first))
+    view.rerender(header(second))
+    expect(openExternal).not.toHaveBeenCalled()
+    fireEvent.click(view.getByRole('button', { name: 'Craft' }))
+    expect(openExternal.mock.calls).toEqual([[second]])
+    view.rerender(header())
+    expect(view.queryByRole('button', { name: 'Craft' })).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
 
 describe('ItemHeader pair-currency display', () => {
   it('shows Divine Orb in the baseline currency, not promoted to "1 div" (PoE2)', () => {
