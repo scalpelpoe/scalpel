@@ -1,5 +1,26 @@
 export const CHANGELOG: { version: string; notes: string[] }[] = [
   {
+    version: '1.0.8',
+    notes: [
+      'Price checks now default to instant buyout listings.',
+      'Added poe.ninja pricing and links for Viscera, Shrine Belts, Forbidden Jewels and Imbued Gems.',
+      'Viscera, Shrine Belts and Forbidden Jewels now show up in the price tracker.',
+      'Wombgift price checks now price by item level tier.',
+      'Added a Duplicate button to saved regexes.',
+      'Map mods in the regex tool now show a prefix or suffix badge.',
+      'Map mods can now be grouped by danger, by prefix/suffix, or both.',
+      'Sort by reward now works on the Want list too.',
+      'Sort by reward now keeps mods under their danger groups.',
+      'Regex tool text is now larger and easier to read.',
+      'Filter chips and list group headers now work from the keyboard.',
+      'Refreshed mod tier data.',
+      'Fixed wiki and poedb macros popping the overlay open.',
+      'Fixed some poe.ninja links opening the wrong category.',
+      'Fixed checked Nightmare mods disappearing from the list when Nightmare was hidden.',
+      'Fixed other-game profiles saying "Restart to Switch" when no restart is needed.',
+    ],
+  },
+  {
     version: '1.0.7',
     notes: [
       'Added a price tracker for uniques over a div.',
