@@ -94,10 +94,8 @@ function ProfileManagerStoryboard({
     setActiveProfile: async (id: string) => {
       const selected = profiles.find((p) => p.id === id)
       if (!selected) return { ok: false, error: 'Profile not found' }
-      if (selected.gameVariant !== currentSettings.poeVersion) {
-        return { ok: false, requiresRestart: true, targetGame: selected.gameVariant }
-      }
-      const next = { ...currentSettings, activeProfileId: id }
+      // Cross-game profiles switch in place, like the main process does.
+      const next = { ...currentSettings, poeVersion: selected.gameVariant, activeProfileId: id }
       setCurrentSettings(next)
       setProfiles((prev) => prev.map((p) => ({ ...p, active: p.id === id })))
       return { ok: true, settings: next }
@@ -158,7 +156,7 @@ export const ActiveProfile: Story = {
   },
 }
 
-export const CrossGameRestart: Story = {
+export const CrossGameSwitch: Story = {
   args: {
     initialProfiles: [poe1, poe2],
     initialSettings: settings({ poeVersion: 1, activeProfileId: 'poe1' }),

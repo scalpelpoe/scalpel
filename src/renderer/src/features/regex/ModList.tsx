@@ -1,6 +1,6 @@
 import { Down, Right } from '@icon-park/react'
 import { InfoChip } from '../../shared/InfoChip'
-import { formatModText, RegexCheckbox } from './mapmods-helpers'
+import { formatModText, RegexCheckbox, ROW_LABEL_CLASS } from './mapmods-helpers'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { zebraRowBg } from '../../shared/utils'
 
@@ -9,8 +9,15 @@ export interface ModListMod {
   text: string
   /** Secondary line for map reward percentages. */
   detail?: string
-  /** Optional badge label rendered on the right (e.g. "NM" for nightmare on maps). */
-  badge?: { label: string; color: string }
+  /** Short labels rendered on the right, in order (e.g. "NM" for nightmare, "P"/"S"
+   *  for a map mod's affix). `title` is the hover text spelling out the label. */
+  badges?: ModListBadge[]
+}
+
+export interface ModListBadge {
+  label: string
+  color: string
+  title?: string
 }
 
 export interface ModGroup {
@@ -64,13 +71,24 @@ export function ModList({
         const selectedInGroup = mods.filter((m) => selected.has(m.id)).length
         return (
           <div key={key}>
+            {/* role="button" rather than <button>: the header holds block-level InfoChip.
+                Same keyboard pattern as the mod rows below. */}
             <div
+              role="button"
+              tabIndex={0}
+              aria-expanded={!isCollapsed}
               className="flex items-center gap-2 px-3 py-[8px] sticky-group-header cursor-pointer select-none sticky top-0 z-[1]"
               style={{ height: 39, boxSizing: 'border-box' }}
               onClick={() => toggleCollapse(key)}
+              onKeyDown={(event) => {
+                if (event.key === ' ' || event.key === 'Enter') {
+                  event.preventDefault()
+                  toggleCollapse(key)
+                }
+              }}
             >
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
-              <span className="text-[10px] uppercase tracking-wider font-bold flex-1" style={{ color }}>
+              <span className="text-[11px] uppercase tracking-wider font-bold flex-1" style={{ color }}>
                 {label}
               </span>
               {selectedInGroup > 0 && (
@@ -107,13 +125,13 @@ export function ModList({
                     }}
                   >
                     <RegexCheckbox checked={isSelected} color={tabColor} />
-                    <span
-                      className="text-[11px] flex-1"
-                      style={{ color: isSelected || m.detail ? 'var(--text)' : 'var(--text-dim)' }}
-                    >
+                    <span className={`${ROW_LABEL_CLASS} flex-1`}>
                       {formatModText(m.text)}
                       {m.detail && (
-                        <span className="block text-[10px] text-text-dim tabular-nums" title="Base map bonuses">
+                        <span
+                          className="block text-[12px] leading-snug text-text-dim tabular-nums"
+                          title="Base map bonuses"
+                        >
                           {m.detail}
                         </span>
                       )}
@@ -133,11 +151,19 @@ export function ModList({
                         />
                       </span>
                     )}
-                    {m.badge && (
-                      <span className="text-[8px] font-semibold shrink-0" style={{ color: m.badge.color }}>
-                        {m.badge.label}
+                    {m.badges?.map((b) => (
+                      // Same dark pill as InfoChip; the fixed min width keeps one-letter
+                      // badges (P/S) stacked in a straight column down the list.
+                      <span
+                        key={b.label}
+                        className="inline-flex items-center justify-center h-4 min-w-[16px] px-[3px] rounded-[4px] bg-black/30 text-[10px] font-bold leading-none shrink-0"
+                        style={{ color: b.color }}
+                        title={b.title}
+                      >
+                        <span aria-hidden={b.title ? true : undefined}>{b.label}</span>
+                        {b.title && <span className="sr-only">{b.title}</span>}
                       </span>
-                    )}
+                    ))}
                   </div>
                 )
               })}

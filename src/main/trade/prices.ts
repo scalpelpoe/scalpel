@@ -16,6 +16,7 @@ import {
   poe2LeagueToProxySlug,
   type Poe2PriceResult,
 } from './prices.poe2'
+import { modTemplate } from './unique-tracker'
 
 const staticUniquesByVersion: Record<1 | 2, Record<string, string[]>> = {
   1: uniqueInfoPoe1 as Record<string, string[]>,
@@ -192,6 +193,14 @@ let divCardPriceMap = new Map<string, PriceInfo>()
 // name that means nothing on its own in the shared name-keyed map.
 let scryingOrbPriceMap = new Map<string, PriceInfo>()
 
+// Viscera prices keyed by `${name.toLowerCase()}|${modTemplates}` since ninja
+// splits each Viscera piece by its rolled implicit modifier template.
+let visceraPriceMap = new Map<string, PriceInfo>()
+
+function visceraKey(name: string, mods: string[]): string {
+  return `${name.toLowerCase()}|${mods.map(modTemplate).filter(Boolean).join(' / ')}`
+}
+
 // Gem names seen in the most recent poe.ninja response. Used by the item-search
 // handler to populate the gem section of the combobox -- static gem data would quickly
 // rot as GGG adds/renames gems, so we rely on the live overview instead.
@@ -278,6 +287,48 @@ function poe1Category(type: string): string {
   return POE1_DENSE_CATEGORY[type] ?? type.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 }
 
+// Dense overview.type -> poe.ninja web URL category segment for deep links.
+// Intentionally omits BaseType/Flask/etc. so rare equipment lookups do not get
+// tagged with a ninjaCategory and expose a Ninja link.
+const POE1_NINJA_CATEGORY: Record<string, string> = {
+  Currency: 'currency',
+  Fragment: 'fragments',
+  DivinationCard: 'divination-cards',
+  Essence: 'essences',
+  Scarab: 'scarabs',
+  Fossil: 'fossils',
+  Resonator: 'resonators',
+  Oil: 'oils',
+  Incubator: 'incubators',
+  DeliriumOrb: 'delirium-orbs',
+  Vial: 'vials',
+  Omen: 'omens',
+  Tattoo: 'tattoos',
+  Artifact: 'artifacts',
+  Invitation: 'invitations',
+  Coffin: 'coffins',
+  AllflameEmber: 'allflame-embers',
+  Runegraft: 'runegrafts',
+  ScryingOrb: 'scrying-orbs',
+  Thread: 'threads',
+  Astrolabe: 'astrolabes',
+  EnshroudingCrystal: 'enshrouding-crystals',
+  Ducat: 'ducats',
+  Wombgift: 'wombgifts',
+  Corpse: 'corpses',
+  Beast: 'beasts',
+  Map: 'maps',
+  SkillGem: 'skill-gems',
+  UniqueWeapon: 'unique-weapons',
+  UniqueArmour: 'unique-armours',
+  UniqueAccessory: 'unique-accessories',
+  UniqueJewel: 'unique-jewels',
+  UniqueFlask: 'unique-flasks',
+  UniqueMap: 'unique-maps',
+  UniqueRelic: 'unique-relics',
+  UniqueTincture: 'unique-tinctures',
+}
+
 export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry[]): void {
   let divineRate = 0
 
@@ -286,9 +337,11 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
   for (const overview of allOverviews) {
     const isDivCards = overview.type === 'DivinationCard'
     const isScryingOrb = overview.type === 'ScryingOrb'
+    const isViscera = overview.type === 'Viscera'
     const isForbiddenJewel = overview.type === 'ForbiddenJewel'
     const isSkillGem = overview.type === 'SkillGem'
     const category = poe1Category(overview.type)
+    const ninjaCategory = POE1_NINJA_CATEGORY[overview.type]
     for (const line of overview.lines ?? []) {
       const name = line.name
       const chaos = line.chaos
@@ -298,16 +351,20 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
 
       if (name === 'Divine Orb') divineRate = chaos
 
-      const info = {
+      const info: PriceInfo = {
         chaosValue: chaos,
         divineValue: divineRate > 0 ? chaos / divineRate : undefined,
         graph: line.graph,
+        ...(ninjaCategory ? { ninjaCategory } : {}),
       }
       priceMap.set(name.toLowerCase(), info)
       // Variant-keyed entry too (with empty-string variant for items that don't
       // have one). Lets lookupPriceForItem hit the exact gem/link variant when
       // the caller has full item context.
       pricesByVariant.set(`${name.toLowerCase()}|${line.variant ?? ''}`, info)
+      if (isDivCards) divCardPriceMap.set(name.toLowerCase(), info)
+      if (isScryingOrb) scryingOrbPriceMap.set(name.toLowerCase(), info)
+      if (isViscera && line.variant) visceraPriceMap.set(visceraKey(name, line.variant.split(' / ')), info)
       if (isForbiddenJewel && line.variant) {
         const jewel = line.variant.startsWith('Forbidden Flame, ')
           ? 'forbidden flame'
@@ -316,8 +373,6 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
             : null
         if (jewel) pricesByVariant.set(`${jewel}|${name}`, info)
       }
-      if (isDivCards) divCardPriceMap.set(name.toLowerCase(), info)
-      if (isScryingOrb) scryingOrbPriceMap.set(name.toLowerCase(), info)
 
       entriesOut.push({
         name,
@@ -335,14 +390,11 @@ export function processDenseResponse(resp: DenseResponse, entriesOut: PriceEntry
   // was found. Mirrored across the variant-keyed map and the plugin entries
   // snapshot; all three need backfill since they hold distinct objects.
   if (divineRate > 0) {
-    for (const [key, info] of priceMap) {
-      if (info.divineValue == null) {
-        priceMap.set(key, { ...info, divineValue: info.chaosValue / divineRate })
-      }
-    }
-    for (const [key, info] of pricesByVariant) {
-      if (info.divineValue == null) {
-        pricesByVariant.set(key, { ...info, divineValue: info.chaosValue / divineRate })
+    for (const map of [priceMap, pricesByVariant, visceraPriceMap]) {
+      for (const [key, info] of map) {
+        if (info.divineValue == null) {
+          map.set(key, { ...info, divineValue: info.chaosValue / divineRate })
+        }
       }
     }
     for (const entry of entriesOut) {
@@ -379,6 +431,7 @@ function resetCache(league: string, now: number): void {
   pricesByVariant = new Map()
   divCardPriceMap = new Map()
   scryingOrbPriceMap = new Map()
+  visceraPriceMap = new Map()
   gemNames = new Set()
   priceEntries = []
   ninjaTypeByName = null
@@ -507,6 +560,10 @@ export function lookupPriceForItem(item: NinjaItemRef): PriceInfo | undefined {
   // A Scrying Orb is priced by its bound area: ninja has one line per area and
   // none for the bare "Scrying Orb", so an orb with no area stays unpriced.
   if (item.baseType === 'Scrying Orb') return item.scryingArea ? lookupScryingOrbPrice(item.scryingArea) : undefined
+  if (item.itemClass === 'Viscera' && item.implicits?.length) {
+    const exact = visceraPriceMap.get(visceraKey(item.name, item.implicits))
+    if (exact) return exact
+  }
   const variant = deriveItemVariant(item)
   if (variant != null) {
     const exact = pricesByVariant.get(`${item.name.toLowerCase()}|${variant}`)

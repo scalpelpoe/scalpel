@@ -1,6 +1,6 @@
 export const CHANGELOG: { version: string; notes: string[] }[] = [
   {
-    version: '1.0.7-rc5',
+    version: '1.0.7',
     notes: [
       'Added a price tracker for uniques over a div.',
       "Added a font size a11y setting for jacksenic's bat eyes.",

@@ -77,11 +77,14 @@ export interface NinjaItemRef {
   quality?: number
   corrupted?: boolean
   linkedSockets?: number
+  itemLevel?: number
   /** Bound map area of a PoE1 Scrying Orb ("Dunes"). Ninja lists each area as
    *  its own line, slugged by the area name, so it names both the price and
    *  the page. */
   scryingArea?: string
-  /** Explicit modifier lines (used to identify Forbidden Jewel notables). */
+  /** Implicit modifier lines (used to disambiguate PoE1 Viscera variants). */
+  implicits?: string[]
+  /** Explicit modifier lines (used to extract ShrineBelt buffs). */
   explicits?: string[]
 }
 
@@ -101,6 +104,8 @@ const NINJA_UNIQUE_TYPE_CATEGORY: Record<string, string> = {
   UniqueMap: 'unique-maps',
   UniqueRelic: 'unique-relics',
   UniqueTincture: 'unique-tinctures',
+  Viscera: 'viscera',
+  ShrineBelt: 'shrine-belts',
   ForbiddenJewel: 'forbidden-jewels',
 }
 
@@ -187,6 +192,18 @@ export function ninjaLeagueSegment(league: string, leagueSlugMap: Record<string,
   return leagueSlugMap[league] ?? null
 }
 
+const SHRINE_BUFF_RE = /^Players have (.+?) Shrine Buff while affected by no Flasks$/i
+
+/** Extract sorted shrine names from Screams of the Desiccated explicit lines. */
+function extractShrineBeltVariant(explicits?: string[]): string | undefined {
+  const shrines: string[] = []
+  for (const line of explicits ?? []) {
+    const m = SHRINE_BUFF_RE.exec(line)
+    if (m) shrines.push(m[1])
+  }
+  return shrines.length > 0 ? shrines.sort().join(', ') : undefined
+}
+
 const FORBIDDEN_NOTABLE_RE = /^Allocates (.+?) if you have the matching modifier on Forbidden (?:Flame|Flesh)$/i
 
 /** Extract the allocated ascendancy notable from Forbidden Flame / Forbidden Flesh explicit lines. */
@@ -203,7 +220,9 @@ export function extractForbiddenNotable(explicits?: string[]): string | undefine
  *  Returned slugs are taken from APT's NAMESPACE_MAP -- the source of truth. */
 function ninjaCategory(item: NinjaItemRef): string | null {
   const cls = item.itemClass
+  if (cls === 'Viscera') return 'viscera'
   if (item.rarity === 'Unique') {
+    if (item.name === 'Screams of the Desiccated') return 'shrine-belts'
     if ((item.name === 'Forbidden Flame' || item.name === 'Forbidden Flesh') && extractForbiddenNotable(item.explicits))
       return 'forbidden-jewels'
     if (cls === 'Maps') return 'unique-maps'
@@ -219,6 +238,7 @@ function ninjaCategory(item: NinjaItemRef): string | null {
   }
   if (cls === 'Divination Cards') return 'divination-cards'
   if (cls === 'Maps') return 'maps'
+  if (cls === 'Wombgifts') return 'wombgifts'
   if (SKILL_GEM_CLASSES.has(cls)) return 'skill-gems'
   // The clipboard's Class field is a single bucket "Stackable Currency" for nearly
   // every stackable currency-like item -- essences, scarabs, oils, etc. all arrive
@@ -243,6 +263,10 @@ function ninjaCategory(item: NinjaItemRef): string | null {
       return 'artifacts'
     if (/^The .* Invitation$|Invitation$/.test(bt)) return 'invitations'
     if (bt === 'Scrying Orb') return 'scrying-orbs'
+    if (/ Thread$/.test(bt)) return 'threads'
+    if (/ Astrolabe$/.test(bt)) return 'astrolabes'
+    if (/ Enshrouding Crystal$/.test(bt)) return 'enshrouding-crystals'
+    if (/ Ducat$/.test(bt)) return 'ducats'
     // Map Fragments / Misc Map Items default to /fragments when no specific
     // baseType pattern matched (sacrifice frags, breach splinters, timeless
     // emblems, etc.); everything else falls through to /currency, which also
@@ -329,17 +353,31 @@ function gemVariant(item: {
   return snappedQuality != null ? `${level} ${snappedQuality}${suffix}` : `${level}${suffix}`
 }
 
+/** Map a Wombgift's item level to poe.ninja's level tier ('40', '68', '75', '84'). */
+function wombgiftVariant(itemLevel?: number): string {
+  if (itemLevel == null || itemLevel <= 0 || itemLevel >= 84) return '84'
+  if (itemLevel >= 75) return '75'
+  if (itemLevel >= 68) return '68'
+  return '40'
+}
+
 /** Compute the variant string ninja's dense API uses to disambiguate items of
  *  the same name. Single source of truth -- both the URL builder and the price
  *  lookup pull from this so they always agree.
  *   - Uniques: variant = baseType (e.g. "Heavy Belt"), with optional ", NL"
  *     link suffix for 5L/6L items.
  *   - Skill gems: snapped (level, quality, corrupted) per gemVariant rules.
+ *   - Wombgifts: item-level tier ('40', '68', '75', '84').
  *   - Beasts (name == baseType), currency, div cards, etc.: no variant.
  */
 export function deriveItemVariant(item: NinjaItemRef): string | undefined {
+  if (item.itemClass === 'Wombgifts') return wombgiftVariant(item.itemLevel)
   if (SKILL_GEM_CLASSES.has(item.itemClass)) return gemVariant(item)
   if (item.rarity === 'Unique') {
+    if (item.name === 'Screams of the Desiccated') {
+      const shrineVariant = extractShrineBeltVariant(item.explicits)
+      if (shrineVariant) return shrineVariant
+    }
     if (item.name === 'Forbidden Flame' || item.name === 'Forbidden Flesh') {
       const notable = extractForbiddenNotable(item.explicits)
       if (notable) return notable
@@ -360,7 +398,8 @@ export function deriveItemVariant(item: NinjaItemRef): string | undefined {
  * we return null so the button hides -- PoE2's catalogue is incomplete and the
  * base-type routing logic is unreliable for PoE2 items.
  *
- * For PoE1, priceInfo is ignored and the existing baseType-pattern routing applies. */
+ * For PoE1, prefers priceInfo.ninjaCategory when available and falls back to
+ * the existing baseType-pattern routing in ninjaCategory(item). */
 export function ninjaLinkUrl(
   item: NinjaItemRef,
   poeVersion: 1 | 2,
@@ -371,7 +410,8 @@ export function ninjaLinkUrl(
   const leagueSegment = ninjaLeagueSegment(league, leagueSlugMap)
   if (!leagueSegment) return null
 
-  const category = poeVersion === 2 ? (priceInfo?.ninjaCategory ?? null) : ninjaCategory(item)
+  const category =
+    poeVersion === 2 ? (priceInfo?.ninjaCategory ?? null) : (priceInfo?.ninjaCategory ?? ninjaCategory(item))
   if (!category) return null
 
   // A Scrying Orb's page is its bound area's (/scrying-orbs/necropolis); with

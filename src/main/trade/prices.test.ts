@@ -429,6 +429,135 @@ describe('processDenseResponse price entries', () => {
     expect(lookupPrice('Chaos Orb', 'Chaos Orb')?.graph).toEqual([0, 1])
   })
 
+  it('prices Wombgifts by itemLevel tier variant', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],
+      itemOverviews: [
+        {
+          type: 'Wombgift',
+          lines: [
+            { name: 'Ancient Wombgift', variant: '40', chaos: 67.6 },
+            { name: 'Ancient Wombgift', variant: '68', chaos: 18.6 },
+            { name: 'Ancient Wombgift', variant: '75', chaos: 18 },
+            { name: 'Ancient Wombgift', variant: '84', chaos: 18 },
+          ],
+        },
+      ],
+    }
+    processDenseResponse(resp as never, [])
+
+    const womb = (itemLevel: number) => ({
+      name: 'Ancient Wombgift',
+      baseType: 'Ancient Wombgift',
+      rarity: 'Normal',
+      itemClass: 'Wombgifts',
+      itemLevel,
+    })
+    expect(lookupPriceForItem(womb(45))?.chaosValue).toBe(67.6)
+    expect(lookupPriceForItem(womb(70))?.chaosValue).toBe(18.6)
+    expect(lookupPriceForItem(womb(80))?.chaosValue).toBe(18)
+    expect(lookupPriceForItem(womb(84))?.chaosValue).toBe(18)
+  })
+
+  it('prices Viscera variants by normalized implicit modifiers and backfills divineValue', () => {
+    const resp = {
+      currencyOverviews: [],
+      itemOverviews: [
+        {
+          type: 'Viscera',
+          lines: [
+            { name: "Coven Queen's Crown", variant: '+# to maximum number of Spectres', chaos: 47210 },
+            { name: "Coven Queen's Crown", variant: '#% more Maximum Life', chaos: 2025 },
+            {
+              name: 'Greater Solar Shield',
+              variant:
+                '#% of Cold Damage from Hits taken as Fire Damage / #% of Lightning Damage from Hits taken as Fire Damage',
+              chaos: 405,
+            },
+          ],
+        },
+      ],
+      // Put Divine Orb after Viscera so backfill is exercised on visceraPriceMap too
+    }
+    resp.currencyOverviews.push({ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] } as never)
+    processDenseResponse(resp as never, [])
+
+    const spectres = lookupPriceForItem({
+      name: "Coven Queen's Crown",
+      baseType: 'Head',
+      rarity: 'Unique',
+      itemClass: 'Viscera',
+      implicits: ['+1 to maximum number of Spectres (implicit)'],
+    })
+    expect(spectres?.chaosValue).toBe(47210)
+    expect(spectres?.divineValue).toBeCloseTo(47210 / 135)
+
+    const life = lookupPriceForItem({
+      name: "Coven Queen's Crown",
+      baseType: 'Head',
+      rarity: 'Unique',
+      itemClass: 'Viscera',
+      implicits: ['6% more Maximum Life (implicit)'],
+    })
+    expect(life?.chaosValue).toBe(2025)
+
+    const multi = lookupPriceForItem({
+      name: 'Greater Solar Shield',
+      baseType: 'Torso',
+      rarity: 'Normal',
+      itemClass: 'Viscera',
+      implicits: [
+        '9% of Cold Damage from Hits taken as Fire Damage (implicit)',
+        '8% of Lightning Damage from Hits taken as Fire Damage (implicit)',
+      ],
+    })
+    expect(multi?.chaosValue).toBe(405)
+    expect(multi?.divineValue).toBe(3)
+  })
+
+  it('tags known PoE1 overview types with ninjaCategory and omits it for BaseType', () => {
+    const resp = {
+      currencyOverviews: [],
+      itemOverviews: [
+        { type: 'Thread', lines: [{ name: 'Abyss Thread', chaos: 4.5 }] },
+        { type: 'BaseType', lines: [{ name: 'Chain Belt', chaos: 5 }] },
+      ],
+    }
+    const entries: PriceEntry[] = []
+    processDenseResponse(resp as never, entries)
+    expect(lookupPrice('Abyss Thread', 'Abyss Thread')?.ninjaCategory).toBe('threads')
+    expect(lookupPrice('Chain Belt', 'Chain Belt')?.ninjaCategory).toBeUndefined()
+  })
+
+  it('prices ShrineBelt variants by sorted shrine explicit modifiers', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],
+      itemOverviews: [
+        {
+          type: 'ShrineBelt',
+          lines: [
+            { name: 'Screams of the Desiccated', variant: 'Echoing, Replenishing', chaos: 935900 },
+            { name: 'Screams of the Desiccated', variant: 'Acceleration', chaos: 1000 },
+          ],
+        },
+      ],
+    }
+    processDenseResponse(resp as never, [])
+
+    expect(
+      lookupPriceForItem({
+        name: 'Screams of the Desiccated',
+        baseType: 'Leather Belt',
+        rarity: 'Unique',
+        itemClass: 'Belts',
+        explicits: [
+          'Players have Replenishing Shrine Buff while affected by no Flasks',
+          'Players have Echoing Shrine Buff while affected by no Flasks',
+        ],
+      })?.chaosValue,
+    ).toBe(935900)
+  })
+
   it('prices ForbiddenJewel variants by jewel name and allocated notable', () => {
     const resp = {
       currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],

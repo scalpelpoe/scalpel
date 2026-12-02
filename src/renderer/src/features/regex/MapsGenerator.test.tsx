@@ -89,21 +89,108 @@ describe('Maps reward sort', () => {
       nightmare: false,
     })
     // Threads mods are Nightmare-only; sorting leaves the Nightmare toggle as the player set it.
-    fireEvent.click(screen.getAllByText('Show Nightmare mods')[0])
+    fireEvent.click(screen.getByTitle(/List Nightmare mods/))
     expect(screen.getAllByRole('checkbox')[0]).toHaveTextContent('More Threads')
     fireEvent.click(screen.getByRole('button', { name: /Want/ }))
     expect(screen.getByRole('checkbox', { name: /increased Magic Monsters/ })).toHaveTextContent('Pack Size')
   })
 
-  it('ranks by total rewards without minimums and leaves the qualifiers alone', () => {
+  it('ranks the ungrouped list by total rewards without minimums and leaves the qualifiers alone', () => {
     const { ref, regex } = openMaps()
     const original = regex()
-    sortByReward()
+    fireEvent.click(screen.getByText(/^Avoid/))
+    fireEvent.click(screen.getByRole('button', { name: 'Danger' }))
+    expect(screen.getByText('All modifiers')).toBeVisible()
+    fireEvent.click(screen.getByText('Sort by reward'))
     expect(screen.getByText('Sorted by Rewards')).toBeVisible()
+    expect(screen.queryByText('All modifiers')).toBeNull()
     expect(ref.current!.getPresetPayload().qualifiers).toEqual({})
     expect(regex()).toBe(original)
-    // The toggle is a view preference: off restores the danger grouping.
     fireEvent.click(screen.getByText('Sort by reward'))
     expect(screen.queryByText('Sorted by Rewards')).toBeNull()
+    expect(screen.getByText('All modifiers')).toBeVisible()
+  })
+
+  it('orders rows inside each group when grouped, so danger tiers stay visible', () => {
+    const { regex } = openMaps()
+    const original = regex()
+    fireEvent.click(screen.getByText(/^Avoid/))
+    fireEvent.click(screen.getByRole('button', { name: 'P/S' }))
+    // The grouping chips stay put while sorting; nothing hides or moves.
+    fireEvent.click(screen.getByText('Sort by reward'))
+    expect(screen.getByRole('button', { name: 'Danger' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'P/S' })).toHaveAttribute('aria-pressed', 'true')
+    // Danger is the outer level: Lethal's half comes before Dangerous's.
+    const headers = screen.getAllByText(/ · by reward$/).map((h) => h.textContent)
+    expect(headers.indexOf('Lethal suffixes · by reward')).toBeLessThan(
+      headers.indexOf('Dangerous prefixes · by reward'),
+    )
+    expect(headers.indexOf('Lethal suffixes · by reward')).toBeGreaterThanOrEqual(0)
+    expect(screen.queryByText('Sorted by Rewards')).toBeNull()
+    expect(regex()).toBe(original)
+  })
+
+  it('sorts the Want list by reward with the same toggle as Avoid', () => {
+    const { ref, regex } = openMaps()
+    act(() => ref.current!.applyPreset(preset({ morecurrency: 90, rarity: 70 })))
+    const original = regex()
+    fireEvent.click(screen.getByRole('button', { name: /Want/ }))
+    fireEvent.click(screen.getByText('Sort by reward'))
+    expect(screen.getByText('Beneficial · by reward')).toBeVisible()
+    expect(regex()).toBe(original)
+
+    fireEvent.click(screen.getByText(/^Avoid/))
+    expect(screen.getByText('Lethal · by reward')).toBeVisible()
+    fireEvent.click(screen.getByText('Sort by reward'))
+    fireEvent.click(screen.getByRole('button', { name: /Want/ }))
+    expect(screen.getByText('Beneficial')).toBeVisible()
+    expect(screen.queryByText('Beneficial · by reward')).toBeNull()
+  })
+})
+
+describe('Maps collapsed panels', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubGlobal('api', { onRateLimit: () => () => {} })
+  })
+
+  it('hides a closed panel so its controls leave the Tab order', () => {
+    openMaps()
+    const panelOf = (el: HTMLElement) => el.closest('.overflow-hidden') as HTMLElement
+    const search = panelOf(screen.getByPlaceholderText(/Search mods/))
+    const tradeOptions = panelOf(screen.getByText('Originator'))
+    expect(search.style.visibility).toBe('hidden')
+    expect(tradeOptions.style.visibility).toBe('hidden')
+    // Out of the accessibility tree, so neither Tab nor a screen reader lands on it.
+    expect(screen.queryByRole('button', { name: 'Originator' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }))
+    expect(search.style.visibility).toBe('visible')
+  })
+})
+
+describe('Maps Nightmare filter', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    vi.stubGlobal('api', { onRateLimit: () => () => {} })
+  })
+
+  const SYNTHESIS_BOSS = -2064669900 // Nightmare-only: "Map Boss is accompanied by a Synthesis Boss"
+
+  it('keeps a checked Nightmare mod listed when Nightmare mods are hidden', () => {
+    const { ref, regex } = openMaps()
+    act(() => ref.current!.applyPreset(preset({}, { avoid: [SYNTHESIS_BOSS], nightmare: false })))
+    fireEvent.click(screen.getByText(/^Avoid/))
+
+    const row = screen.getByRole('checkbox', { name: /Synthesis Boss/ })
+    expect(row).toHaveAttribute('aria-checked', 'true')
+    expect(regex()).toContain('cco')
+    // Only the checked one comes back; the rest of the Nightmare pool stays hidden.
+    expect(screen.queryByRole('checkbox', { name: /Shaper-Touched/ })).toBeNull()
+
+    // Unchecking it from the list drops it from the regex, and it leaves the list.
+    fireEvent.click(row)
+    expect(regex()).not.toContain('cco')
+    expect(screen.queryByRole('checkbox', { name: /Synthesis Boss/ })).toBeNull()
   })
 })

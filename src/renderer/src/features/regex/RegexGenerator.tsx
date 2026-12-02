@@ -13,6 +13,7 @@ import poereIconTight from '../../assets/other/poere-logo-tight.svg'
 import { POE_RE_URL, POE2_RE_URL } from '@shared/endpoints'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { SavedPresetsGrid } from './SavedPresetsGrid'
+import { duplicatePreset } from './duplicate-preset'
 import { InfoChip } from '../../shared/InfoChip'
 import { MapsGenerator } from './MapsGenerator'
 import { CustomGenerator } from './CustomGenerator'
@@ -303,6 +304,15 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     })
   }
 
+  // Save the copy, then load it: once it is the editing preset, tweaks auto-save
+  // into the copy. Left unloaded, its state would match the original's and the
+  // next save would dedup onto the original instead.
+  const duplicate = async (preset: RegexPreset): Promise<void> => {
+    const copy = duplicatePreset(preset, presets)
+    setPresets(await window.api.saveRegexPreset(copy))
+    loadPreset(copy)
+  }
+
   const deletePreset = async (id: string): Promise<void> => {
     const updated = await window.api.deleteRegexPreset(id)
     setPresets(updated)
@@ -400,7 +410,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   )
   // Rendered as a FilterChip (always-inactive + solidInactive) so it is exactly the
   // same element/box-model as the Search/Save/Load chips it sits beside -- a bespoke
-  // <button> rendered a hair shorter than the chip <div>s.
+  // <button> picks up the global button line-height and renders a hair shorter.
   const sharedNewChip = (
     <FilterChip
       label={
@@ -416,7 +426,12 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   const sharedSavePanel = (
     <div
       className="overflow-hidden transition-all duration-150"
-      style={{ maxHeight: saveOpen ? 400 : 0, marginTop: saveOpen ? 8 : 0, opacity: saveOpen ? 1 : 0 }}
+      style={{
+        maxHeight: saveOpen ? 400 : 0,
+        marginTop: saveOpen ? 8 : 0,
+        opacity: saveOpen ? 1 : 0,
+        visibility: saveOpen ? 'visible' : 'hidden',
+      }}
     >
       <div className="flex flex-col gap-2">
         <span className="text-[9px] text-text-dim font-semibold uppercase tracking-wider">Saved Regex Name</span>
@@ -465,6 +480,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       generator={generator}
       loadPreset={loadPreset}
       deletePreset={deletePreset}
+      duplicatePreset={(preset) => void duplicate(preset)}
       boundHotkeyFor={(preset) =>
         (settings.appMacros ?? []).find((m) => m.action === 'useSavedRegex' && m.presetId === preset.id)?.hotkey
       }
