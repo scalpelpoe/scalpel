@@ -54,7 +54,7 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
       <div className="grid grid-cols-2 gap-x-2 gap-y-[10px]">
         <SettingSelectBox
           label={m.settings_pc_trade_listings()}
-          value={settings.tradeStatus ?? 'available'}
+          value={settings.tradeStatus ?? 'securable'}
           options={STATUS_OPTIONS}
           onChange={(v) => update('tradeStatus', v)}
         />

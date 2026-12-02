@@ -220,7 +220,7 @@ export function PriceCheck({
   const [showSettings, setShowSettings] = useState(false)
   const [listedTime, setListedTime] = useState<ListedTime>('')
   const [priceOption, setPriceOption] = useState<PriceOption>(() => defaultPriceOption(poeVersion))
-  const [statusOption, setStatusOption] = useState<StatusOption>('available')
+  const [statusOption, setStatusOption] = useState<StatusOption>('securable')
   const [resultsView, setResultsView] = useState<ResultsView>('default')
 
   const includeImplicits = shouldIncludeImplicitsInBase(item.rarity, item.corrupted, item.vestigial)

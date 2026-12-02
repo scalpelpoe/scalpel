@@ -249,7 +249,7 @@ export function register(store: Store<AppSettings>): void {
       const league = getProfileBackedSetting(store, 'league')
       // Per-search overrides from the price-check Settings chip take priority over the
       // persisted global settings.
-      const status = searchOptions?.statusOption ?? store.get('tradeStatus') ?? 'available'
+      const status = searchOptions?.statusOption ?? store.get('tradeStatus') ?? 'securable'
       const price = normalizePriceOption(
         searchOptions?.priceOption ?? getProfileBackedSetting(store, 'tradePriceOption'),
         getPoeVersion(),
@@ -372,7 +372,7 @@ export function register(store: Store<AppSettings>): void {
       },
     ) => {
       const league = getProfileBackedSetting(store, 'league')
-      const tradeStatus = store.get('tradeStatus') ?? 'available'
+      const tradeStatus = store.get('tradeStatus') ?? 'securable'
       const tradePriceOption = normalizePriceOption(getProfileBackedSetting(store, 'tradePriceOption'), getPoeVersion())
       const collapse = store.get('tradeCollapseListings') ?? true
       const result = await searchMapsByRegex(
@@ -420,7 +420,7 @@ export function register(store: Store<AppSettings>): void {
       },
     ) => {
       const league = getProfileBackedSetting(store, 'league')
-      const tradeStatus = store.get('tradeStatus') ?? 'available'
+      const tradeStatus = store.get('tradeStatus') ?? 'securable'
       const tradePriceOption = normalizePriceOption(getProfileBackedSetting(store, 'tradePriceOption'), getPoeVersion())
       const collapse = store.get('tradeCollapseListings') ?? true
       const result = await searchWaystonesByRegex(
@@ -455,7 +455,7 @@ export function register(store: Store<AppSettings>): void {
       },
     ) => {
       const league = getProfileBackedSetting(store, 'league')
-      const tradeStatus = store.get('tradeStatus') ?? 'available'
+      const tradeStatus = store.get('tradeStatus') ?? 'securable'
       const tradePriceOption = normalizePriceOption(getProfileBackedSetting(store, 'tradePriceOption'), getPoeVersion())
       const collapse = store.get('tradeCollapseListings') ?? true
       const result = await searchTabletsByRegex(

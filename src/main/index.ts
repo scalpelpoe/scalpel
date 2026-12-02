@@ -160,7 +160,7 @@ const store = new Store<AppSettings>({
     useCurrentZoneAreaLevel: false,
     reloadOnSave: true,
     updateChannel: 'stable',
-    tradeStatus: 'available',
+    tradeStatus: 'securable',
     tradeCollapseListings: true,
     previewVolume: 0.25,
     priceCheckDefaultPercent: 90,
@@ -203,6 +203,14 @@ if (store.get('wheelClickEnabled') === undefined) store.set('wheelClickEnabled',
 if (store.get('wheelClickToggleKey') === undefined) store.set('wheelClickToggleKey', 'CapsLock')
 if (store.get('openSide') === undefined) store.set('openSide', 'both')
 if ((store.get('tradeStatus') as string) === 'any') store.set('tradeStatus', 'available')
+// #673: the default moved from 'available' (Both) to 'securable' (Instant buyout).
+// electron-store persists defaults on first run, so every existing config holds
+// 'available' whether or not the user picked it; flip it once, behind a flag, so a
+// user who switches back to Both afterwards keeps that choice.
+if (!store.get('tradeStatusInstantDefaultApplied' as keyof AppSettings)) {
+  if (store.get('tradeStatus') === 'available') store.set('tradeStatus', 'securable')
+  store.set('tradeStatusInstantDefaultApplied' as keyof AppSettings, true)
+}
 if (store.get('themeId') === undefined) store.set('themeId', 'default')
 if (store.get('customThemePalette') === undefined) store.set('customThemePalette', null)
 if (store.get('adaptiveDefaultsMode') === undefined) store.set('adaptiveDefaultsMode', 'eager')
