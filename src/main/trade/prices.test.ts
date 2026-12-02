@@ -528,6 +528,35 @@ describe('processDenseResponse price entries', () => {
     expect(lookupPrice('Abyss Thread', 'Abyss Thread')?.ninjaCategory).toBe('threads')
     expect(lookupPrice('Chain Belt', 'Chain Belt')?.ninjaCategory).toBeUndefined()
   })
+
+  it('prices ShrineBelt variants by sorted shrine explicit modifiers', () => {
+    const resp = {
+      currencyOverviews: [{ type: 'Currency', lines: [{ name: 'Divine Orb', chaos: 135 }] }],
+      itemOverviews: [
+        {
+          type: 'ShrineBelt',
+          lines: [
+            { name: 'Screams of the Desiccated', variant: 'Echoing, Replenishing', chaos: 935900 },
+            { name: 'Screams of the Desiccated', variant: 'Acceleration', chaos: 1000 },
+          ],
+        },
+      ],
+    }
+    processDenseResponse(resp as never, [])
+
+    expect(
+      lookupPriceForItem({
+        name: 'Screams of the Desiccated',
+        baseType: 'Leather Belt',
+        rarity: 'Unique',
+        itemClass: 'Belts',
+        explicits: [
+          'Players have Replenishing Shrine Buff while affected by no Flasks',
+          'Players have Echoing Shrine Buff while affected by no Flasks',
+        ],
+      })?.chaosValue,
+    ).toBe(935900)
+  })
 })
 
 describe('Scrying Orb prices', () => {

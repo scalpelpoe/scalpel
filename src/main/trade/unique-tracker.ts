@@ -236,7 +236,7 @@ async function cachedHistory(
 }
 
 function isTrackedStashType(type: string | undefined): type is string {
-  return !!type && (type.startsWith('Unique') || type === 'Viscera')
+  return !!type && (type.startsWith('Unique') || type === 'Viscera' || type === 'ShrineBelt')
 }
 
 /** Resolve the tracker for one unique, or null when it isn't a ninja-priced
