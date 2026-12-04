@@ -52,6 +52,9 @@ const facade: Platform = {
     get commandKey() {
       return backend().traits.commandKey
     },
+    get awaitFocusBeforeCopy() {
+      return backend().traits.awaitFocusBeforeCopy ?? false
+    },
   },
   input: {
     on: (event, listener) => {

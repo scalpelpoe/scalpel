@@ -31,6 +31,8 @@ export interface Traits {
    *  Injected keys also carry only the modifiers this process pressed, never the
    *  ones the user is holding. */
   readonly commandKey: boolean
+  /** Wait for the game window to hold keyboard focus before sending Ctrl+C. */
+  readonly awaitFocusBeforeCopy?: boolean
 }
 
 export interface InputKeyEvent {
