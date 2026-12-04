@@ -1076,7 +1076,7 @@ function releaseCKeyedRegistrationsForInjection(): (() => void) | null {
  */
 export async function sendCtrlCToPoE(opts?: { withAlt?: boolean }): Promise<void> {
   if (!windowTracker.inputAllowed()) return
-  if (platform().id === 'wayland') {
+  if (traits.awaitFocusBeforeCopy) {
     // Without focus the copy reads nothing, which callers already handle
     // (windowed-mode retry, no-item notice); a throw would skip that.
     try {

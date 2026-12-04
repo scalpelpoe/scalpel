@@ -23,6 +23,8 @@ export interface Traits {
    *  through compositor requests, and pointer hit tests read
    *  `cursor.trackerPoint()` because hook coordinates are unreliable. */
   readonly compositorFocus: boolean
+  /** Wait for the game window to hold keyboard focus before sending Ctrl+C. */
+  readonly awaitFocusBeforeCopy?: boolean
 }
 
 export interface InputKeyEvent {

@@ -31,7 +31,7 @@ source=(
     "scalpel-poe.desktop"
 )
 sha256sums=('f256dc3568de4765d518c0fc422d48baad5a8a24c075a0ef38bdf86f84490a52'
-            '92fd85ff8a328c2b94d1c65cfa8fb9b0d78681b77f2df2c3b8f847166d2d7822'
+            '8e40aa049524db922903844aab9e831b6260a25c0ac13cf60afcc091183717b1'
             'be4904493f9322e59649768c209eeeed71ebf8f4f92321614967f749807794dc')
 
 _check_node_version() {
