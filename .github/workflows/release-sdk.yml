@@ -40,7 +40,14 @@ jobs:
           fi
           echo "Publishing @scalpelpoe/plugin-sdk@$PKG_VERSION"
 
-      - name: Install dependencies
+      # The dts build walks into src/shared, src/renderer and packages/*, whose
+      # types (react, @icon-park/react, @scalpel/item-data, zod...) come from the
+      # root install. --ignore-scripts skips electron/native postinstalls.
+      - name: Install root dependencies
+        working-directory: .
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install SDK dependencies
         run: npm install --no-audit --no-fund
 
       - name: Build
