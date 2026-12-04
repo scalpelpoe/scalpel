@@ -25,7 +25,11 @@ export function createOverlayWindow({ htmlEntry, bounds, interaction }: CreateOp
     y: bounds.y,
     backgroundColor: '#00000000',
     show: false,
-    webPreferences: {
+    webPreferences: platform().windowTracker.overlayWebPreferences?.({
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    }) ?? {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,

@@ -1,7 +1,7 @@
 import { desktop } from './desktop'
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
-import { OVERLAY_WINDOW_OPTS, platform } from '@scalpel/platform'
+import { platform } from '@scalpel/platform'
 import {
   CHEAT_SHEET_MINIMIZED_HEIGHT,
   CHEAT_SHEET_MINIMIZED_SLACK,
@@ -358,16 +358,21 @@ function ensurePreviewWindow(): BrowserWindow {
   previewShown = false
   previewReady = false
   previewWin = new BrowserWindow({
-    ...OVERLAY_WINDOW_OPTS,
+    ...platform().windowTracker.overlayWindowOptions(),
     focusable: false,
     backgroundColor: '#00000000',
     show: false,
-    webPreferences: {
+    webPreferences: platform().windowTracker.overlayWebPreferences?.({
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    }) ?? {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
     },
   })
+  platform().windowTracker.adoptOverlay(previewWin)
   // 'screen-saver' matches the secondary overlays' level so the preview lifts
   // above PoE and the cheat-sheet grid window without fighting the taskbar.
   previewWin.setAlwaysOnTop(true, 'screen-saver')

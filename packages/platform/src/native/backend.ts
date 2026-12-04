@@ -64,7 +64,7 @@ function x11FocusHandoff(): Pick<WindowTracker, 'attach' | 'setTargetTitles' | '
 
 /** electron-overlay-window's native tracker with Electron capture. Cursor
  *  warping is implemented on Windows only. */
-export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend {
+export function createNativeBackend(id: Exclude<BackendId, 'hyprland' | 'wayland'>): Backend {
   return {
     traits: { compositorFocus: false },
     capture: { captureGame: captureElectronGame, gameWindowSource: electronGameWindowSource },

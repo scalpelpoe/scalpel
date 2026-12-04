@@ -710,12 +710,13 @@ const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)
  *  hotkey (see hotkeyContextIsActive). */
 async function awaitGameFocus(): Promise<void> {
   if (!windowTracker.inputAllowed()) throw new Error('Game workspace is inactive - input not sent')
-  if (windowTracker.targetHasFocus) return
+  const hasFocus = () => windowTracker.hasKeyboardFocus?.() ?? windowTracker.targetHasFocus
+  if (hasFocus()) return
   focusGameWindow()
   for (let waited = 0; waited < FOCUS_WAIT_MS; waited += FOCUS_POLL_MS) {
     await wait(FOCUS_POLL_MS)
     if (!windowTracker.inputAllowed()) throw new Error('Game workspace is inactive - input not sent')
-    if (windowTracker.targetHasFocus) return
+    if (hasFocus()) return
   }
   throw new Error('PoE did not take focus - chat command not sent')
 }
@@ -1075,6 +1076,16 @@ function releaseCKeyedRegistrationsForInjection(): (() => void) | null {
  */
 export async function sendCtrlCToPoE(opts?: { withAlt?: boolean }): Promise<void> {
   if (!windowTracker.inputAllowed()) return
+  if (platform().id === 'wayland') {
+    // Without focus the copy reads nothing, which callers already handle
+    // (windowed-mode retry, no-item notice); a throw would skip that.
+    try {
+      await awaitGameFocus()
+    } catch (err) {
+      if (process.env.SCALPEL_DEBUG_LOG) console.error('[hotkey] copy skipped:', err)
+      return
+    }
+  }
   injecting = true
   const restoreCKeyedRegistrations = releaseCKeyedRegistrationsForInjection()
 
