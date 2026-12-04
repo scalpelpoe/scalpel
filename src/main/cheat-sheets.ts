@@ -11,7 +11,6 @@ import {
 import type { CheatSheetsSettings, OverlayAnchor } from '@shared/types'
 import { forwardZoneChangesTo, sendCurrentZoneTo } from './client-log'
 import { setSecondaryOverlayHotkeys } from './hotkeys'
-import { createPassiveOverlayWindow } from './windowing/window'
 import {
   type Rect,
   registerAuxiliaryScalpelWindow,
@@ -358,16 +357,22 @@ function ensurePreviewWindow(): BrowserWindow {
   // moveTop-only branch and stay invisible forever.
   previewShown = false
   previewReady = false
-  previewWin = createPassiveOverlayWindow({
+  previewWin = new BrowserWindow({
+    ...platform().windowTracker.overlayWindowOptions(),
     focusable: false,
     backgroundColor: '#00000000',
     show: false,
-    webPreferences: {
+    webPreferences: platform().windowTracker.overlayWebPreferences?.({
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    }) ?? {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
     },
   })
+  platform().windowTracker.adoptOverlay(previewWin)
   // 'screen-saver' matches the secondary overlays' level so the preview lifts
   // above PoE and the cheat-sheet grid window without fighting the taskbar.
   previewWin.setAlwaysOnTop(true, 'screen-saver')

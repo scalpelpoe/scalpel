@@ -83,7 +83,7 @@ function macOverlay(): Pick<
 
 /** electron-overlay-window's native tracker with Electron capture. Cursor
  *  warping is implemented on Windows only. */
-export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend {
+export function createNativeBackend(id: Exclude<BackendId, 'hyprland' | 'wayland'>): Backend {
   return {
     traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
     capture: { captureGame: captureElectronGame, gameWindowSource: electronGameWindowSource },
