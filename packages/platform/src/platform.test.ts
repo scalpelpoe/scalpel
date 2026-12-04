@@ -4,9 +4,23 @@ const mock = vi.hoisted(() => ({
   hyprland: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: true },
   native: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: false },
   controller: { events: { on: vi.fn() }, targetHasFocus: true },
+  inputOn: vi.fn(),
+  inputStart: vi.fn(),
 }))
 vi.mock('node:child_process', () => ({ execFileSync: mock.version }))
 vi.mock('electron-overlay-window', () => ({ OverlayController: mock.controller }))
+vi.mock('./input', () => ({
+  Key: {},
+  uiohookInput: {
+    on: mock.inputOn,
+    start: mock.inputStart,
+    stop: vi.fn(),
+    keyTap: vi.fn(),
+    keyToggle: vi.fn(),
+    seesInjectedKeys: true,
+    physicallyHeld: () => null,
+  },
+}))
 vi.mock('./hyprland/backend', () => ({
   createHyprlandBackend: () => ({
     traits: { compositorFocus: mock.hyprland.compositorFocus },
@@ -73,4 +87,17 @@ it.each([
   await platform().capture.captureGame({ skipFocusGate: true })
   expect(mock[routed].capture).toHaveBeenCalledWith({ skipFocusGate: true })
   expect(mock[other].capture).not.toHaveBeenCalled()
+})
+
+it('buffers input.on listeners without selecting a backend until input is started', async () => {
+  const { platform } = await import('./platform')
+  const listener = vi.fn()
+  platform().input.on('keydown', listener)
+  expect(mock.version).not.toHaveBeenCalled()
+  expect(mock.inputOn).not.toHaveBeenCalled()
+
+  platform().input.start()
+  expect(mock.version).toHaveBeenCalledOnce()
+  expect(mock.inputOn).toHaveBeenCalledWith('keydown', listener)
+  expect(mock.inputStart).toHaveBeenCalledOnce()
 })
