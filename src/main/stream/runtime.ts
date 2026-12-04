@@ -1,4 +1,5 @@
 import type { PairingCodeResponse, PriceCheck, ProfileState, ProfileStatus } from '@scalpel/stream-contract'
+import { platform } from '@scalpel/platform'
 import {
   DEFAULT_STREAM_SETTINGS,
   type StreamCharacterOption,
@@ -344,7 +345,8 @@ export function createStreamRuntime(
       const item = await capture()
       if (!item) return
 
-      const cursor = desktop.getCursorScreenPoint()
+      const refreshedCursor = await platform().cursor.refreshPoint?.()
+      const cursor = refreshedCursor ?? desktop.getCursorScreenPoint()
       const game = desktop.getGameBounds()
       const side = cursor && game ? paperdollSide(cursor.x, game, POE_SIDEBAR_RATIO) : 'left'
       const slot = slotForItem(item, side, base.character.activeWeaponSet)
