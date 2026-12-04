@@ -46,6 +46,9 @@ const facade: Platform = {
     get compositorFocus() {
       return backend().traits.compositorFocus
     },
+    get awaitFocusBeforeCopy() {
+      return backend().traits.awaitFocusBeforeCopy ?? false
+    },
   },
   input: {
     on: (event, listener) => {
