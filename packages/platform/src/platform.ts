@@ -7,6 +7,7 @@ import { uiohookInput } from './input'
 import { createNativeBackend } from './native/backend'
 import { currentEnv, selectBackend } from './select'
 import type { Backend, BackendId, Platform } from './types'
+import { createWaylandBackend } from './wayland/backend'
 
 let selected: { id: BackendId; backend: Backend } | null = null
 
@@ -17,11 +18,16 @@ function active(): { id: BackendId; backend: Backend } {
   const id = selectBackend(currentEnv(), () =>
     execFileSync('hyprctl', ['-j', 'version'], { encoding: 'utf8', timeout: 1000 }),
   )
-  selected = { id, backend: id === 'hyprland' ? createHyprlandBackend() : createNativeBackend(id) }
+  const backend =
+    id === 'hyprland' ? createHyprlandBackend() : id === 'wayland' ? createWaylandBackend() : createNativeBackend(id)
+  selected = { id, backend }
   return selected
 }
 
 const backend = (): Backend => active().backend
+const activeInput = () => backend().input ?? uiohookInput
+const activeShortcuts = () => backend().shortcuts ?? electronShortcuts
+const activeClipboard = () => backend().clipboard ?? electronClipboard
 
 /** Stable views of the active backend. Holding or destructuring them does not
  *  select a backend; the first call through one does. */
@@ -34,15 +40,40 @@ const facade: Platform = {
       return backend().traits.compositorFocus
     },
   },
-  input: uiohookInput,
-  shortcuts: electronShortcuts,
-  clipboard: electronClipboard,
+  input: {
+    on: (event, listener) => activeInput().on(event, listener),
+    start: () => activeInput().start(),
+    stop: () => activeInput().stop(),
+    keyTap: (key, modifiers) => activeInput().keyTap(key, modifiers),
+    keyToggle: (key, state) => activeInput().keyToggle(key, state),
+    get seesInjectedKeys() {
+      return activeInput().seesInjectedKeys
+    },
+    physicallyHeld: (key) => activeInput().physicallyHeld(key),
+  },
+  shortcuts: {
+    register: (accelerator, callback) => activeShortcuts().register(accelerator, callback),
+    unregister: (accelerator) => activeShortcuts().unregister(accelerator),
+    unregisterAll: () => activeShortcuts().unregisterAll(),
+    isRegistered: (accelerator) => activeShortcuts().isRegistered(accelerator),
+  },
+  clipboard: {
+    readText: () => activeClipboard().readText(),
+    readHTML: () => activeClipboard().readHTML(),
+    writeText: (text) => activeClipboard().writeText(text),
+    write: (data) => activeClipboard().write(data),
+    clear: () => activeClipboard().clear(),
+    read: (format) => activeClipboard().read(format),
+    readBuffer: (format) => activeClipboard().readBuffer(format),
+    readImage: () => activeClipboard().readImage(),
+  },
   capture: {
     captureGame: (opts) => backend().capture.captureGame(opts),
     gameWindowSource: (title) => backend().capture.gameWindowSource(title),
   },
   cursor: {
     screenPoint: () => backend().cursor.screenPoint(),
+    refreshPoint: () => backend().cursor.refreshPoint?.() ?? Promise.resolve(backend().cursor.screenPoint()),
     trackerPoint: () => backend().cursor.trackerPoint(),
     warpTo: (point) => backend().cursor.warpTo(point),
   },
@@ -56,6 +87,9 @@ const facade: Platform = {
     overlayWindowOptions: () => backend().windowTracker.overlayWindowOptions(),
     adoptOverlay: (win) => backend().windowTracker.adoptOverlay(win),
     beforeOverlayShow: (win, gameTitle) => backend().windowTracker.beforeOverlayShow(win, gameTitle),
+    hasKeyboardFocus: () => backend().windowTracker.hasKeyboardFocus?.() ?? backend().windowTracker.targetHasFocus,
+    overlayWebPreferences: (prefs) => backend().windowTracker.overlayWebPreferences?.(prefs) ?? prefs,
+    setOverlayInputRects: (win, rects) => backend().windowTracker.setOverlayInputRects?.(win, rects),
   }),
   isElevated,
 }
