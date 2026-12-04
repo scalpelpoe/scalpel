@@ -72,6 +72,8 @@ export interface AdvancedMod {
 }
 
 export interface PoeItem {
+  /** In-game copy for this inspection, including the original modifier headers and rolls. */
+  originalItemText?: string
   itemClass: string
   rarity: ItemRarity
   name: string

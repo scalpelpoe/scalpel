@@ -25,6 +25,7 @@ import { ExchangePanel } from './ExchangePanel'
 import { PriceTrackerPanel } from './PriceTrackerPanel'
 import { TradeTimeoutBanner } from './TradeTimeoutBanner'
 import { ItemHeader } from './ItemHeader'
+import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { StatFilterRow } from './StatFilterRow'
@@ -80,6 +81,7 @@ export function PriceCheck({
   onOpenNinja,
 }: PriceCheckProps): JSX.Element {
   const tradeUrls = getTradeUrls(poeVersion)
+  const craftUrl = useMemo(() => craftOfExileUrl(item, poeVersion), [item, poeVersion])
   const features = getGameFeatures(poeVersion)
   const baselineKey = poeVersion === 2 ? 'exalted' : 'chaos'
   const isDivCard = item.itemClass === 'Divination Cards'
@@ -552,6 +554,7 @@ export function PriceCheck({
         dustInfo={getDustInfo(item)}
         areaLevel={item.monsterLevel}
         heistJobs={item.heistJobs}
+        craftUrl={craftUrl}
         onOpenWiki={onOpenWiki}
         onOpenPoeDb={onOpenPoeDb}
         onOpenNinja={onOpenNinja}
