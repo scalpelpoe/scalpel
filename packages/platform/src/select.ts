@@ -9,11 +9,7 @@ export function currentEnv(): PlatformEnv {
  *  keep this process. Wayland sessions with layer-shell and a compatible input
  *  backend relaunch natively; the rest fall back to XWayland unless the user
  *  chose an Ozone platform explicitly. */
-export function relaunchArgs(
-  env: PlatformEnv,
-  waylandSupported: () => boolean = () =>
-    (require('./wayland/backend') as typeof import('./wayland/backend')).waylandLayerShellSupported(env),
-): string[] | null {
+export function relaunchArgs(env: PlatformEnv, waylandSupported: () => boolean = () => false): string[] | null {
   if (env.platform !== 'linux' || !env.env.WAYLAND_DISPLAY) return null
   if (env.argv.some((arg) => arg.startsWith('--ozone-platform='))) return null
   return [...env.argv.slice(1), waylandSupported() ? '--ozone-platform=wayland' : '--ozone-platform=x11']
