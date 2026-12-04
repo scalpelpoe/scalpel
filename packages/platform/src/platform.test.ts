@@ -4,11 +4,25 @@ const mock = vi.hoisted(() => ({
   hyprland: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: true },
   native: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: false, activateOverlay: vi.fn(), focusTarget: vi.fn() },
   controller: { events: { on: vi.fn() }, targetHasFocus: true },
+  inputOn: vi.fn(),
+  inputStart: vi.fn(),
 }))
 vi.mock('node:child_process', () => ({ execFileSync: mock.version }))
 vi.mock('electron-overlay-window', () => ({ OverlayController: mock.controller }))
 // input.ts resolves layout keycodes through user32; the native module cannot load under vite.
 vi.mock('./native/windows-keyboard-layout', () => ({ layoutKeycode: (keycode: number) => keycode }))
+vi.mock('./input', () => ({
+  Key: {},
+  uiohookInput: {
+    on: mock.inputOn,
+    start: mock.inputStart,
+    stop: vi.fn(),
+    keyTap: vi.fn(),
+    keyToggle: vi.fn(),
+    seesInjectedKeys: true,
+    physicallyHeld: () => null,
+  },
+}))
 vi.mock('./hyprland/backend', () => ({
   createHyprlandBackend: () => ({
     traits: { compositorFocus: mock.hyprland.compositorFocus },
@@ -85,4 +99,17 @@ it('routes focus handoffs through the selected backend', async () => {
   platform().windowTracker.focusTarget()
   expect(mock.native.activateOverlay).toHaveBeenCalledOnce()
   expect(mock.native.focusTarget).toHaveBeenCalledOnce()
+})
+
+it('buffers input.on listeners without selecting a backend until input is started', async () => {
+  const { platform } = await import('./platform')
+  const listener = vi.fn()
+  platform().input.on('keydown', listener)
+  expect(mock.version).not.toHaveBeenCalled()
+  expect(mock.inputOn).not.toHaveBeenCalled()
+
+  platform().input.start()
+  expect(mock.version).toHaveBeenCalledOnce()
+  expect(mock.inputOn).toHaveBeenCalledWith('keydown', listener)
+  expect(mock.inputStart).toHaveBeenCalledOnce()
 })
