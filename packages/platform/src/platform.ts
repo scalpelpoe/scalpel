@@ -6,10 +6,13 @@ import { createHyprlandBackend } from './hyprland/backend'
 import { uiohookInput } from './input'
 import { createNativeBackend } from './native/backend'
 import { currentEnv, selectBackend } from './select'
-import type { Backend, BackendId, Platform } from './types'
+import type { Backend, BackendId, InputEvents, Platform } from './types'
 import { createWaylandBackend } from './wayland/backend'
 
+type PendingInputListener = { [K in keyof InputEvents]: { event: K; listener: InputEvents[K] } }[keyof InputEvents]
+
 let selected: { id: BackendId; backend: Backend } | null = null
+const pendingInputListeners: PendingInputListener[] = []
 
 /** Selects the backend on first use. The Hyprland check runs a subprocess and
  *  the compositor cannot change underneath a running process. */
@@ -21,6 +24,10 @@ function active(): { id: BackendId; backend: Backend } {
   const backend =
     id === 'hyprland' ? createHyprlandBackend() : id === 'wayland' ? createWaylandBackend() : createNativeBackend(id)
   selected = { id, backend }
+  const input = backend.input ?? uiohookInput
+  for (const { event, listener } of pendingInputListeners.splice(0)) {
+    input.on(event, listener as never)
+  }
   return selected
 }
 
@@ -41,7 +48,10 @@ const facade: Platform = {
     },
   },
   input: {
-    on: (event, listener) => activeInput().on(event, listener),
+    on: (event, listener) => {
+      if (selected) activeInput().on(event, listener)
+      else pendingInputListeners.push({ event, listener } as PendingInputListener)
+    },
     start: () => activeInput().start(),
     stop: () => activeInput().stop(),
     keyTap: (key, modifiers) => activeInput().keyTap(key, modifiers),
