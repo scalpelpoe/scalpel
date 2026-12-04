@@ -80,9 +80,57 @@ function twoStonePayload(text: string): string {
   })
 }
 
+// Classes Craft of Exile can craft. Maps, waystones, tablets, heist items and
+// relics also carry an item level and affix headers, but beta can't import them.
+const craftableClasses = new Set([
+  // armour + offhands
+  'Helmets',
+  'Body Armours',
+  'Gloves',
+  'Boots',
+  'Shields',
+  'Bucklers',
+  'Foci',
+  'Quivers',
+  // accessories
+  'Amulets',
+  'Rings',
+  'Belts',
+  // weapons
+  'Bows',
+  'Claws',
+  'Crossbows',
+  'Daggers',
+  'Flails',
+  'One Hand Axes',
+  'One Hand Maces',
+  'One Hand Swords',
+  'Quarterstaves',
+  'Rune Daggers',
+  'Sceptres',
+  'Spears',
+  'Staves',
+  'Talismans',
+  'Thrusting One Hand Swords',
+  'Two Hand Axes',
+  'Two Hand Maces',
+  'Two Hand Swords',
+  'Wands',
+  'Warstaves',
+  // jewels + flasks
+  'Jewels',
+  'Abyss Jewels',
+  'Life Flasks',
+  'Mana Flasks',
+  'Hybrid Flasks',
+  'Utility Flasks',
+  'Charms',
+])
+
 /** Import the captured item, including advanced fields omitted by the price filters. */
 export function craftOfExileUrl(item: PoeItem, game: 1 | 2): string | undefined {
   if (!item.originalItemText || !item.identified || !item.baseType || item.itemLevel < 1) return undefined
+  if (!craftableClasses.has(item.itemClass)) return undefined
   if (!['Normal', 'Magic', 'Rare'].includes(item.rarity)) return undefined
 
   const text = item.originalItemText.replace(/\r\n?/g, '\n').trim()

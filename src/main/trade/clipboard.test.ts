@@ -11,6 +11,11 @@ describe('parseItemText', () => {
   // ---------------------------------------------------------------------------
 
   describe('basic parsing', () => {
+    it('keeps the copied text for the Craft of Exile import', () => {
+      const text = 'Item Class: Boots\r\nRarity: Normal\r\nRawhide Boots\r\n--------\r\nItem Level: 84'
+      expect(parseItemText(text)?.originalItemText).toBe(text)
+    })
+
     it('returns null for empty string', () => {
       expect(parseItemText('')).toBeNull()
     })

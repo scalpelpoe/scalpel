@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseItemText } from '@main/trade/clipboard'
+import type { PoeItem } from '@shared/types'
 import { craftOfExileUrl } from './craft-of-exile'
 
 const ring = `Item Class: Rings
@@ -20,14 +20,27 @@ Item Level: 85
 { Suffix Modifier "of Expertise" (Tier: 1) — Caster, Speed }
 15(13-16)% increased Cast Speed`
 
+/** Only the fields craftOfExileUrl reads; the clipboard parser fills the rest. */
+function item(text: string, overrides: Partial<PoeItem> = {}): PoeItem {
+  const field = (re: RegExp): string => re.exec(text)?.[1] ?? ''
+  return {
+    originalItemText: text,
+    itemClass: field(/^Item Class: (.+)$/m),
+    rarity: field(/^Rarity: (.+)$/m),
+    baseType: 'Base',
+    itemLevel: Number(field(/^Item Level: (\d+)$/m)),
+    identified: true,
+    ...overrides,
+  } as PoeItem
+}
+
 describe('craftOfExileUrl', () => {
   it.each([
     ['Fire and Cold', 'Ring14'],
     ['Fire and Lightning', 'Ring12'],
     ['Cold and Lightning', 'Ring13'],
   ])('imports the %s Two-Stone base and its rolls', (resists, base) => {
-    const item = parseItemText(ring.replace('Fire and Cold', resists))!
-    const url = new URL(craftOfExileUrl(item, 1)!)
+    const url = new URL(craftOfExileUrl(item(ring.replace('Fire and Cold', resists)), 1)!)
     expect(url.origin).toBe('https://beta.craftofexile.com')
     expect(url.searchParams.get('game')).toBe('poe1')
     expect(JSON.parse(url.searchParams.get('eimport')!)).toMatchObject({
@@ -45,19 +58,30 @@ describe('craftOfExileUrl', () => {
     const text = ring
       .replace('Armageddon Spiral', 'Doom & Glory')
       .replace('Prefix Modifier', 'Desecrated Prefix Modifier')
-    const item = parseItemText(text.replaceAll('\n', '\r\n'))!
-    const url = new URL(craftOfExileUrl(item, game)!)
+    const url = new URL(craftOfExileUrl(item(text.replaceAll('\n', '\r\n')), game)!)
     expect(url.searchParams.get('game')).toBe(`poe${game}`)
     expect(url.searchParams.get('eimport')).toBe(text)
   })
 
   it('imports normal bases and skips unsupported or incomplete captures', () => {
     const text = 'Item Class: Boots\nRarity: Normal\nRawhide Boots\n--------\nItem Level: 84'
-    const item = parseItemText(text)!
-    expect(new URL(craftOfExileUrl(item, 1)!).searchParams.get('eimport')).toBe(text)
-    expect(craftOfExileUrl(parseItemText(text.replace('Normal', 'Magic'))!, 1)).toBeUndefined()
-    expect(craftOfExileUrl({ ...item, originalItemText: undefined }, 1)).toBeUndefined()
-    expect(craftOfExileUrl({ ...item, identified: false }, 1)).toBeUndefined()
-    expect(craftOfExileUrl({ ...item, rarity: 'Unique' }, 1)).toBeUndefined()
+    const boots = item(text)
+    expect(new URL(craftOfExileUrl(boots, 1)!).searchParams.get('eimport')).toBe(text)
+    expect(craftOfExileUrl(item(text.replace('Normal', 'Magic')), 1)).toBeUndefined()
+    expect(craftOfExileUrl({ ...boots, originalItemText: undefined }, 1)).toBeUndefined()
+    expect(craftOfExileUrl({ ...boots, identified: false }, 1)).toBeUndefined()
+    expect(craftOfExileUrl({ ...boots, rarity: 'Unique' }, 1)).toBeUndefined()
+  })
+
+  it.each([
+    'Maps',
+    'Waystones',
+    'Tablet',
+    'Heist Contracts',
+    'Heist Blueprints',
+    'Relics',
+  ])('skips %s, which Craft of Exile cannot import', (itemClass) => {
+    const text = ring.replace('Item Class: Rings', `Item Class: ${itemClass}`)
+    expect(craftOfExileUrl(item(text), 1)).toBeUndefined()
   })
 })
