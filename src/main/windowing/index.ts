@@ -521,6 +521,17 @@ function wireWindowEvents(state: OverlayState, win: BrowserWindow): void {
     win.hide()
     state.wasVisibleBeforeFocusLoss = false
   })
+  if (platform().id === 'wayland') {
+    // uiohook never sees presses on layer surfaces; the layer window reports
+    // its own drags instead.
+    win.on('will-move', () => {
+      leftMouseHeld = true
+      cancelSnapGhostSafetyClear()
+    })
+    win.on('moved', () => {
+      leftMouseHeld = false
+    })
+  }
   win.on('move', () => {
     if (state.inProgrammaticMove) return
     maybeUpdateSnap(state)
