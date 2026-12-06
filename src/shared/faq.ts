@@ -12,10 +12,7 @@ export function getFaq(): FaqSection[] {
   return [
     {
       section: m.faq_sec_general(),
-      items: [
-        { q: m.faq_tos_q(), a: m.faq_tos_a() },
-        { q: m.faq_poe2_q(), a: m.faq_poe2_a() },
-      ],
+      items: [{ q: m.faq_tos_q(), a: m.faq_tos_a() }],
     },
     {
       section: m.faq_sec_tips(),

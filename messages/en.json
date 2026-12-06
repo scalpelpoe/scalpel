@@ -177,8 +177,6 @@
   "faq_sec_broke": "Something Broke",
   "faq_tos_q": "Is Scalpel compatible with GGG's Terms of Service?",
   "faq_tos_a": "Scalpel is an overlay that runs alongside PoE, not inside it. The only things it does to the game are: send a copy-to-clipboard request when you press the hotkey, edit your .filter file on disk, send /reloaditemfilter or /itemfilter commands when saving changes, and send whatever chat commands you bind in settings. It does not inject into the game, read game memory, or automate gameplay.",
-  "faq_poe2_q": "POE2 When",
-  "faq_poe2_a": "If you're reading this it's PoE2 szn. Fire your hotkey in PoE2 and it will prompt you to restart to make the overlay stick to the new window. Sorry, just how that works.",
   "faq_macros_q": "Macros",
   "faq_macros_a": "That's not really a question but macros are a great way to set a hotkey/combo to almost anything. You can find Macros as a tab in Settings. Set one for /hideout or a chat to the @last person you talked to. Set one for any tab/feature in scalpel - my favorite is the whiteboard! Or, set one for your regex (See below!)",
   "faq_macro_regex_q": "How do I set a macro to my regex?",

@@ -177,8 +177,6 @@
   "faq_sec_broke": "Algo se rompió",
   "faq_tos_q": "¿Es Scalpel compatible con los Términos de Servicio de GGG?",
   "faq_tos_a": "Scalpel es una superposición que se ejecuta junto a PoE, no dentro de él. Lo único que hace al juego es: enviar una solicitud de copia al portapapeles cuando pulsas la tecla, editar tu archivo .filter en el disco, enviar comandos /reloaditemfilter o /itemfilter al guardar cambios, y enviar los comandos de chat que asignes en los ajustes. No se inyecta en el juego, no lee la memoria del juego ni automatiza la jugabilidad.",
-  "faq_poe2_q": "¿Cuándo PoE2?",
-  "faq_poe2_a": "Si estás leyendo esto, es temporada de PoE2. Pulsa tu tecla en PoE2 y te pedirá reiniciar para que la superposición se fije a la nueva ventana. Lo siento, así funciona.",
   "faq_macros_q": "Macros",
   "faq_macros_a": "Eso no es exactamente una pregunta, pero los macros son una gran manera de asignar una tecla/combo a casi cualquier cosa. Encontrarás los Macros como pestaña en los Ajustes. Crea uno para /hideout o un chat a la @última persona con la que hablaste. Crea uno para cualquier pestaña/función de Scalpel: ¡mi favorito es la pizarra! O crea uno para tu regex (¡ver abajo!)",
   "faq_macro_regex_q": "¿Cómo asigno un macro a mi regex?",

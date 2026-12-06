@@ -177,8 +177,6 @@
   "faq_sec_broke": "Etwas ist kaputt",
   "faq_tos_q": "Ist Scalpel mit den Nutzungsbedingungen von GGG vereinbar?",
   "faq_tos_a": "Scalpel ist ein Overlay, das neben PoE läuft, nicht darin. Das Einzige, was es mit dem Spiel macht, ist: eine Kopier-Anfrage an die Zwischenablage senden, wenn du die Taste drückst, deine .filter-Datei auf der Festplatte bearbeiten, /reloaditemfilter- oder /itemfilter-Befehle beim Speichern von Änderungen senden und die Chat-Befehle senden, die du in den Einstellungen festlegst. Es injiziert sich nicht ins Spiel, liest keinen Spielspeicher und automatisiert kein Gameplay.",
-  "faq_poe2_q": "Wann PoE2?",
-  "faq_poe2_a": "Wenn du das liest, ist PoE2-Saison. Drück deine Taste in PoE2 und es fordert dich auf, neu zu starten, damit das Overlay am neuen Fenster haftet. Tut mir leid, so funktioniert das eben.",
   "faq_macros_q": "Makros",
   "faq_macros_a": "Das ist nicht wirklich eine Frage, aber Makros sind eine großartige Möglichkeit, eine Taste/Kombination an fast alles zu binden. Du findest Makros als Tab in den Einstellungen. Lege eines für /hideout an oder einen Chat an die @letzte Person, mit der du gesprochen hast. Lege eines für jeden Tab/jede Funktion in Scalpel an – mein Favorit ist das Whiteboard! Oder lege eines für dein Regex an (siehe unten!)",
   "faq_macro_regex_q": "Wie weise ich meinem Regex ein Makro zu?",
