@@ -12,6 +12,8 @@ const mock = vi.hoisted(() => ({
   pointer: { x: 150, y: 150 },
   secondary: null as any,
   dismiss: vi.fn(() => true),
+  compositorFocus: true,
+  overlayFocused: true,
 }))
 vi.mock('electron', () => ({
   BrowserWindow: class {
@@ -29,6 +31,7 @@ vi.mock('electron', () => ({
     showInactive = vi.fn()
     isVisible = () => true
     isDestroyed = () => false
+    isFocused = () => mock.overlayFocused
   },
   ipcMain: {
     on: (name: string, cb: any) => {
@@ -42,7 +45,11 @@ vi.mock('electron', () => ({
 vi.mock('@scalpel/platform', () => {
   const targetBounds = { x: 0, y: 0, width: 1000, height: 800 }
   const instance = {
-    traits: { compositorFocus: true },
+    traits: {
+      get compositorFocus() {
+        return mock.compositorFocus
+      },
+    },
     input: {
       on: (name: string, cb: any) => {
         mock.mouse[name] = cb
@@ -208,5 +215,55 @@ describe('Hyprland annotation interaction', () => {
     desktop.releaseOverlay(dialog)
     mock.ipc['clear-panel-rect']({ sender: { id: 2 } })
     vi.useRealTimers()
+  })
+})
+
+describe('X11 overlay focus release', () => {
+  beforeEach(() => {
+    vi.stubGlobal('process', { ...process, platform: 'linux' })
+    vi.useFakeTimers()
+    mock.compositorFocus = false
+    mock.overlayFocused = true
+    mock.allowed = true
+    mock.secondary = null
+    mock.ipc['clear-panel-rect']({ sender: { id: 2 } })
+    window = createOverlayWindow(2)
+    setCloseOnClickOutside(false)
+    showOverlay()
+    mock.ipc['report-panel-rect']({ sender: { id: 1 } }, { left: 100, top: 100, width: 200, height: 200 })
+    mock.mouse.mousemove({ x: 150, y: 150 })
+    vi.clearAllMocks()
+  })
+  afterEach(() => {
+    hideOverlay()
+    vi.clearAllTimers()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    mock.compositorFocus = true
+  })
+  it('hands focus back to the game on an outside click before the hover exit fires', async () => {
+    mock.mouse.mousedown({ x: 900, y: 700 })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(mock.focus).toHaveBeenCalledOnce()
+  })
+  it('hands focus back to the game when a dropdown closes outside the panel', async () => {
+    mock.ipc['lock-interactive']()
+    mock.mouse.mousemove({ x: 900, y: 700 })
+    await vi.advanceTimersByTimeAsync(100)
+    mock.ipc['unlock-interactive']()
+    expect(mock.focus).toHaveBeenCalledOnce()
+  })
+  it('leaves focus alone when another application took it from the overlay', async () => {
+    mock.ipc['lock-interactive']()
+    mock.mouse.mousemove({ x: 900, y: 700 })
+    await vi.advanceTimersByTimeAsync(100)
+    mock.overlayFocused = false
+    mock.ipc['unlock-interactive']()
+    expect(mock.focus).not.toHaveBeenCalled()
+  })
+  it('requests game focus once when an outside click closes the panel', () => {
+    setCloseOnClickOutside(true)
+    mock.mouse.mousedown({ x: 900, y: 700 })
+    expect(mock.focus).toHaveBeenCalledOnce()
   })
 })

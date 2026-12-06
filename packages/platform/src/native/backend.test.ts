@@ -1,13 +1,31 @@
 import type { BrowserWindow } from 'electron'
 import { beforeEach, expect, it, vi } from 'vitest'
-const mock = vi.hoisted(() => ({ display: vi.fn(), link: vi.fn(), capture: vi.fn() }))
+const mock = vi.hoisted(() => ({
+  display: vi.fn(),
+  link: vi.fn(),
+  capture: vi.fn(),
+  toOverlay: vi.fn(),
+  toGame: vi.fn(),
+  activateOverlay: vi.fn(),
+  focusTarget: vi.fn(),
+  setTargetTitles: vi.fn(),
+}))
 vi.mock('electron-overlay-window', () => ({
   OVERLAY_WINDOW_OPTS: { transparent: true },
-  OverlayController: { targetBounds: { x: 3840, y: 0, width: 3840, height: 2160 } },
+  OverlayController: {
+    targetBounds: { x: 3840, y: 0, width: 3840, height: 2160 },
+    attachByTitles: vi.fn(),
+    setTargetTitles: mock.setTargetTitles,
+    activateOverlay: mock.activateOverlay,
+    focusTarget: mock.focusTarget,
+  },
 }))
 // Electron 32 exposes neither point nor rectangle DIP conversion on Linux.
 vi.mock('electron', () => ({ screen: { getDisplayNearestPoint: mock.display } }))
 vi.mock('./x11-transient', () => ({ linkX11Transient: mock.link }))
+vi.mock('./x11-active-window', () => ({
+  activeWindowHandoff: () => ({ toOverlay: mock.toOverlay, toGame: mock.toGame }),
+}))
 vi.mock('./capture', () => ({ captureElectronGame: mock.capture }))
 import { createNativeBackend } from './backend'
 
@@ -40,6 +58,36 @@ it('keeps the overlay usable when native binding fails', () => {
     throw new Error('libxcb unavailable')
   })
   expect(() => createNativeBackend('x11').windowTracker.beforeOverlayShow(win, 'Path of Exile 2')).not.toThrow()
+})
+
+it('hands the X11 active window to the attached overlay and back', () => {
+  const { windowTracker } = createNativeBackend('x11')
+  windowTracker.attach(win, ['Path of Exile'])
+  windowTracker.activateOverlay()
+  expect(mock.activateOverlay).toHaveBeenCalled()
+  expect(mock.toOverlay).toHaveBeenCalledWith(1, ['Path of Exile'])
+  windowTracker.focusTarget()
+  expect(mock.focusTarget).toHaveBeenCalled()
+  expect(mock.toGame).toHaveBeenCalled()
+})
+
+it('hands off from the game the tracker was retargeted to', () => {
+  const { windowTracker } = createNativeBackend('x11')
+  windowTracker.attach(win, ['Path of Exile'])
+  windowTracker.setTargetTitles(['Path of Exile 2'])
+  windowTracker.activateOverlay()
+  expect(mock.setTargetTitles).toHaveBeenCalledWith(['Path of Exile 2'])
+  expect(mock.toOverlay).toHaveBeenCalledWith(1, ['Path of Exile 2'])
+})
+
+it('keeps native focus requests when the X11 binding fails', () => {
+  mock.toOverlay.mockImplementationOnce(() => {
+    throw new Error('libxcb unavailable')
+  })
+  const { windowTracker } = createNativeBackend('x11')
+  windowTracker.attach(win, ['Path of Exile'])
+  expect(() => windowTracker.activateOverlay()).not.toThrow()
+  expect(mock.activateOverlay).toHaveBeenCalled()
 })
 
 it('leaves overlay window options to the native tracker', () => {
