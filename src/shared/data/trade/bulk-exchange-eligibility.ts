@@ -40,6 +40,9 @@ const POE1_RULES: BulkExchangeRules = {
     // Bound to a map area, so it has no fungible stack to exchange -- Faustus
     // does not carry it and the banner would be a dead end (#513).
     'Scrying Orb',
+    // Currency by class, but each lens carries its own stored experience, so it
+    // is priced per lens on regular search -- Faustus has no market for it (#692).
+    "Facetor's Lens",
     // Map Fragments by class, but each warrant sells one specific mercenary
     // (build + level are the price), so there is no fungible stack for Faustus
     // to exchange and the banner would be a dead end.

@@ -30,6 +30,10 @@ describe('isVendorExchangeItem (PoE1 / Faustus)', () => {
     expect(isVendorExchangeItem(1, 'Stackable Currency', 'Scrying Orb', 'Currency')).toBe(false)
   })
 
+  it("excludes Facetor's Lens -- priced by stored experience on regular search (#692)", () => {
+    expect(isVendorExchangeItem(1, 'Stackable Currency', "Facetor's Lens", 'Currency')).toBe(false)
+  })
+
   it('routes ordinary map fragments to the exchange', () => {
     expect(isVendorExchangeItem(1, 'Map Fragments', 'Sacrifice at Dusk', 'Normal')).toBe(true)
   })
