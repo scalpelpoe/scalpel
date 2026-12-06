@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RegexPreset, RuntimeSettings } from '@shared/types'
 import { RegexGenerator } from './RegexGenerator'
@@ -80,9 +80,25 @@ describe('RegexGenerator duplicate', () => {
     expect(copy?.id).not.toBe('orig')
     expect(copy).toMatchObject({ color: '#66bb6a', customRegex: 'rare', generator: 'custom' })
 
-    fireEvent.change(screen.getByPlaceholderText('Paste your custom regex here'), { target: { value: 'rare|magic' } })
+    // Loading the copy fills the form on the next animation frame. Let that land first,
+    // or a late frame overwrites the edit below.
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
 
-    await waitFor(() => expect(stored.find((p) => p.id === copy?.id)?.regex).toBe('rare|magic'), { timeout: 2000 })
+    // Drive the 400ms auto-save debounce with fake timers so a slow CI runner
+    // can't outlast a wall-clock waitFor.
+    vi.useFakeTimers()
+    try {
+      fireEvent.change(screen.getByPlaceholderText('Paste your custom regex here'), {
+        target: { value: 'rare|magic' },
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(400)
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+
+    await waitFor(() => expect(stored.find((p) => p.id === copy?.id)?.regex).toBe('rare|magic'))
     expect(stored.find((p) => p.id === copy?.id)?.customRegex).toBe('rare|magic')
     expect(stored.find((p) => p.id === 'orig')).toEqual(original)
     expect(vi.mocked(window.api.saveRegexPreset).mock.calls.every(([p]) => p.id !== 'orig')).toBe(true)
