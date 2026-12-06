@@ -41,7 +41,7 @@ export interface AppSettings {
   useCurrentZoneAreaLevel: boolean
   reloadOnSave: boolean
   updateChannel: 'stable' | 'beta' | 'experimental'
-  tradeStatus: 'securable' | 'online' | 'available'
+  tradeStatus: 'securable' | 'online' | 'available' | 'any'
   tradeCollapseListings?: boolean
   previewVolume?: number
   tradeDefaultListedTime?:

@@ -47,12 +47,13 @@ export function primaryCurrencySwap(itemName: string, version: 1 | 2): PriceOpti
   return PRIMARY_CURRENCY_SWAPS[version][itemName] ?? null
 }
 
-export type StatusOption = 'securable' | 'online' | 'available'
+export type StatusOption = 'securable' | 'online' | 'available' | 'any'
 
 export const STATUS_OPTIONS: Array<{ value: StatusOption; label: string }> = [
   { value: 'securable', label: 'Instant buyout' },
   { value: 'online', label: 'In-person' },
   { value: 'available', label: 'Both' },
+  { value: 'any', label: 'Any (incl. offline)' },
 ]
 
 export type ResultsView = 'default' | 'open-all' | 'shrinkydink'

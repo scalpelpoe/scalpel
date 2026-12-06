@@ -202,7 +202,13 @@ if (store.get('stashScrollModifier') === undefined) store.set('stashScrollModifi
 if (store.get('wheelClickEnabled') === undefined) store.set('wheelClickEnabled', false)
 if (store.get('wheelClickToggleKey') === undefined) store.set('wheelClickToggleKey', 'CapsLock')
 if (store.get('openSide') === undefined) store.set('openSide', 'both')
-if ((store.get('tradeStatus') as string) === 'any') store.set('tradeStatus', 'available')
+// Before April 2026 the "Both" option was stored as 'any'. 'any' is now its own
+// option (#691: include offline sellers), so map the legacy value once, behind a
+// flag, rather than on every launch -- that would silently undo a user picking Any.
+if (!store.get('tradeStatusLegacyAnyMigrated' as keyof AppSettings)) {
+  if ((store.get('tradeStatus') as string) === 'any') store.set('tradeStatus', 'available')
+  store.set('tradeStatusLegacyAnyMigrated' as keyof AppSettings, true)
+}
 // #673: the default moved from 'available' (Both) to 'securable' (Instant buyout).
 // electron-store persists defaults on first run, so every existing config holds
 // 'available' whether or not the user picked it; flip it once, behind a flag, so a
