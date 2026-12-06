@@ -6,6 +6,7 @@ export const TERNARY_CHIP_IDS: ReadonlySet<string> = new Set([
   'misc.vestigial',
   'misc.foulborn',
   'misc.sanctified',
+  'misc.veiled',
 ])
 
 /** Misc rows Scalpel shows as Min/Max/Off chips (FilterChip `minmax` mode). */

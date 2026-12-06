@@ -168,6 +168,8 @@ export interface PoeItem {
   atzoatlRooms?: string[]
   atzoatlOpenCount?: number
   storedExperience?: number
+  /** Has an unrevealed Betrayal veiled affix (a "Veiled Prefix" / "Veiled Suffix" line) (#693). */
+  veiled?: boolean
   ultimatumChallenge?: string
   ultimatumRewardText?: string
   ultimatumRequired?: string

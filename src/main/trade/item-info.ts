@@ -71,6 +71,7 @@ export function itemInfoFromPoeItem(item: PoeItem): ItemInfo {
     atzoatlRooms: item.atzoatlRooms,
     atzoatlOpenCount: item.atzoatlOpenCount,
     storedExperience: item.storedExperience,
+    veiled: item.veiled,
     ultimatumChallenge: item.ultimatumChallenge,
     ultimatumRewardText: item.ultimatumRewardText,
     ultimatumRequired: item.ultimatumRequired,

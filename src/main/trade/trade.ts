@@ -204,6 +204,8 @@ interface TradeListing {
     foulbornMods?: string[]
     craftedMods?: string[]
     desecratedMods?: string[]
+    /** Unrevealed veiled affixes, in listing order (#693). Shown as grey "Veiled Mod" lines. */
+    veiledSlots?: Array<'prefix' | 'suffix'>
     ilvl?: number
     sockets?: Array<{ group: number; sColour: string }>
     gemLevel?: number
@@ -1049,6 +1051,8 @@ export function buildTradeQuery(
       miscQuery.vestigial = { option: ynToOption(f.chipState) }
     if (f.id === 'misc.foulborn' && (f.chipState === 'yes' || f.chipState === 'no'))
       miscQuery.mutated = { option: ynToOption(f.chipState) }
+    if (f.id === 'misc.veiled' && (f.chipState === 'yes' || f.chipState === 'no'))
+      miscQuery.veiled = { option: ynToOption(f.chipState) }
     if (f.id === 'misc.sanctified' && (f.chipState === 'yes' || f.chipState === 'no'))
       miscQuery.sanctified = { option: ynToOption(f.chipState) }
     if (f.id === 'misc.identified') miscQuery.identified = { option: f.enabled ? 'false' : 'true' }
@@ -1554,6 +1558,7 @@ export interface FetchEntry {
     fracturedMods?: FetchItemMod[]
     craftedMods?: FetchItemMod[]
     desecratedMods?: FetchItemMod[]
+    veiledMods?: FetchItemMod[]
     enchantMods?: FetchItemMod[]
     runeMods?: FetchItemMod[]
     ilvl?: number
@@ -1662,6 +1667,10 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
             craftedMods: crafted,
             foulbornMods: foulborn,
             desecratedMods: desecrated,
+            // Each veiled entry's description is its slot ("Prefix02", "Suffix04").
+            veiledSlots: r.item.veiledMods?.length
+              ? r.item.veiledMods.map((e) => (/^suffix/i.test(modEntryText(e)) ? 'suffix' : 'prefix'))
+              : undefined,
             ilvl: r.item.ilvl,
             sockets: r.item.sockets,
             gemLevel: (() => {

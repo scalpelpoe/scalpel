@@ -304,6 +304,34 @@ describe('parseFetchedListings', () => {
     whisper: '@Hero hi',
   }
 
+  it('keeps each veiled mod slot so the preview can show a Veiled Mod line (#693)', () => {
+    // Shape from a live 3.30 Paradoxica fetch: description is the slot, not mod text.
+    const veiled = (description: string, hash: string, name: string) => ({
+      description,
+      domain: 'veiled',
+      hash,
+      mods: [{ name, tier: description.startsWith('P') ? 'P14' : 'S8', magnitudes: null }],
+    })
+    const [listing] = parseFetchedListings([
+      {
+        id: 'v1',
+        listing: baseListing,
+        item: {
+          name: 'Paradoxica',
+          baseType: 'Vaal Rapier',
+          frameType: 3,
+          explicitMods: ['Attacks with this Weapon deal Double Damage'],
+          veiledMods: [
+            veiled('Prefix04', 'stat.veiled.mod_65000', 'Veiled'),
+            veiled('Suffix04', 'stat.veiled.mod_63099', 'of the Veil'),
+          ],
+        },
+      } as unknown as FetchEntry,
+    ])
+    expect(listing.itemData?.veiledSlots).toEqual(['prefix', 'suffix'])
+    expect(listing.itemData?.explicitMods).toEqual(['Attacks with this Weapon deal Double Damage'])
+  })
+
   it('parses PoE2 object-shaped explicit mods without throwing, extracting text + inline tiers', () => {
     const entry: FetchEntry = {
       id: 'a1',

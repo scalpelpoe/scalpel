@@ -18,6 +18,8 @@ export interface Listing {
     foulbornMods?: string[]
     craftedMods?: string[]
     desecratedMods?: string[]
+    /** Unrevealed veiled affixes, in listing order (#693). Shown as grey "Veiled Mod" lines. */
+    veiledSlots?: Array<'prefix' | 'suffix'>
     ilvl?: number
     sockets?: Array<{ group: number; sColour: string }>
     gemLevel?: number

@@ -59,6 +59,7 @@ export interface ItemInfo {
   atzoatlRooms?: string[]
   atzoatlOpenCount?: number
   storedExperience?: number
+  veiled?: boolean
   ultimatumChallenge?: string
   ultimatumRewardText?: string
   ultimatumRequired?: string

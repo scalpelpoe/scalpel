@@ -754,6 +754,11 @@ export function parseItemText(rawText: string): PoeItem | null {
     explicits.length = 0
   }
 
+  // Unrevealed veiled affixes print as a bare "Veiled Prefix" / "Veiled Suffix" line.
+  // They are not stats: drop them from the explicits and flag the item, which trade
+  // filters with misc_filters.veiled (#693).
+  const veiled = removeVeiledLines(explicits)
+
   const itemSize = getItemSizes()[itemClass]
 
   return {
@@ -837,6 +842,7 @@ export function parseItemText(rawText: string): PoeItem | null {
     ...(monsterLevel != null ? { monsterLevel } : {}),
     ...(wingsRevealed != null ? { wingsRevealed, wingsTotal } : {}),
     ...(storedExperience != null ? { storedExperience } : {}),
+    ...(veiled ? { veiled } : {}),
     ...(logbookFactions.length > 0 ? { logbookFactions } : {}),
     ...(logbookBosses.length > 0 ? { logbookBosses } : {}),
     ...(atzoatlOpenRooms.length > 0 || atzoatlObstructedRooms.length > 0
@@ -1094,6 +1100,21 @@ function parseModSections(sections: string[], explicits: string[], implicits: st
       break
     }
   }
+}
+
+const VEILED_LINE = /^Veiled (Prefix|Suffix)$/
+
+/** Remove "Veiled Prefix" / "Veiled Suffix" lines (including multi-line runs that
+ *  contain one) from `explicits` in place; true when any were present. */
+function removeVeiledLines(explicits: string[]): boolean {
+  let found = false
+  for (let i = explicits.length - 1; i >= 0; i--) {
+    if (explicits[i].split('\n').some((l) => VEILED_LINE.test(l))) {
+      explicits.splice(i, 1)
+      found = true
+    }
+  }
+  return found
 }
 
 /**
