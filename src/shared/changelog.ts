@@ -6,6 +6,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Added poe.ninja pricing and links for Viscera, Shrine Belts, Forbidden Jewels and Imbued Gems.',
       'Viscera, Shrine Belts and Forbidden Jewels now show up in the price tracker.',
       'Wombgift price checks now price by item level tier.',
+      'Added a Craft of Exile button to the price checker.',
       'Added a Duplicate button to saved regexes.',
       'Map mods in the regex tool now show a prefix or suffix badge.',
       'Map mods can now be grouped by danger, by prefix/suffix, or both.',
