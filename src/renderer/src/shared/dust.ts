@@ -21,7 +21,9 @@ function calcDust(baseDust: number, item: PoeItem): number {
   let bonus = item.quality * 2
   bonus += item.influence.length * 50
   const multiplier = (bonus + 100) / 100
-  return Math.round(baseDust * 125 * (20 - (84 - ilvl)) * multiplier)
+  // The game floors (Waxen Soul ilvl 83, 5% quality: 321,180.75 -> 321,180 in-game).
+  // The epsilon keeps float noise like 408774.9999 from dropping a whole point.
+  return Math.floor(baseDust * 125 * (20 - (84 - ilvl)) * multiplier + 1e-6)
 }
 
 export function getDustInfo(item: PoeItem): { value: number; upTo?: boolean } | null {

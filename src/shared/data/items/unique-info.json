@@ -49,7 +49,8 @@
     "Redblade Tramplers"
   ],
   "Ancient Spirit Shield": [
-    "Kongming's Stratagem"
+    "Kongming's Stratagem",
+    "The Draugur's Lantern"
   ],
   "Antique Gauntlets": [
     "Admiral's Arrogance",
@@ -185,6 +186,9 @@
     "Ancient Skull",
     "Maw of Mischief"
   ],
+  "Bone Ring": [
+    "Unwilling Embrace"
+  ],
   "Boot Blade": [
     "Widowmaker"
   ],
@@ -237,7 +241,8 @@
   "Callous Mask": [
     "Eye of Malice",
     "The Tempest's Binding",
-    "The Tempest's Liberation"
+    "The Tempest's Liberation",
+    "Veil of Flesh"
   ],
   "Callous Mask Piece": [
     "First Piece of Storms",
@@ -349,7 +354,8 @@
     "The Arkhon's Tools",
     "The Druggery",
     "The Flow Untethered",
-    "The Torrent's Reclamation"
+    "The Torrent's Reclamation",
+    "Unholy Accomplice"
   ],
   "Cloth Belt Piece": [
     "First Piece of Time",
@@ -606,11 +612,16 @@
   ],
   "Exquisite Blade": [
     "Fleshrender",
-    "Skysunder"
+    "Skysunder",
+    "The Sword of Ages"
   ],
   "Exquisite Leather": [
+    "Hide of the Vendigo",
     "Kintsugi",
     "Yriel's Fostering"
+  ],
+  "Eye Gouger": [
+    "The Covetous Dark"
   ],
   "Ezomyte Axe": [
     "Replica Wings of Entropy",
@@ -645,6 +656,7 @@
     "The Surrender"
   ],
   "Faithful Helmet": [
+    "Subsume the Source",
     "The Hallowed Monarch"
   ],
   "Familial Contract": [
@@ -670,10 +682,14 @@
   ],
   "Fishing Rod": [
     "Reefbane",
-    "Song of the Sirens"
+    "Song of the Sirens",
+    "The Wellhook"
   ],
   "Flaying Knife": [
     "Mightflay"
+  ],
+  "Fleshripper": [
+    "Spinesnatch"
   ],
   "Fluted Bascinet": [
     "Crest of Desire"
@@ -718,6 +734,9 @@
   "Ghastly Eye Jewel": [
     "Amanamu's Gaze",
     "Destructive Aspiration"
+  ],
+  "Ghostflame Blade": [
+    "Dread Captain's Cutlass"
   ],
   "Gilded Sallet": [
     "Deidbell",
@@ -881,7 +900,8 @@
   ],
   "Harlequin Mask": [
     "Farrul's Bite",
-    "Mind of the Council"
+    "Mind of the Council",
+    "The Unblinking Eye"
   ],
   "Harmonic Spirit Shield": [
     "Malachai's Loop"
@@ -941,6 +961,7 @@
     "Kurgal's Gaze"
   ],
   "Imbued Wand": [
+    "Corpse Rose",
     "Moonsorrow",
     "Obliteration",
     "Piscator's Vigil"
@@ -1079,6 +1100,7 @@
   ],
   "Judgement Staff": [
     "Atziri's Rule",
+    "Bane of the Apostate",
     "Hegemony's Era",
     "Legacy of the Rose",
     "Pledge of Hands",
@@ -1092,7 +1114,8 @@
   ],
   "Karui Sceptre": [
     "Death's Hand",
-    "Maata's Teaching"
+    "Maata's Teaching",
+    "Replica Maata's Teaching"
   ],
   "Lacewood Spirit Shield": [
     "Manastorm"
@@ -1417,6 +1440,9 @@
     "Replica Doedre's Damning",
     "Soulbound"
   ],
+  "Pearlescent Amulet": [
+    "Rotmother's Mutiny"
+  ],
   "Penetrating Arrow Quiver": [
     "Drillneck"
   ],
@@ -1479,13 +1505,16 @@
   ],
   "Primordial Staff": [
     "Femurs of the Saints",
-    "The Burden of Shadows"
+    "The Burden of Shadows",
+    "The Crustacean's Call"
   ],
   "Prismatic Ring": [
     "Circle of Ambition",
     "Lori's Lantern",
+    "Pearl of Tsoatha",
     "The Taming",
-    "Thief's Torment"
+    "Thief's Torment",
+    "Zana's Ingenuity"
   ],
   "Prismatic Tincture": [
     "Sap of the Seasons"
@@ -1672,7 +1701,8 @@
   "Saint's Hauberk": [
     "Doryani's Prototype",
     "Sporeguard",
-    "The Ivory Tower"
+    "The Ivory Tower",
+    "Waxen Soul"
   ],
   "Saintly Chainmail": [
     "Chains of Command",
@@ -1900,7 +1930,8 @@
     "Voltaxic Rift"
   ],
   "Spiny Round Shield": [
-    "Bitter Instinct"
+    "Bitter Instinct",
+    "Seablister"
   ],
   "Spiraled Wand": [
     "Amplification Rod",
@@ -2251,6 +2282,9 @@
     "Mon'tregul's Grasp",
     "Nebulis",
     "Replica Nebulis"
+  ],
+  "Walnut Spirit Shield": [
+    "Ordered Fate"
   ],
   "War Buckler": [
     "Chalice of Horrors",

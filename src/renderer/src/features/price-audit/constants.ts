@@ -55,7 +55,7 @@ export function calcMaxDust(baseType: string): number | null {
   const baseDust = dustBaseMap[baseType]
   if (!baseDust) return null
   // ilvl 84, 0 quality, 0 influence for max base dust
-  return Math.round(baseDust * 125 * 20)
+  return Math.floor(baseDust * 125 * 20 + 1e-6)
 }
 
 /** Turn a raw tier slug into readable text.

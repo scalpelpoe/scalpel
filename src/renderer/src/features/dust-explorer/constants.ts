@@ -37,7 +37,7 @@ export const cachedBaseEntries = (() => {
     entries.push({
       name,
       baseType: base,
-      dustIlvl84: Math.round(baseDust * 125 * 20),
+      dustIlvl84: Math.floor(baseDust * 125 * 20 + 1e-6),
       slots,
       iconUrl: iconMap[name] ?? null,
     })
