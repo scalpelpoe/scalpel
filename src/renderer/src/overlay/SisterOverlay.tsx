@@ -135,6 +135,13 @@ export const SisterOverlay = forwardRef<HTMLDivElement, SisterOverlayProps>(func
                   name: item.name,
                   baseType: item.baseType,
                   category: item.category,
+                  // Unique rewards (medallions, fragments) drop unidentified, so price
+                  // them that way (#693). Drops follow the siblings in sortedItems. Div
+                  // card rewards are left identified: not established that they drop unid.
+                  unidentified:
+                    item.category === 'unique' &&
+                    i >= entry.query.length &&
+                    !entry.query.some((q) => q.category === 'divination'),
                 })
               }
             >

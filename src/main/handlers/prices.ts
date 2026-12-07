@@ -459,7 +459,12 @@ export function register(store: Store<AppSettings>): void {
     'sister-open-price-check',
     async (
       _event,
-      ref: { name: string; baseType?: string; category: 'base' | 'unique' | 'divination' | 'gem' | 'beast' },
+      ref: {
+        name: string
+        baseType?: string
+        category: 'base' | 'unique' | 'divination' | 'gem' | 'beast'
+        unidentified?: boolean
+      },
     ): Promise<void> => {
       const isUnique = ref.category === 'unique' || ref.category === 'beast'
       // For uniques, resolve the base type if the ref didn't carry one. Non-uniques use
@@ -499,6 +504,10 @@ export function register(store: Store<AppSettings>): void {
           name: isUnique ? ref.name : baseType,
           baseType,
           itemLevel: 0,
+          // A reward-drop unique arrives unidentified, and unid copies sell at their own
+          // price, so the search opens with the Unidentified chip on (#693). The name
+          // stays the real unique, which trade searches by name.
+          ...(isUnique && ref.unidentified ? { identified: false } : {}),
           ...gemDefaults,
         },
         getPoeVersion(),

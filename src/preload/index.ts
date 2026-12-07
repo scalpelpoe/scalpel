@@ -151,6 +151,8 @@ export const api = {
     name: string
     baseType?: string
     category: 'base' | 'unique' | 'divination' | 'gem' | 'beast'
+    /** Open a unique unidentified (reward drops arrive unid, #693). */
+    unidentified?: boolean
   }): Promise<void> => ipcRenderer.invoke('sister-open-price-check', ref),
   moveItemTier: (
     baseType: string,

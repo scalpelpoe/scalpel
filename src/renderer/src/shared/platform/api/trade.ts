@@ -71,6 +71,7 @@ export function sisterOpenPriceCheck(ref: {
   name: string
   baseType?: string
   category: 'base' | 'unique' | 'divination' | 'gem' | 'beast'
+  unidentified?: boolean
 }): Promise<void> {
   return window.api.sisterOpenPriceCheck(ref)
 }

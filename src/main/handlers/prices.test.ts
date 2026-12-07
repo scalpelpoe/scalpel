@@ -29,6 +29,7 @@ vi.mock('electron', () => ({
 import { parseFilterFile } from '../filter/parser'
 import { setCurrentFilter } from '../filter-state'
 import { refreshPrices } from '../trade/prices'
+import { runPriceCheck } from '../evaluation'
 import {
   __resetSearchableCache,
   buildSearchableItems,
@@ -237,5 +238,34 @@ describe('primeSearchableItemsCache', () => {
     setCurrentFilter(other)
     await primeSearchableItemsCache(mockStore)
     expect(refreshPrices).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('sister-open-price-check (#693)', () => {
+  async function openFrom(ref: Record<string, unknown>) {
+    const { ipcMain } = await import('electron')
+    const { register } = await import('./prices')
+    const handle = vi.mocked(ipcMain.handle)
+    handle.mockClear()
+    register(mockStore as unknown as Parameters<typeof register>[0])
+    const call = handle.mock.calls.find(([channel]) => channel === 'sister-open-price-check')!
+    vi.mocked(runPriceCheck).mockClear()
+    await (call[1] as (e: unknown, r: unknown) => Promise<void>)({}, ref)
+    return vi.mocked(runPriceCheck).mock.calls[0][0]
+  }
+
+  it('opens a reward-drop unique unidentified, keeping its real name', async () => {
+    const item = await openFrom({
+      name: 'Cinderswallow Urn',
+      baseType: 'Silver Flask',
+      category: 'unique',
+      unidentified: true,
+    })
+    expect(item).toMatchObject({ name: 'Cinderswallow Urn', rarity: 'Unique', identified: false })
+  })
+
+  it('keeps a plain unique click identified', async () => {
+    const item = await openFrom({ name: 'Cinderswallow Urn', baseType: 'Silver Flask', category: 'unique' })
+    expect(item.identified).toBe(true)
   })
 })

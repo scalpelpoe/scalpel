@@ -1051,7 +1051,8 @@ export function buildTradeQuery(
       miscQuery.vestigial = { option: ynToOption(f.chipState) }
     if (f.id === 'misc.foulborn' && (f.chipState === 'yes' || f.chipState === 'no'))
       miscQuery.mutated = { option: ynToOption(f.chipState) }
-    if (f.id === 'misc.veiled' && (f.chipState === 'yes' || f.chipState === 'no'))
+    // Veiled lines are hidden on unidentified items, so an unid search drops the filter.
+    if (f.id === 'misc.veiled' && !unidEnabled && (f.chipState === 'yes' || f.chipState === 'no'))
       miscQuery.veiled = { option: ynToOption(f.chipState) }
     if (f.id === 'misc.sanctified' && (f.chipState === 'yes' || f.chipState === 'no'))
       miscQuery.sanctified = { option: ynToOption(f.chipState) }

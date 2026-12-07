@@ -94,6 +94,14 @@ describe('veiled affixes (#693)', () => {
     expect(miscFilters(item, set(undefined)).veiled).toBeUndefined()
   })
 
+  it('drops the veiled filter from an unidentified search', () => {
+    const { item, filters } = run(ADVANCED)
+    const unid = filters.map((f) => (f.id === 'misc.identified' ? { ...f, enabled: true } : f))
+    expect(unid.some((f) => f.id === 'misc.identified')).toBe(true)
+    expect(miscFilters(item, unid).veiled).toBeUndefined()
+    expect(miscFilters(item, unid).identified).toEqual({ option: 'false' })
+  })
+
   it('makes no chip for a revealed copy', () => {
     const { item, chip } = run(REVEALED)
     expect(item.veiled).toBeUndefined()
