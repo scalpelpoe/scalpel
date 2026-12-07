@@ -58,7 +58,11 @@ vi.mock('electron', () => ({
   // scope (pulled in transitively via overlay.ts).
   // `isReady` is what diagnostics.ts gates on before touching userData; returning
   // false makes recordMainBreadcrumb a no-op instead of a crash on the error paths.
-  app: { userAgentFallback: 'Scalpel-Test/1.0', on: vi.fn(), isReady: () => false },
+  app: {
+    userAgentFallback: 'Scalpel-Test/1.0',
+    on: vi.fn(),
+    isReady: () => false,
+  },
   net: {
     request: vi.fn((opts: { url: string; method: string }) => {
       const entry = { url: opts.url, method: opts.method } as {
@@ -190,7 +194,10 @@ describe('buildGemTypeField', () => {
     ['Rain of Arrows of Artillery', 'Rain of Arrows', 'alt_x'],
     ['Rain of Arrows of Saturation', 'Rain of Arrows', 'alt_y'],
   ])('splits %s on the transfiguration suffix, not the first " of "', (baseType, option, discriminator) => {
-    expect(buildGemTypeField(baseType, false)).toEqual({ option, discriminator })
+    expect(buildGemTypeField(baseType, false)).toEqual({
+      option,
+      discriminator,
+    })
   })
 
   // GGG renamed a handful of Vaal halves, so "Vaal " + base skill is a base type the
@@ -214,8 +221,14 @@ describe('buildGemTypeField', () => {
   })
 
   it('knows the transfigured gems added after the map was last refreshed', () => {
-    expect(buildGemTypeField('Reap of Butchery', false)).toEqual({ option: 'Reap', discriminator: 'alt_x' })
-    expect(buildGemTypeField('Chain Hook of Angling', false)).toEqual({ option: 'Chain Hook', discriminator: 'alt_x' })
+    expect(buildGemTypeField('Reap of Butchery', false)).toEqual({
+      option: 'Reap',
+      discriminator: 'alt_x',
+    })
+    expect(buildGemTypeField('Chain Hook of Angling', false)).toEqual({
+      option: 'Chain Hook',
+      discriminator: 'alt_x',
+    })
     expect(buildGemTypeField('Divine Blast of Radiance', false)).toEqual({
       option: 'Divine Blast',
       discriminator: 'alt_x',
@@ -271,9 +284,13 @@ describe('modEntryText', () => {
   })
 
   it('extracts description from the PoE2 object-shaped mod entry', () => {
-    expect(modEntryText({ description: '10% increased [Armour|Armour]', hash: 'x', mods: [] })).toBe(
-      '10% increased [Armour|Armour]',
-    )
+    expect(
+      modEntryText({
+        description: '10% increased [Armour|Armour]',
+        hash: 'x',
+        mods: [],
+      }),
+    ).toBe('10% increased [Armour|Armour]')
   })
 
   it('is null-safe', () => {
@@ -292,14 +309,21 @@ describe('parseFetchedListings', () => {
       {
         id: 'skill',
         listing: { account: { name: 'seller' } },
-        item: { baseType: 'Hollow Shell', properties: [{ name: '[Level]', values: [['20', 0]] }] },
+        item: {
+          baseType: 'Hollow Shell',
+          properties: [{ name: '[Level]', values: [['20', 0]] }],
+        },
       } as FetchEntry,
     ])
     expect(listing.itemData?.gemLevel).toBe(20)
   })
   const baseListing: FetchEntry['listing'] = {
     price: { amount: 5, currency: 'exalted' },
-    account: { name: 'Tester', lastCharacterName: 'Hero', online: { status: 'online' } },
+    account: {
+      name: 'Tester',
+      lastCharacterName: 'Hero',
+      online: { status: 'online' },
+    },
     indexed: '2026-06-18T00:00:00Z',
     whisper: '@Hero hi',
   }
@@ -310,7 +334,13 @@ describe('parseFetchedListings', () => {
       description,
       domain: 'veiled',
       hash,
-      mods: [{ name, tier: description.startsWith('P') ? 'P14' : 'S8', magnitudes: null }],
+      mods: [
+        {
+          name,
+          tier: description.startsWith('P') ? 'P14' : 'S8',
+          magnitudes: null,
+        },
+      ],
     })
     const [listing] = parseFetchedListings([
       {
@@ -345,12 +375,26 @@ describe('parseFetchedListings', () => {
           {
             description: '+34 to maximum Life',
             hash: 'stat.explicit.stat_3299347043',
-            mods: [{ name: 'Sanguine', tier: 'P8', level: 16, magnitudes: [{ min: '30', max: '39' }] }],
+            mods: [
+              {
+                name: 'Sanguine',
+                tier: 'P8',
+                level: 16,
+                magnitudes: [{ min: '30', max: '39' }],
+              },
+            ],
           },
           {
             description: '10% increased [Armour|Armour]',
             hash: 'stat.explicit.stat_1062208444',
-            mods: [{ name: "Oyster's", tier: 'P6', level: 8, magnitudes: [{ min: '8', max: '12' }] }],
+            mods: [
+              {
+                name: "Oyster's",
+                tier: 'P6',
+                level: 8,
+                magnitudes: [{ min: '8', max: '12' }],
+              },
+            ],
           },
         ],
         implicitMods: ['Has 1 [Charm] Slot'],
@@ -369,8 +413,16 @@ describe('parseFetchedListings', () => {
     expect(data.explicitMods).toContain('10% increased Armour')
     expect(data.implicitMods).toEqual(['Has 1 Charm Slot'])
     // Tier/range data is read from the inline `mods` array, keyed by stripped text.
-    expect(data.modTiers?.['+34 to maximum Life']).toEqual({ tier: 'P8', name: 'Sanguine', ranges: '30-39' })
-    expect(data.modTiers?.['10% increased Armour']).toEqual({ tier: 'P6', name: "Oyster's", ranges: '8-12' })
+    expect(data.modTiers?.['+34 to maximum Life']).toEqual({
+      tier: 'P8',
+      name: 'Sanguine',
+      ranges: '30-39',
+    })
+    expect(data.modTiers?.['10% increased Armour']).toEqual({
+      tier: 'P6',
+      name: "Oyster's",
+      ranges: '8-12',
+    })
   })
 
   it('maps PoE2 socketed rune mods into itemData.runeMods (separate from enchants)', () => {
@@ -401,7 +453,14 @@ describe('parseFetchedListings', () => {
         explicitMods: ['+76 to maximum Life'],
         extended: {
           mods: {
-            explicit: [{ name: 'Hale', tier: 'P2', level: 50, magnitudes: [{ hash: 's', min: '70', max: '79' }] }],
+            explicit: [
+              {
+                name: 'Hale',
+                tier: 'P2',
+                level: 50,
+                magnitudes: [{ hash: 's', min: '70', max: '79' }],
+              },
+            ],
           },
           hashes: { explicit: [['explicit.stat_3299347043', [0]]] },
         },
@@ -411,7 +470,11 @@ describe('parseFetchedListings', () => {
     const [listing] = parseFetchedListings([entry])
     const data = listing.itemData!
     expect(data.explicitMods).toEqual(['+76 to maximum Life'])
-    expect(data.modTiers?.['+76 to maximum Life']).toEqual({ tier: 'P2', name: 'Hale', ranges: '70-79' })
+    expect(data.modTiers?.['+76 to maximum Life']).toEqual({
+      tier: 'P2',
+      name: 'Hale',
+      ranges: '70-79',
+    })
   })
 
   it('handles PoE2 unique mods whose inline objects carry no tier/name (only magnitudes)', () => {
@@ -428,7 +491,10 @@ describe('parseFetchedListings', () => {
         typeLine: 'Gold Circlet',
         frameType: 3,
         explicitMods: [
-          { description: '+86 to maximum Mana', mods: [{ magnitudes: [{ min: '60', max: '100' }] }] },
+          {
+            description: '+86 to maximum Mana',
+            mods: [{ magnitudes: [{ min: '60', max: '100' }] }],
+          },
           {
             description: '15% increased [ItemRarity|Rarity of Items] found',
             mods: [{ magnitudes: [{ min: '10', max: '20' }] }],
@@ -442,12 +508,24 @@ describe('parseFetchedListings', () => {
     const data = listing.itemData!
     expect(data.explicitMods).toContain('+86 to maximum Mana')
     // tier/name normalized to '' (never undefined) so the renderer's `.startsWith` is safe.
-    expect(data.modTiers?.['+86 to maximum Mana']).toEqual({ tier: '', name: '', ranges: '60-100' })
-    expect(data.modTiers?.['15% increased Rarity of Items found']).toEqual({ tier: '', name: '', ranges: '10-20' })
+    expect(data.modTiers?.['+86 to maximum Mana']).toEqual({
+      tier: '',
+      name: '',
+      ranges: '60-100',
+    })
+    expect(data.modTiers?.['15% increased Rarity of Items found']).toEqual({
+      tier: '',
+      name: '',
+      ranges: '10-20',
+    })
   })
 
   it('drops null fetch entries without NPE', () => {
-    const entry: FetchEntry = { id: 'c3', listing: baseListing, item: { name: 'X', frameType: 0 } }
+    const entry: FetchEntry = {
+      id: 'c3',
+      listing: baseListing,
+      item: { name: 'X', frameType: 0 },
+    }
     const out = parseFetchedListings([null as unknown as FetchEntry, entry].filter(Boolean) as FetchEntry[])
     expect(out).toHaveLength(1)
   })
@@ -510,7 +588,13 @@ describe('parseFetchedListings', () => {
         baseType: 'Manifold Ring',
         typeLine: 'Manifold Ring',
         frameType: 2,
-        properties: [{ name: '[Intangibility|Intangibility]', values: [['67%', 0]], type: 110 }],
+        properties: [
+          {
+            name: '[Intangibility|Intangibility]',
+            values: [['67%', 0]],
+            type: 110,
+          },
+        ],
       },
     }
 
@@ -591,24 +675,50 @@ describe('parseFetchedListings', () => {
           {
             description: '+50 to maximum Life',
             domain: 'explicit',
-            mods: [{ name: 'Foo', tier: 'P1', magnitudes: [{ min: '45', max: '55' }] }],
+            mods: [
+              {
+                name: 'Foo',
+                tier: 'P1',
+                magnitudes: [{ min: '45', max: '55' }],
+              },
+            ],
           },
           {
             description: '+20 to maximum Mana',
             domain: 'explicit',
-            mods: [{ name: 'Bar', tier: 'S1', magnitudes: [{ min: '15', max: '25' }] }],
+            mods: [
+              {
+                name: 'Bar',
+                tier: 'S1',
+                magnitudes: [{ min: '15', max: '25' }],
+              },
+            ],
           },
           {
             description: '+28 to Intelligence',
             flags: { crafted: true },
             domain: 'crafted',
-            mods: [{ name: 'of Craft', tier: 'R3', level: 40, magnitudes: [{ min: '26', max: '30' }] }],
+            mods: [
+              {
+                name: 'of Craft',
+                tier: 'R3',
+                level: 40,
+                magnitudes: [{ min: '26', max: '30' }],
+              },
+            ],
           },
           {
             description: '+26% to Chaos Resistance',
             flags: { fractured: true },
             domain: 'fractured',
-            mods: [{ name: 'of Exile', tier: 'S2', level: 65, magnitudes: [{ min: '26', max: '30' }] }],
+            mods: [
+              {
+                name: 'of Exile',
+                tier: 'S2',
+                level: 65,
+                magnitudes: [{ min: '26', max: '30' }],
+              },
+            ],
           },
         ],
       },
@@ -624,7 +734,11 @@ describe('parseFetchedListings', () => {
       '+20 to maximum Mana',
       '+28 to Intelligence',
     ])
-    expect(data.modTiers?.['+26% to Chaos Resistance']).toEqual({ tier: 'S2', name: 'of Exile', ranges: '26-30' })
+    expect(data.modTiers?.['+26% to Chaos Resistance']).toEqual({
+      tier: 'S2',
+      name: 'of Exile',
+      ranges: '26-30',
+    })
   })
 
   it('classifies foulborn by flags.mutated even though its domain stays explicit (#512)', () => {
@@ -638,7 +752,11 @@ describe('parseFetchedListings', () => {
         frameType: 2,
         explicitMods: [
           { description: '+10 to Strength', domain: 'explicit' },
-          { description: '+127 to maximum Mana', domain: 'explicit', flags: { mutated: true } },
+          {
+            description: '+127 to maximum Mana',
+            domain: 'explicit',
+            flags: { mutated: true },
+          },
         ],
       },
     }
@@ -690,7 +808,10 @@ describe('fetchMoreListings (pagination mapper)', () => {
       result: [
         {
           id: 'p1',
-          listing: { account: { name: 'A' }, price: { amount: 1, currency: 'exalted' } },
+          listing: {
+            account: { name: 'A' },
+            price: { amount: 1, currency: 'exalted' },
+          },
           item: {
             name: '',
             typeLine: 'Glaciated Wide Belt',
@@ -698,7 +819,11 @@ describe('fetchMoreListings (pagination mapper)', () => {
             frameType: 1,
             implicitMods: ['Has 1 [Charm] Slot'],
             explicitMods: [
-              { description: '+34 to maximum [Life|Life]', hash: 'h', mods: [{ name: 'Sanguine', tier: 'P8' }] },
+              {
+                description: '+34 to maximum [Life|Life]',
+                hash: 'h',
+                mods: [{ name: 'Sanguine', tier: 'P8' }],
+              },
             ],
           },
         },
@@ -716,7 +841,10 @@ describe('fetchMoreListings (pagination mapper)', () => {
       result: [
         {
           id: 'p2',
-          listing: { account: { name: 'A' }, price: { amount: 1, currency: 'exalted' } },
+          listing: {
+            account: { name: 'A' },
+            price: { amount: 1, currency: 'exalted' },
+          },
           item: {
             name: '',
             typeLine: 'Fractured Wide Belt',
@@ -724,7 +852,11 @@ describe('fetchMoreListings (pagination mapper)', () => {
             frameType: 1,
             explicitMods: [
               { description: '+34 to maximum Life', domain: 'explicit' },
-              { description: '+26% to Chaos Resistance', domain: 'fractured', flags: { fractured: true } },
+              {
+                description: '+26% to Chaos Resistance',
+                domain: 'fractured',
+                flags: { fractured: true },
+              },
             ],
           },
         },
@@ -839,11 +971,16 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Jewels',
       rarity: 'Rare',
     }
-    await searchTrade('Mirage', clusterItem, [], { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', clusterItem, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'jewel.cluster' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'jewel.cluster',
+    })
   })
 
   it('PoE2 rare Quarterstaff routes to weapon.warstaff category, not a base-type-only search', async () => {
@@ -865,7 +1002,9 @@ describe('searchTrade filter-group dispatch', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'weapon.warstaff' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'weapon.warstaff',
+    })
     expect(body.query.type).toBeUndefined()
   })
 
@@ -895,7 +1034,9 @@ describe('searchTrade filter-group dispatch', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'sanctum.relic' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'sanctum.relic',
+    })
     expect(body.query.type).toBeUndefined()
     const andGroup = body.query.stats.find((g) => g.type === 'and')
     expect(andGroup).toBeDefined()
@@ -917,7 +1058,9 @@ describe('searchTrade filter-group dispatch', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'map.tablet' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'map.tablet',
+    })
     expect(body.query.type).toBeUndefined()
   })
 
@@ -930,8 +1073,24 @@ describe('searchTrade filter-group dispatch', () => {
       rarity: 'Rare',
     }
     const waystoneFilters: StatFilter[] = [
-      { id: 'map.map_tier', text: 'Tier: 15', type: 'map', enabled: true, value: 15, min: 15, max: 15 },
-      { id: 'map.map_iir', text: 'Rarity: 60', type: 'map', enabled: false, value: 60, min: 54, max: null },
+      {
+        id: 'map.map_tier',
+        text: 'Tier: 15',
+        type: 'map',
+        enabled: true,
+        value: 15,
+        min: 15,
+        max: 15,
+      },
+      {
+        id: 'map.map_iir',
+        text: 'Rarity: 60',
+        type: 'map',
+        enabled: false,
+        value: 60,
+        min: 54,
+        max: null,
+      },
     ]
     await searchTrade('Fate of the Vaal', waystone, waystoneFilters, {
       tradeStatus: 'any',
@@ -940,7 +1099,9 @@ describe('searchTrade filter-group dispatch', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'map.waystone' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'map.waystone',
+    })
     expect(body.query.type).toBeUndefined()
     // Enabled tier lands in map_filters; disabled rarity does not.
     const mapFilters = (body.query.filters as Record<string, { filters: Record<string, unknown> }>).map_filters
@@ -960,7 +1121,10 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Stackable Currency',
       rarity: 'Unique',
     }
-    await searchTrade('Mirage', beast, [], { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', beast, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
@@ -980,14 +1144,26 @@ describe('searchTrade filter-group dispatch', () => {
       rarity: 'Unique',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.identified',
+        text: 'Unidentified',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
-    await searchTrade('Fate of the Vaal', unidUnique, filters, { tradeStatus: 'any' })
+    await searchTrade('Fate of the Vaal', unidUnique, filters, {
+      tradeStatus: 'any',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     expect(body.query.name).toBeUndefined()
     expect(body.query.type).toBe('Heavy Belt')
-    expect(body.query.filters.type_filters.filters.rarity).toEqual({ option: 'unique' })
+    expect(body.query.filters.type_filters.filters.rarity).toEqual({
+      option: 'unique',
+    })
   })
 
   it('unidentified unique with a known name (clicked from the uniques list) searches by name', async () => {
@@ -1003,9 +1179,19 @@ describe('searchTrade filter-group dispatch', () => {
       rarity: 'Unique',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.identified',
+        text: 'Unidentified',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
-    await searchTrade('Runes of Aldur', clickedUnique, filters, { tradeStatus: 'any' })
+    await searchTrade('Runes of Aldur', clickedUnique, filters, {
+      tradeStatus: 'any',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     expect(body.query.name).toBe('Gifts from Above')
@@ -1033,33 +1219,66 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('Allflame', vestigialUnique, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Allflame', vestigialUnique, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
     expect(body.query.name).toBe('Tabula Rasa')
     expect(body.query.type).toBe('Simple Robe')
-    expect(body.query.filters.misc_filters?.filters.vestigial).toEqual({ option: 'true' })
+    expect(body.query.filters.misc_filters?.filters.vestigial).toEqual({
+      option: 'true',
+    })
   })
 
   it('an enabled intangibility row sends misc_filters.intangibility as a bare max (#588)', async () => {
     setPoeVersion(1)
-    const craftedRing = { name: '', baseType: 'Diamond Ring', itemClass: 'Rings', rarity: 'Rare' }
+    const craftedRing = {
+      name: '',
+      baseType: 'Diamond Ring',
+      itemClass: 'Rings',
+      rarity: 'Rare',
+    }
     const filters: StatFilter[] = [
-      { id: 'misc.intangibility', text: 'Intangibility', type: 'gem', enabled: true, value: 12, min: null, max: 12 },
+      {
+        id: 'misc.intangibility',
+        text: 'Intangibility',
+        type: 'gem',
+        enabled: true,
+        value: 12,
+        min: null,
+        max: 12,
+      },
     ]
     await searchTrade('Allflame', craftedRing, filters, { tradeStatus: 'any' })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     // No min: listings that never got Allflame-crafted carry no Intangibility property
     // at all, and a min would drop those -- they are the best comps, not the worst.
-    expect(body.query.filters.misc_filters?.filters.intangibility).toEqual({ max: 12 })
+    expect(body.query.filters.misc_filters?.filters.intangibility).toEqual({
+      max: 12,
+    })
   })
 
   it('leaves intangibility out of the query while the row is off', async () => {
     setPoeVersion(1)
-    const craftedRing = { name: '', baseType: 'Diamond Ring', itemClass: 'Rings', rarity: 'Rare' }
+    const craftedRing = {
+      name: '',
+      baseType: 'Diamond Ring',
+      itemClass: 'Rings',
+      rarity: 'Rare',
+    }
     const filters: StatFilter[] = [
-      { id: 'misc.intangibility', text: 'Intangibility', type: 'gem', enabled: false, value: 12, min: null, max: 12 },
+      {
+        id: 'misc.intangibility',
+        text: 'Intangibility',
+        type: 'gem',
+        enabled: false,
+        value: 12,
+        min: null,
+        max: 12,
+      },
     ]
     await searchTrade('Allflame', craftedRing, filters, { tradeStatus: 'any' })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
@@ -1086,11 +1305,16 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('Allflame', vestigialUnique, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Allflame', vestigialUnique, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.misc_filters?.filters.vestigial).toEqual({ option: 'false' })
+    expect(body.query.filters.misc_filters?.filters.vestigial).toEqual({
+      option: 'false',
+    })
   })
 
   it('foulborn chipState "no" sends misc_filters.mutated:false and the bare query.name (#532)', async () => {
@@ -1113,12 +1337,17 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('Allflame', foulbornUnique, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Allflame', foulbornUnique, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
     expect(body.query.name).toBe('Headhunter')
-    expect(body.query.filters.misc_filters?.filters.mutated).toEqual({ option: 'false' })
+    expect(body.query.filters.misc_filters?.filters.mutated).toEqual({
+      option: 'false',
+    })
   })
 
   it('foulborn chipState "yes" sends misc_filters.mutated:true (#532)', async () => {
@@ -1141,12 +1370,17 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('Allflame', foulbornUnique, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Allflame', foulbornUnique, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
     expect(body.query.name).toBe('Headhunter')
-    expect(body.query.filters.misc_filters?.filters.mutated).toEqual({ option: 'true' })
+    expect(body.query.filters.misc_filters?.filters.mutated).toEqual({
+      option: 'true',
+    })
   })
 
   it.each([
@@ -1179,16 +1413,82 @@ describe('searchTrade filter-group dispatch', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.misc_filters?.filters.sanctified).toEqual({ option })
+    expect(body.query.filters.misc_filters?.filters.sanctified).toEqual({
+      option,
+    })
+  })
+
+  it.each([
+    ['yes', 'true'],
+    ['no', 'false'],
+  ] as const)('twice-corrupted chipState "%s" sends misc_filters.twice_corrupted:%s (#694)', async (chipState, option) => {
+    setPoeVersion(1)
+    const unique = {
+      name: 'Mageblood',
+      baseType: 'Heavy Belt',
+      itemClass: 'Belts',
+      rarity: 'Unique',
+    }
+    const filters: StatFilter[] = [
+      {
+        id: 'misc.corrupted',
+        text: 'Corrupted',
+        type: 'misc',
+        enabled: false,
+        chipState: 'yes',
+        value: null,
+        min: null,
+        max: null,
+      },
+      {
+        id: 'misc.twice_corrupted',
+        text: 'Twice Corrupted',
+        type: 'misc',
+        enabled: false,
+        chipState,
+        value: null,
+        min: null,
+        max: null,
+      },
+    ]
+    await searchTrade('Standard', unique, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
+    const req = capturedRequests.find((r) => r.url.includes('/search/'))
+    expect(req).toBeDefined()
+    const body = parseCapturedBody(req)
+    expect(body.query.filters.misc_filters?.filters.corrupted).toEqual({
+      option: 'true',
+    })
+    expect(body.query.filters.misc_filters?.filters.twice_corrupted).toEqual({
+      option,
+    })
   })
 
   it('a sanctified chip left on "any" (no chipState) sends no sanctified filter', async () => {
     setPoeVersion(2)
-    const rare = { name: 'Storm Caller', baseType: 'Sapphire Ring', itemClass: 'Rings', rarity: 'Rare' }
+    const rare = {
+      name: 'Storm Caller',
+      baseType: 'Sapphire Ring',
+      itemClass: 'Rings',
+      rarity: 'Rare',
+    }
     const filters: StatFilter[] = [
-      { id: 'misc.sanctified', text: 'Sanctified', type: 'misc', enabled: false, value: null, min: null, max: null },
+      {
+        id: 'misc.sanctified',
+        text: 'Sanctified',
+        type: 'misc',
+        enabled: false,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
-    await searchTrade('Runes of Aldur', rare, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Runes of Aldur', rare, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
@@ -1213,7 +1513,9 @@ describe('searchTrade filter-group dispatch', () => {
 
     it('unidentified unique map resolves the unique name from uniques-by-base', async () => {
       setPoeVersion(1)
-      _setUniquesByBaseForTests({ 'Machinarium Map': ["Doryani's Machinarium"] })
+      _setUniquesByBaseForTests({
+        'Machinarium Map': ["Doryani's Machinarium"],
+      })
       const unidUniqueMap = {
         name: 'Machinarium Map',
         baseType: 'Machinarium Map',
@@ -1221,9 +1523,19 @@ describe('searchTrade filter-group dispatch', () => {
         rarity: 'Unique',
       }
       const filters: StatFilter[] = [
-        { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+        {
+          id: 'misc.identified',
+          text: 'Unidentified',
+          type: 'misc',
+          enabled: true,
+          value: null,
+          min: null,
+          max: null,
+        },
       ]
-      await searchTrade('Mirage', unidUniqueMap, filters, { tradeStatus: 'any' })
+      await searchTrade('Mirage', unidUniqueMap, filters, {
+        tradeStatus: 'any',
+      })
       const req = capturedRequests.find((r) => r.url.includes('/search/'))
       const body = parseCapturedBody(req)
       expect(body.query.name).toBe("Doryani's Machinarium")
@@ -1237,7 +1549,15 @@ describe('searchTrade filter-group dispatch', () => {
         'Harbinger Map': ['Infused Beachhead', 'The Beachhead'],
       })
       const filters: StatFilter[] = [
-        { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+        {
+          id: 'misc.identified',
+          text: 'Unidentified',
+          type: 'misc',
+          enabled: true,
+          value: null,
+          min: null,
+          max: null,
+        },
       ]
 
       const relicChambers = {
@@ -1246,7 +1566,9 @@ describe('searchTrade filter-group dispatch', () => {
         itemClass: 'Maps',
         rarity: 'Unique',
       }
-      await searchTrade('Mirage', relicChambers, filters, { tradeStatus: 'any' })
+      await searchTrade('Mirage', relicChambers, filters, {
+        tradeStatus: 'any',
+      })
       const relicReq = capturedRequests.find((r) => r.url.includes('/search/'))
       const relicBody = parseCapturedBody(relicReq)
       expect(relicBody.query.name).toBe('Cortex')
@@ -1259,7 +1581,15 @@ describe('searchTrade filter-group dispatch', () => {
         'Harbinger Map': ['Infused Beachhead', 'The Beachhead'],
       })
       const filters: StatFilter[] = [
-        { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+        {
+          id: 'misc.identified',
+          text: 'Unidentified',
+          type: 'misc',
+          enabled: true,
+          value: null,
+          min: null,
+          max: null,
+        },
       ]
 
       const harbinger = {
@@ -1281,7 +1611,9 @@ describe('searchTrade filter-group dispatch', () => {
       // generic Map type at unique rarity with the tier pinned; the unid chip
       // narrows the comps to unidentified listings (the gamble market).
       setPoeVersion(1)
-      _setUniquesByBaseForTests({ 'Machinarium Map': ["Doryani's Machinarium"] })
+      _setUniquesByBaseForTests({
+        'Machinarium Map': ["Doryani's Machinarium"],
+      })
       const unidUniqueMap = {
         name: 'Map (Tier 16)',
         baseType: 'Map (Tier 16)',
@@ -1289,16 +1621,33 @@ describe('searchTrade filter-group dispatch', () => {
         rarity: 'Unique',
       }
       const filters: StatFilter[] = [
-        { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+        {
+          id: 'misc.identified',
+          text: 'Unidentified',
+          type: 'misc',
+          enabled: true,
+          value: null,
+          min: null,
+          max: null,
+        },
       ]
-      await searchTrade('Mirage', unidUniqueMap, filters, { tradeStatus: 'any' })
+      await searchTrade('Mirage', unidUniqueMap, filters, {
+        tradeStatus: 'any',
+      })
       const req = capturedRequests.find((r) => r.url.includes('/search/'))
       const body = parseCapturedBody(req)
       expect(body.query.name).toBeUndefined()
       expect(body.query.type).toEqual({ option: 'Map', discriminator: 'map' })
-      expect(body.query.filters.type_filters.filters.rarity).toEqual({ option: 'unique' })
-      expect(body.query.filters.map_filters?.filters.map_tier).toEqual({ min: 16, max: 16 })
-      expect(body.query.filters.misc_filters?.filters.identified).toEqual({ option: 'false' })
+      expect(body.query.filters.type_filters.filters.rarity).toEqual({
+        option: 'unique',
+      })
+      expect(body.query.filters.map_filters?.filters.map_tier).toEqual({
+        min: 16,
+        max: 16,
+      })
+      expect(body.query.filters.misc_filters?.filters.identified).toEqual({
+        option: 'false',
+      })
     })
 
     it('unid unique map with an unknown tierless base still avoids the name GGG rejects', async () => {
@@ -1314,27 +1663,43 @@ describe('searchTrade filter-group dispatch', () => {
         rarity: 'Unique',
       }
       const filters: StatFilter[] = [
-        { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+        {
+          id: 'misc.identified',
+          text: 'Unidentified',
+          type: 'misc',
+          enabled: true,
+          value: null,
+          min: null,
+          max: null,
+        },
       ]
-      await searchTrade('Mirage', unidUniqueMap, filters, { tradeStatus: 'any' })
+      await searchTrade('Mirage', unidUniqueMap, filters, {
+        tradeStatus: 'any',
+      })
       const req = capturedRequests.find((r) => r.url.includes('/search/'))
       const body = parseCapturedBody(req)
       expect(body.query.name).toBeUndefined()
       expect(body.query.type).toEqual({ option: 'Map', discriminator: 'map' })
-      expect(body.query.filters.type_filters.filters.rarity).toEqual({ option: 'unique' })
+      expect(body.query.filters.type_filters.filters.rarity).toEqual({
+        option: 'unique',
+      })
       expect(body.query.filters.map_filters?.filters?.map_tier).toBeUndefined()
     })
 
     it('identified unique map still searches by its real name', async () => {
       setPoeVersion(1)
-      _setUniquesByBaseForTests({ 'Machinarium Map': ["Doryani's Machinarium"] })
+      _setUniquesByBaseForTests({
+        'Machinarium Map': ["Doryani's Machinarium"],
+      })
       const identifiedUniqueMap = {
         name: "Doryani's Machinarium",
         baseType: 'Machinarium Map',
         itemClass: 'Maps',
         rarity: 'Unique',
       }
-      await searchTrade('Mirage', identifiedUniqueMap, [], { tradeStatus: 'any' })
+      await searchTrade('Mirage', identifiedUniqueMap, [], {
+        tradeStatus: 'any',
+      })
       const req = capturedRequests.find((r) => r.url.includes('/search/'))
       const body = parseCapturedBody(req)
       expect(body.query.name).toBe("Doryani's Machinarium")
@@ -1350,7 +1715,15 @@ describe('searchTrade filter-group dispatch', () => {
       rarity: 'Rare',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.identified',
+        text: 'Unidentified',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
       {
         id: 'enchant.stat_3086156145',
         text: 'Adds 8 Passive Skills',
@@ -1370,7 +1743,10 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('Mirage', unidCluster, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', unidCluster, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     const sentIds = body.query.stats[0].filters?.map((f) => f.id)
@@ -1388,12 +1764,22 @@ describe('searchTrade filter-group dispatch', () => {
       rarity: 'Rare',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.rarity', text: 'Rare', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.rarity',
+        text: 'Rare',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
     await searchTrade('Mirage', originatorMap, filters, { tradeStatus: 'any' })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.rarity).toEqual({ option: 'rare' })
+    expect(body.query.filters.type_filters.filters.rarity).toEqual({
+      option: 'rare',
+    })
   })
 
   it('a white originator map pins rarity:normal, tier 16, and the originator implicit stat (#545)', async () => {
@@ -1405,7 +1791,15 @@ describe('searchTrade filter-group dispatch', () => {
       rarity: 'Normal',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.rarity', text: 'Normal', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.rarity',
+        text: 'Normal',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
       {
         id: 'implicit.stat_2696470877',
         text: "Area is Influenced by the Originator's Memories",
@@ -1419,8 +1813,13 @@ describe('searchTrade filter-group dispatch', () => {
     await searchTrade('Mirage', originatorMap, filters, { tradeStatus: 'any' })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.rarity).toEqual({ option: 'normal' })
-    expect(body.query.filters.map_filters?.filters.map_tier).toEqual({ min: 16, max: 16 })
+    expect(body.query.filters.type_filters.filters.rarity).toEqual({
+      option: 'normal',
+    })
+    expect(body.query.filters.map_filters?.filters.map_tier).toEqual({
+      min: 16,
+      max: 16,
+    })
     const sentIds = body.query.stats.flatMap((g) => g.filters?.map((f) => f.id) ?? [])
     expect(sentIds).toContain('implicit.stat_2696470877')
   })
@@ -1531,7 +1930,15 @@ describe('searchTrade filter-group dispatch', () => {
       },
     ]
     const filters: StatFilter[] = [
-      { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.identified',
+        text: 'Unidentified',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
       ...mapImplicits,
       {
         id: 'explicit.stat_999999',
@@ -1543,7 +1950,10 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('Allflame', unidMap, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Allflame', unidMap, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     const sentFilters = body.query.stats[0]?.filters ?? []
@@ -1558,8 +1968,13 @@ describe('searchTrade filter-group dispatch', () => {
       if (f.id.includes('|')) expect(f.value?.option).toBeUndefined()
     }
     // The rest of the unid map query is untouched by the stat-filter gate.
-    expect(body.query.filters.map_filters?.filters.map_tier).toEqual({ min: 16, max: 16 })
-    expect(body.query.filters.misc_filters?.filters.identified).toEqual({ option: 'false' })
+    expect(body.query.filters.map_filters?.filters.map_tier).toEqual({
+      min: 16,
+      max: 16,
+    })
+    expect(body.query.filters.misc_filters?.filters.identified).toEqual({
+      option: 'false',
+    })
   })
 
   it('unidentified item still sends an enabled rune filter (rune mods survive id)', async () => {
@@ -1571,7 +1986,15 @@ describe('searchTrade filter-group dispatch', () => {
       rarity: 'Rare',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.identified', text: 'Unidentified', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.identified',
+        text: 'Unidentified',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
       {
         id: 'rune.stat_2901986750',
         text: '+34% to all Elemental Resistances',
@@ -1591,7 +2014,10 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('Mirage', unidHelm, filters, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', unidHelm, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     const sentIds = body.query.stats[0].filters?.map((f) => f.id)
@@ -1608,10 +2034,15 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Jewels',
       rarity: 'Rare',
     }
-    await searchTrade('Mirage', abyssJewel, [], { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', abyssJewel, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'jewel' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'jewel',
+    })
   })
 
   it('Abyss Jewels route to jewel.abyss category', async () => {
@@ -1622,10 +2053,15 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Abyss Jewels',
       rarity: 'Rare',
     }
-    await searchTrade('Mirage', eye, [], { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', eye, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'jewel.abyss' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'jewel.abyss',
+    })
     expect(body.query.type).toBeUndefined()
   })
 
@@ -1637,10 +2073,15 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Flasks',
       rarity: 'Magic',
     }
-    await searchTrade('Mirage', flask, [], { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', flask, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'flask' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'flask',
+    })
   })
 
   it('Utility Flasks route to flask category with the base pinned', async () => {
@@ -1664,10 +2105,15 @@ describe('searchTrade filter-group dispatch', () => {
       min: null,
       max: null,
     }
-    await searchTrade('Mirage', flask, [baseChip], { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', flask, [baseChip], {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'flask' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'flask',
+    })
     expect(body.query.type).toBe('Granite Flask')
   })
 
@@ -1679,10 +2125,15 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Tinctures',
       rarity: 'Magic',
     }
-    await searchTrade('Mirage', tincture, [], { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', tincture, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'tincture' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'tincture',
+    })
   })
 
   it('PoE2 Life Flasks route to flask category', async () => {
@@ -1693,10 +2144,15 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Life Flasks',
       rarity: 'Magic',
     }
-    await searchTrade('Fate of the Vaal', flask, [], { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Fate of the Vaal', flask, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'flask' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'flask',
+    })
   })
 
   // A category the API doesn't publish is worse than no category at all: the
@@ -1710,17 +2166,30 @@ describe('searchTrade filter-group dispatch', () => {
       itemClass: 'Charms',
       rarity: 'Magic',
     }
-    await searchTrade('Fate of the Vaal', charm, [], { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Fate of the Vaal', charm, [], {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'flask.charm' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'flask.charm',
+    })
   })
 
   it('PoE2 rune_sockets filter lands under equipment_filters alongside defence stats', async () => {
     setPoeVersion(2)
     const withRunes: StatFilter[] = [
       ...defenceFilters,
-      { id: 'socket.rune_sockets', text: '2 Rune Sockets', type: 'socket', enabled: true, value: 2, min: 2, max: null },
+      {
+        id: 'socket.rune_sockets',
+        text: '2 Rune Sockets',
+        type: 'socket',
+        enabled: true,
+        value: 2,
+        min: 2,
+        max: null,
+      },
     ]
     await searchTrade('Fate of the Vaal', bodyArmourItem, withRunes, {
       tradeStatus: 'any',
@@ -1728,7 +2197,9 @@ describe('searchTrade filter-group dispatch', () => {
     })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.equipment_filters.filters.rune_sockets).toEqual({ min: 2 })
+    expect(body.query.filters.equipment_filters.filters.rune_sockets).toEqual({
+      min: 2,
+    })
     expect(body.query.filters.equipment_filters.filters.ev.min).toBe(487)
     expect(body.query.filters.socket_filters).toBeUndefined()
   })
@@ -1824,7 +2295,10 @@ describe('searchTrade filter-group dispatch', () => {
         max: null,
       },
     ]
-    await searchTrade('', gem, socketRow, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('', gem, socketRow, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     const miscFilters = (body.query.filters as Record<string, { filters: Record<string, unknown> }>).misc_filters
@@ -1856,11 +2330,16 @@ describe('searchTrade filter-group dispatch', () => {
         aggregated: true,
       },
     ]
-    await searchTrade('Mirage', sword, damageFilter, { tradeStatus: 'any', tradePriceOption: 'chaos_divine' })
+    await searchTrade('Mirage', sword, damageFilter, {
+      tradeStatus: 'any',
+      tradePriceOption: 'chaos_divine',
+    })
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     expect(body.query.filters.weapon_filters).toBeDefined()
-    expect(body.query.filters.weapon_filters.filters.damage).toEqual({ min: 180 })
+    expect(body.query.filters.weapon_filters.filters.damage).toEqual({
+      min: 180,
+    })
   })
 
   it('PoE2 enabled weapon.damage filter lands under equipment_filters.damage', async () => {
@@ -1890,7 +2369,9 @@ describe('searchTrade filter-group dispatch', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     expect(body.query.filters.equipment_filters).toBeDefined()
-    expect(body.query.filters.equipment_filters.filters.damage).toEqual({ min: 180 })
+    expect(body.query.filters.equipment_filters.filters.damage).toEqual({
+      min: 180,
+    })
     expect(body.query.filters.weapon_filters).toBeUndefined()
   })
 
@@ -2202,7 +2683,10 @@ describe('searchTrade Mageblood handling', () => {
 
   it('4 distinct / 0 duplicates: each Legacy present with min:1, no count group', async () => {
     const filters = [legacyChip(1), legacyChip(5), legacyChip(7), legacyChip(14), dupChip(0)]
-    await searchTrade('Standard', mageblood, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Standard', mageblood, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     const andGroup = body.query.stats.find(
       (g) => g.type === 'and' && g.filters?.some((f) => f.id.startsWith(LEGACY_BASE)),
@@ -2218,7 +2702,10 @@ describe('searchTrade Mageblood handling', () => {
 
   it('1 distinct / 3 duplicates: the single Legacy present with min:4, no count group', async () => {
     const filters = [legacyChip(14), dupChip(3)]
-    await searchTrade('Standard', mageblood, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Standard', mageblood, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     const andGroup = body.query.stats.find(
       (g) => g.type === 'and' && g.filters?.some((f) => f.id.startsWith(LEGACY_BASE)),
@@ -2229,7 +2716,10 @@ describe('searchTrade Mageblood handling', () => {
 
   it('2 distinct / 2 duplicates: present-only and group + count group value:{min:4}', async () => {
     const filters = [legacyChip(5), legacyChip(14), dupChip(2)]
-    await searchTrade('Standard', mageblood, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Standard', mageblood, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     const andGroup = body.query.stats.find(
       (g) => g.type === 'and' && g.filters?.some((f) => f.id.startsWith(LEGACY_BASE)),
@@ -2249,7 +2739,10 @@ describe('searchTrade Mageblood handling', () => {
 
   it('3 distinct / 1 duplicate: present-only and group + count group value:{min:7}', async () => {
     const filters = [legacyChip(1), legacyChip(5), legacyChip(14), dupChip(1)]
-    await searchTrade('Standard', mageblood, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Standard', mageblood, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     const andGroup = body.query.stats.find(
       (g) => g.type === 'and' && g.filters?.some((f) => f.id.startsWith(LEGACY_BASE)),
@@ -2279,7 +2772,10 @@ describe('searchTrade Mageblood handling', () => {
     // sees the enabled one, so knownCount=1 but dupCount is still 2 -> 1+2 != 4,
     // not an easy case -> present-only, no count group.
     const filters = [legacyChip(5), { ...legacyChip(14), enabled: false }, dupChip(2)]
-    await searchTrade('Standard', mageblood, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Standard', mageblood, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     const andGroup = body.query.stats.find(
       (g) => g.type === 'and' && g.filters?.some((f) => f.id.startsWith(LEGACY_BASE)),
@@ -2290,7 +2786,10 @@ describe('searchTrade Mageblood handling', () => {
 
   it('dup chip disabled: present-only filters, no count group', async () => {
     const filters = [legacyChip(5), legacyChip(14), { ...dupChip(2), enabled: false }]
-    await searchTrade('Standard', mageblood, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Standard', mageblood, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     const andGroup = body.query.stats.find(
       (g) => g.type === 'and' && g.filters?.some((f) => f.id.startsWith(LEGACY_BASE)),
@@ -2312,7 +2811,10 @@ describe('searchTrade Mageblood handling', () => {
       max: null,
     }
     const filters = [legacyChip(5), legacyChip(14), dupChip(2), unidChip]
-    await searchTrade('Standard', mageblood, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Standard', mageblood, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     expect(body.query.stats.some((g) => g.filters?.some((f) => f.id.startsWith(LEGACY_BASE)))).toBe(false)
     expect(body.query.stats.some((g) => g.type === 'count')).toBe(false)
@@ -2371,7 +2873,11 @@ describe('searchTrade pseudo emission', () => {
     const body = JSON.parse(req!.body!)
     const groups = body.query.stats as Array<{
       type: string
-      filters: Array<{ id: string; value?: Record<string, unknown>; disabled?: boolean }>
+      filters: Array<{
+        id: string
+        value?: Record<string, unknown>
+        disabled?: boolean
+      }>
       value?: Record<string, unknown>
       disabled?: boolean
     }>
@@ -2401,7 +2907,11 @@ describe('searchTrade pseudo emission', () => {
     const weightGroups = (
       body.query.stats as Array<{
         type: string
-        filters: Array<{ id: string; value?: Record<string, unknown>; disabled?: boolean }>
+        filters: Array<{
+          id: string
+          value?: Record<string, unknown>
+          disabled?: boolean
+        }>
         value?: Record<string, unknown>
         disabled?: boolean
       }>
@@ -2427,7 +2937,10 @@ describe('searchTrade pseudo emission', () => {
       tradePriceOption: 'exalted_divine',
     })
     const body = JSON.parse(capturedRequests.find((r) => r.url.includes('/search/'))!.body!)
-    const groups = body.query.stats as Array<{ type: string; filters: Array<{ id: string }> }>
+    const groups = body.query.stats as Array<{
+      type: string
+      filters: Array<{ id: string }>
+    }>
     // No weight group: Total Life is a valid PoE2 pseudo id.
     expect(groups.find((g) => g.type === 'weight')).toBeUndefined()
     const andGroup = groups.find((g) => g.type === 'and')
@@ -2442,7 +2955,10 @@ describe('searchTrade pseudo emission', () => {
       tradePriceOption: 'chaos_divine',
     })
     const body = JSON.parse(capturedRequests.find((r) => r.url.includes('/search/'))!.body!)
-    const groups = body.query.stats as Array<{ type: string; filters: Array<{ id: string }> }>
+    const groups = body.query.stats as Array<{
+      type: string
+      filters: Array<{ id: string }>
+    }>
     expect(groups.find((g) => g.type === 'weight')).toBeUndefined()
     const andGroup = groups.find((g) => g.type === 'and')
     expect(andGroup).toBeDefined()
@@ -2455,7 +2971,13 @@ describe('searchTrade pseudo emission', () => {
     // Fire Resistance feeds Total Elemental Resistance, which IS a valid PoE2
     // pseudo id, so it must stay native -- the regression guard for the
     // over-eager weighted-sum routing that broke supported pseudos.
-    _setStatEntriesForTests([{ id: 'explicit.stat_fire', text: '+#% to Fire Resistance', type: 'explicit' }])
+    _setStatEntriesForTests([
+      {
+        id: 'explicit.stat_fire',
+        text: '+#% to Fire Resistance',
+        type: 'explicit',
+      },
+    ])
     const chips = matchItemMods(['+40% to Fire Resistance'], [], undefined, {
       sockets: '',
       linkedSockets: 0,
@@ -2751,8 +3273,16 @@ describe('isBulkExchangeItem (PoE2 slug-gated routing)', () => {
 describe('buildRegexStatGroups', () => {
   beforeEach(() => {
     _setStatEntriesForTests([
-      { id: 'explicit.stat_avoid_one', text: 'Players cannot Regenerate Life', type: 'explicit' },
-      { id: 'explicit.stat_want_one', text: 'Area contains # additional packs', type: 'explicit' },
+      {
+        id: 'explicit.stat_avoid_one',
+        text: 'Players cannot Regenerate Life',
+        type: 'explicit',
+      },
+      {
+        id: 'explicit.stat_want_one',
+        text: 'Area contains # additional packs',
+        type: 'explicit',
+      },
     ])
   })
 
@@ -2787,7 +3317,11 @@ describe('buildRegexStatGroups', () => {
 
   it('modTextOverrides maps a poe.re text to the correct trade API stat', () => {
     _setStatEntriesForTests([
-      { id: 'explicit.stat_grasping_vine', text: 'Monsters inflict # Grasping Vine on Hit', type: 'explicit' },
+      {
+        id: 'explicit.stat_grasping_vine',
+        text: 'Monsters inflict # Grasping Vine on Hit',
+        type: 'explicit',
+      },
     ])
     const groups = buildRegexStatGroups(['Monsters inflict # Grasping Vines on Hit'], [], 'any', {
       'Monsters inflict # Grasping Vines on Hit': 'Monsters inflict # Grasping Vine on Hit',
@@ -2800,7 +3334,13 @@ describe('buildRegexStatGroups', () => {
   it('custom resolveText replaces the default matchModToStat-based resolver', () => {
     // Seeding a stat that would match by default, but the custom resolver returns a
     // completely different id -- verifies the override replaces, not augments.
-    _setStatEntriesForTests([{ id: 'explicit.stat_default', text: 'Players cannot Regenerate Life', type: 'explicit' }])
+    _setStatEntriesForTests([
+      {
+        id: 'explicit.stat_default',
+        text: 'Players cannot Regenerate Life',
+        type: 'explicit',
+      },
+    ])
     const customResolver = (_text: string) => 'explicit.stat_custom_id'
     const groups = buildRegexStatGroups([], ['Players cannot Regenerate Life'], 'any', {}, customResolver)
     expect(groups).toHaveLength(1)
@@ -2860,7 +3400,13 @@ describe('searchWaystonesByRegex', () => {
         delirious: false,
         anyPack: false,
       },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_divine',
       true,
@@ -2868,9 +3414,16 @@ describe('searchWaystonesByRegex', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'map.waystone' })
-    expect(body.query.filters.map_filters?.filters.map_tier).toEqual({ min: 14, max: 14 })
-    expect(body.query.filters.misc_filters?.filters.corrupted).toEqual({ option: 'true' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'map.waystone',
+    })
+    expect(body.query.filters.map_filters?.filters.map_tier).toEqual({
+      min: 14,
+      max: 14,
+    })
+    expect(body.query.filters.misc_filters?.filters.corrupted).toEqual({
+      option: 'true',
+    })
   })
 
   // The regex builders used to send the price filter only for the exalted/divine
@@ -2884,14 +3437,29 @@ describe('searchWaystonesByRegex', () => {
       'any',
       {},
       {},
-      { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        corrupted: false,
+        uncorrupted: false,
+        delirious: false,
+        anyPack: false,
+      },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       option,
       true,
     )
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
-    expect(body.query.filters.trade_filters?.filters.price).toEqual({ min: null, max: null, option })
+    expect(body.query.filters.trade_filters?.filters.price).toEqual({
+      min: null,
+      max: null,
+      option,
+    })
   })
 
   it('omits the price filter for the equivalent pseudo-option', async () => {
@@ -2903,8 +3471,19 @@ describe('searchWaystonesByRegex', () => {
       'any',
       {},
       {},
-      { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        corrupted: false,
+        uncorrupted: false,
+        delirious: false,
+        anyPack: false,
+      },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_equivalent',
       true,
@@ -2919,8 +3498,16 @@ describe('searchWaystonesByRegex', () => {
     // The raw-first resolver matches the placeholder form exactly; strip-first would
     // fuzzy-match the longer scoped stat.
     _setStatEntriesForTests([
-      { id: 'explicit.stat_mm', text: '#% increased Magic Monsters', type: 'explicit' },
-      { id: 'explicit.stat_breach', text: 'Breaches in your Maps spawn #% increased Magic Monsters', type: 'explicit' },
+      {
+        id: 'explicit.stat_mm',
+        text: '#% increased Magic Monsters',
+        type: 'explicit',
+      },
+      {
+        id: 'explicit.stat_breach',
+        text: 'Breaches in your Maps spawn #% increased Magic Monsters',
+        type: 'explicit',
+      },
     ])
     await searchWaystonesByRegex(
       'Standard',
@@ -2936,7 +3523,13 @@ describe('searchWaystonesByRegex', () => {
         delirious: false,
         anyPack: false,
       },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_divine',
       true,
@@ -2962,7 +3555,13 @@ describe('searchWaystonesByRegex', () => {
         delirious: false,
         anyPack: false,
       },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_divine',
       true,
@@ -2988,7 +3587,13 @@ describe('searchWaystonesByRegex', () => {
         delirious: false,
         anyPack: false,
       },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_divine',
       true,
@@ -2996,7 +3601,9 @@ describe('searchWaystonesByRegex', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.misc_filters?.filters.corrupted).toEqual({ option: 'false' })
+    expect(body.query.filters.misc_filters?.filters.corrupted).toEqual({
+      option: 'false',
+    })
   })
 
   it('does NOT send Quantity & yield thresholds to trade (disabled for now)', async () => {
@@ -3008,8 +3615,19 @@ describe('searchWaystonesByRegex', () => {
       'any',
       {},
       {},
-      { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
-      { packSize: 50, monsterEffectiveness: 30, monsterRarity: 25, itemRarity: 40, dropChance: 200 },
+      {
+        corrupted: false,
+        uncorrupted: false,
+        delirious: false,
+        anyPack: false,
+      },
+      {
+        packSize: 50,
+        monsterEffectiveness: 30,
+        monsterRarity: 25,
+        itemRarity: 40,
+        dropChance: 200,
+      },
       'any',
       'exalted_divine',
       true,
@@ -3035,7 +3653,13 @@ describe('searchWaystonesByRegex', () => {
         delirious: false,
         anyPack: false,
       },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_divine',
       true,
@@ -3047,8 +3671,16 @@ describe('searchWaystonesByRegex', () => {
 
   it('any-mode folds delirious into the want count group (matches regex OR semantics)', async () => {
     _setStatEntriesForTests([
-      { id: 'explicit.stat_dmg', text: '#% increased Monster Damage', type: 'explicit' },
-      { id: 'explicit.stat_delir', text: 'Players in Area are Delirious', type: 'explicit' },
+      {
+        id: 'explicit.stat_dmg',
+        text: '#% increased Monster Damage',
+        type: 'explicit',
+      },
+      {
+        id: 'explicit.stat_delir',
+        text: 'Players in Area are Delirious',
+        type: 'explicit',
+      },
     ])
     await searchWaystonesByRegex(
       'Standard',
@@ -3059,7 +3691,13 @@ describe('searchWaystonesByRegex', () => {
       {},
       {},
       { corrupted: false, uncorrupted: false, delirious: true, anyPack: false },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_divine',
       true,
@@ -3073,8 +3711,16 @@ describe('searchWaystonesByRegex', () => {
 
   it('all-mode keeps delirious as a separate required and group', async () => {
     _setStatEntriesForTests([
-      { id: 'explicit.stat_dmg', text: '#% increased Monster Damage', type: 'explicit' },
-      { id: 'explicit.stat_delir', text: 'Players in Area are Delirious', type: 'explicit' },
+      {
+        id: 'explicit.stat_dmg',
+        text: '#% increased Monster Damage',
+        type: 'explicit',
+      },
+      {
+        id: 'explicit.stat_delir',
+        text: 'Players in Area are Delirious',
+        type: 'explicit',
+      },
     ])
     await searchWaystonesByRegex(
       'Standard',
@@ -3085,7 +3731,13 @@ describe('searchWaystonesByRegex', () => {
       {},
       {},
       { corrupted: false, uncorrupted: false, delirious: true, anyPack: false },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      {
+        packSize: null,
+        monsterEffectiveness: null,
+        monsterRarity: null,
+        itemRarity: null,
+        dropChance: null,
+      },
       'any',
       'exalted_divine',
       true,
@@ -3126,8 +3778,12 @@ describe('searchTabletsByRegex', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     expect(req).toBeDefined()
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'map.tablet' })
-    expect(body.query.filters.type_filters.filters.rarity).toEqual({ option: 'magic' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'map.tablet',
+    })
+    expect(body.query.filters.type_filters.filters.rarity).toEqual({
+      option: 'magic',
+    })
     const countGroup = body.query.stats.find((g: { type: string }) => g.type === 'count')
     expect(countGroup).toBeDefined()
     expect(countGroup?.value).toEqual({ min: 1 })
@@ -3139,7 +3795,11 @@ describe('searchTabletsByRegex', () => {
     // scoping the tablet clipboard carries. The raw text must miss; the strip fallback
     // (stripTabletMapScoping, placeholders kept) must resolve it to the seeded stat.
     _setStatEntriesForTests([
-      { id: 'explicit.stat_womb', text: '#% increased Quantity of Wombgifts found', type: 'explicit' },
+      {
+        id: 'explicit.stat_womb',
+        text: '#% increased Quantity of Wombgifts found',
+        type: 'explicit',
+      },
     ])
     await searchTabletsByRegex(
       'Standard',
@@ -3230,7 +3890,9 @@ describe('searchTabletsByRegex', () => {
     )
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
-    expect(body.query.filters.type_filters.filters.rarity).toEqual({ option: 'rare' })
+    expect(body.query.filters.type_filters.filters.rarity).toEqual({
+      option: 'rare',
+    })
   })
 
   it('abyss type flag maps to the Abyss Tablet base name', async () => {
@@ -3283,7 +3945,15 @@ describe('searchTrade rune-base handling', () => {
       rarity: 'Unique',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.rune_base', text: 'Runemastered', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.rune_base',
+        text: 'Runemastered',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
     await searchTrade('Runes of Aldur', runedUnique, filters, {
       tradeStatus: 'any',
@@ -3292,7 +3962,10 @@ describe('searchTrade rune-base handling', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     expect(body.query.name).toBe('Eventide Petals')
-    expect(body.query.type).toEqual({ option: 'Runemastered Veridical Chain', discriminator: 'legacy' })
+    expect(body.query.type).toEqual({
+      option: 'Runemastered Veridical Chain',
+      discriminator: 'legacy',
+    })
   })
 
   it('runemastered unique with rune chip disabled sends the bare base as a plain string', async () => {
@@ -3303,7 +3976,15 @@ describe('searchTrade rune-base handling', () => {
       rarity: 'Unique',
     }
     const filters: StatFilter[] = [
-      { id: 'misc.rune_base', text: 'Runemastered', type: 'misc', enabled: false, value: null, min: null, max: null },
+      {
+        id: 'misc.rune_base',
+        text: 'Runemastered',
+        type: 'misc',
+        enabled: false,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
     await searchTrade('Runes of Aldur', runedUnique, filters, {
       tradeStatus: 'any',
@@ -3337,9 +4018,20 @@ describe('searchTrade rune-base handling', () => {
   it('runeforged rare composes the rune prefix when both chips are on', async () => {
     const filters: StatFilter[] = [
       { ...bareBaseChip },
-      { id: 'misc.rune_base', text: 'Runeforged', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.rune_base',
+        text: 'Runeforged',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
-    await searchTrade('Runes of Aldur', runedRare, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Runes of Aldur', runedRare, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     expect(body.query.type).toBe('Runeforged Faithful Leggings')
   })
@@ -3347,9 +4039,20 @@ describe('searchTrade rune-base handling', () => {
   it('runeforged rare sends the bare base when the rune chip is off', async () => {
     const filters: StatFilter[] = [
       { ...bareBaseChip },
-      { id: 'misc.rune_base', text: 'Runeforged', type: 'misc', enabled: false, value: null, min: null, max: null },
+      {
+        id: 'misc.rune_base',
+        text: 'Runeforged',
+        type: 'misc',
+        enabled: false,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
-    await searchTrade('Runes of Aldur', runedRare, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Runes of Aldur', runedRare, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     expect(body.query.type).toBe('Faithful Leggings')
   })
@@ -3357,9 +4060,20 @@ describe('searchTrade rune-base handling', () => {
   it('rune chip is inert when the basetype chip is off (category search)', async () => {
     const filters: StatFilter[] = [
       { ...bareBaseChip, enabled: false },
-      { id: 'misc.rune_base', text: 'Runeforged', type: 'misc', enabled: true, value: null, min: null, max: null },
+      {
+        id: 'misc.rune_base',
+        text: 'Runeforged',
+        type: 'misc',
+        enabled: true,
+        value: null,
+        min: null,
+        max: null,
+      },
     ]
-    await searchTrade('Runes of Aldur', runedRare, filters, { tradeStatus: 'any', tradePriceOption: 'exalted_divine' })
+    await searchTrade('Runes of Aldur', runedRare, filters, {
+      tradeStatus: 'any',
+      tradePriceOption: 'exalted_divine',
+    })
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     expect(body.query.type).toBeUndefined()
     expect(body.query.filters.type_filters.filters.category).toBeDefined()
@@ -3408,7 +4122,10 @@ describe('searchTrade chart handling', () => {
   it('sends the zone discriminator when the zone chip is enabled', async () => {
     const body = await chartSearchBody([zoneChip, baseChip])
 
-    expect(body.query.type).toEqual({ option: 'SeaPillars', discriminator: 'chart_coral_forest' })
+    expect(body.query.type).toEqual({
+      option: 'SeaPillars',
+      discriminator: 'chart_coral_forest',
+    })
   })
 
   it('falls back to the plain base type when only the base chip is enabled', async () => {
@@ -3424,7 +4141,9 @@ describe('searchTrade chart handling', () => {
     ])
 
     expect(body.query.type).toBeUndefined()
-    expect(body.query.filters.type_filters.filters.category).toEqual({ option: 'chart' })
+    expect(body.query.filters.type_filters.filters.category).toEqual({
+      option: 'chart',
+    })
   })
 
   it('ignores a zone chip whose text is not a known zone', async () => {
@@ -3447,7 +4166,9 @@ describe('searchTrade chart handling', () => {
 
     const body = await chartSearchBody([zoneChip, shapeChip])
 
-    expect(body.query.filters.map_filters?.filters.chart_shape).toEqual({ option: '3' })
+    expect(body.query.filters.map_filters?.filters.chart_shape).toEqual({
+      option: '3',
+    })
     const andIds = (body.query.stats[0]?.filters ?? []).map((f) => f.id)
     expect(andIds).not.toContain('map.chart_shape')
   })
@@ -3485,7 +4206,10 @@ describe('searchTrade scrying orb handling (#513)', () => {
   it('sends the map-area discriminator when the area chip is enabled', async () => {
     const body = await scryingSearchBody([areaChip])
 
-    expect(body.query.type).toEqual({ option: '53116', discriminator: 'scrying_orb' })
+    expect(body.query.type).toEqual({
+      option: '53116',
+      discriminator: 'scrying_orb',
+    })
   })
 
   it('falls back to the all-areas base type when the chip is disabled', async () => {
@@ -3519,7 +4243,10 @@ describe('searchTrade scrying orb handling (#513)', () => {
 
     const body = await scryingSearchBody([areaChip, baseChip])
 
-    expect(body.query.type).toEqual({ option: '53116', discriminator: 'scrying_orb' })
+    expect(body.query.type).toEqual({
+      option: '53116',
+      discriminator: 'scrying_orb',
+    })
   })
 })
 
@@ -3559,8 +4286,14 @@ describe('searchTrade mercenary warrant handling', () => {
   }
 
   async function warrantSearch(filters: StatFilter[], opts: { loggedIn?: boolean } = {}) {
-    const result = await searchTrade('Allflame', warrant, filters, { tradeStatus: 'any', ...opts })
-    return { result, body: parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/'))) }
+    const result = await searchTrade('Allflame', warrant, filters, {
+      tradeStatus: 'any',
+      ...opts,
+    })
+    return {
+      result,
+      body: parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/'))),
+    }
   }
 
   async function warrantSearchBody(filters: StatFilter[]) {
@@ -3590,13 +4323,19 @@ describe('searchTrade mercenary warrant handling', () => {
   it('sends the build discriminator when the build chip is enabled', async () => {
     const body = await warrantSearchBody([buildChip])
 
-    expect(body.query.type).toEqual({ option: 'DivingDuelist', discriminator: 'mercenary_warrant' })
+    expect(body.query.type).toEqual({
+      option: 'DivingDuelist',
+      discriminator: 'mercenary_warrant',
+    })
   })
 
   it('sends the Infamous build as its own type', async () => {
     const body = await warrantSearchBody([{ ...buildChip, text: 'Infamous Mysterious Diver' }])
 
-    expect(body.query.type).toEqual({ option: 'DivingDuelistNoble', discriminator: 'mercenary_warrant' })
+    expect(body.query.type).toEqual({
+      option: 'DivingDuelistNoble',
+      discriminator: 'mercenary_warrant',
+    })
   })
 
   it('falls back to the all-builds base type when the chip is disabled', async () => {
@@ -3631,13 +4370,18 @@ describe('searchTrade mercenary warrant handling', () => {
 
     const body = await warrantSearchBody([buildChip, baseChip])
 
-    expect(body.query.type).toEqual({ option: 'DivingDuelist', discriminator: 'mercenary_warrant' })
+    expect(body.query.type).toEqual({
+      option: 'DivingDuelist',
+      discriminator: 'mercenary_warrant',
+    })
   })
 
   it('sends the mercenary level as misc_filters.ilvl', async () => {
     const body = await warrantSearchBody([buildChip, levelChip])
 
-    expect(body.query.filters?.misc_filters?.filters?.ilvl).toEqual({ min: 83 })
+    expect(body.query.filters?.misc_filters?.filters?.ilvl).toEqual({
+      min: 83,
+    })
   })
 
   it('sends bare skills as plain presence stats in the and group', async () => {
@@ -3670,7 +4414,12 @@ describe('searchTrade mercenary warrant handling', () => {
 
     // The skill heads the group, so it must not also ride in the and group -- and
     // the group takes no value (sending one made it match every warrant).
-    expect(body.query.stats).toEqual([{ type: 'mercenary', filters: [{ id: BLADEFALL }, { id: GR_FASTER_CAST }] }])
+    expect(body.query.stats).toEqual([
+      {
+        type: 'mercenary',
+        filters: [{ id: BLADEFALL }, { id: GR_FASTER_CAST }],
+      },
+    ])
   })
 
   it('gives each skill its own group, so a shared support scopes to both', async () => {
@@ -3696,7 +4445,12 @@ describe('searchTrade mercenary warrant handling', () => {
       supportChip(GR_FASTER_CAST, 'Greater Faster Casting (Tier: 3)', BLADEFALL),
     ])
 
-    expect(body.query.stats).toEqual([{ type: 'mercenary', filters: [{ id: BLADEFALL }, { id: GR_FASTER_CAST }] }])
+    expect(body.query.stats).toEqual([
+      {
+        type: 'mercenary',
+        filters: [{ id: BLADEFALL }, { id: GR_FASTER_CAST }],
+      },
+    ])
   })
 
   it('degrades supports to unscoped and flags the result when not logged in', async () => {
@@ -3754,7 +4508,10 @@ describe('searchTrade mercenary warrant handling', () => {
 
   it('gives a complexity rejection the Greg wording instead of reporting zero results', async () => {
     mockSearchBody = JSON.stringify({
-      error: { code: 2, message: 'Query is too complex.\nLogging in will increase this limit.' },
+      error: {
+        code: 2,
+        message: 'Query is too complex.\nLogging in will increase this limit.',
+      },
     })
 
     await expect(warrantSearch([buildChip, skillChip(BLADEFALL, 'Bladefall')])).rejects.toThrow(
@@ -3763,7 +4520,9 @@ describe('searchTrade mercenary warrant handling', () => {
   })
 
   it('passes other trade-API rejections through with their own message', async () => {
-    mockSearchBody = JSON.stringify({ error: { code: 2, message: 'Invalid query' } })
+    mockSearchBody = JSON.stringify({
+      error: { code: 2, message: 'Invalid query' },
+    })
 
     await expect(warrantSearch([buildChip, skillChip(BLADEFALL, 'Bladefall')])).rejects.toThrow(
       "GGG's trade API rejected this search: Invalid query",
@@ -3834,7 +4593,11 @@ describe('searchTrade unenchanted Blueprint NOT Enchant Modifiers', () => {
     _resetRateLimitsForTests()
     setPoeVersion(1)
     _setStatEntriesForTests([
-      { id: 'pseudo.pseudo_number_of_enchant_mods', text: '# Enchant Modifiers', type: 'pseudo' },
+      {
+        id: 'pseudo.pseudo_number_of_enchant_mods',
+        text: '# Enchant Modifiers',
+        type: 'pseudo',
+      },
     ])
   })
 
@@ -3916,7 +4679,11 @@ describe('searchTrade plain originator map NOT Elder influence (#556)', () => {
     // entry carries no option group. Seeded verbatim so the assertions below prove
     // the id ships bare (a `|N` id paired with value.option matches nothing).
     _setStatEntriesForTests([
-      { id: 'implicit.stat_1792283443|2', text: 'Area is influenced by The Elder', type: 'implicit' },
+      {
+        id: 'implicit.stat_1792283443|2',
+        text: 'Area is influenced by The Elder',
+        type: 'implicit',
+      },
     ])
   })
 

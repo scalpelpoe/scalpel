@@ -26,6 +26,7 @@ export function itemInfoFromPoeItem(item: PoeItem): ItemInfo {
     name: item.name,
     gemLevel: item.gemLevel,
     corrupted: item.corrupted,
+    twiceCorrupted: item.twiceCorrupted,
     mirrored: item.mirrored,
     sanctified: item.sanctified,
     identified: item.identified,

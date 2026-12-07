@@ -14,6 +14,7 @@ export interface ItemInfo {
   name?: string
   gemLevel: number
   corrupted: boolean
+  twiceCorrupted?: boolean
   mirrored: boolean
   sanctified?: boolean
   identified?: boolean

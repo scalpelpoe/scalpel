@@ -211,6 +211,7 @@ interface TradeListing {
     gemLevel?: number
     quality?: number
     corrupted?: boolean
+    twiceCorrupted?: boolean
     mirrored?: boolean
     sanctified?: boolean
     identified?: boolean
@@ -226,7 +227,11 @@ interface TradeListing {
     heistJob?: { skill: string; level: number }
     chartZone?: string
     /** Mercenary Warrant kit, in the order the item prints it. */
-    mercenarySkills?: Array<{ name: string; icon?: string; supports: Array<{ name: string; tier?: number }> }>
+    mercenarySkills?: Array<{
+      name: string
+      icon?: string
+      supports: Array<{ name: string; tier?: number }>
+    }>
   }
 }
 
@@ -331,7 +336,10 @@ export interface StatFilter {
 
 /** Build a trade `{ min?, max? }` value object from a filter, dropping bounds
  *  that are null. */
-function minMaxValue(f: { min: number | null; max: number | null }): { min?: number; max?: number } {
+function minMaxValue(f: { min: number | null; max: number | null }): {
+  min?: number
+  max?: number
+} {
   return {
     ...(f.min != null ? { min: f.min } : {}),
     ...(f.max != null ? { max: f.max } : {}),
@@ -408,7 +416,9 @@ function parseAndBroadcastRateLimit(state: string, rules: string): void {
     })
   }
   if (knownTiers.size > 0 && rateLimitCallback) {
-    rateLimitCallback({ tiers: [...knownTiers.values()].sort((a, b) => a.window - b.window) })
+    rateLimitCallback({
+      tiers: [...knownTiers.values()].sort((a, b) => a.window - b.window),
+    })
   }
 }
 
@@ -734,7 +744,10 @@ export type TradeQueryItem = {
 
 export interface BuiltTradeQuery {
   body: { query: Record<string, unknown>; sort: { price: 'asc' } }
-  loginRequiredField: { loginRequiredPseudoIds?: string[]; loginRequiredMercenaryIds?: string[] }
+  loginRequiredField: {
+    loginRequiredPseudoIds?: string[]
+    loginRequiredMercenaryIds?: string[]
+  }
 }
 
 /** Pure, synchronous query builder behind searchTrade. Stats must already be loaded. */
@@ -792,7 +805,12 @@ export function buildTradeQuery(
           ...(unidTierMatch
             ? {
                 map_filters: {
-                  filters: { map_tier: { min: parseInt(unidTierMatch[1], 10), max: parseInt(unidTierMatch[1], 10) } },
+                  filters: {
+                    map_tier: {
+                      min: parseInt(unidTierMatch[1], 10),
+                      max: parseInt(unidTierMatch[1], 10),
+                    },
+                  },
                 },
               }
             : {}),
@@ -896,7 +914,10 @@ export function buildTradeQuery(
       ?.filters
     query.filters = {
       ...existing,
-      [dialect.defenceFilterGroup]: { disabled: false, filters: { ...(existingGroup ?? {}), ...armourFilters } },
+      [dialect.defenceFilterGroup]: {
+        disabled: false,
+        filters: { ...(existingGroup ?? {}), ...armourFilters },
+      },
     }
   }
 
@@ -922,7 +943,10 @@ export function buildTradeQuery(
       ?.filters
     query.filters = {
       ...existing,
-      [dialect.weaponFilterGroup]: { disabled: false, filters: { ...(existingGroup ?? {}), ...weaponQuery } },
+      [dialect.weaponFilterGroup]: {
+        disabled: false,
+        filters: { ...(existingGroup ?? {}), ...weaponQuery },
+      },
     }
   }
 
@@ -977,7 +1001,10 @@ export function buildTradeQuery(
       heistQuery[key] = minMaxValue(f)
     }
     const existing = (query.filters as Record<string, unknown>) ?? {}
-    query.filters = { ...existing, heist_filters: { disabled: false, filters: heistQuery } }
+    query.filters = {
+      ...existing,
+      heist_filters: { disabled: false, filters: heistQuery },
+    }
   }
 
   // Add base type filter if enabled. For maps, the generic "Map" base isn't valid as a
@@ -1005,7 +1032,10 @@ export function buildTradeQuery(
   const chartZoneFilter = statFilters.find((f) => f.id === 'misc.chart_zone' && f.enabled)
   const chartZoneEntry = chartZoneFilter ? CHART_ZONES[chartZoneFilter.text] : undefined
   if (chartZoneEntry) {
-    query.type = { option: chartZoneEntry.option, discriminator: chartZoneEntry.discriminator }
+    query.type = {
+      option: chartZoneEntry.option,
+      discriminator: chartZoneEntry.discriminator,
+    }
   }
 
   // Scrying Orbs: same deal, one trade type per bound map area. The API rejects
@@ -1015,7 +1045,10 @@ export function buildTradeQuery(
   const scryingAreaFilter = statFilters.find((f) => f.id === 'misc.scrying_area' && f.enabled)
   const scryingAreaOption = scryingAreaFilter ? SCRYING_ORB_AREAS[scryingAreaFilter.text] : undefined
   if (scryingAreaOption) {
-    query.type = { option: scryingAreaOption, discriminator: SCRYING_ORB_DISCRIMINATOR }
+    query.type = {
+      option: scryingAreaOption,
+      discriminator: SCRYING_ORB_DISCRIMINATOR,
+    }
   }
 
   // Mercenary Warrants: one trade type per mercenary build, "Infamous" variants
@@ -1025,7 +1058,10 @@ export function buildTradeQuery(
   const mercenaryBuildFilter = statFilters.find((f) => f.id === 'misc.mercenary_build' && f.enabled)
   const mercenaryBuildOption = mercenaryBuildFilter ? MERCENARY_WARRANT_BUILDS[mercenaryBuildFilter.text] : undefined
   if (mercenaryBuildOption) {
-    query.type = { option: mercenaryBuildOption, discriminator: MERCENARY_WARRANT_DISCRIMINATOR }
+    query.type = {
+      option: mercenaryBuildOption,
+      discriminator: MERCENARY_WARRANT_DISCRIMINATOR,
+    }
   }
 
   // Add misc filters (quality, ilvl, corrupted, mirrored)
@@ -1045,6 +1081,8 @@ export function buildTradeQuery(
     if (f.id === 'misc.gem_transfigured') miscQuery.gem_transfigured = { option: f.enabled ? 'true' : 'false' }
     if (f.id === 'misc.corrupted' && (f.chipState === 'yes' || f.chipState === 'no'))
       miscQuery.corrupted = { option: ynToOption(f.chipState) }
+    if (f.id === 'misc.twice_corrupted' && (f.chipState === 'yes' || f.chipState === 'no'))
+      miscQuery.twice_corrupted = { option: ynToOption(f.chipState) }
     if (f.id === 'misc.mirrored' && (f.chipState === 'yes' || f.chipState === 'no'))
       miscQuery.mirrored = { option: ynToOption(f.chipState) }
     if (f.id === 'misc.vestigial' && (f.chipState === 'yes' || f.chipState === 'no'))
@@ -1082,7 +1120,9 @@ export function buildTradeQuery(
   }
   const fracturedFilter = miscFiltersAll.find((f) => f.id === 'misc.fractured')
   if (fracturedFilter?.chipState === 'yes' || fracturedFilter?.chipState === 'no') {
-    miscQuery.fractured_item = { option: ynToOption(fracturedFilter.chipState) }
+    miscQuery.fractured_item = {
+      option: ynToOption(fracturedFilter.chipState),
+    }
   }
   if (Object.keys(miscQuery).length > 0) {
     const existing = (query.filters as Record<string, unknown>) ?? {}
@@ -1121,7 +1161,10 @@ export function buildTradeQuery(
     const existing = (query.filters as Record<string, unknown>) ?? {}
     const existingMapFilters =
       ((existing.map_filters as Record<string, unknown>)?.filters as Record<string, unknown>) ?? {}
-    query.filters = { ...existing, map_filters: { filters: { ...existingMapFilters, ...mapQuery } } }
+    query.filters = {
+      ...existing,
+      map_filters: { filters: { ...existingMapFilters, ...mapQuery } },
+    }
   }
 
   // Override rarity in type_filters if the rarity chip is enabled
@@ -1132,7 +1175,12 @@ export function buildTradeQuery(
       ((existing.type_filters as Record<string, unknown>)?.filters as Record<string, unknown>) ?? {}
     query.filters = {
       ...existing,
-      type_filters: { filters: { ...existingTypeFilters, rarity: { option: rarityFilter.text.toLowerCase() } } },
+      type_filters: {
+        filters: {
+          ...existingTypeFilters,
+          rarity: { option: rarityFilter.text.toLowerCase() },
+        },
+      },
     }
   }
 
@@ -1151,7 +1199,9 @@ export function buildTradeQuery(
         ((existing.type_filters as Record<string, unknown>)?.filters as Record<string, unknown>) ?? {}
       query.filters = {
         ...existing,
-        type_filters: { filters: { ...existingTypeFilters, ...typeFilterExtras } },
+        type_filters: {
+          filters: { ...existingTypeFilters, ...typeFilterExtras },
+        },
       }
     }
   }
@@ -1167,7 +1217,9 @@ export function buildTradeQuery(
       ((existing.req_filters as Record<string, unknown>)?.filters as Record<string, unknown>) ?? {}
     query.filters = {
       ...existing,
-      req_filters: { filters: { ...existingReqFilters, lvl: minMaxValue(reqLevelFilter) } },
+      req_filters: {
+        filters: { ...existingReqFilters, lvl: minMaxValue(reqLevelFilter) },
+      },
     }
   }
 
@@ -1268,7 +1320,11 @@ export function buildTradeQuery(
 
   const statGroups: Array<{
     type: string
-    filters: Array<{ id: string; value?: Record<string, unknown>; disabled?: boolean }>
+    filters: Array<{
+      id: string
+      value?: Record<string, unknown>
+      disabled?: boolean
+    }>
     value?: Record<string, unknown>
     disabled?: boolean
   }> = []
@@ -1320,7 +1376,10 @@ export function buildTradeQuery(
   } else if (timelessOne) {
     statGroups.push({
       type: 'and',
-      filters: (timelessOne.timelessLeaders ?? [timelessOne.id]).map((id) => ({ id, value: minMaxValue(timelessOne) })),
+      filters: (timelessOne.timelessLeaders ?? [timelessOne.id]).map((id) => ({
+        id,
+        value: minMaxValue(timelessOne),
+      })),
     })
   }
 
@@ -1415,7 +1474,10 @@ export function buildTradeQuery(
   if (excludeElderChip?.enabled) {
     const elderStat = matchModToStat('Area is influenced by The Elder', false, 'implicit')
     if (elderStat) {
-      statGroups.push({ type: 'not', filters: [{ id: elderStat.statId, value: {} }] })
+      statGroups.push({
+        type: 'not',
+        filters: [{ id: elderStat.statId, value: {} }],
+      })
     } else {
       recordMainBreadcrumb('trade: Exclude Elder enabled but the Elder map implicit is not in the stats catalog')
     }
@@ -1541,7 +1603,11 @@ export interface FetchEntry {
   id: string
   listing: {
     price?: { amount: number; currency: string }
-    account: { name: string; lastCharacterName?: string; online?: { status?: string } }
+    account: {
+      name: string
+      lastCharacterName?: string
+      online?: { status?: string }
+    }
     indexed?: string
     whisper?: string
     method?: string
@@ -1564,9 +1630,18 @@ export interface FetchEntry {
     runeMods?: FetchItemMod[]
     ilvl?: number
     sockets?: Array<{ group: number; sColour: string }>
-    properties?: Array<{ name: string; values: Array<[string, number]>; type?: number }>
-    additionalProperties?: Array<{ name: string; values: Array<[string, number]>; type?: number }>
+    properties?: Array<{
+      name: string
+      values: Array<[string, number]>
+      type?: number
+    }>
+    additionalProperties?: Array<{
+      name: string
+      values: Array<[string, number]>
+      type?: number
+    }>
     corrupted?: boolean
+    doubleCorrupted?: boolean
     duplicated?: boolean
     sanctified?: boolean
     identified?: boolean
@@ -1589,7 +1664,11 @@ export interface FetchEntry {
       >
       hashes?: Record<string, Array<[string, number[]]>>
     }
-    grantedSkills?: Array<{ name: string; values: Array<[string, number]>; icon?: string }>
+    grantedSkills?: Array<{
+      name: string
+      values: Array<[string, number]>
+      icon?: string
+    }>
     /** Mercenary Warrants: the mercenary's kit. `supports` is absent on a skill
      *  with none (an aura like Grace). */
     mercenarySkills?: Array<{
@@ -1711,9 +1790,13 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
             heistJob: (() => {
               const prop = r.item?.properties?.find((p) => p.type === 46)
               if (!prop?.values?.[0]?.[0] && !prop?.values?.[1]?.[0]) return undefined
-              return { skill: prop?.values[1]?.[0] as string, level: parseInt(prop?.values[0]?.[0] as string, 10) }
+              return {
+                skill: prop?.values[1]?.[0] as string,
+                level: parseInt(prop?.values[0]?.[0] as string, 10),
+              }
             })(),
             corrupted: r.item.corrupted,
+            twiceCorrupted: r.item.doubleCorrupted,
             mirrored: r.item.duplicated,
             sanctified: r.item.sanctified,
             identified: r.item.identified,
@@ -1737,7 +1820,10 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
                 }
               }
               if (open.length === 0 && obstructed.length === 0) return {}
-              return { templeOpenRooms: open, templeObstructedRooms: obstructed }
+              return {
+                templeOpenRooms: open,
+                templeObstructedRooms: obstructed,
+              }
             })(),
             modTiers: (() => {
               const extMods = r.item?.extended?.mods
@@ -1825,14 +1911,20 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
             edps: r.item.extended?.edps,
             dps: r.item.extended?.dps,
             grantedSkills: r.item.grantedSkills
-              ?.map((g) => ({ text: stripTradeTokens(g.values?.[0]?.[0] ?? ''), icon: g.icon }))
+              ?.map((g) => ({
+                text: stripTradeTokens(g.values?.[0]?.[0] ?? ''),
+                icon: g.icon,
+              }))
               .filter((g) => g.text),
             // A Mercenary Warrant's kit -- the thing that sets its price. Kept as
             // skill -> supports so the listing reads the way the item does in game.
             mercenarySkills: r.item.mercenarySkills?.map((s) => ({
               name: s.name,
               icon: s.icon,
-              supports: (s.supports ?? []).map((sup) => ({ name: sup.name, tier: sup.tier })),
+              supports: (s.supports ?? []).map((sup) => ({
+                name: sup.name,
+                tier: sup.tier,
+              })),
             })),
           }
         })()
@@ -1858,7 +1950,10 @@ export function buildGemTypeField(
     // get cut down to a bare "Wave" on the first, which trade rejects with
     // "Discriminator did not match the specified item base type" (#589).
     const baseGem = baseType.slice(0, baseType.lastIndexOf(' of '))
-    return { option: vaalGem ? vaalGemType(baseGem) : baseGem, discriminator: disc }
+    return {
+      option: vaalGem ? vaalGemType(baseGem) : baseGem,
+      discriminator: disc,
+    }
   }
   if (vaalGem && !baseType.startsWith('Vaal ')) return vaalGemType(baseType)
   return baseType
@@ -1996,10 +2091,21 @@ export async function searchBulkExchange(
         id: string
         listing: {
           indexed: string
-          account: { name: string; lastCharacterName?: string; online?: { league?: string }; language?: string }
+          account: {
+            name: string
+            lastCharacterName?: string
+            online?: { league?: string }
+            language?: string
+          }
           offers: Array<{
             exchange: { currency: string; amount: number; whisper: string }
-            item: { currency: string; amount: number; stock: number; id: string; whisper: string }
+            item: {
+              currency: string
+              amount: number
+              stock: number
+              id: string
+              whisper: string
+            }
           }>
         }
       }
@@ -2021,7 +2127,10 @@ export async function searchBulkExchange(
         characterName: r.listing.account.lastCharacterName,
         online: !!r.listing.account.online,
         stock: offer.item.stock,
-        pay: { amount: offer.exchange.amount, currency: offer.exchange.currency },
+        pay: {
+          amount: offer.exchange.amount,
+          currency: offer.exchange.currency,
+        },
         get: { amount: offer.item.amount, currency: offer.item.currency },
         ratio: offer.exchange.amount / offer.item.amount,
         whisper: offer.item.whisper
@@ -2045,7 +2154,11 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
       id: string
       listing: {
         price?: { amount: number; currency: string }
-        account: { name: string; lastCharacterName?: string; online?: { status?: string } }
+        account: {
+          name: string
+          lastCharacterName?: string
+          online?: { status?: string }
+        }
         indexed?: string
         whisper?: string
         method?: string
@@ -2192,7 +2305,11 @@ export function buildRegexStatGroups(
     if (wantMode === 'all') {
       statGroups.push({ type: 'and', filters: wantFilters })
     } else {
-      statGroups.push({ type: 'count', filters: wantFilters, value: { min: 1 } })
+      statGroups.push({
+        type: 'count',
+        filters: wantFilters,
+        value: { min: 1 },
+      })
     }
   }
 
@@ -2245,14 +2362,20 @@ export async function searchMapsByRegex(
 
   // 8-mod corrupted: add pseudo affix count filter
   if (corrupted8mod) {
-    statGroups.push({ type: 'and', filters: [{ id: 'pseudo.pseudo_number_of_affix_mods', value: { min: 8 } }] })
+    statGroups.push({
+      type: 'and',
+      filters: [{ id: 'pseudo.pseudo_number_of_affix_mods', value: { min: 8 } }],
+    })
   }
 
   // Originator: implicit stat "Area is Influenced by the Originator's Memories"
   if (originator && !nightmare) {
     const originatorStat = matchModToStat("Area is Influenced by the Originator's Memories", false, 'implicit')
     if (originatorStat) {
-      statGroups.push({ type: 'and', filters: [{ id: originatorStat.statId, value: {} }] })
+      statGroups.push({
+        type: 'and',
+        filters: [{ id: originatorStat.statId, value: {} }],
+      })
     }
   }
 
@@ -2264,7 +2387,10 @@ export async function searchMapsByRegex(
     type: nightmare ? 'Nightmare Map' : { option: 'Map', discriminator: 'map' },
     stats: statGroups.length > 0 ? statGroups : [{ type: 'and', filters: [] }],
     filters: {
-      type_filters: { disabled: false, filters: { rarity: { option: 'nonunique' } } },
+      type_filters: {
+        disabled: false,
+        filters: { rarity: { option: 'nonunique' } },
+      },
       map_filters: { disabled: false, filters: mapFilterObj },
       ...(Object.keys(miscFilters).length > 0 ? { misc_filters: { disabled: false, filters: miscFilters } } : {}),
       trade_filters: {
@@ -2290,7 +2416,12 @@ export async function searchMapsByRegex(
   })) as TradeSearchResult
 
   if (!searchResult.result || searchResult.result.length === 0) {
-    return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
+    return {
+      total: searchResult.total ?? 0,
+      listings: [],
+      queryId: searchResult.id ?? '',
+      remainingIds: [],
+    }
   }
 
   const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
@@ -2392,7 +2523,9 @@ export async function searchWaystonesByRegex(
   if (qualifiers.corrupted && !qualifiers.uncorrupted) miscQuery.corrupted = { option: 'true' }
   if (qualifiers.uncorrupted && !qualifiers.corrupted) miscQuery.corrupted = { option: 'false' }
 
-  const mapFilters: Record<string, unknown> = { map_tier: { min: tier, max: tier } }
+  const mapFilters: Record<string, unknown> = {
+    map_tier: { min: tier, max: tier },
+  }
   // Quantity & yield -> map_filters is DISABLED for now (not behaving on the trade
   // side yet); the fields still drive the regex output. Re-enable by uncommenting:
   //   const quantityFilterKeys: Array<[keyof typeof quantities, string]> = [
@@ -2410,7 +2543,10 @@ export async function searchWaystonesByRegex(
     status: { option: tradeStatus },
     stats: statGroups.length > 0 ? statGroups : [{ type: 'and', filters: [] }],
     filters: {
-      type_filters: { disabled: false, filters: { category: { option: 'map.waystone' } } },
+      type_filters: {
+        disabled: false,
+        filters: { category: { option: 'map.waystone' } },
+      },
       map_filters: { disabled: false, filters: mapFilters },
       ...(Object.keys(miscQuery).length > 0 ? { misc_filters: { disabled: false, filters: miscQuery } } : {}),
       trade_filters: {
@@ -2434,7 +2570,12 @@ export async function searchWaystonesByRegex(
   })) as TradeSearchResult
 
   if (!searchResult.result || searchResult.result.length === 0) {
-    return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
+    return {
+      total: searchResult.total ?? 0,
+      listings: [],
+      queryId: searchResult.id ?? '',
+      remainingIds: [],
+    }
   }
 
   const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
@@ -2500,7 +2641,9 @@ export async function searchTabletsByRegex(
   const dialect = TRADE_DIALECTS[getPoeVersion()]
   const statGroups = buildRegexStatGroups([], wantTexts, wantMode, {}, resolveTabletText)
 
-  const typeFilterFilters: Record<string, unknown> = { category: { option: 'map.tablet' } }
+  const typeFilterFilters: Record<string, unknown> = {
+    category: { option: 'map.tablet' },
+  }
   const selectedRarities = (['normal', 'magic', 'rare'] as const).filter((k) => rarity[k])
   if (selectedRarities.length === 1) typeFilterFilters.rarity = { option: selectedRarities[0] }
 
@@ -2537,7 +2680,12 @@ export async function searchTabletsByRegex(
   })) as TradeSearchResult
 
   if (!searchResult.result || searchResult.result.length === 0) {
-    return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
+    return {
+      total: searchResult.total ?? 0,
+      listings: [],
+      queryId: searchResult.id ?? '',
+      remainingIds: [],
+    }
   }
 
   const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)

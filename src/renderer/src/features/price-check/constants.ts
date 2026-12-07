@@ -28,6 +28,7 @@ export const CHIP_COLORS: Record<string, string> = {
   'pseudo.pseudo_number_of_empty_prefix_mods': '#4caf50',
   'pseudo.pseudo_number_of_empty_suffix_mods': '#4caf50',
   'misc.corrupted': '#ef5350',
+  'misc.twice_corrupted': '#ef5350',
   'misc.mirrored': '#8787FE',
   'misc.sanctified': '#e7b356',
   'misc.identified': '#ffb74d',

@@ -78,7 +78,12 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
           src={l.icon}
           alt=""
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain pointer-events-none"
-          style={{ width: '120%', height: '120%', filter: 'blur(40px) saturate(2)', opacity: 0.15 }}
+          style={{
+            width: '120%',
+            height: '120%',
+            filter: 'blur(40px) saturate(2)',
+            opacity: 0.15,
+          }}
         />
       )}
 
@@ -90,7 +95,12 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
               src={l.icon}
               alt=""
               className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 object-contain pointer-events-none"
-              style={{ width: artW * 1.8, height: artH * 1.5, filter: 'blur(14px) saturate(2)', opacity: 0.35 }}
+              style={{
+                width: artW * 1.8,
+                height: artH * 1.5,
+                filter: 'blur(14px) saturate(2)',
+                opacity: 0.35,
+              }}
             />
             <img src={l.icon} alt="" className="relative object-contain" style={{ width: artW, height: artH }} />
             {d.sockets && d.sockets.length > 0 && (
@@ -116,7 +126,12 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
       {/* Item info + mods */}
       <div className="flex-1 flex flex-col gap-[2px] text-center items-center z-[1] relative max-w-[280px] mx-auto">
         {d.name && (
-          <div className="text-xs font-semibold" style={{ color: RARITY_COLORS[d.rarity ?? itemRarity] ?? '#c8c8c8' }}>
+          <div
+            className="text-xs font-semibold"
+            style={{
+              color: RARITY_COLORS[d.rarity ?? itemRarity] ?? '#c8c8c8',
+            }}
+          >
             {d.name}
           </div>
         )}
@@ -165,7 +180,10 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
                 <div
                   key={ri}
                   className="text-[10px] flex items-center justify-center gap-1"
-                  style={{ color: isKey ? '#ffd700' : '#c4a35a', fontWeight: isKey ? 600 : 400 }}
+                  style={{
+                    color: isKey ? '#ffd700' : '#c4a35a',
+                    fontWeight: isKey ? 600 : 400,
+                  }}
                 >
                   {isKey && <Star size={10} theme="filled" fill="#ffd700" />}
                   {room}
@@ -381,7 +399,11 @@ export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }:
             {d.identified === false && <div className="text-[10px] text-[#ef5350] font-semibold">Unidentified</div>}
             {d.mirrored && <div className="text-[10px] text-[#8787FE] font-semibold">Mirrored</div>}
             {d.sanctified && <div className="text-[10px] text-[#e7b356] font-semibold">Sanctified</div>}
-            {d.corrupted && <div className="text-[10px] text-[#ef5350] font-semibold">Corrupted</div>}
+            {d.corrupted && (
+              <div className="text-[10px] text-[#ef5350] font-semibold">
+                {d.twiceCorrupted ? 'Twice Corrupted' : 'Corrupted'}
+              </div>
+            )}
           </div>
         )}
       </div>

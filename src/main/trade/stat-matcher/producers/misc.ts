@@ -10,6 +10,7 @@ type MiscItemInfo = {
   quality: number
   itemLevel: number
   corrupted: boolean
+  twiceCorrupted?: boolean
   mirrored: boolean
   identified?: boolean
   influence?: string[]
@@ -270,6 +271,23 @@ export function buildMiscFilters(
     })
   }
 
+  // Twice Corrupted (#694): a second corruption can brick or bless an item, so
+  // once- and twice-corrupted copies price on separate markets -- Corrupted: Yes
+  // alone mixes them. Only on corrupted items: Corrupted: No already excludes
+  // twice-corrupted copies, so the chip would be redundant on a clean one.
+  if (itemInfo.corrupted && out.some((f) => f.id === 'misc.corrupted')) {
+    out.push({
+      id: 'misc.twice_corrupted',
+      text: 'Twice Corrupted',
+      value: null,
+      min: null,
+      max: null,
+      enabled: false,
+      chipState: itemInfo.twiceCorrupted ? 'yes' : 'no',
+      type: 'misc',
+    })
+  }
+
   // Sanctified (PoE2 Well of Souls): mod values boosted past their normal caps, so
   // sanctified copies price on their own market. Ternary like Corrupted (#597).
   // A sanctified item defaults to 'yes' (its own market); a plain rare ships the
@@ -323,7 +341,11 @@ export function buildMiscFilters(
       min: null,
       max: null,
       enabled: false,
-      ...(itemInfo.identified === false ? {} : { chipState: itemInfo.foulborn ? ('yes' as const) : ('no' as const) }),
+      ...(itemInfo.identified === false
+        ? {}
+        : {
+            chipState: itemInfo.foulborn ? ('yes' as const) : ('no' as const),
+          }),
       type: 'misc',
     })
   }
