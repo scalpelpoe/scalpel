@@ -14,12 +14,7 @@ const baseInfo = {
 describe('buildMiscFilters synthetic item level', () => {
   it('adds the placeholder ilvl chip for a synthetic gear item', () => {
     const filters = buildMiscFilters(
-      {
-        ...baseInfo,
-        itemClass: 'Body Armours',
-        rarity: 'Unique',
-        isSynthetic: true,
-      },
+      { ...baseInfo, itemClass: 'Body Armours', rarity: 'Unique', isSynthetic: true },
       undefined,
       [],
     )
@@ -45,25 +40,12 @@ describe('buildMiscFilters item level cap', () => {
     )
 
   it('clamps an above-cap ilvl to 86 in the value, the min and the label', () => {
-    expect(ilvlRow({ itemLevel: 100 })).toMatchObject({
-      text: 'ilvl: 86',
-      value: 86,
-      min: 86,
-      max: null,
-    })
+    expect(ilvlRow({ itemLevel: 100 })).toMatchObject({ text: 'ilvl: 86', value: 86, min: 86, max: null })
   })
 
   it('leaves an at-or-below-cap ilvl alone', () => {
-    expect(ilvlRow({ itemLevel: 84 })).toMatchObject({
-      text: 'ilvl: 84',
-      value: 84,
-      min: 84,
-    })
-    expect(ilvlRow({ itemLevel: 86 })).toMatchObject({
-      text: 'ilvl: 86',
-      value: 86,
-      min: 86,
-    })
+    expect(ilvlRow({ itemLevel: 84 })).toMatchObject({ text: 'ilvl: 84', value: 84, min: 84 })
+    expect(ilvlRow({ itemLevel: 86 })).toMatchObject({ text: 'ilvl: 86', value: 86, min: 86 })
   })
 
   it('does not clamp a Forbidden Tome, whose row is a max', () => {
@@ -82,18 +64,10 @@ describe('buildMiscFilters level requirement row (#570)', () => {
   afterEach(() => setPoeVersion(original))
 
   const reqLevelRow = (
-    overrides: Partial<Parameters<typeof buildMiscFilters>[0]> & {
-      requiredLevel?: number
-    },
+    overrides: Partial<Parameters<typeof buildMiscFilters>[0]> & { requiredLevel?: number },
   ): ReturnType<typeof buildMiscFilters>[number] | undefined =>
     buildMiscFilters(
-      {
-        ...baseInfo,
-        itemClass: 'Helmets',
-        rarity: 'Rare',
-        requiredLevel: 40,
-        ...overrides,
-      },
+      { ...baseInfo, itemClass: 'Helmets', rarity: 'Rare', requiredLevel: 40, ...overrides },
       undefined,
       [],
     ).find((f) => f.id === 'misc.req_level')
@@ -166,13 +140,7 @@ describe('buildMiscFilters intangibility row (#588)', () => {
     // Low intangibility is what a crafting base sells on, so the row is a max, not
     // a min -- and it stays off because most buyers are not crafters.
     const row = intangRow({ intangibility: 12 })
-    expect(row).toMatchObject({
-      value: 12,
-      min: null,
-      max: 12,
-      enabled: false,
-      type: 'gem',
-    })
+    expect(row).toMatchObject({ value: 12, min: null, max: 12, enabled: false, type: 'gem' })
   })
 
   it('is emitted for a pristine 0% item too', () => {
@@ -199,11 +167,7 @@ describe('buildMiscFilters sanctified chip (#597)', () => {
 
   it('defaults to "yes" on a sanctified PoE2 rare', () => {
     setPoeVersion(2)
-    expect(sanctifiedChip({ sanctified: true })).toMatchObject({
-      chipState: 'yes',
-      enabled: false,
-      type: 'misc',
-    })
+    expect(sanctifiedChip({ sanctified: true })).toMatchObject({ chipState: 'yes', enabled: false, type: 'misc' })
   })
 
   it('ships at Any (no chipState) on a plain PoE2 rare -- inert until the user flips it', () => {
@@ -253,17 +217,11 @@ describe('buildMiscFilters twice-corrupted chip (#694)', () => {
     )
 
   it('defaults to "no" on a once-corrupted item so twice-corrupted copies stay out', () => {
-    expect(twiceChip({ corrupted: true })).toMatchObject({
-      chipState: 'no',
-      enabled: false,
-      type: 'misc',
-    })
+    expect(twiceChip({ corrupted: true })).toMatchObject({ chipState: 'no', enabled: false, type: 'misc' })
   })
 
   it('defaults to "yes" on a twice-corrupted item', () => {
-    expect(twiceChip({ corrupted: true, twiceCorrupted: true })).toMatchObject({
-      chipState: 'yes',
-    })
+    expect(twiceChip({ corrupted: true, twiceCorrupted: true })).toMatchObject({ chipState: 'yes' })
   })
 
   it('is absent on an uncorrupted item -- Corrupted: No already excludes twice-corrupted copies', () => {
@@ -271,11 +229,8 @@ describe('buildMiscFilters twice-corrupted chip (#694)', () => {
   })
 
   it('sits right after the Corrupted chip', () => {
-    const ids = buildMiscFilters(
-      { ...baseInfo, itemClass: 'Rings', rarity: 'Unique', corrupted: true },
-      undefined,
-      [],
-    ).map((f) => f.id)
+    const info = { ...baseInfo, itemClass: 'Rings', rarity: 'Unique', corrupted: true }
+    const ids = buildMiscFilters(info, undefined, []).map((f) => f.id)
     expect(ids.indexOf('misc.twice_corrupted')).toBe(ids.indexOf('misc.corrupted') + 1)
   })
 })

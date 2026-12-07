@@ -341,11 +341,7 @@ export function buildMiscFilters(
       min: null,
       max: null,
       enabled: false,
-      ...(itemInfo.identified === false
-        ? {}
-        : {
-            chipState: itemInfo.foulborn ? ('yes' as const) : ('no' as const),
-          }),
+      ...(itemInfo.identified === false ? {} : { chipState: itemInfo.foulborn ? ('yes' as const) : ('no' as const) }),
       type: 'misc',
     })
   }
