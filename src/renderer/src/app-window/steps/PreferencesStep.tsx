@@ -121,7 +121,7 @@ export function PreferencesStep({
           <OpenSideSelector value={settings.openSide} onChange={(v) => onUpdate('openSide', v)} />
         </section>
 
-        {settings.platform !== 'linux' && (
+        {(settings.platform !== 'linux' || settings.wayland) && (
           <section>
             <div
               onClick={() => onUpdate('closeOnClickOutside', !settings.closeOnClickOutside)}
