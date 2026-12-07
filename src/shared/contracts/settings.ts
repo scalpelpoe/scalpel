@@ -130,4 +130,5 @@ export type NodePlatform =
 export interface RuntimeSettings extends AppSettings {
   activeProfile: PoeProfile | null
   platform: NodePlatform
+  wayland?: boolean
 }
