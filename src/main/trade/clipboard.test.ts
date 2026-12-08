@@ -2897,3 +2897,36 @@ describe('parseItemText', () => {
     })
   })
 })
+
+describe('weapon-type header line (#697)', () => {
+  it('skips the bare "Bow" header but keeps mods that start with "Bow"', () => {
+    const text = [
+      'Item Class: Bows',
+      'Rarity: Rare',
+      'Hate Thirst',
+      'Spine Bow',
+      '--------',
+      'Bow',
+      'Physical Damage: 40-120',
+      'Critical Strike Chance: 6.00%',
+      'Attacks per Second: 1.40',
+      '--------',
+      'Requirements:',
+      'Level: 64',
+      'Dex: 212',
+      '--------',
+      'Sockets: G-G-G ',
+      '--------',
+      'Item Level: 84',
+      '--------',
+      'Bow Attacks fire an additional Arrow',
+      '120% increased Physical Damage',
+      '+25% to Global Critical Strike Multiplier',
+    ].join('\n')
+    expect(parseItemText(text)?.explicits).toEqual([
+      'Bow Attacks fire an additional Arrow',
+      '120% increased Physical Damage',
+      '+25% to Global Critical Strike Multiplier',
+    ])
+  })
+})

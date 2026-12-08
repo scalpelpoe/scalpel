@@ -994,9 +994,6 @@ function parseModSections(sections: string[], explicits: string[], implicits: st
     'Reward:',
     'One Handed',
     'Two Handed',
-    'Bow',
-    'Staff',
-    'Wand',
     'Talisman Tier:',
     'Map Tier:',
     'Cost & Reservation',
@@ -1008,7 +1005,10 @@ function parseModSections(sections: string[], explicits: string[], implicits: st
   // picked as the explicit section.
   if (isCharm) skipPrefixes.push('Lasts ', 'Consumes ', 'Currently has ', 'Grants Immunity')
 
-  const skipSuffixes = ['--------']
+  // Whole-line skips. PoE1 prints a bare weapon-type line ("Bow", "Staff", "Wand")
+  // under the name; as prefixes these also ate real mods like "Bow Attacks fire 2
+  // additional Arrows", dropping them from the explicits (#697).
+  const skipSuffixes = ['--------', 'Bow', 'Staff', 'Wand']
 
   const isModLine = (line: string): boolean =>
     line.length > 0 &&

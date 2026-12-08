@@ -16,6 +16,7 @@ import { recordMainBreadcrumb } from '../diagnostics'
 import { getPoeVersion } from '../game-state'
 import { getOverlayWindow } from '../overlay'
 import { harvestIcons } from './icon-cache'
+import { listingCopyText } from './listing-copy-text'
 import { getUniquesByBase } from './prices'
 import { adjustRateLimits, RateLimiter } from './rate-limiter'
 import { getStatEntries } from './stat-matcher/stats-cache'
@@ -228,6 +229,8 @@ interface TradeListing {
     chartZone?: string
     /** Mercenary Warrant kit, in the order the item prints it. */
     mercenarySkills?: Array<{ name: string; icon?: string; supports: Array<{ name: string; tier?: number }> }>
+    /** The item's in-game Ctrl+C text, for the listing's Copy to Clipboard (#697). */
+    copyText?: string
   }
 }
 
@@ -1566,8 +1569,10 @@ export interface FetchEntry {
     enchantMods?: FetchItemMod[]
     runeMods?: FetchItemMod[]
     ilvl?: number
-    sockets?: Array<{ group: number; sColour: string }>
-    properties?: Array<{ name: string; values: Array<[string, number]>; type?: number }>
+    /** PoE2 rune sockets also carry `type: 'rune'`. */
+    sockets?: Array<{ group: number; sColour: string; type?: string }>
+    properties?: Array<{ name: string; values: Array<[string, number]>; type?: number; displayMode?: number }>
+    requirements?: Array<{ name: string; values: Array<[string, number]>; displayMode?: number }>
     additionalProperties?: Array<{ name: string; values: Array<[string, number]>; type?: number }>
     corrupted?: boolean
     doubleCorrupted?: boolean
@@ -1576,6 +1581,8 @@ export interface FetchEntry {
     identified?: boolean
     frameType?: number
     extended?: {
+      /** PoE1 only: base64 of GGG's own Ctrl+C text for the item. */
+      text?: string
       ar?: number
       ev?: number
       es?: number
@@ -1839,6 +1846,7 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
               icon: s.icon,
               supports: (s.supports ?? []).map((sup) => ({ name: sup.name, tier: sup.tier })),
             })),
+            copyText: listingCopyText(r.item),
           }
         })()
       : undefined,
@@ -2070,6 +2078,7 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
         corrupted?: boolean
         duplicated?: boolean
         identified?: boolean
+        extended?: { text?: string }
       }
     }>
   }
@@ -2125,6 +2134,7 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
           mapProperties: r.item.properties
             ?.filter((p) => p.values?.[0]?.[0] != null)
             .map((p) => ({ name: p.name, value: p.values[0][0] })),
+          copyText: listingCopyText(r.item),
         }
       : undefined,
   }))

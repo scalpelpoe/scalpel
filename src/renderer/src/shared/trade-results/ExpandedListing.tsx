@@ -23,6 +23,15 @@ interface ExpandedListingProps {
 }
 
 function copyItemToClipboard(d: Listing['itemData'] & {}, rarity: string, btn: HTMLElement): void {
+  navigator.clipboard.writeText(d.copyText ?? fallbackCopyText(d, rarity))
+  btn.textContent = 'Copied!'
+  setTimeout(() => {
+    btn.textContent = 'Copy to Clipboard'
+  }, 1500)
+}
+
+/** Minimal text for a listing main could not render GGG's copy text for (#697). */
+function fallbackCopyText(d: Listing['itemData'] & {}, rarity: string): string {
   const lines: string[] = []
   lines.push(`Rarity: ${rarity}`)
   if (d.name && d.name !== d.baseType) lines.push(d.name)
@@ -53,11 +62,7 @@ function copyItemToClipboard(d: Listing['itemData'] & {}, rarity: string, btn: H
   }
   // Veiled affixes copy as the in-game line so a pasted listing parses as veiled.
   for (const slot of d.veiledSlots ?? []) lines.push(slot === 'prefix' ? 'Veiled Prefix' : 'Veiled Suffix')
-  navigator.clipboard.writeText(lines.join('\n'))
-  btn.textContent = 'Copied!'
-  setTimeout(() => {
-    btn.textContent = 'Copy to Clipboard'
-  }, 1500)
+  return lines.join('\n')
 }
 
 export function ExpandedListing({ listing: l, itemClass, itemName, itemRarity }: ExpandedListingProps): JSX.Element {

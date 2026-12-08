@@ -51,6 +51,8 @@ export interface Listing {
     edps?: number
     dps?: number
     mapProperties?: Array<{ name: string; value: string }>
+    /** The item's in-game Ctrl+C text, built in main from the fetch JSON (#697). */
+    copyText?: string
   }
 }
 
