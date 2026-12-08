@@ -2803,6 +2803,79 @@ describe('parseItemText', () => {
       expect(item.explicits).toEqual([])
     })
 
+    // Plain-copy rolls with no "+N" / "N%" shape were dropped as flavour by the
+    // generic section scan (#699 sweep). Texts from live Covens listings.
+    it('reads a value-less plain-format roll as an implicit', () => {
+      const item = parseItemText(
+        [
+          'Item Class: Viscera',
+          "Greater Incarnation of Fear's Head",
+          '--------',
+          'Head',
+          '--------',
+          'Item Level: 87',
+          '--------',
+          'Your Chaos Damage can Freeze',
+          '--------',
+          'Take this to the Wickerman in a town or hideout to attach it.',
+        ].join('\n'),
+      )!
+
+      expect(item.implicits).toEqual(['Your Chaos Damage can Freeze'])
+      expect(item.explicits).toEqual([])
+    })
+
+    it('reads a bare-integer plain-format roll past a Requirements section', () => {
+      const item = parseItemText(
+        [
+          'Item Class: Viscera',
+          'Spiked Carapace',
+          '--------',
+          'Torso',
+          '--------',
+          'Requirements:',
+          'Level: 54',
+          '--------',
+          'Item Level: 75',
+          '--------',
+          'Reflects 467 Cold Damage to Melee Attackers',
+          '--------',
+          'Take this to the Wickerman in a town or hideout to attach it.',
+          '--------',
+          'Note: ~b/o 1 alch',
+        ].join('\n'),
+      )!
+
+      expect(item.implicits).toEqual(['Reflects 467 Cold Damage to Melee Attackers'])
+    })
+
+    it("reads a unique's rolls and not its flavour text", () => {
+      const item = parseItemText(
+        [
+          'Item Class: Viscera',
+          "Coven Queen's Crown",
+          '--------',
+          'Head',
+          '--------',
+          'Item Level: 85',
+          '--------',
+          '6% additional Physical Damage Reduction',
+          'Hits have 13% chance to treat Enemy Monster Cold Resistance values as inverted',
+          '--------',
+          'Sinew cleft from bone, the crown was placed atop her head,',
+          'eyes alight with shadow.',
+          '--------',
+          'Take this to the Wickerman in a town or hideout to attach it.',
+        ].join('\n'),
+      )!
+
+      expect(item.implicits.filter((l) => !l.includes('\n'))).toEqual([
+        '6% additional Physical Damage Reduction',
+        'Hits have 13% chance to treat Enemy Monster Cold Resistance values as inverted',
+      ])
+      expect(item.implicits.some((l) => l.includes('Sinew'))).toBe(false)
+    })
+
     it('lands on the filter block that names the base without its tier prefix', () => {
       const filter = parseFilterFile(
         'viscera.filter',

@@ -1,3 +1,4 @@
+import { resolveVisceraImplicitStatId } from '../../stat-exceptions'
 import type { StatFilter } from '../../trade'
 import { findAdvMod } from '../adv-mods'
 import type { MatchContext } from '../context'
@@ -44,6 +45,7 @@ export function processImplicits(ctx: MatchContext): StatFilter[] {
         return { ...fallback, statId: `implicit.${fallback.statId.split('.')[1]}` }
       })()
     if (matched) {
+      matched.statId = resolveVisceraImplicitStatId(matched.statId, itemInfo?.itemClass, itemInfo?.baseType)
       const advMod = advancedMods ? findAdvMod(advancedMods, cleaned, 'implicit') : undefined
       // Catalyst quality (and other magnitude sources) scale an implicit's roll the
       // same way they scale affixes; GGG annotates the advanced header with

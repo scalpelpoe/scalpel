@@ -7598,3 +7598,97 @@ describe('mod source badge (#565)', () => {
     expect(filters.find((f) => f.id === PEN.id)?.modSource).toBe('searing-exarch')
   })
 })
+
+// ─── #699 PoE1 Viscera implicit twins ─────────────────────────────────────────
+
+describe('PoE1 Viscera implicit twins (#699)', () => {
+  // Catalog order puts the eldritch-helmet twin first; every Viscera listing
+  // (Greater Searing Exarch's Descry) indexes on the second.
+  const FORT_HELMET = { id: 'implicit.stat_335507772', text: '+# to maximum Fortification', type: 'implicit' }
+  const FORT_VISCERA = { id: 'implicit.stat_2094299742', text: '+# to maximum Fortification', type: 'implicit' }
+
+  let prevVersion: ReturnType<typeof getPoeVersion>
+  beforeEach(() => {
+    prevVersion = getPoeVersion()
+    setPoeVersion(1)
+    _setStatEntriesForTests([FORT_HELMET, FORT_VISCERA])
+  })
+  afterEach(() => {
+    _setStatEntriesForTests([])
+    setPoeVersion(prevVersion)
+  })
+
+  it('searches a Viscera Fortification roll on the twin Viscera index on', () => {
+    const filters = matchItemMods(
+      [],
+      ['+5 to maximum Fortification'],
+      undefined,
+      makeItemInfo({ rarity: 'Normal', itemClass: 'Viscera', baseType: "Searing Exarch's Descry" }),
+    )
+    const row = filters.find((f) => f.type === 'implicit')
+    expect(row?.id).toBe(FORT_VISCERA.id)
+    expect(row?.min).toBe(5)
+  })
+
+  it('leaves the same text on a helmet on the catalog-first twin', () => {
+    const filters = matchItemMods(
+      [],
+      ['+3 to maximum Fortification'],
+      undefined,
+      makeItemInfo({ itemClass: 'Helmets', baseType: 'Atonement Mask' }),
+    )
+    expect(filters.find((f) => f.type === 'implicit')?.id).toBe(FORT_HELMET.id)
+  })
+
+  // Inside Viscera the unique Coven Queen's Crown indexes on one twin and every
+  // regular part on the other; catalog order favours a different side per text.
+  describe("Coven Queen's Crown vs regular parts", () => {
+    const LIFE_REGULAR = { id: 'implicit.stat_1214601201', text: '#% more Maximum Life', type: 'implicit' }
+    const LIFE_CROWN = { id: 'implicit.stat_137377270', text: '#% more Maximum Life', type: 'implicit' }
+    const LIGHTNING_CROWN = {
+      id: 'implicit.stat_440826461',
+      text: '#% more Maximum Lightning Damage',
+      type: 'implicit',
+    }
+    const LIGHTNING_REGULAR = {
+      id: 'implicit.stat_261712318',
+      text: '#% more Maximum Lightning Damage',
+      type: 'implicit',
+    }
+
+    beforeEach(() => {
+      _setStatEntriesForTests([LIFE_REGULAR, LIFE_CROWN, LIGHTNING_CROWN, LIGHTNING_REGULAR])
+    })
+
+    const implicitIds = (baseType: string) =>
+      matchItemMods(
+        [],
+        ['10% more Maximum Life', '10% more Maximum Lightning Damage'],
+        undefined,
+        makeItemInfo({ rarity: 'Normal', itemClass: 'Viscera', baseType }),
+      )
+        .filter((f) => f.type === 'implicit')
+        .map((f) => f.id)
+
+    it('routes the unique to its own twins', () => {
+      expect(implicitIds("Coven Queen's Crown")).toEqual([LIFE_CROWN.id, LIGHTNING_CROWN.id])
+    })
+
+    it('routes a regular part to the other twins', () => {
+      expect(implicitIds("Warden's Arm")).toEqual([LIFE_REGULAR.id, LIGHTNING_REGULAR.id])
+    })
+  })
+})
+
+describe('"slower" against a "faster" stat', () => {
+  // Inquisitor's Claw prints "expires 19% slower"; trade only has "#% faster".
+  it('matches the faster stat with a negated value', () => {
+    _setStatEntriesForTests([
+      { id: 'implicit.stat_1625982517', text: 'Withered you Inflict expires #% faster', type: 'implicit' },
+    ])
+    const result = matchModToStat('Withered you Inflict expires 19% slower', false, 'implicit')
+    expect(result?.statId).toBe('implicit.stat_1625982517')
+    expect(result?.value).toBe(-19)
+    _setStatEntriesForTests([])
+  })
+})

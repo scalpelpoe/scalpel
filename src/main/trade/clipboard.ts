@@ -736,19 +736,24 @@ export function parseItemText(rawText: string): PoeItem | null {
       // by text length; dropFragmentDuplicates then discards every run that only
       // resolved through the loose substring fallbacks, so the extra candidates cannot
       // surface as duplicate rows.
-      const target = am.type === 'implicit' ? implicits : explicits
-      for (const line of stripped) target.push(line)
-      for (let start = 0; start < stripped.length; start++) {
-        for (let end = start + 2; end <= stripped.length; end++) {
-          target.push(stripped.slice(start, end).join('\n'))
-        }
-      }
+      pushLinesAndRuns(am.type === 'implicit' ? implicits : explicits, stripped)
     }
   }
 
   // A Viscera's roll is an implicit (trade indexes it on implicit.* ids), but a
-  // plain copy prints it bare, with no "(implicit)" suffix and no header, so the
-  // section scan above filed it as an explicit.
+  // plain copy prints it bare, with no "(implicit)" suffix and no header. The
+  // generic section scan only keeps lines shaped like "+N" / "N%", so it dropped
+  // value-less rolls ("Your Chaos Damage can Freeze") and bare-integer ones
+  // ("Reflects 467 Cold Damage to Melee Attackers") as flavour. The roll always
+  // sits in the section right after "Item Level:", so read it from there whole.
+  const visceraRoll = itemClass === 'Viscera' && advancedMods.length === 0 ? visceraRollLines(sections) : null
+  if (visceraRoll) {
+    explicits.length = 0
+    implicits.length = 0
+    pushLinesAndRuns(implicits, visceraRoll)
+  }
+  // Fallback when the item-level line isn't found (a non-English client): move
+  // whatever the section scan filed as explicits.
   if (itemClass === 'Viscera' && explicits.length > 0) {
     implicits.push(...explicits)
     explicits.length = 0
@@ -1100,6 +1105,37 @@ function parseModSections(sections: string[], explicits: string[], implicits: st
       break
     }
   }
+}
+
+/** Push each line, then every contiguous run of two or more lines joined by "\n".
+ *  The runs cover genuine multi-line stats and blocks that mix the two shapes
+ *  (#559); the matcher picks by text length and dropFragmentDuplicates discards
+ *  runs that only resolved through loose substring fallbacks. */
+function pushLinesAndRuns(target: string[], lines: string[]): void {
+  for (const line of lines) target.push(line)
+  for (let start = 0; start < lines.length; start++) {
+    for (let end = start + 2; end <= lines.length; end++) {
+      target.push(lines.slice(start, end).join('\n'))
+    }
+  }
+}
+
+const VISCERA_DESCRIPTION = /^Take this to the Wickerman\b/
+
+/** A plain-copy Viscera's roll lines: the section right after "Item Level:". The
+ *  layout is fixed (slot, optional requirements, item level, rolls, then a unique's
+ *  flavour text and the "Take this to the Wickerman" description), so the section
+ *  after the item level is the roll block whatever shape its lines have. Null when
+ *  that section is missing or is the description itself. */
+function visceraRollLines(sections: string[]): string[] | null {
+  const ilvlIdx = sections.findIndex((s) => s.split('\n').some((l) => l.trim().startsWith('Item Level:')))
+  if (ilvlIdx === -1 || ilvlIdx + 1 >= sections.length) return null
+  const lines = sections[ilvlIdx + 1]
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (lines.length === 0 || VISCERA_DESCRIPTION.test(lines[0])) return null
+  return lines.map((l) => l.replace(/(\d+(?:\.\d+)?)\(\d+(?:\.\d+)?-\d+(?:\.\d+)?\)/g, '$1'))
 }
 
 const VEILED_LINE = /^Veiled (Prefix|Suffix)$/

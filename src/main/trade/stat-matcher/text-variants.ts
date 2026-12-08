@@ -54,6 +54,12 @@ function generateTextVariants(text: string): string[] {
   if (/\bfewer\b/i.test(text)) {
     variants.push(text.replace(/\bfewer\b/gi, 'additional'))
   }
+  // "slower" -> "faster": the Inquisitor's Claw Viscera prints "Withered you Inflict
+  // expires 19% slower", stored as "... expires #% faster" with a negative value.
+  // One direction only, like fewer->additional; the matcher negates the value.
+  if (/\bslower\b/i.test(text)) {
+    variants.push(text.replace(/\bslower\b/gi, 'faster'))
+  }
   // Common PoE plural -> singular transformations
   // "X% per Y% Overcapped Z" -> "N% of Overcapped Z" (trade API uses a different wording)
   const perOvercapMatch = text.match(/^(.+?) \d+% per \d+% Overcapped (.+)$/)

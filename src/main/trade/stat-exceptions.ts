@@ -24,6 +24,46 @@ export const STAFF_BLOCK_ATTACK_STAT = {
 
 const STAFF_BLOCK_ATTACK_IDS = new Set<string>([STAFF_BLOCK_ATTACK_STAT.jewels, STAFF_BLOCK_ATTACK_STAT.staves])
 
+/** PoE1 3.30 Viscera share implicit text with other items on twin ids, and the
+ *  matcher keeps the catalog-first twin, so a search on the wrong one came back
+ *  empty (#699: "+# to maximum Fortification" picked stat_335507772, the eldritch
+ *  helmet id; every Viscera listing is on stat_2094299742). Four more texts are
+ *  split inside Viscera itself: the unique Coven Queen's Crown indexes on one twin
+ *  and every regular part on the other. Probed live on Covens, 2026-12-08, by
+ *  searching each twin with the viscera category and with type "Coven Queen's
+ *  Crown". Both tables map either twin to the one that population carries. */
+const COVEN_QUEENS_CROWN = "Coven Queen's Crown"
+
+const VISCERA_IMPLICIT_TWINS: Record<string, string> = {
+  // +# to maximum Fortification (Searing Exarch's Descry)
+  'implicit.stat_335507772': 'implicit.stat_2094299742',
+  // #% more Maximum Lightning Damage (Greater Totemic Visage)
+  'implicit.stat_440826461': 'implicit.stat_261712318',
+  // #% more Maximum Life (Greater Warden's Arm)
+  'implicit.stat_137377270': 'implicit.stat_1214601201',
+  // #% more Maximum Physical Attack Damage (Greater Crustacean's Claw)
+  'implicit.stat_2994988431': 'implicit.stat_3376335115',
+  // #% more Damage against Undead Monsters (Noble's Head)
+  'implicit.stat_1450081919': 'implicit.stat_2844915624',
+}
+
+const COVEN_QUEENS_CROWN_TWINS: Record<string, string> = {
+  'implicit.stat_261712318': 'implicit.stat_440826461',
+  'implicit.stat_1214601201': 'implicit.stat_137377270',
+  'implicit.stat_3376335115': 'implicit.stat_2994988431',
+  'implicit.stat_2844915624': 'implicit.stat_1450081919',
+}
+
+export function resolveVisceraImplicitStatId(
+  statId: string,
+  itemClass: string | undefined,
+  baseType: string | undefined,
+): string {
+  if (itemClass !== 'Viscera') return statId
+  const table = baseType === COVEN_QUEENS_CROWN ? COVEN_QUEENS_CROWN_TWINS : VISCERA_IMPLICIT_TWINS
+  return table[statId] ?? statId
+}
+
 export function resolveStaffBlockAttackStatId(statId: string, itemClass: string | undefined): string {
   if (!STAFF_BLOCK_ATTACK_IDS.has(statId)) return statId
   const isJewel = itemClass === 'Jewels' || itemClass === 'Abyss Jewels'

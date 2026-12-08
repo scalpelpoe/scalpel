@@ -127,6 +127,8 @@ function _matchModToStat(
   // "Require # fewer enemies to be Surrounded"): matched via the fewer->additional
   // variant, the value needs negating just like reduced/less.
   const isFewerMod = /\bfewer\b/i.test(modText)
+  // "slower" is the negative inverse of a "faster" stat, matched the same way.
+  const isSlowerMod = /\bslower\b/i.test(modText)
   // Detect if we flipped increased->reduced or more->less (value needs negation)
   const isFlippedToNegative = /\bincreased\b/i.test(modText) || /\bmore\b/i.test(modText)
 
@@ -208,6 +210,8 @@ function _matchModToStat(
         // fewer N is the trade API's -N). Skip if the stat itself says "fewer".
         const statHasFewer = /\bfewer\b/i.test(entry.text)
         if (isFewerMod && !statHasFewer && value != null && value > 0) value = -value
+        const statHasSlower = /\bslower\b/i.test(entry.text)
+        if (isSlowerMod && !statHasSlower && value != null && value > 0) value = -value
         // "increased" matched as "reduced" (or "more" as "less") -- negate
         if (variantFlipped && value != null && value > 0) value = -value
         // For option-based stats (like "Map contains #'s Citadel"), resolve the option ID
