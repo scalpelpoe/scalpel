@@ -1132,6 +1132,10 @@ export const api = {
     ipcRenderer.invoke(IPC_CHANNELS.STREAM.PUSH_NOW),
   streamListCharacters: (): Promise<import('@shared/contracts/stream').StreamCharacterOption[]> =>
     ipcRenderer.invoke(IPC_CHANNELS.STREAM.LIST_CHARACTERS),
+  streamClearCapturedGear: (): Promise<import('@shared/contracts/stream').StreamOverview> =>
+    ipcRenderer.invoke(IPC_CHANNELS.STREAM.CLEAR_CAPTURED_GEAR),
+  streamSetCharacterKey: (key: string | null): Promise<import('@shared/contracts/stream').StreamOverview> =>
+    ipcRenderer.invoke(IPC_CHANNELS.STREAM.SET_CHARACTER_KEY, key),
   onStreamOverview: (cb: (overview: import('@shared/contracts/stream').StreamOverview) => void): (() => void) => {
     const handler = (_: Electron.IpcRendererEvent, overview: import('@shared/contracts/stream').StreamOverview): void =>
       cb(overview)

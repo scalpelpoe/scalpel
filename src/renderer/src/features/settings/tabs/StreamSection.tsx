@@ -8,6 +8,16 @@ import { stripIpcErrorWrapper } from '@renderer/shared/utils'
 import { m } from '@shared/paraglide/messages.js'
 
 const AUTO = 'auto'
+/** The setup walkthrough on the website; the in-app FAQ has no Scalpel Stream section. */
+const GUIDE_URL = 'https://scalpel.fourth.party/faq#stream-setup'
+
+function GuideLink(): JSX.Element {
+  return (
+    <button className="text-[10px] text-text-dim underline p-0" onClick={() => void window.api.openExternal(GUIDE_URL)}>
+      {m.settings_stream_guide()}
+    </button>
+  )
+}
 
 function errorText(e: unknown): string {
   return stripIpcErrorWrapper(e instanceof Error ? e.message : String(e))
@@ -92,6 +102,7 @@ export function StreamSection(): JSX.Element {
   const [pairing, setPairing] = useState<{ code: string; expiresUtc: string } | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
   const [confirmingRemove, setConfirmingRemove] = useState(false)
+  const [keyDraft, setKeyDraft] = useState('')
 
   useEffect(() => {
     let alive = true
@@ -113,9 +124,10 @@ export function StreamSection(): JSX.Element {
 
   const enabled = overview?.settings.enabled ?? false
   const poeAccount = overview?.settings.poeAccount ?? ''
+  const keySet = overview?.characterKeySet ?? false
 
   useEffect(() => {
-    if (!enabled || !poeAccount) {
+    if (!enabled || (!poeAccount && !keySet)) {
       setCharacters([])
       return
     }
@@ -127,7 +139,7 @@ export function StreamSection(): JSX.Element {
     return () => {
       alive = false
     }
-  }, [enabled, poeAccount])
+  }, [enabled, poeAccount, keySet])
 
   const run = async (action: () => Promise<StreamOverview>): Promise<void> => {
     setBusy(true)
@@ -157,6 +169,17 @@ export function StreamSection(): JSX.Element {
       return next
     })
     return settled
+  }
+
+  /** Main checks the key against the endpoint before storing it; a refused key stays in the box. */
+  const saveKey = (): void => {
+    const key = keyDraft.trim()
+    if (!key || busy) return
+    void run(async () => {
+      const next = await window.api.streamSetCharacterKey(key)
+      setKeyDraft('')
+      return next
+    })
   }
 
   if (!overview) {
@@ -199,10 +222,53 @@ export function StreamSection(): JSX.Element {
           inlineLabel
           onChange={(next) => void run(() => (next ? window.api.streamEnable() : window.api.streamDisable()))}
         />
-        {!enabled && <p className="text-[10px] text-text-dim">{m.settings_stream_intro()}</p>}
+        {!enabled && (
+          <p className="text-[10px] text-text-dim">
+            {m.settings_stream_intro()} <GuideLink />
+          </p>
+        )}
 
         {enabled && (
           <>
+            <section>
+              <label>{m.settings_stream_key()}</label>
+              <div className="setting-box mt-[2px] min-h-[40px]">
+                {keySet ? (
+                  <>
+                    <span className="value text-accent">{m.settings_stream_key_connected()}</span>
+                    <button
+                      className="text-[11px] text-text-dim shrink-0 ml-2 px-3 py-[5px]"
+                      disabled={busy}
+                      onClick={() => void run(() => window.api.streamSetCharacterKey(null))}
+                    >
+                      {m.settings_stream_key_remove()}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <input
+                      className="value flex-1 bg-transparent outline-none"
+                      type="password"
+                      autoComplete="off"
+                      spellCheck={false}
+                      value={keyDraft}
+                      placeholder={m.settings_stream_key_placeholder()}
+                      onChange={(e) => setKeyDraft(e.target.value)}
+                      onBlur={saveKey}
+                      onKeyDown={(e) => e.key === 'Enter' && saveKey()}
+                    />
+                    <button className="primary" onClick={() => void window.api.openExternal(overview.characterKeyUrl)}>
+                      {m.settings_stream_key_get()}
+                    </button>
+                  </>
+                )}
+              </div>
+              <p className="text-[10px] text-text-dim mt-[4px] flex justify-between gap-2">
+                <span>{m.settings_stream_key_hint()}</span>
+                <GuideLink />
+              </p>
+            </section>
+
             <div className="grid grid-cols-2 gap-x-2 gap-y-[10px]">
               <CommitTextBox
                 label={m.settings_stream_poe_account()}
@@ -324,13 +390,27 @@ export function StreamSection(): JSX.Element {
                   {m.settings_stream_push_now()}
                 </button>
               </div>
-              {publisher.sourceUpdatedUtc && (
+              {publisher.capturedGear !== null ? (
+                publisher.capturedGear > 0 && (
+                  <p className="text-[10px] text-text-dim mt-[4px]">
+                    <button
+                      className="text-[10px] text-text-dim underline p-0"
+                      disabled={busy}
+                      onClick={() => void run(() => window.api.streamClearCapturedGear())}
+                    >
+                      {m.settings_stream_clear_captured()}
+                    </button>
+                  </p>
+                )
+              ) : publisher.sourceUpdatedUtc ? (
                 <p className="text-[10px] text-text-dim mt-[4px]">
-                  {m.settings_stream_source_age({ ago: formatTimeAgo(publisher.sourceUpdatedUtc) })}
+                  {keySet
+                    ? m.settings_stream_source_live({ ago: formatTimeAgo(publisher.sourceUpdatedUtc) })
+                    : m.settings_stream_source_age({ ago: formatTimeAgo(publisher.sourceUpdatedUtc) })}
                   {publisher.patchedSlots.length > 0 &&
                     ` · ${m.settings_stream_patched({ slots: publisher.patchedSlots.join(', ') })}`}
                 </p>
-              )}
+              ) : null}
             </section>
           </>
         )}

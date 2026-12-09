@@ -19,6 +19,8 @@ import { clip } from './text'
 export interface NormalizeOptions {
   now: Date
   hideCharacterName: boolean
+  /** Where the character came from; poe.ninja unless the caller says otherwise. */
+  sourceKind?: string
 }
 
 export interface NormalizedCharacter {
@@ -356,7 +358,7 @@ export function normalizeCharacter(raw: NinjaCharacter, opts: NormalizeOptions):
       league: clip(raw.league),
       activeWeaponSet: raw.useSecondWeaponSet ? 2 : 1,
     },
-    source: { kind: 'poe.ninja', updatedUtc: toIsoUtc(raw.updatedUtc, opts.now) },
+    source: { kind: opts.sourceKind ?? 'poe.ninja', updatedUtc: toIsoUtc(raw.updatedUtc, opts.now) },
     publishedUtc: opts.now.toISOString(),
     equipment,
     flasks,

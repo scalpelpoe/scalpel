@@ -1,0 +1,285 @@
+{
+  "tree": "0_5",
+  "keystones": {
+    "52": {
+      "name": "Zealot's Oath",
+      "icon": "passives/liferegentoenergyshield.webp",
+      "stats": [
+        "Excess Life Recovery from Regeneration is applied to Energy Shield",
+        "Energy Shield does not Recharge"
+      ]
+    },
+    "9085": {
+      "name": "Crimson Assault",
+      "icon": "passives/crimsonassaultkeystone.webp",
+      "stats": [
+        "Bleeding you inflict is Aggravated",
+        "Base Bleeding Duration is 1 second",
+        "50% more Magnitude of Bleeding you inflict"
+      ]
+    },
+    "11230": {
+      "name": "Ritual Cadence",
+      "icon": "passives/sorceressinvocationspellskeystone.webp",
+      "stats": [
+        "Invocation Skills instead Trigger Spells every 2 seconds",
+        "Invocation Skills cannot gain Energy while Triggering Spells",
+        "Invoked Spells consume 50% less Energy"
+      ]
+    },
+    "14226": {
+      "name": "Dance with Death",
+      "icon": "passives/dancewithdeathkeystone.webp",
+      "stats": [
+        "25% more Skill Speed while Off Hand is empty and you have",
+        "a One-Handed Martial Weapon equipped in your Main Hand"
+      ]
+    },
+    "14540": {
+      "name": "Unwavering Stance",
+      "icon": "passives/keystoneunwaveringstance.webp",
+      "stats": [
+        "Cannot be Light Stunned",
+        "Cannot Dodge Roll or Sprint"
+      ]
+    },
+    "18684": {
+      "name": "Avatar of Fire",
+      "icon": "passives/keystoneavataroffire.webp",
+      "stats": [
+        "75% of Damage Converted to Fire Damage",
+        "Deal no Non-Fire Damage"
+      ]
+    },
+    "19288": {
+      "name": "Glancing Blows",
+      "icon": "passives/glancingblows.webp",
+      "stats": [
+        "Chance to Evade is Unlucky",
+        "Chance to Deflect is Lucky"
+      ]
+    },
+    "25100": {
+      "name": "Oasis",
+      "icon": "passives/oasiskeystone2.webp",
+      "stats": [
+        "Cannot use Charms",
+        "30% more Recovery from Flasks"
+      ]
+    },
+    "25520": {
+      "name": "Resonance",
+      "icon": "passives/resonancekeystone.webp",
+      "stats": [
+        "Gain Power Charges instead of Frenzy Charges",
+        "Gain Frenzy Charges instead of Endurance Charges",
+        "Gain Endurance Charges instead of Power Charges"
+      ]
+    },
+    "28492": {
+      "name": "Iron Reflexes",
+      "icon": "passives/keystoneironreflexes.webp",
+      "stats": [
+        "Converts all Evasion Rating to Armour"
+      ]
+    },
+    "32349": {
+      "name": "Giant's Blood",
+      "icon": "passives/giantbloodkeystone.webp",
+      "stats": [
+        "You can wield Two-Handed Axes, Maces and Swords in one hand",
+        "Triple Attribute requirements of Martial Weapons",
+        "Inherent Life granted by Strength is halved"
+      ]
+    },
+    "33369": {
+      "name": "Vaal Pact",
+      "icon": "passives/vaalpact.webp",
+      "stats": [
+        "50% more amount of Life Leeched",
+        "Leech Life 67% less quickly",
+        "Cannot Recover Life other than from Leech",
+        "Life Leech effects are not removed when Unreserved Life is Filled"
+      ]
+    },
+    "33404": {
+      "name": "Eternal Youth",
+      "icon": "passives/eternalyouth.webp",
+      "stats": [
+        "Life Recharges instead of Energy Shield",
+        "50% less Life Recovery from Flasks"
+      ]
+    },
+    "33979": {
+      "name": "Conduit",
+      "icon": "passives/keystoneconduit.webp",
+      "stats": [
+        "If you would gain a Charge, Allies in your Presence gain that Charge instead"
+      ]
+    },
+    "34497": {
+      "name": "Heartstopper",
+      "icon": "passives/heartstopperkeystone.webp",
+      "stats": [
+        "Take 50% less Damage over Time if you've started taking Damage over Time in the past second",
+        "Take 50% more Damage over Time if you haven't started taking Damage over Time in the past second"
+      ]
+    },
+    "37484": {
+      "name": "Primal Hunger",
+      "icon": "passives/druidragekeystone.webp",
+      "stats": [
+        "100% more Maximum Rage",
+        "Regenerate 1 Rage per second per 4 Rage spent Recently",
+        "No Rage effect"
+      ]
+    },
+    "39935": {
+      "name": "Necromantic Talisman",
+      "icon": "passives/necromantictalismankeystone.webp",
+      "stats": [
+        "All bonuses from Equipped Amulet apply to your Minions instead of you"
+      ]
+    },
+    "41861": {
+      "name": "Trusted Kinship",
+      "icon": "passives/multiplebeastcompanionskeystone.webp",
+      "stats": [
+        "You can have two Companions of different types",
+        "30% more Reservation Efficiency of Companion Skills",
+        "20% less Reservation Efficiency of non-Companion Skills"
+      ]
+    },
+    "42680": {
+      "name": "Blackflame Covenant",
+      "icon": "passives/firespellsbecomechaosspellskeystone.webp",
+      "stats": [
+        "Fire Spells Convert 100% of Fire Damage to Chaos Damage",
+        "Chaos Damage from Fire Spells Contributes to Flammability and Ignite Magnitudes",
+        "Ignite inflicted with Fire Spells deals Chaos Damage instead of Fire Damage"
+      ]
+    },
+    "44017": {
+      "name": "Resolute Technique",
+      "icon": "passives/keystoneresolutetechnique.webp",
+      "stats": [
+        "Accuracy Rating is Doubled",
+        "Never deal Critical Hits"
+      ]
+    },
+    "45202": {
+      "name": "Ancestral Bond",
+      "icon": "passives/totemmax.webp",
+      "stats": [
+        "Your Totem Limit is doubled",
+        "No Charge requirement for placing Totems",
+        "Totems reserve 75 Spirit each"
+      ]
+    },
+    "45918": {
+      "name": "Mind Over Matter",
+      "icon": "passives/heroicspirit.webp",
+      "stats": [
+        "All Damage is taken from Mana before Life",
+        "50% less Mana Recovery Rate"
+      ]
+    },
+    "46742": {
+      "name": "Elemental Equilibrium",
+      "icon": "passives/keystoneelementalequilibrium.webp",
+      "stats": [
+        "Create Lightning Infusion Remnants instead of Fire",
+        "Create Cold Infusion Remnants instead of Lightning",
+        "Create Fire Infusion Remnants instead of Cold"
+      ]
+    },
+    "47759": {
+      "name": "Whispers of Doom",
+      "icon": "passives/keystonewhispersofdoom.webp",
+      "stats": [
+        "You can apply an additional Curse",
+        "Double Activation Delay of Curses"
+      ]
+    },
+    "49363": {
+      "name": "Wildsurge Incantation",
+      "icon": "passives/druidwildsurgeincantation.webp",
+      "stats": [
+        "Storm and Plant Spells:",
+        "deal 50% more damage",
+        "cost 50% less",
+        "have 75% less duration"
+      ]
+    },
+    "49547": {
+      "name": "Scarred Faith",
+      "icon": "passives/druidalternateenergyshield.webp",
+      "stats": [
+        "5% of Physical Damage prevented Recouped as Energy Shield per enemy Power",
+        "Energy Shield does not Recharge",
+        "You cannot Recover Energy Shield from Regeneration",
+        "You cannot Recover Energy Shield to above Armour"
+      ]
+    },
+    "51749": {
+      "name": "Blood Magic",
+      "icon": "passives/keystonebloodmagic.webp",
+      "stats": [
+        "You have no Mana",
+        "Skill Mana Costs Converted to Life Costs"
+      ]
+    },
+    "55048": {
+      "name": "Pain Attunement",
+      "icon": "passives/keystonepainattunement.webp",
+      "stats": [
+        "30% less Critical Damage Bonus when on Full Life",
+        "30% more Critical Damage Bonus when on Low Life"
+      ]
+    },
+    "56349": {
+      "name": "Chaos Inoculation",
+      "icon": "passives/keystonechaosinoculation.webp",
+      "stats": [
+        "Maximum Life is 1",
+        "Immune to Chaos Damage and Bleeding"
+      ]
+    },
+    "56605": {
+      "name": "Bulwark",
+      "icon": "passives/bulwarkkeystone.webp",
+      "stats": [
+        "Dodge Roll cannot Avoid Damage",
+        "Take 30% less Damage from Hits while Dodge Rolling"
+      ]
+    },
+    "57513": {
+      "name": "Eldritch Battery",
+      "icon": "passives/keystoneeldritchbattery.webp",
+      "stats": [
+        "Convert 100% of maximum Energy Shield to maximum Mana",
+        "Mana Costs are Doubled"
+      ]
+    },
+    "61942": {
+      "name": "Lord of the Wilds",
+      "icon": "passives/druidanimism.webp",
+      "stats": [
+        "You can equip a non-Unique Sceptre while wielding a Talisman",
+        "50% less Spirit",
+        "Non-Minion Skills have 50% less Reservation Efficiency"
+      ]
+    },
+    "64601": {
+      "name": "Hollow Palm Technique",
+      "icon": "passives/hollowpalmtechniquekeystone.webp",
+      "stats": [
+        "Can Attack as though using a Quarterstaff while both of your hand slots are empty",
+        "Unarmed Attacks that would use an Equipped Quarterstaff's damage have:",
+        "Base Unarmed Physical damage replaced with damage based on their Skill Level",
+        "1% more Attack Speed per 75 Item Evasion on Equipped Armour Items",
+        "+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Items"
+      ]
+    }
+  }
+}

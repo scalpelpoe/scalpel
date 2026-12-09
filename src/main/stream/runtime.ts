@@ -1,4 +1,10 @@
-import type { PairingCodeResponse, PriceCheck, ProfileState, ProfileStatus } from '@scalpel/stream-contract'
+import type {
+  PairingCodeResponse,
+  PriceCheck,
+  ProfileState,
+  ProfileStatus,
+  StreamSnapshot,
+} from '@scalpel/stream-contract'
 import {
   DEFAULT_STREAM_SETTINGS,
   type StreamCharacterOption,
@@ -10,7 +16,8 @@ import bundledPoe2Icons from '@scalpel/item-data/poe2.json'
 import type { StreamTierDataset } from '@shared/data/tiers/types'
 import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
 import type { AppSettings, PoeItem } from '@shared/types'
-import { net } from 'electron'
+import path from 'node:path'
+import { app, net } from 'electron'
 import type Store from 'electron-store'
 import { desktop } from '../desktop'
 import { isGameAttached, onGameAttachedChange } from '../game-presence'
@@ -23,7 +30,8 @@ import { ensureStatsLoaded } from '../trade/stat-matcher'
 import { getStatsFetched } from '../trade/stat-matcher/stats-cache'
 import { getProfileBackedSetting } from '../profiles/profile-settings'
 import { type ApiFetch, createStreamClient, STREAM_API, StreamApiError } from './client'
-import { paperdollSide, slotForItem, snapshotItemFromClipboard } from './clipboard-item'
+import { captureTarget, snapshotItemFromClipboard } from './clipboard-item'
+import { buildLocalSnapshot, createLocalGearStore } from './local-gear'
 import { enrichCharacter, toSnapshotPrice } from './enrich'
 import { createStatsGate } from './stats-gate'
 import { normalizeCharacter } from './normalize'
@@ -32,11 +40,24 @@ import { debugWarn } from './debug-warn'
 import { buildPriceCheck, priceCheckLeague } from './price-query'
 import { normalizeBuildGuideUrl } from './links'
 import { streamTheme, watchThemeChanges } from './theme'
-import { createPublisher, type Publisher } from './publisher'
+import { createPublisher, PATCH_TTL_MS, type Publisher } from './publisher'
 import { normalizePoeAccount } from '@shared/poe-account'
 import type { NinjaItemData } from './sources/ninja-types'
+import {
+  CHARACTER_ENDPOINT,
+  CHARACTER_KEY_URL,
+  createCharacterEndpointSource,
+  type EndpointFetch,
+} from './sources/character-endpoint'
 import { createPoeNinjaSource, type SourceFetch } from './sources/poe-ninja'
-import { clearStreamToken, loadStreamToken, saveStreamToken } from './token-store'
+import {
+  clearCharacterKey,
+  clearStreamToken,
+  loadCharacterKey,
+  loadStreamToken,
+  saveCharacterKey,
+  saveStreamToken,
+} from './token-store'
 
 /** Public viewer site (the stream-viewer web build). */
 export const STREAM_LIVE_BASE = 'https://live.scalpel.fourth.party'
@@ -44,6 +65,7 @@ export const STREAM_LIVE_BASE = 'https://live.scalpel.fourth.party'
 // Dev overrides so the whole loop can run against `wrangler dev` and a local viewer.
 const API_BASE = process.env.SCALPEL_STREAM_API || STREAM_API
 const LIVE_BASE = process.env.SCALPEL_STREAM_LIVE || STREAM_LIVE_BASE
+const CHARACTERS_BASE = process.env.SCALPEL_STREAM_CHARACTERS || CHARACTER_ENDPOINT
 const USER_AGENT = 'Scalpel-Stream'
 const PROFILE_CACHE_MS = 60_000
 const bundledIcons = bundledPoe2Icons as Record<string, string>
@@ -75,6 +97,10 @@ export interface StreamRuntime {
   listCharacters(): Promise<StreamCharacterOption[]>
   /** "Update Stream Slot" macro: copy the hovered equipped item and show it in its slot now. */
   patchFromHoveredItem(capture: () => Promise<PoeItem | null>): Promise<void>
+  /** Forget the hotkey-captured gear of the published character. */
+  clearCapturedGear(): Promise<StreamOverview>
+  /** Store the streamer's character-data key after checking it works; null or empty removes it. */
+  setCharacterKey(key: string | null): Promise<StreamOverview>
 }
 
 /** Price checks need the trade stats. Both publish paths are gated on them without
@@ -110,9 +136,26 @@ export function createStreamRuntime(
   const apiFetch: ApiFetch = (url, init) =>
     net.fetch(url, { method: init.method, headers: { ...init.headers, 'User-Agent': USER_AGENT }, body: init.body })
 
+  // The key is the streamer's credential: never cached to disk by the network stack.
+  const endpointFetch: EndpointFetch = (url, headers) =>
+    net.fetch(url, {
+      headers: { ...headers, 'User-Agent': `${USER_AGENT}/${app.getVersion()}` },
+      cache: 'no-store',
+    })
+
   loadStreamTiers()
   const source = createPoeNinjaSource(sourceFetch)
+  /** undefined until the key file has been read once. */
+  let characterKey: string | null | undefined
+  const getCharacterKey = async (): Promise<string | null> => {
+    if (characterKey === undefined) characterKey = await loadCharacterKey()
+    return characterKey
+  }
+  const keyed = createCharacterEndpointSource(endpointFetch, getCharacterKey, CHARACTERS_BASE)
   const client = createStreamClient(apiFetch, API_BASE)
+  const localGear = createLocalGearStore(path.join(app.getPath('userData'), 'stream-gear.json'))
+  const theme = (): StreamSnapshot['theme'] =>
+    streamTheme({ themeId: store.get('themeId'), customThemePalette: store.get('customThemePalette') })
 
   let profile: { value: ProfileStatus | null; error: string | null; at: number } = { value: null, error: null, at: 0 }
 
@@ -131,6 +174,8 @@ export function createStreamRuntime(
     return {
       settings: getSettings(),
       publisher: publisher.getStatus(),
+      characterKeySet: !!characterKey,
+      characterKeyUrl: CHARACTER_KEY_URL,
       profile: profile.value,
       profileError: profile.error,
       publicUrl,
@@ -140,9 +185,10 @@ export function createStreamRuntime(
 
   const publisher = createPublisher({
     source,
+    keyedSource: async () => ((await getCharacterKey()) ? keyed : null),
     client,
-    build: (raw, hideCharacterName) => {
-      const normalized = normalizeCharacter(raw, { now: new Date(), hideCharacterName })
+    build: (raw, hideCharacterName, sourceKind) => {
+      const normalized = normalizeCharacter(raw, { now: new Date(), hideCharacterName, sourceKind })
       // Tier data and prices are loaded for the game Scalpel is attached to; a
       // forced push from PoE1 mode skips enrichment rather than mixing games.
       const poe2 = getPoeVersion() === 2
@@ -156,12 +202,13 @@ export function createStreamRuntime(
             )
           : undefined,
       })
-      const snapshot = {
-        ...normalized.snapshot,
-        theme: streamTheme({ themeId: store.get('themeId'), customThemePalette: store.get('customThemePalette') }),
-      }
-      return { snapshot, warnings: normalized.warnings }
+      return { snapshot: { ...normalized.snapshot, theme: theme() }, warnings: normalized.warnings }
     },
+    localGear,
+    buildLocal: (who, gear, hideCharacterName) => ({
+      ...buildLocalSnapshot(who, gear, { now: new Date(), hideCharacterName, recentMs: PATCH_TTL_MS }),
+      theme: theme(),
+    }),
     getPrefs: getSettings,
     getToken: loadStreamToken,
     isGameActive: () => isGameAttached() && getPoeVersion() === 2,
@@ -223,7 +270,16 @@ export function createStreamRuntime(
     }
   }
 
+  /** The key names its own account: the account setting follows it, and a pin on
+   *  another account's character goes. */
+  function adoptAccount(account: string | null): void {
+    const current = getSettings()
+    if (!account || account === current.poeAccount) return
+    saveSettings({ ...current, poeAccount: account, pinnedCharacter: null })
+  }
+
   async function fresh(): Promise<StreamOverview> {
+    await getCharacterKey()
     await refreshProfile(true)
     void autofillAccount()
     const overview = overviewNow()
@@ -245,6 +301,7 @@ export function createStreamRuntime(
     publisher,
 
     async getOverview() {
+      await getCharacterKey()
       await refreshProfile()
       void autofillAccount()
       return overviewNow()
@@ -284,6 +341,8 @@ export function createStreamRuntime(
         }
       }
       await clearStreamToken()
+      await clearCharacterKey()
+      characterKey = null
       saveSettings({ ...DEFAULT_STREAM_SETTINGS, poeAccount: settings.poeAccount })
       publisher.refresh()
       return fresh()
@@ -329,8 +388,9 @@ export function createStreamRuntime(
 
     async listCharacters() {
       const account = getSettings().poeAccount
-      if (!account) return []
-      const rows = await source.accountCharacters(account)
+      const hasKey = !!(await getCharacterKey())
+      if (!account && !hasKey) return []
+      const rows = await (hasKey ? keyed : source).accountCharacters(account)
       return rows.map((r) => ({ account: r.account, name: r.name, league: r.league, level: r.level }))
     },
 
@@ -346,10 +406,15 @@ export function createStreamRuntime(
 
       const cursor = desktop.getCursorScreenPoint()
       const game = desktop.getGameBounds()
-      const side = cursor && game ? paperdollSide(cursor.x, game, POE_SIDEBAR_RATIO) : 'left'
-      const slot = slotForItem(item, side, base.character.activeWeaponSet)
-      if (!slot) {
-        debugWarn(`slot patch skipped: ${item.itemClass} has no paperdoll slot`)
+      const target = captureTarget(
+        item,
+        cursor?.x ?? null,
+        game ?? null,
+        POE_SIDEBAR_RATIO,
+        base.character.activeWeaponSet,
+      )
+      if (!target) {
+        debugWarn(`slot patch skipped: ${item.itemClass} isn't worn gear`)
         return
       }
       const league = priceCheckLeague(getProfileBackedSetting(store, 'league'), base.character.league)
@@ -366,10 +431,31 @@ export function createStreamRuntime(
         return
       }
       try {
-        await publisher.applyPatch(slot, patched)
+        await publisher.capture(target, { item: patched, itemClass: item.itemClass })
       } catch (e) {
         debugWarn('slot patch failed:', (e as Error).message)
       }
+    },
+
+    async clearCapturedGear() {
+      await publisher.clearCaptured()
+      return fresh()
+    },
+
+    async setCharacterKey(key) {
+      const next = key?.trim() ?? ''
+      if (next) {
+        // A key that can't list characters is refused here, before it replaces a working one.
+        const { account } = await keyed.verify(next)
+        await saveCharacterKey(next)
+        characterKey = next
+        adoptAccount(account)
+      } else {
+        await clearCharacterKey()
+        characterKey = null
+      }
+      void publisher.pushNow().catch(() => {})
+      return fresh()
     },
   }
 }

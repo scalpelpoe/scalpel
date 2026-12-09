@@ -29,12 +29,17 @@ const publisher = (patch: Partial<StreamPublisherStatus> = {}): StreamPublisherS
   error: null,
   warnings: [],
   patchedSlots: [],
+  capturedGear: null,
   ...patch,
 })
+
+const KEY_URL = 'https://exilecompass.com/scalpel'
 
 const off = (): StreamOverview => ({
   settings: { ...DEFAULT_STREAM_SETTINGS },
   publisher: publisher(),
+  characterKeySet: false,
+  characterKeyUrl: KEY_URL,
   profile: null,
   profileError: null,
   publicUrl: null,
@@ -45,6 +50,8 @@ const off = (): StreamOverview => ({
 const unlinked = (patch: Partial<StreamOverview> = {}): StreamOverview => ({
   settings: { ...DEFAULT_STREAM_SETTINGS, enabled: true, profileId: PROFILE_ID, poeAccount: 'aer0_#2690' },
   publisher: publisher({ phase: 'waiting-for-game' }),
+  characterKeySet: false,
+  characterKeyUrl: KEY_URL,
   profile: { profileId: PROFILE_ID, state: 'live', hideCharacterName: false, slug: null, twitch: null, head: null },
   profileError: null,
   publicUrl: `${LIVE}/p/${PROFILE_ID}`,
@@ -107,6 +114,21 @@ function installStreamApi(initial: StreamOverview): void {
     streamPushNow: async () =>
       set({ ...current, publisher: { ...current.publisher, phase: 'idle', error: null, lastPushUtc: ago(0) } }),
     streamListCharacters: async () => CHARACTERS,
+    streamClearCapturedGear: async () => set({ ...current, publisher: { ...current.publisher, capturedGear: 0 } }),
+    // Any key starting "ecs_" is accepted; anything else gets the endpoint's refusal.
+    streamSetCharacterKey: async (key: string | null) => {
+      if (key && !key.startsWith('ecs_')) {
+        throw new Error(
+          "ExileCompass doesn't recognise your key. Create a new one there and paste it in Scalpel Stream settings.",
+        )
+      }
+      return set({
+        ...current,
+        characterKeySet: !!key,
+        publisher: { ...current.publisher, capturedGear: key ? null : current.publisher.capturedGear },
+      })
+    },
+    openExternal: async () => undefined,
   })
 }
 
@@ -141,6 +163,31 @@ export const Live: Story = { args: { initial: () => live() } }
 
 /** After the "Update Stream Slot" macro, until poe.ninja catches up. */
 export const SlotPatched: Story = { args: { initial: () => live({ patchedSlots: ['Ring2', 'Helm'] }) } }
+
+/** poe.ninja names the character but not its gear: the hotkey's captures are the gear. */
+export const CapturedGear: Story = { args: { initial: () => live({ capturedGear: 9, sourceUpdatedUtc: ago(0) }) } }
+
+/** Captured-gear mode before the streamer has captured anything. */
+export const NothingCaptured: Story = { args: { initial: () => live({ capturedGear: 0, sourceUpdatedUtc: ago(0) }) } }
+
+/** A key is stored: gear, skills and jewels come from the streamer's own account. */
+export const KeyConnected: Story = {
+  args: { initial: () => ({ ...live({ sourceUpdatedUtc: ago(1) }), characterKeySet: true }) },
+}
+
+/** The endpoint stopped accepting the stored key. */
+export const KeyRefused: Story = {
+  args: {
+    initial: () => ({
+      ...live({
+        phase: 'error',
+        error:
+          "ExileCompass doesn't recognise your key. Create a new one there and paste it in Scalpel Stream settings.",
+      }),
+      characterKeySet: true,
+    }),
+  },
+}
 
 export const Working: Story = { args: { initial: () => live({ phase: 'working' }) } }
 

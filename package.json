@@ -26,6 +26,7 @@
     "sync-league": "node scripts/sync-league-data.js && node scripts/sync-div-map-drops.js",
     "sync-div-map-drops": "node scripts/sync-div-map-drops.js",
     "sync-dust": "node scripts/sync-dust-values.js",
+    "sync-stream-keystones": "node scripts/sync-stream-keystones.js",
     "sync-icons": "npm --prefix packages/item-data run sync:poe1 --",
     "dist:win": "npm run build && electron-builder --win --x64",
     "dist:linux": "npm run build && electron-builder --linux AppImage --x64",

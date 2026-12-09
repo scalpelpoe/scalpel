@@ -27,7 +27,10 @@ export type SourceFetch = (url: string, init?: { signal?: AbortSignal }) => Prom
 export class SourceError extends Error {
   constructor(
     message: string,
-    readonly kind: 'network' | 'not-found' | 'format',
+    /** `auth`: the source refused the streamer's key; retrying won't help until they act. */
+    readonly kind: 'network' | 'not-found' | 'format' | 'auth',
+    /** How long the source asked callers to wait, when it said. */
+    readonly retryAfterSec: number | null = null,
   ) {
     super(message)
   }
@@ -47,6 +50,8 @@ export interface ProfileCharacter {
   updatedUtc: string
   /** The character poe.ninja last saw the account play. */
   isCurrent: boolean
+  /** Main skills, as the profile lists them: names and gem art only. */
+  skills: Array<{ name: string; icon: string | null }>
 }
 
 export type CharacterRef = Pick<ProfileCharacter, 'account' | 'leagueUrl' | 'name'>
@@ -82,7 +87,7 @@ function parseEvent(block: string): { event: string; data: string } {
 /** The profile model spells an absent field `null` (socketed runes and gems carry
  *  `inventoryId`, `x`, `y`, `mods`... as null) where the builds endpoints leave it out.
  *  Dropping those lets one schema read both; array slots stay put. */
-function dropNulls(value: unknown): unknown {
+export function dropNulls(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(dropNulls)
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {}
@@ -222,6 +227,7 @@ export function createPoeNinjaSource(fetcher: SourceFetch, now: () => number = D
                 className: c.className ?? null,
                 updatedUtc: c.updated,
                 isCurrent: c.isCurrent,
+                skills: c.skills.map((s) => ({ name: s.name, icon: s.icon ?? null })),
               },
             ]
           : [],

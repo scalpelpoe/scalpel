@@ -37,6 +37,10 @@ export function registerStreamHandlers(store: Store<AppSettings>): void {
   ipcMain.handle(CH.UPDATE_SETTINGS, (_evt, patch: StreamSettingsPatch) => rt.updateSettings(patch ?? {}))
   ipcMain.handle(CH.PUSH_NOW, () => rt.pushNow())
   ipcMain.handle(CH.LIST_CHARACTERS, () => rt.listCharacters())
+  ipcMain.handle(CH.CLEAR_CAPTURED_GEAR, () => rt.clearCapturedGear())
+  ipcMain.handle(CH.SET_CHARACTER_KEY, (_evt, key: string | null) =>
+    rt.setCharacterKey(typeof key === 'string' ? key : null),
+  )
 
   // net.fetch needs a ready app; the publisher's first cycle may fetch.
   void app.whenReady().then(() => rt.publisher.start())

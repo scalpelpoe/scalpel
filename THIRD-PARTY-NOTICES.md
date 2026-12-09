@@ -58,7 +58,8 @@ Scalpel includes the following third-party software and data:
 
 - Source: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2
 - License: MIT
-- Files: `packages/stream-viewer/src/assets/item-frame/` (item tooltip header and separator art)
+- Files: `packages/stream-viewer/src/assets/item-frame/` (item tooltip header and separator art),
+  `src/shared/data/stream/keystones-poe2.json` (keystone names and stat lines from its passive tree export)
 
 ### Awakened PoE Trade (SnosMe/awakened-poe-trade)
 

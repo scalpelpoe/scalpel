@@ -12,8 +12,10 @@ import {
   type PublisherStatus,
   type StreamPrefs,
 } from './publisher'
+import { buildLocalSnapshot, EMPTY_GEAR, type LocalGear, type LocalGearStore } from './local-gear'
+import type { KeyedSource } from './sources/character-endpoint'
 import type { NinjaCharacter } from './sources/ninja-types'
-import type { PoeNinjaSource, ProfileCharacter } from './sources/poe-ninja'
+import { type PoeNinjaSource, type ProfileCharacter, SourceError } from './sources/poe-ninja'
 
 const base = sample as StreamSnapshot
 
@@ -27,6 +29,7 @@ function profileCharacter(updatedUtc: string, patch: Partial<ProfileCharacter> =
     className: 'Gemling Legionnaire',
     updatedUtc,
     isCurrent: true,
+    skills: [{ name: 'Gas Arrow', icon: 'https://web.poecdn.com/gen/image/gas-arrow.png' }],
     ...patch,
   }
 }
@@ -73,6 +76,12 @@ function setup(overrides: Partial<PublisherDeps> = {}, prefs: Partial<StreamPref
     ...prefs,
   }
   const gameActive = { value: true }
+  const stored = new Map<string, LocalGear>()
+  const localGear: LocalGearStore = {
+    load: async (key) => stored.get(key) ?? EMPTY_GEAR,
+    save: async (key, gear) => void stored.set(key, gear),
+    clear: async (key) => void stored.delete(key),
+  }
   const publisher = createPublisher({
     source,
     client: client as unknown as StreamClient,
@@ -82,6 +91,9 @@ function setup(overrides: Partial<PublisherDeps> = {}, prefs: Partial<StreamPref
       if (snapshot.equipment.Ring2) snapshot.equipment.Ring2.name = ringName
       return { snapshot, warnings: [] }
     },
+    localGear,
+    buildLocal: (who, gear, hideCharacterName) =>
+      buildLocalSnapshot(who, gear, { now: new Date(), hideCharacterName, recentMs: PATCH_TTL_MS }),
     getPrefs: () => currentPrefs,
     getToken: async () => 'tok',
     isGameActive: () => gameActive.value,
@@ -93,6 +105,7 @@ function setup(overrides: Partial<PublisherDeps> = {}, prefs: Partial<StreamPref
     source,
     client,
     statuses,
+    stored,
     prefs: currentPrefs,
     gameActive,
     setUpdated: (v: string) => {
@@ -406,6 +419,222 @@ describe('createPublisher', () => {
   it('refuses patches before the first publish', async () => {
     const t = setup({}, { enabled: false })
     await expect(t.publisher.applyPatch('Ring', base.equipment.Ring as SnapshotItem)).rejects.toThrow(/not published/)
+  })
+})
+
+describe('captured gear', () => {
+  const ring = (name: string): SnapshotItem => ({ ...structuredClone(base.equipment.Ring2 as SnapshotItem), name })
+  const noGear = () => Promise.reject(new SourceError('poe.ninja has no such character', 'not-found'))
+  const capture = async (t: ReturnType<typeof setup>, ...args: Parameters<typeof t.publisher.capture>) => {
+    const done = t.publisher.capture(...args)
+    await vi.advanceTimersByTimeAsync(MIN_PUSH_GAP_MS)
+    await done
+  }
+
+  it('publishes the character from the profile when poe.ninja has no gear for it', async () => {
+    const t = setup()
+    t.source.fetchCharacter.mockImplementation(noGear)
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus()).toMatchObject({ phase: 'idle', error: null, capturedGear: 0 })
+    const [first] = t.pushed()
+    expect(first.character).toMatchObject({ name: 'GassiusClay', class: 'Gemling Legionnaire', level: 95 })
+    expect(first.source.kind).toBe('scalpel')
+    expect(first.equipment).toEqual({})
+    expect(first.skills.map((s) => s.gem.name)).toEqual(['Gas Arrow'])
+  })
+
+  it('keeps hotkey captures as the gear, across restarts and poe.ninja updates', async () => {
+    const t = setup()
+    t.source.fetchCharacter.mockImplementation(noGear)
+    t.publisher.start()
+    await settle()
+    await capture(t, { kind: 'slot', slot: 'Ring2' }, { item: ring('Fresh Ring'), itemClass: 'Rings' })
+    await capture(t, { kind: 'flask', flask: 'life' }, { item: ring('Life Flask'), itemClass: 'Life Flasks' })
+    expect(t.pushed().at(-1)?.equipment.Ring2?.name).toBe('Fresh Ring')
+    expect(
+      t
+        .pushed()
+        .at(-1)
+        ?.flasks.map((f) => f.name),
+    ).toEqual(['Life Flask'])
+    expect(t.pushed().at(-1)?.patches).toEqual([{ slot: 'Ring2', atUtc: expect.any(String) }])
+    expect(t.publisher.getStatus().capturedGear).toBe(2)
+
+    // Long after the patch TTL, a profile update republishes the same captured gear, unmarked.
+    await vi.advanceTimersByTimeAsync(PATCH_TTL_MS + CHECK_INTERVAL_MS)
+    t.setUpdated('2026-09-30T10:00:00Z')
+    await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS)
+    expect(t.pushed().at(-1)?.equipment.Ring2?.name).toBe('Fresh Ring')
+    expect(t.pushed().at(-1)?.patches).toEqual([])
+
+    // A fresh publisher over the same store (an app restart) starts from the captures.
+    const again = setup({
+      localGear: { load: async (k) => t.stored.get(k) ?? EMPTY_GEAR, save: async () => {}, clear: async () => {} },
+    })
+    again.source.fetchCharacter.mockImplementation(noGear)
+    again.publisher.start()
+    await settle()
+    expect(again.pushed()[0].equipment.Ring2?.name).toBe('Fresh Ring')
+  })
+
+  it('drops the "just updated" marker once a capture is old, without a profile change', async () => {
+    const t = setup()
+    t.source.fetchCharacter.mockImplementation(noGear)
+    t.publisher.start()
+    await settle()
+    await capture(t, { kind: 'slot', slot: 'Helm' }, { item: ring('Crown'), itemClass: 'Helmets' })
+    const before = t.client.putSnapshot.mock.calls.length
+    await vi.advanceTimersByTimeAsync(PATCH_TTL_MS + CHECK_INTERVAL_MS)
+    expect(t.client.putSnapshot.mock.calls.length).toBe(before + 1)
+    expect(t.pushed().at(-1)?.patches).toEqual([])
+    expect(t.pushed().at(-1)?.equipment.Helm?.name).toBe('Crown')
+  })
+
+  it('clears captured gear on request', async () => {
+    const t = setup()
+    t.source.fetchCharacter.mockImplementation(noGear)
+    t.publisher.start()
+    await settle()
+    await capture(t, { kind: 'slot', slot: 'Helm' }, { item: ring('Crown'), itemClass: 'Helmets' })
+    const cleared = t.publisher.clearCaptured()
+    await vi.advanceTimersByTimeAsync(MIN_PUSH_GAP_MS)
+    await cleared
+    expect(t.pushed().at(-1)?.equipment).toEqual({})
+    expect(t.publisher.getStatus().capturedGear).toBe(0)
+    expect(t.stored.size).toBe(0)
+  })
+
+  it('returns to poe.ninja gear when it serves the character again', async () => {
+    const t = setup()
+    t.source.fetchCharacter.mockImplementationOnce(noGear)
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus().capturedGear).toBe(0)
+    t.setUpdated('2026-09-29T11:00:00Z')
+    await vi.advanceTimersByTimeAsync(CHECK_INTERVAL_MS)
+    expect(t.publisher.getStatus().capturedGear).toBeNull()
+    expect(t.pushed().at(-1)?.source.kind).toBe('test')
+  })
+
+  it('still fails and backs off when poe.ninja is unreachable', async () => {
+    const t = setup()
+    t.source.fetchCharacter.mockRejectedValue(new SourceError('poe.ninja answered 503', 'network'))
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus()).toMatchObject({ phase: 'error', error: 'poe.ninja answered 503' })
+    expect(t.client.putSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('ignores flask and charm captures while poe.ninja supplies the gear', async () => {
+    const t = setup()
+    t.publisher.start()
+    await settle()
+    await t.publisher.capture({ kind: 'flask', flask: 'mana' }, { item: ring('Mana Flask'), itemClass: 'Mana Flasks' })
+    expect(t.client.putSnapshot).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('keyed source', () => {
+  function keyedSetup(prefs: Partial<StreamPrefs> = {}) {
+    let stamp = '2026-09-29T11:00:00Z'
+    const keyed = {
+      kind: 'exilecompass',
+      refreshMs: () => 60_000,
+      verify: vi.fn<KeyedSource['verify']>(async () => ({ account: 'Exile#0001' })),
+      streamerAccount: vi.fn<KeyedSource['streamerAccount']>(async () => null),
+      accountCharacters: vi.fn<KeyedSource['accountCharacters']>(async () => [
+        profileCharacter(stamp, { account: 'Exile#0001', name: 'Alt', level: 99, isCurrent: false }),
+        profileCharacter(stamp, { account: 'Exile#0001', name: 'Main' }),
+      ]),
+      fetchCharacter: vi.fn<KeyedSource['fetchCharacter']>(async (ref) => character(stamp, ref.name)),
+    }
+    const kinds: Array<string | undefined> = []
+    const t = setup(
+      {
+        keyedSource: async () => keyed,
+        build: (raw, _hide, sourceKind) => {
+          kinds.push(sourceKind)
+          const snapshot = structuredClone(base)
+          snapshot.source = { kind: sourceKind ?? 'test', updatedUtc: new Date(raw.updatedUtc).toISOString() }
+          return { snapshot, warnings: [] }
+        },
+      },
+      prefs,
+    )
+    return { ...t, keyed, kinds, setStamp: (v: string) => void (stamp = v) }
+  }
+
+  it('publishes from the key without an account name, and never asks poe.ninja', async () => {
+    const t = keyedSetup({ poeAccount: '' })
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus()).toMatchObject({ phase: 'idle', error: null, character: { name: 'Main' } })
+    expect(t.keyed.fetchCharacter).toHaveBeenCalledWith(expect.objectContaining({ name: 'Main' }))
+    expect(t.kinds).toEqual(['exilecompass'])
+    expect(t.source.accountCharacters).not.toHaveBeenCalled()
+    expect(t.source.fetchCharacter).not.toHaveBeenCalled()
+  })
+
+  it('looks again at the source’s pace and pushes only when the character changed', async () => {
+    const t = keyedSetup()
+    t.publisher.start()
+    await settle()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(t.keyed.accountCharacters).toHaveBeenCalledTimes(2)
+    expect(t.client.putSnapshot).toHaveBeenCalledTimes(1)
+
+    t.setStamp('2026-09-29T12:01:00Z')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(t.client.putSnapshot).toHaveBeenCalledTimes(2)
+  })
+
+  it('follows a pinned character', async () => {
+    const t = keyedSetup({ pinnedCharacter: { account: 'Exile#0001', name: 'Alt' } })
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus().character?.name).toBe('Alt')
+  })
+
+  it('reports a refused key instead of falling back to captured gear', async () => {
+    const t = keyedSetup()
+    t.keyed.accountCharacters.mockRejectedValue(new SourceError('ExileCompass does not recognise your key.', 'auth'))
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus()).toMatchObject({
+      phase: 'error',
+      error: 'ExileCompass does not recognise your key.',
+      capturedGear: null,
+    })
+    expect(t.client.putSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('fails rather than publishing captures when the character is gone', async () => {
+    const t = keyedSetup()
+    t.keyed.fetchCharacter.mockRejectedValue(new SourceError('That character is gone.', 'not-found'))
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus()).toMatchObject({ phase: 'error', capturedGear: null })
+    expect(t.client.putSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('waits out the source’s Retry-After', async () => {
+    const t = keyedSetup()
+    t.keyed.accountCharacters.mockRejectedValueOnce(new SourceError('slow down', 'network', 600))
+    t.publisher.start()
+    await settle()
+    await vi.advanceTimersByTimeAsync(599_000)
+    expect(t.keyed.accountCharacters).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(t.keyed.accountCharacters).toHaveBeenCalledTimes(2)
+  })
+
+  it('says so when the account has no PoE2 characters', async () => {
+    const t = keyedSetup()
+    t.keyed.accountCharacters.mockResolvedValue([])
+    t.publisher.start()
+    await settle()
+    expect(t.publisher.getStatus().error).toMatch(/no Path of Exile 2 characters/)
   })
 })
 

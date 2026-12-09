@@ -325,6 +325,8 @@ export const IPC_CHANNELS = {
     UPDATE_SETTINGS: 'stream:update-settings',
     PUSH_NOW: 'stream:push-now',
     LIST_CHARACTERS: 'stream:list-characters',
+    CLEAR_CAPTURED_GEAR: 'stream:clear-captured-gear',
+    SET_CHARACTER_KEY: 'stream:set-character-key',
     OVERVIEW_EVENT: 'stream:overview',
   },
 } as const

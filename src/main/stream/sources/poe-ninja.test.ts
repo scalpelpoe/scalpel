@@ -110,7 +110,9 @@ describe('accountCharacters', () => {
       className: 'Gemling Legionnaire',
       updatedUtc: profile[0].updated,
       isCurrent: true,
+      skills: profile[0].skills.map((k: { name: string; icon: string }) => ({ name: k.name, icon: k.icon })),
     })
+    expect(characters[0].skills[0].name).toBe('Boneshatter')
     expect(characters.filter((c) => c.isCurrent)).toHaveLength(1)
   })
 

@@ -2,10 +2,11 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { app, safeStorage } from 'electron'
 
-/** The Scalpel Stream publish token, kept out of settings.json. Encrypted with
- *  the OS keystore (DPAPI / Keychain / libsecret) when available; on a Linux
- *  desktop without a keyring it falls back to a user-only file. The token can
- *  only publish to this streamer's own overlay, so that fallback is acceptable. */
+/** Scalpel Stream's secrets, kept out of settings.json. Encrypted with the OS keystore
+ *  (DPAPI / Keychain / libsecret) when available; on a Linux desktop without a keyring
+ *  they fall back to a user-only file. The publish token can only publish to this
+ *  streamer's own overlay and the character key can only read their own characters, so
+ *  that fallback is acceptable. */
 
 interface TokenFile {
   v: 1
@@ -13,27 +14,44 @@ interface TokenFile {
   data: string
 }
 
-function tokenPath(): string {
-  return path.join(app.getPath('userData'), 'stream-token.json')
+interface SecretFile {
+  save(secret: string): Promise<void>
+  load(): Promise<string | null>
+  clear(): Promise<void>
 }
 
-export async function saveStreamToken(token: string): Promise<void> {
-  const encrypted = safeStorage.isEncryptionAvailable()
-  const data = encrypted ? safeStorage.encryptString(token).toString('base64') : token
-  const file: TokenFile = { v: 1, encrypted, data }
-  await fs.writeFile(tokenPath(), JSON.stringify(file), { encoding: 'utf8', mode: 0o600 })
-}
-
-export async function loadStreamToken(): Promise<string | null> {
-  try {
-    const file = JSON.parse(await fs.readFile(tokenPath(), 'utf8')) as TokenFile
-    if (file.v !== 1 || typeof file.data !== 'string') return null
-    return file.encrypted ? safeStorage.decryptString(Buffer.from(file.data, 'base64')) : file.data
-  } catch {
-    return null
+function secretFile(name: string): SecretFile {
+  const file = (): string => path.join(app.getPath('userData'), name)
+  return {
+    async save(secret) {
+      const encrypted = safeStorage.isEncryptionAvailable()
+      const data = encrypted ? safeStorage.encryptString(secret).toString('base64') : secret
+      const body: TokenFile = { v: 1, encrypted, data }
+      await fs.writeFile(file(), JSON.stringify(body), { encoding: 'utf8', mode: 0o600 })
+    },
+    async load() {
+      try {
+        const body = JSON.parse(await fs.readFile(file(), 'utf8')) as TokenFile
+        if (body.v !== 1 || typeof body.data !== 'string') return null
+        return body.encrypted ? safeStorage.decryptString(Buffer.from(body.data, 'base64')) : body.data
+      } catch {
+        return null
+      }
+    },
+    async clear() {
+      await fs.rm(file(), { force: true })
+    },
   }
 }
 
-export async function clearStreamToken(): Promise<void> {
-  await fs.rm(tokenPath(), { force: true })
-}
+const publishToken = secretFile('stream-token.json')
+/** The streamer's key for the character endpoint (see sources/character-endpoint.ts). */
+const characterKey = secretFile('stream-character-key.json')
+
+export const saveStreamToken = publishToken.save
+export const loadStreamToken = publishToken.load
+export const clearStreamToken = publishToken.clear
+
+export const saveCharacterKey = characterKey.save
+export const loadCharacterKey = characterKey.load
+export const clearCharacterKey = characterKey.clear

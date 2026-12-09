@@ -3,17 +3,38 @@ import type { StreamPublisherStatus, StreamSettings } from '@shared/contracts/st
 import { StreamApiError, type StreamClient } from './client'
 import { snapshotLinks } from './links'
 import { ninjaAccountKey } from '@shared/poe-account'
-import type { PoeNinjaSource, ProfileCharacter } from './sources/poe-ninja'
+import {
+  applyCapture,
+  type CapturedItem,
+  type CaptureTarget,
+  gearCount,
+  type LocalGear,
+  type LocalGearStore,
+} from './local-gear'
+import { type PoeNinjaSource, type ProfileCharacter, SourceError } from './sources/poe-ninja'
 import type { NinjaCharacter } from './sources/ninja-types'
+import type { KeyedSource } from './sources/character-endpoint'
 
 export type StreamPrefs = StreamSettings
 export type PublisherStatus = StreamPublisherStatus
 
 export interface PublisherDeps {
   source: PoeNinjaSource
+  /** The source the streamer's key unlocks, or null without a key. When present it
+   *  replaces `source` for the cycle: it reads the streamer's own account, needs no
+   *  account name, and its gear never falls back to captures. */
+  keyedSource?: () => Promise<KeyedSource | null>
   client: StreamClient
-  /** Normalize + enrich a source character into a snapshot. */
-  build: (raw: NinjaCharacter, hideCharacterName: boolean) => { snapshot: StreamSnapshot; warnings: string[] }
+  /** Normalize + enrich a source character into a snapshot. `sourceKind` names a keyed source. */
+  build: (
+    raw: NinjaCharacter,
+    hideCharacterName: boolean,
+    sourceKind?: string,
+  ) => { snapshot: StreamSnapshot; warnings: string[] }
+  /** Gear captured with the slot hotkey: the gear source when poe.ninja has no character to give. */
+  localGear: LocalGearStore
+  /** Build a snapshot from the profile's character and its captured gear. */
+  buildLocal: (who: ProfileCharacter, gear: LocalGear, hideCharacterName: boolean) => StreamSnapshot
   getPrefs: () => StreamPrefs
   getToken: () => Promise<string | null>
   /** True while PoE2 is running with Scalpel attached. */
@@ -104,6 +125,11 @@ export interface Publisher {
   pushNow(): Promise<void>
   /** Show a hotkey-captured item in a slot until the source catches up. */
   applyPatch(slot: Slot, item: SnapshotItem): Promise<void>
+  /** Publish a hotkey-captured item. With poe.ninja supplying the gear it is a slot patch
+   *  (flasks and charms are ignored); otherwise it becomes the character's stored gear. */
+  capture(target: CaptureTarget, captured: Omit<CapturedItem, 'atUtc'>): Promise<void>
+  /** Forget the published character's captured gear. No-op while poe.ninja supplies the gear. */
+  clearCaptured(): Promise<void>
   getStatus(): PublisherStatus
   /** The last source snapshot (unpatched), or null before the first publish. */
   currentSnapshot(): StreamSnapshot | null
@@ -123,6 +149,7 @@ export function createPublisher(deps: PublisherDeps): Publisher {
     error: null,
     warnings: [],
     patchedSlots: [],
+    capturedGear: null,
   }
   let timer: unknown = null
   /** Every publish (cycles, forced pushes, hotkey patches) runs through one serial
@@ -138,6 +165,8 @@ export function createPublisher(deps: PublisherDeps): Publisher {
   /** The last source snapshot, unpatched, so patches can be re-applied without a refetch. */
   let base: StreamSnapshot | null = null
   let patches: Patch[] = []
+  /** Set while the published gear comes from captures rather than poe.ninja. */
+  let local: { key: string; who: ProfileCharacter } | null = null
   let stopped = true
 
   function update(next: Partial<PublisherStatus>): void {
@@ -163,6 +192,21 @@ export function createPublisher(deps: PublisherDeps): Publisher {
   /** Drop patches the source has caught up with, or that are too old to trust. */
   function prunePatches(fresh: StreamSnapshot): void {
     patches = patches.filter((p) => now() - p.at < PATCH_TTL_MS && itemKey(fresh.equipment[p.slot]) === p.replaced)
+  }
+
+  /** The pinned character, else the one the key's account is playing. */
+  async function resolveKeyed(prefs: StreamPrefs, keyed: KeyedSource): Promise<ProfileCharacter> {
+    const characters = await keyed.accountCharacters(prefs.poeAccount.trim())
+    if (characters.length === 0) {
+      throw new Error('Your Path of Exile account has no Path of Exile 2 characters yet.')
+    }
+    const pin = prefs.pinnedCharacter
+    if (pin) {
+      const pinned = characters.find((c) => c.name === pin.name)
+      if (!pinned) throw new Error(`${pin.name} isn't on your account any more. Pick another character.`)
+      return pinned
+    }
+    return characters.find((c) => c.isCurrent) ?? [...characters].sort((a, b) => (b.level ?? 0) - (a.level ?? 0))[0]
   }
 
   /** The pinned character, else the one poe.ninja marks current on the account's profile. */
@@ -220,11 +264,12 @@ export function createPublisher(deps: PublisherDeps): Publisher {
       if (!token) throw new Error('Scalpel Stream is not set up on this PC. Disable and enable it again.')
       update({ phase: 'working' })
 
-      const who = await resolveCharacter(prefs)
+      const keyed = (await deps.keyedSource?.()) ?? null
+      const who = keyed ? await resolveKeyed(prefs, keyed) : await resolveCharacter(prefs)
       const key = `${who.account}|${who.name}`
       const links = JSON.stringify(snapshotLinks(prefs))
-      // The profile says when poe.ninja last updated the character, so an unchanged one
-      // costs no character download.
+      // The profile says when the source last saw the character change, so an unchanged
+      // one costs no character download.
       const unchanged =
         lastPushed?.key === key &&
         lastPushed.updatedUtc === who.updatedUtc &&
@@ -232,17 +277,39 @@ export function createPublisher(deps: PublisherDeps): Publisher {
         lastPushed.links === links
 
       if (!unchanged || force) {
-        const raw = await deps.source.fetchCharacter(who)
-        const { snapshot, warnings } = deps.build(raw, prefs.hideCharacterName)
-        prunePatches(snapshot)
-        base = snapshot
-        await push(withPatches(snapshot), prefs.profileId, token)
+        let raw: NinjaCharacter | null = null
+        try {
+          raw = await (keyed ?? deps.source).fetchCharacter(who)
+        } catch (e) {
+          // The profile lists the character but poe.ninja won't hand over its gear:
+          // publish what the streamer captured. Outages still fail and back off, and so
+          // does a keyed source, whose list is simply out of date.
+          if (keyed || !(e instanceof SourceError && e.kind === 'not-found')) throw e
+        }
+        if (raw) {
+          const { snapshot, warnings } = deps.build(raw, prefs.hideCharacterName, keyed?.kind)
+          local = null
+          prunePatches(snapshot)
+          base = snapshot
+          await push(withPatches(snapshot), prefs.profileId, token)
+          update({ warnings, capturedGear: null })
+        } else {
+          const gear = await deps.localGear.load(key)
+          local = { key, who }
+          patches = []
+          base = deps.buildLocal(who, gear, prefs.hideCharacterName)
+          await push(base, prefs.profileId, token)
+          update({ warnings: [], capturedGear: gearCount(gear) })
+        }
         lastPushed = { key, updatedUtc: who.updatedUtc, hideName: prefs.hideCharacterName, links }
-        update({ warnings })
       } else if (base && patches.some((p) => now() - p.at >= PATCH_TTL_MS)) {
         // Nothing new from the source, but a hotkey patch outlived its TTL: republish without it.
         patches = patches.filter((p) => now() - p.at < PATCH_TTL_MS)
         await push(withPatches(base), prefs.profileId, token)
+      } else if (local && base?.patches.some((p) => now() - Date.parse(p.atUtc) >= PATCH_TTL_MS)) {
+        // A capture stopped being "just updated": republish without its marker.
+        base = deps.buildLocal(local.who, await deps.localGear.load(local.key), prefs.hideCharacterName)
+        await push(base, prefs.profileId, token)
       }
 
       failures = 0
@@ -252,10 +319,11 @@ export function createPublisher(deps: PublisherDeps): Publisher {
         character: { name: who.name, league: who.league, level: who.level },
         sourceUpdatedUtc: base?.source.updatedUtc ?? null,
       })
-      schedule(CHECK_INTERVAL_MS)
+      schedule(keyed ? keyed.refreshMs() : CHECK_INTERVAL_MS)
     } catch (e) {
       failures++
-      const retryAfter = e instanceof StreamApiError && e.retryAfterSec ? e.retryAfterSec * 1000 : 0
+      const retryAfter =
+        (e instanceof StreamApiError || e instanceof SourceError) && e.retryAfterSec ? e.retryAfterSec * 1000 : 0
       const backoff = Math.min(MAX_BACKOFF_MS, 60_000 * 2 ** (failures - 1))
       update({ phase: 'error', error: (e as Error).message })
       schedule(Math.max(retryAfter, backoff))
@@ -285,6 +353,37 @@ export function createPublisher(deps: PublisherDeps): Publisher {
     return entry.done
   }
 
+  function capture(target: CaptureTarget, captured: Omit<CapturedItem, 'atUtc'>): Promise<void> {
+    return serial(async () => {
+      const prefs = deps.getPrefs()
+      if (!prefs.enabled || !prefs.profileId || !base) {
+        throw new Error('Scalpel Stream has not published your character yet.')
+      }
+      const token = await deps.getToken()
+      if (!token) throw new Error('Scalpel Stream is not set up on this PC.')
+      if (local) {
+        const gear = applyCapture(await deps.localGear.load(local.key), target, {
+          ...captured,
+          atUtc: new Date(now()).toISOString(),
+        })
+        await deps.localGear.save(local.key, gear)
+        base = deps.buildLocal(local.who, gear, prefs.hideCharacterName)
+        await push(base, prefs.profileId, token)
+        update({ capturedGear: gearCount(gear) })
+        return
+      }
+      // poe.ninja's own flasks and charms stand; only paperdoll slots are patched over it.
+      if (target.kind !== 'slot') return
+      const { slot } = target
+      patches = [
+        ...patches.filter((p) => p.slot !== slot),
+        { slot, item: captured.item, at: now(), replaced: itemKey(base.equipment[slot]) },
+      ]
+      await push(withPatches(base), prefs.profileId, token)
+      update({})
+    })
+  }
+
   return {
     start() {
       stopped = false
@@ -302,19 +401,18 @@ export function createPublisher(deps: PublisherDeps): Publisher {
       return kick(true)
     },
     applyPatch(slot, item) {
+      return capture({ kind: 'slot', slot }, { item, itemClass: '' })
+    },
+    capture,
+    clearCaptured() {
       return serial(async () => {
         const prefs = deps.getPrefs()
-        if (!prefs.enabled || !prefs.profileId || !base) {
-          throw new Error('Scalpel Stream has not published your character yet.')
-        }
         const token = await deps.getToken()
-        if (!token) throw new Error('Scalpel Stream is not set up on this PC.')
-        patches = [
-          ...patches.filter((p) => p.slot !== slot),
-          { slot, item, at: now(), replaced: itemKey(base.equipment[slot]) },
-        ]
-        await push(withPatches(base), prefs.profileId, token)
-        update({})
+        if (!local || !prefs.enabled || !prefs.profileId || !token) return
+        await deps.localGear.clear(local.key)
+        base = deps.buildLocal(local.who, await deps.localGear.load(local.key), prefs.hideCharacterName)
+        await push(base, prefs.profileId, token)
+        update({ capturedGear: 0 })
       })
     },
     getStatus: () => status,

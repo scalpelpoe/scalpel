@@ -9,6 +9,7 @@ import {
 } from '@scalpel/stream-contract'
 import { stripTradeTokens } from '@shared/game-text'
 import type { PoeItem } from '@shared/types'
+import { type CaptureTarget, TWO_HANDED } from './local-gear'
 import { clip } from './text'
 
 /** Hotkey slot patches: the streamer hovers a freshly equipped item and presses
@@ -29,14 +30,12 @@ const ARMOUR_SLOTS: Record<string, Slot> = {
 
 const OFF_HAND_CLASSES = new Set(['Quivers', 'Shields', 'Foci', 'Bucklers'])
 
-const TWO_HANDED = /^(Two Hand|Bows|Crossbows|Staves|Quarterstaves|Warstaves)/
-
 const WEAPON_CLASSES =
   /^(One Hand|Two Hand|Bows|Crossbows|Wands|Sceptres|Staves|Quarterstaves|Warstaves|Spears|Flails|Claws|Daggers|Talismans|Traps)/
 
 /** Which paperdoll slot a hovered equipped item sits in. `side` is which half of
  *  the inventory panel the cursor was over; it settles left vs right ring and
- *  main hand vs off hand. Flasks, charms and jewels aren't patchable. */
+ *  main hand vs off hand. Flasks and charms have no slot (see captureTarget). */
 export function slotForItem(item: PoeItem, side: PaperdollSide, activeWeaponSet: 1 | 2): Slot | null {
   const cls = item.itemClass
   const armour = ARMOUR_SLOTS[cls]
@@ -50,6 +49,26 @@ export function slotForItem(item: PoeItem, side: PaperdollSide, activeWeaponSet:
     return set2 ? 'Weapon2' : 'Weapon'
   }
   return null
+}
+
+const FLASK_CLASSES: Record<string, 'life' | 'mana'> = { 'Life Flasks': 'life', 'Mana Flasks': 'mana' }
+
+/** Where a hovered equipped item belongs: a paperdoll slot, a flask, or a charm placed by
+ *  the cursor's x (as a fraction of the game's height). Null for anything that isn't worn. */
+export function captureTarget(
+  item: PoeItem,
+  cursorX: number | null,
+  game: { x: number; width: number; height: number } | null,
+  sidebarRatio: number,
+  activeWeaponSet: 1 | 2,
+): CaptureTarget | null {
+  const flask = FLASK_CLASSES[item.itemClass]
+  if (flask) return { kind: 'flask', flask }
+  const placed = cursorX !== null && game !== null && game.height > 0
+  if (item.itemClass === 'Charms') return { kind: 'charm', x: placed ? (cursorX - game.x) / game.height : null }
+  const side = placed ? paperdollSide(cursorX, game, sidebarRatio) : 'left'
+  const slot = slotForItem(item, side, activeWeaponSet)
+  return slot ? { kind: 'slot', slot } : null
 }
 
 /** Cursor x left of the paperdoll's centre line counts as the left side. The

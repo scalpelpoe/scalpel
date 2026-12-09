@@ -17,7 +17,10 @@ function overview(patch: Partial<StreamOverview> = {}): StreamOverview {
       error: null,
       warnings: [],
       patchedSlots: [],
+      capturedGear: null,
     },
+    characterKeySet: false,
+    characterKeyUrl: 'https://exilecompass.com/scalpel',
     profile: null,
     profileError: null,
     publicUrl: null,
@@ -56,15 +59,78 @@ beforeEach(() => {
     streamSetState: vi.fn(async () => enabled()),
     streamPushNow: vi.fn(async () => enabled()),
     streamDeleteProfile: vi.fn(async () => overview()),
+    streamClearCapturedGear: vi.fn(async () => enabled()),
+    streamSetCharacterKey: vi.fn(async () => enabled({ characterKeySet: true })),
+    openExternal: vi.fn(async () => undefined),
   }
   ;(window as unknown as { api: typeof api }).api = api
+})
+
+describe('setup guide', () => {
+  it('opens the website walkthrough', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    render(<StreamSection />)
+    fireEvent.click(await screen.findByText('Setup guide'))
+    expect(api.openExternal).toHaveBeenCalledWith('https://scalpel.fourth.party/faq#stream-setup')
+  })
+})
+
+describe('character key', () => {
+  it('stores a pasted key and shows the connection', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    render(<StreamSection />)
+    const box = await screen.findByPlaceholderText('Paste your Scalpel key here')
+    fireEvent.change(box, { target: { value: '  ecs_abc  ' } })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    await waitFor(() => expect(api.streamSetCharacterKey).toHaveBeenCalledWith('ecs_abc'))
+    expect(await screen.findByText('Connected through ExileCompass')).toBeInTheDocument()
+    expect(screen.queryByPlaceholderText('Paste your Scalpel key here')).toBeNull()
+  })
+
+  it('keeps a refused key in the box and shows why', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    api.streamSetCharacterKey.mockRejectedValue(new Error("ExileCompass doesn't recognise your key."))
+    render(<StreamSection />)
+    const box = await screen.findByPlaceholderText('Paste your Scalpel key here')
+    fireEvent.change(box, { target: { value: 'nope' } })
+    fireEvent.blur(box)
+    expect(await screen.findByText("ExileCompass doesn't recognise your key.")).toBeInTheDocument()
+    expect(box).toHaveValue('nope')
+  })
+
+  it('opens the key page and removes a stored key', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    const { unmount } = render(<StreamSection />)
+    fireEvent.click(await screen.findByText('Get a key'))
+    expect(api.openExternal).toHaveBeenCalledWith('https://exilecompass.com/scalpel')
+    unmount()
+
+    api.streamGetOverview.mockResolvedValue(enabled({ characterKeySet: true }))
+    api.streamSetCharacterKey.mockResolvedValue(enabled())
+    render(<StreamSection />)
+    fireEvent.click(await screen.findByText('Remove key'))
+    await waitFor(() => expect(api.streamSetCharacterKey).toHaveBeenCalledWith(null))
+  })
+
+  it('lists characters from the key when no account is typed', async () => {
+    api.streamGetOverview.mockResolvedValue(
+      enabled({
+        settings: { ...DEFAULT_STREAM_SETTINGS, enabled: true, profileId: 'p1', poeAccount: '' },
+        characterKeySet: true,
+      }),
+    )
+    render(<StreamSection />)
+    await waitFor(() => expect(api.streamListCharacters).toHaveBeenCalled())
+  })
 })
 
 describe('StreamSection', () => {
   it('shows one toggle and the explanation while off', async () => {
     render(<StreamSection />)
     await screen.findByText(/Share my PoE2 gear/)
-    expect(screen.getByText(/Gear comes from your account's poe\.ninja profile/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Connect your Path of Exile account with a Scalpel key from ExileCompass/),
+    ).toBeInTheDocument()
     expect(screen.queryByText('Path of Exile account')).toBeNull()
   })
 
@@ -188,6 +254,7 @@ describe('StreamSection', () => {
           error: 'poe.ninja unreachable',
           warnings: [],
           patchedSlots: [],
+          capturedGear: null,
         },
       }),
     )

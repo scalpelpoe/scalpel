@@ -3,7 +3,7 @@ import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
 import { defaultPoeItem } from '@shared/poe-item'
 import { describe, expect, it } from 'vitest'
 import { parseItemText } from '../trade/clipboard'
-import { paperdollSide, slotForItem, snapshotItemFromClipboard } from './clipboard-item'
+import { captureTarget, paperdollSide, slotForItem, snapshotItemFromClipboard } from './clipboard-item'
 
 const ringText = [
   'Item Class: Rings',
@@ -66,6 +66,43 @@ describe('paperdollSide', () => {
     const centre = 2560 - (1440 * POE_SIDEBAR_RATIO) / 2
     expect(paperdollSide(centre - 1, game, POE_SIDEBAR_RATIO)).toBe('left')
     expect(paperdollSide(centre + 1, game, POE_SIDEBAR_RATIO)).toBe('right')
+  })
+})
+
+describe('captureTarget', () => {
+  const item = (itemClass: string) => defaultPoeItem({ itemClass }, 2)
+  const game = { x: 100, width: 2560, height: 1440 }
+  const centre = game.x + game.width - (game.height * POE_SIDEBAR_RATIO) / 2
+
+  it('sends worn gear to its paperdoll slot by cursor side', () => {
+    expect(captureTarget(item('Rings'), centre + 5, game, POE_SIDEBAR_RATIO, 1)).toEqual({
+      kind: 'slot',
+      slot: 'Ring2',
+    })
+    expect(captureTarget(item('Bows'), centre - 5, game, POE_SIDEBAR_RATIO, 2)).toEqual({
+      kind: 'slot',
+      slot: 'Weapon2',
+    })
+    // Without a cursor or game window the left side is assumed.
+    expect(captureTarget(item('Rings'), null, null, POE_SIDEBAR_RATIO, 1)).toEqual({ kind: 'slot', slot: 'Ring' })
+  })
+
+  it('sends flasks by kind and charms by cursor position', () => {
+    expect(captureTarget(item('Life Flasks'), centre, game, POE_SIDEBAR_RATIO, 1)).toEqual({
+      kind: 'flask',
+      flask: 'life',
+    })
+    expect(captureTarget(item('Mana Flasks'), centre, game, POE_SIDEBAR_RATIO, 1)).toEqual({
+      kind: 'flask',
+      flask: 'mana',
+    })
+    expect(captureTarget(item('Charms'), game.x + 1440, game, POE_SIDEBAR_RATIO, 1)).toEqual({ kind: 'charm', x: 1 })
+    expect(captureTarget(item('Charms'), null, null, POE_SIDEBAR_RATIO, 1)).toEqual({ kind: 'charm', x: null })
+  })
+
+  it('has no place for anything that is not worn', () => {
+    expect(captureTarget(item('Jewels'), centre, game, POE_SIDEBAR_RATIO, 1)).toBeNull()
+    expect(captureTarget(item('Stackable Currency'), centre, game, POE_SIDEBAR_RATIO, 1)).toBeNull()
   })
 })
 

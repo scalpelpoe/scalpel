@@ -113,6 +113,8 @@ const NinjaProfileCharacterSchema = z.object({
   league: z.string().catch(''),
   leagueUrl: z.string(),
   className: z.string().nullish().catch(null),
+  /** The character's main skills, by name and gem art. */
+  skills: z.array(z.object({ name: z.string(), icon: z.string().nullish().catch(null) })).catch([]),
 })
 
 export const NinjaProfileSchema = z.array(NinjaProfileCharacterSchema.nullable().catch(null))
