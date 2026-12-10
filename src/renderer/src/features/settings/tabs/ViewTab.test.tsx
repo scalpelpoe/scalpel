@@ -53,3 +53,22 @@ describe('ViewTab plugin tab toggles', () => {
     expect(update).toHaveBeenCalledWith('hiddenPluginTabIds', [])
   })
 })
+
+describe('ViewTab closeOnClickOutside visibility', () => {
+  it('hides the toggle on X11 Linux and shows it on Wayland', async () => {
+    const { rerender } = render(
+      <ViewTab settings={{ ...baseSettings, platform: 'linux' }} update={vi.fn()} updateMany={vi.fn()} />,
+    )
+    await waitFor(() => expect(screen.getByTitle('Acme')).toBeInTheDocument())
+    expect(screen.queryByText('Close overlay when clicking outside')).not.toBeInTheDocument()
+
+    rerender(
+      <ViewTab
+        settings={{ ...baseSettings, platform: 'linux', wayland: true }}
+        update={vi.fn()}
+        updateMany={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Close overlay when clicking outside')).toBeInTheDocument()
+  })
+})

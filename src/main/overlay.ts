@@ -99,6 +99,8 @@ function windowAtPoint(x: number, y: number): BrowserWindow | null {
 }
 
 function getScaleFactor(): number {
+  // Layer-shell target bounds are logical (DIP) already.
+  if (platform().id === 'wayland') return 1
   // Use the display the game is actually on, not the primary display.
   // Multi-monitor setups with different DPIs need the correct scale factor.
   const tb = windowTracker.targetBounds
@@ -112,11 +114,35 @@ function getScaleFactor(): number {
   return screen.getPrimaryDisplay().scaleFactor
 }
 
+/** Last reported panel rects per window under layer-shell, where they become
+ *  the window's input region. */
+const layerPanelRects = new WeakMap<
+  BrowserWindow,
+  Array<{ left: number; top: number; width: number; height: number }>
+>()
+
+/** The main overlay keeps its window mapped while its content is hidden, so
+ *  its last panel rects must not stay clickable over the game. */
+function applyLayerPanelRects(win: BrowserWindow): void {
+  const hidden = win === overlayWindow && !overlayVisible
+  windowTracker.setOverlayInputRects?.(win, hidden ? [] : (layerPanelRects.get(win) ?? []))
+}
+
 ipcMain.on('report-panel-rect', (event, payload: unknown) => {
   // Accept either a single rect (legacy) or an array of rects (main + sister etc.).
   const rects = Array.isArray(payload)
     ? (payload as Array<{ left: number; top: number; width: number; height: number }>)
     : [payload as { left: number; top: number; width: number; height: number }]
+  if (platform().id === 'wayland') {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return
+    layerPanelRects.set(
+      win,
+      rects.filter((r) => r.width > 0 && r.height > 0),
+    )
+    applyLayerPanelRects(win)
+    return
+  }
   const tb = windowTracker.targetBounds
   if (!tb?.width) return
   const sf = getScaleFactor()
@@ -135,6 +161,13 @@ ipcMain.on('report-panel-rect', (event, payload: unknown) => {
 })
 
 ipcMain.on('clear-panel-rect', (event) => {
+  if (platform().id === 'wayland') {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return
+    layerPanelRects.delete(win)
+    applyLayerPanelRects(win)
+    return
+  }
   const entry = panelRectsBySender.get(event.sender.id)
   panelRectsBySender.delete(event.sender.id)
   // Restore click-through on the window we just dropped rects for, in case
@@ -260,6 +293,8 @@ let trackerPointerTimer: ReturnType<typeof setTimeout> | null = null
 input.on(
   'mousemove',
   guardNativeListener('mousemove', function trackPointer(e) {
+    // Input regions route the pointer; evdev never sees it over an overlay.
+    if (platform().id === 'wayland') return
     // A dialog owns input until explicitly dismissed. Hit-test updates can lag
     // behind dragging; neither leaving a rect nor stale geometry may release it.
     if (traits.compositorFocus && overlayVisible) return
@@ -317,7 +352,9 @@ input.on(
   guardNativeListener('mousedown-overlay', (e) => {
     if (!overlayVisible && !desktop.hasInteractiveDialog() && windowTracker.inputAllowed()) {
       const point = traits.compositorFocus ? cursor.trackerPoint() : e
-      if (point && !windowAtPoint(point.x, point.y) && (windowTracker.targetHasFocus || traits.compositorFocus)) {
+      // evdev only sees clicks delivered to non-overlay windows, never ones on a layer surface.
+      const onOverlay = platform().id !== 'wayland' && point && windowAtPoint(point.x, point.y)
+      if (point && !onOverlay && (windowTracker.targetHasFocus || traits.compositorFocus)) {
         if (hideOverlaysOnGameClick()) {
           setInteractiveWindow(null)
           desktop.focusGame()
@@ -328,10 +365,10 @@ input.on(
     if (!windowTracker.inputAllowed()) return
     // Only process clicks if the overlay window is actually visible on screen
     if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) return
-    if (!isInsidePanel(e.x, e.y)) {
+    if (platform().id === 'wayland' || !isInsidePanel(e.x, e.y)) {
       // A click on any visible Scalpel secondary overlay (cheat sheets etc.) is
       // an interaction with our app, not a "click outside" - don't hide.
-      if (isInsideAnySecondaryOverlay(e.x, e.y)) return
+      if (platform().id !== 'wayland' && isInsideAnySecondaryOverlay(e.x, e.y)) return
       // A native <select> dropdown is open -- its option list lives outside our reported
       // panel rect, so every click on it looks like a click "outside". Bail so we don't
       // disable interactivity (click-through to PoE) or close the overlay.
@@ -393,7 +430,11 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
   overlayWindow = new BrowserWindow({
     ...windowTracker.overlayWindowOptions(),
     show: false,
-    webPreferences: {
+    webPreferences: windowTracker.overlayWebPreferences?.({
+      preload: join(__dirname, '../preload/index.js'),
+      sandbox: false,
+      contextIsolation: true,
+    }) ?? {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
       contextIsolation: true,
@@ -665,6 +706,7 @@ export function showOverlay(): void {
     console.error('[overlay] Error in showOverlay:', err)
   }
   overlayVisibilityListener?.(true)
+  if (platform().id === 'wayland') applyLayerPanelRects(overlayWindow)
   if (traits.compositorFocus) {
     if (exitTimer) clearTimeout(exitTimer)
     exitTimer = null
@@ -695,6 +737,7 @@ export function hideOverlay(): void {
   // Tell renderer to hide its content (don't call overlayWindow.hide() -
   // The window tracker manages window visibility and would re-show it, causing flicker)
   overlayWindow.webContents.send('overlay-hide')
+  if (platform().id === 'wayland') applyLayerPanelRects(overlayWindow)
   if (!traits.compositorFocus) windowTracker.focusTarget()
   overlayVisibilityListener?.(false)
 }
@@ -704,7 +747,7 @@ export function reloadFilterInGame(): void {
   import('./hotkeys').then(({ sendReloadFilterToPoE }) => {
     sendReloadFilterToPoE()
       .then(() => {
-        if (overlayVisible && overlayWindow && mouseOverPanel) {
+        if (overlayVisible && overlayWindow && mouseOverPanel && platform().id !== 'wayland') {
           overlayWindow.setIgnoreMouseEvents(false)
         }
       })
@@ -716,7 +759,8 @@ export function reloadFilterInGame(): void {
 export async function switchFilterInGame(filterName: string, currentFilter?: string): Promise<void> {
   const { sendItemFilterCommand } = await import('./hotkeys')
   await sendItemFilterCommand(filterName, currentFilter)
-  if (overlayVisible && overlayWindow) {
+  // Under layer-shell the panel's input region already accepts the pointer.
+  if (overlayVisible && overlayWindow && platform().id !== 'wayland') {
     overlayWindow.setIgnoreMouseEvents(false)
     mouseOverPanel = true
   }
