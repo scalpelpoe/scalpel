@@ -240,15 +240,25 @@ function setInteractiveWindow(win: BrowserWindow | null): void {
 
 /** Compatibility shim used by the lock-interactive IPC and other paths that
  *  only care about the main overlay window. */
-function setInteractive(interactive: boolean): void {
+function setInteractive(interactive: boolean, releaseFocus = true): void {
   if (!overlayWindow || overlayWindow.isDestroyed()) return
   try {
     overlayWindow.setIgnoreMouseEvents(!interactive)
   } catch {
     // Window may be in a transitional state
   }
-  if (interactive) currentInteractiveWindow = overlayWindow
-  else if (currentInteractiveWindow === overlayWindow) currentInteractiveWindow = null
+  if (interactive) {
+    currentInteractiveWindow = overlayWindow
+    return
+  }
+  if (currentInteractiveWindow !== overlayWindow) return
+  currentInteractiveWindow = null
+  // Same handoff back to PoE as the cursor leaving the panel in setInteractiveWindow,
+  // unless another application has taken focus from the overlay since.
+  if (!releaseFocus || process.platform !== 'linux' || traits.compositorFocus || !overlayWindow.isFocused()) return
+  try {
+    windowTracker.focusTarget()
+  } catch {}
 }
 
 // Track mouse position via the input hook to toggle click-through
@@ -343,7 +353,8 @@ input.on(
       // Ensure click-through is enabled so the click reaches the game
       if (mouseOverPanel) {
         mouseOverPanel = false
-        setInteractive(false)
+        // hideOverlay hands focus back to PoE when the click closes the panel
+        setInteractive(false, !closeOnClickOutside)
       }
       if (closeOnClickOutside) {
         hideOverlay()

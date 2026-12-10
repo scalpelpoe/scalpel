@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   version: vi.fn(() => '{"tag":"v0.56.0"}'),
   hyprland: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: true },
-  native: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: false },
+  native: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: false, activateOverlay: vi.fn(), focusTarget: vi.fn() },
   controller: { events: { on: vi.fn() }, targetHasFocus: true },
 }))
 vi.mock('node:child_process', () => ({ execFileSync: mock.version }))
@@ -19,6 +19,7 @@ vi.mock('./native/backend', () => ({
     traits: { compositorFocus: mock.native.compositorFocus },
     cursor: { warpTo: mock.native.warpTo },
     capture: { captureGame: mock.native.capture },
+    windowTracker: { activateOverlay: mock.native.activateOverlay, focusTarget: mock.native.focusTarget },
   }),
 }))
 
@@ -73,4 +74,13 @@ it.each([
   await platform().capture.captureGame({ skipFocusGate: true })
   expect(mock[routed].capture).toHaveBeenCalledWith({ skipFocusGate: true })
   expect(mock[other].capture).not.toHaveBeenCalled()
+})
+
+it('routes focus handoffs through the selected backend', async () => {
+  vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', '')
+  const { platform } = await import('./platform')
+  platform().windowTracker.activateOverlay()
+  platform().windowTracker.focusTarget()
+  expect(mock.native.activateOverlay).toHaveBeenCalledOnce()
+  expect(mock.native.focusTarget).toHaveBeenCalledOnce()
 })

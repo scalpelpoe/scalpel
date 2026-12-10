@@ -11,8 +11,12 @@ type ControllerMembers =
 
 /** A window tracker over electron-overlay-window's controller. Backends that
  *  track the game differently still report through the controller, replacing
- *  its methods and emitting its events, so these members read it at call time. */
-export function controllerTracker(backend: Omit<WindowTracker, ControllerMembers>): WindowTracker {
+ *  its methods and emitting its events, so these members read it at call time.
+ *  Title and focus calls may be wrapped instead. */
+export function controllerTracker(
+  backend: Omit<WindowTracker, ControllerMembers> &
+    Partial<Pick<WindowTracker, 'setTargetTitles' | 'focusTarget' | 'activateOverlay'>>,
+): WindowTracker {
   return {
     events: {
       on: (event, listener) => {

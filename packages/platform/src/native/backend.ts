@@ -1,10 +1,11 @@
 import { type BrowserWindow, screen } from 'electron'
 import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
 import { controllerTracker } from '../controller'
-import type { Backend, BackendId } from '../types'
+import type { Backend, BackendId, WindowTracker } from '../types'
 import { captureElectronGame } from './capture'
 import { electronGameWindowSource } from './window-source'
 import { warpWindowsCursorTo } from './windows-pointer'
+import { activeWindowHandoff } from './x11-active-window'
 import { linkX11Transient } from './x11-transient'
 
 /** Game bounds in Electron DIP from the native tracker's physical bounds. */
@@ -23,6 +24,41 @@ function gameBounds(id: BackendId, win: BrowserWindow | null): Electron.Rectangl
     y: Math.round(tb.y / scaleFactor),
     width: Math.round(tb.width / scaleFactor),
     height: Math.round(tb.height / scaleFactor),
+  }
+}
+
+/** Native X11 focus requests followed by the `_NET_ACTIVE_WINDOW` handoff that
+ *  lets the overlay take clicks from a fullscreen Wine game. */
+function x11FocusHandoff(): Pick<WindowTracker, 'attach' | 'setTargetTitles' | 'activateOverlay' | 'focusTarget'> {
+  const handoff = activeWindowHandoff()
+  let overlay = 0
+  let gameTitles: string[] = []
+  return {
+    attach: (win, titles) => {
+      overlay = win.getNativeWindowHandle().readUInt32LE(0)
+      gameTitles = titles
+      OverlayController.attachByTitles(win, titles)
+    },
+    setTargetTitles: (titles) => {
+      gameTitles = titles
+      OverlayController.setTargetTitles(titles)
+    },
+    activateOverlay: () => {
+      OverlayController.activateOverlay()
+      try {
+        if (overlay) handoff.toOverlay(overlay, gameTitles)
+      } catch {
+        // Keep the native focus request if the X11 binding is unavailable.
+      }
+    },
+    focusTarget: () => {
+      OverlayController.focusTarget()
+      try {
+        handoff.toGame()
+      } catch {
+        // Keep the native focus request if the X11 binding is unavailable.
+      }
+    },
   }
 }
 
@@ -54,6 +90,7 @@ export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend
           // Keep the overlay usable if the native X11 backend is unavailable.
         }
       },
+      ...(id === 'x11' ? x11FocusHandoff() : {}),
     }),
   }
 }

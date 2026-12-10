@@ -51,6 +51,9 @@ const facade: Platform = {
   windowTracker: controllerTracker({
     gameBounds: (win) => backend().windowTracker.gameBounds(win),
     attach: (win, titles) => backend().windowTracker.attach(win, titles),
+    setTargetTitles: (titles) => backend().windowTracker.setTargetTitles(titles),
+    focusTarget: () => backend().windowTracker.focusTarget(),
+    activateOverlay: () => backend().windowTracker.activateOverlay(),
     focusOverlay: (win) => backend().windowTracker.focusOverlay(win),
     inputAllowed: () => backend().windowTracker.inputAllowed(),
     overlayWindowOptions: () => backend().windowTracker.overlayWindowOptions(),
