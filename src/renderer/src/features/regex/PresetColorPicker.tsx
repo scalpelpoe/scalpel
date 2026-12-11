@@ -59,6 +59,21 @@ export function PresetColorPicker({
                 className="fixed -translate-x-full z-[9999] bg-bg-card border border-border rounded-md p-1.5 shadow-[0_4px_16px_rgba(0,0,0,0.5)] flex flex-col gap-1 w-max"
                 style={{ left: pos.left, top: pos.top }}
               >
+                <div className="grid grid-cols-7 gap-1">
+                  {PRESET_COLORS.map((c) => {
+                    const selected = value?.toLowerCase() === c.value.toLowerCase()
+                    return (
+                      <button
+                        key={c.value}
+                        onClick={() => pick(c.value)}
+                        title={c.name}
+                        aria-label={c.name}
+                        className={`w-[18px] h-[18px] rounded-full cursor-pointer p-0 border border-white/25 ${selected ? 'ring-2 ring-white ring-offset-1 ring-offset-bg-card' : ''}`}
+                        style={{ background: c.value }}
+                      />
+                    )
+                  })}
+                </div>
                 <button
                   onClick={() => pick(undefined)}
                   className="flex items-center gap-2 text-[10px] text-text-dim hover:text-text cursor-pointer px-1 py-[3px] rounded hover:bg-white/5 bg-transparent border-none"
@@ -66,16 +81,16 @@ export function PresetColorPicker({
                   <span className="w-[14px] h-[14px] rounded-full border border-white/30 shrink-0" />
                   None
                 </button>
-                {PRESET_COLORS.map((c) => (
-                  <button
-                    key={c.value}
-                    onClick={() => pick(c.value)}
-                    className="flex items-center gap-2 text-[10px] text-text-dim hover:text-text cursor-pointer px-1 py-[3px] rounded hover:bg-white/5 bg-transparent border-none"
-                  >
-                    <span className="w-[14px] h-[14px] rounded-full shrink-0" style={{ background: c.value }} />
-                    {c.name}
-                  </button>
-                ))}
+                <label className="flex items-center gap-2 text-[10px] text-text-dim px-1 py-[3px]">
+                  <input
+                    type="color"
+                    aria-label="Custom color"
+                    value={value && /^#[0-9a-f]{6}$/i.test(value) ? value : '#ffffff'}
+                    onChange={(e) => onChange(e.target.value)}
+                    className="w-[18px] h-[18px] p-0 border-none bg-transparent cursor-pointer"
+                  />
+                  Custom
+                </label>
               </div>
             </>,
             document.body,

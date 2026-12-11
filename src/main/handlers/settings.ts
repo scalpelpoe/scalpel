@@ -29,6 +29,7 @@ import { getOverlayAttachedVersion } from '../overlay'
 import { shouldRelaunchAfterOnboarding } from '../onboarding-relaunch'
 import { getGameSwitchCoordinator } from '../experimental'
 import { relaunchApp } from '../relaunch'
+import { notifyRegexPresetsWritten } from '../regex-remote'
 
 export function register(store: Store<AppSettings>): void {
   ipcMain.handle('get-settings', () => getEffectiveSettings(store))
@@ -159,6 +160,7 @@ export function register(store: Store<AppSettings>): void {
     const variant: 1 | 2 = key === 'regexPresetsPoe2' ? 2 : 1
     writeActiveRegexPresetsByGameVariant(store, variant, presets)
     broadcastToWindows('regex-presets-changed', event.sender)
+    notifyRegexPresetsWritten()
     return presets
   })
 
@@ -169,6 +171,7 @@ export function register(store: Store<AppSettings>): void {
     const variant: 1 | 2 = key === 'regexPresetsPoe2' ? 2 : 1
     writeActiveRegexPresetsByGameVariant(store, variant, filtered)
     broadcastToWindows('regex-presets-changed', event.sender)
+    notifyRegexPresetsWritten()
     return filtered
   })
 
@@ -180,6 +183,7 @@ export function register(store: Store<AppSettings>): void {
     const variant: 1 | 2 = key === 'regexPresetsPoe2' ? 2 : 1
     writeActiveRegexPresetsByGameVariant(store, variant, reordered)
     broadcastToWindows('regex-presets-changed', event.sender)
+    notifyRegexPresetsWritten()
     return reordered
   })
 }

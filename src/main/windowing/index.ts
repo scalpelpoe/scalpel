@@ -39,6 +39,9 @@ export interface OverlaySpec {
   id: string
   /** HTML filename in src/renderer/, e.g. 'cheat-sheets-grid.html'. */
   htmlEntry: string
+  /** Overlays sharing a group are hidden together by one Esc (pinned and
+   *  persistOverOthers members excepted). */
+  escGroup?: string
   /** The spec's default anchor - used when no stored anchor exists, and as
    *  the snap target during drag. */
   defaultAnchor: () => OverlayAnchor
@@ -153,6 +156,9 @@ export interface SecondaryOverlay {
    *  animation, content-driven height) that shouldn't pollute the stored
    *  anchor. No-op if the window hasn't been created. */
   setBoundsProgrammatic(target: Rect): void
+  /** Re-resolve the spec's anchor (stored, else default) and apply it as
+   *  programmatic bounds. No-op without a window. */
+  reapplyAnchor(): void
   /** Like setBoundsProgrammatic but issues setBounds exactly once. The double-
    *  apply in setBoundsProgrammatic settles cross-display anchor moves, but on
    *  Windows at fractional scale factors (1.5x) it compounds the DIP-to-physical
@@ -397,6 +403,7 @@ function makeOverlayApi(state: OverlayState): SecondaryOverlay {
       if (!state.win || state.win.isDestroyed()) return
       setBoundsProgrammatic(state, target)
     },
+    reapplyAnchor: () => applyAnchorBounds(state),
     setBoundsProgrammaticOnce: (target) => {
       if (!state.win || state.win.isDestroyed()) return
       setBoundsProgrammaticOnce(state, target)
@@ -541,7 +548,9 @@ function wireWindowEvents(state: OverlayState, win: BrowserWindow): void {
     state.isResizing = true
   })
   win.on('resized', () => {
-    persistBounds(state)
+    // A programmatic setBounds (content refit, reapplyAnchor) can fire this on
+    // some platforms; persisting would store a slot default as a moved anchor.
+    if (!state.inProgrammaticMove) persistBounds(state)
     state.isResizing = false
   })
   win.on('blur', () => {

@@ -16,7 +16,7 @@ createRoot(root).render(
   <StrictMode>
     <DiagnosticErrorBoundary source="regex-remote">
       <LocaleProvider>
-        <RegexRemote />
+        <RegexRemote generator={new URLSearchParams(location.search).get('generator') ?? 'maps'} />
       </LocaleProvider>
     </DiagnosticErrorBoundary>
   </StrictMode>,

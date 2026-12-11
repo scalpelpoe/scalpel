@@ -55,12 +55,14 @@ function fakeState(opts: {
   gateShow?: () => boolean
   userPinned?: boolean
   snapGhostActive?: boolean
+  escGroup?: string
   onVisibilityChange?: (visible: boolean) => void
 }): OverlayState {
   return {
     spec: {
       gateShow: opts.gateShow,
       onVisibilityChange: opts.onVisibilityChange,
+      escGroup: opts.escGroup,
     } as unknown as OverlayState['spec'],
     win: {
       isDestroyed: () => false,
@@ -357,5 +359,66 @@ describe('restoreAllOnPoeFocus', () => {
 
     expect(pinned.win?.show).toHaveBeenCalled()
     expect(pinned.win?.moveTop).toHaveBeenCalled()
+  })
+})
+
+describe('hideFocusedOrAnyVisibleSecondaryOverlay - escGroup', () => {
+  // Tracks real visibility so a second Esc sees what the first one hid.
+  function pad(opts: { escGroup?: string; userPinned?: boolean }): OverlayState {
+    const state = fakeState({ visible: true, ...opts })
+    let visible = true
+    const win = state.win as unknown as { isVisible: () => boolean; hide: () => void }
+    win.isVisible = () => visible
+    win.hide = vi.fn(() => {
+      visible = false
+    })
+    return state
+  }
+  const isHidden = (s: OverlayState) => !s.win!.isVisible()
+
+  beforeEach(() => {
+    overlays.clear()
+    focusHolder.current = null
+  })
+
+  it('hides every unpinned visible member of the group in one call', () => {
+    const a = pad({ escGroup: 'g' })
+    const b = pad({ escGroup: 'g', userPinned: true })
+    const c = pad({ escGroup: 'g' })
+    overlays.set('pad-a', a)
+    overlays.set('pad-b', b)
+    overlays.set('pad-c', c)
+    expect(hideFocusedOrAnyVisibleSecondaryOverlay()).toBe(true)
+    expect(isHidden(a)).toBe(true)
+    expect(isHidden(c)).toBe(true)
+    expect(isHidden(b)).toBe(false)
+  })
+
+  it('a focused non-group overlay is hidden alone first', () => {
+    const a = pad({ escGroup: 'g' })
+    const c = pad({ escGroup: 'g' })
+    const cheat = pad({})
+    overlays.set('pad-a', a)
+    overlays.set('pad-c', c)
+    overlays.set('cheat-sheets', cheat)
+    focusHolder.current = cheat.win
+    expect(hideFocusedOrAnyVisibleSecondaryOverlay()).toBe(true)
+    expect(isHidden(cheat)).toBe(true)
+    expect(isHidden(a)).toBe(false)
+    expect(isHidden(c)).toBe(false)
+    expect(hideFocusedOrAnyVisibleSecondaryOverlay()).toBe(true)
+    expect(isHidden(a)).toBe(true)
+    expect(isHidden(c)).toBe(true)
+  })
+
+  it('focused group member hides its whole group', () => {
+    const a = pad({ escGroup: 'g' })
+    const c = pad({ escGroup: 'g' })
+    overlays.set('pad-a', a)
+    overlays.set('pad-c', c)
+    focusHolder.current = a.win
+    expect(hideFocusedOrAnyVisibleSecondaryOverlay()).toBe(true)
+    expect(isHidden(a)).toBe(true)
+    expect(isHidden(c)).toBe(true)
   })
 })

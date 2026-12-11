@@ -26,14 +26,15 @@ const PRESETS_POE1 = [
   preset('c2', 'Six Link Bases', 'custom'),
 ]
 
-/** The in-game Regex Remote pad: saved presets grouped by generator, each row
- *  a click-to-paste chip with a hover-revealed grip for drag reordering.
+/** The in-game Regex Remote pad: one narrow window per generator category, each
+ *  row a click-to-paste chip with a hover-revealed grip for drag reordering.
  *  Storybook has no preload bridge, so window.api is stubbed - reorder writes
  *  log instead of hitting the store. The pad's own `h-screen` needs a fixed
  *  host to resolve against. */
 const meta: Meta<typeof RegexRemote> = {
   title: 'Regex Remote / Pad',
   component: RegexRemote,
+  args: { generator: 'maps' },
   decorators: [
     (Story) => (
       <div className="w-[240px] h-[420px]">
@@ -65,13 +66,14 @@ function stubApi(poeVersion: 1 | 2, presets: RegexPreset[], hotkeys: Record<stri
     reorderRegexPresets: async () => presets,
     regexRemoteApply: () => {},
     regexRemoteHandFocus: () => {},
+    regexRemoteContentHeight: () => {},
     regexRemoteMountState: async () => true,
     onRegexRemoteMountChanged: () => () => {},
     closeRegexRemote: () => {},
   }
 }
 
-export const Poe1: Story = {
+export const Poe1Maps: Story = {
   decorators: [
     (Story) => {
       stubApi(1, PRESETS_POE1, { m1: 'Ctrl+1', c1: 'Ctrl+2' })
@@ -80,7 +82,18 @@ export const Poe1: Story = {
   ],
 }
 
-export const Poe2: Story = {
+export const Poe1Custom: Story = {
+  args: { generator: 'custom' },
+  decorators: [
+    (Story) => {
+      stubApi(1, PRESETS_POE1, { c1: 'Ctrl+2' })
+      return <Story />
+    },
+  ],
+}
+
+export const Poe2Waystones: Story = {
+  args: { generator: 'waystones' },
   decorators: [
     (Story) => {
       stubApi(2, [
@@ -94,8 +107,9 @@ export const Poe2: Story = {
   ],
 }
 
-/** Empty state: no saved presets yet, so there is nothing to reorder. */
+/** Empty state: this category has no saved presets yet. */
 export const Empty: Story = {
+  args: { generator: 'vendor' },
   decorators: [
     (Story) => {
       stubApi(1, [])

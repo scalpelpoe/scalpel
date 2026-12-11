@@ -46,6 +46,14 @@ export function regexRemoteHandFocus(): void {
   window.api.regexRemoteHandFocus()
 }
 
+export function regexRemoteContentHeight(px: number): void {
+  window.api.regexRemoteContentHeight(px)
+}
+
+export function resetRegexRemotePositions(): void {
+  window.api.resetRegexRemotePositions()
+}
+
 export function regexRemoteMountState(): Promise<boolean> {
   return window.api.regexRemoteMountState()
 }

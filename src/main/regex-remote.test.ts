@@ -2,14 +2,26 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   applyRegexPreset,
   bottomLeftSnapTarget,
+  contentFracH,
+  fitAnchorHeight,
+  isAtSlotDefault,
+  planPadSync,
   leftDockFracX,
-  regexRemoteAnchor,
+  padSlotAnchor,
+  padsToShow,
+  resolvePadAnchor,
+  toggleAction,
+  anchorStoreKey,
+  registerRegexRemotePads,
+  setPadContentHeight,
   type RegexRemoteApplyDeps,
 } from './regex-remote'
 import type { RegexPreset } from '@shared/types'
+import { ALL_REGEX_REMOTE_KEYS } from '@shared/regex-remote-generators'
 import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
 
-vi.mock('./windowing', () => ({ registerSecondaryOverlay: vi.fn() }))
+vi.mock('./windowing', () => ({ registerSecondaryOverlay: vi.fn(), getOverlayAnchor: vi.fn() }))
+import { getOverlayAnchor, registerSecondaryOverlay } from './windowing'
 
 function preset(over: Partial<RegexPreset>): RegexPreset {
   return {
@@ -101,21 +113,191 @@ describe('bottomLeftSnapTarget', () => {
   })
 })
 
-describe('regexRemoteAnchor', () => {
+describe('padSlotAnchor', () => {
   const tb = { width: 1920, height: 1080 }
-  it('docks at the stash sidebar when the stash (left panel) is detected open', () => {
-    const a = regexRemoteAnchor({ leftPanelOpen: true, rightPanelOpen: true }, tb)
-    expect(a.fracX).toBeCloseTo((1080 * POE_SIDEBAR_RATIO) / 1920)
+  it('stash: last pad bottom-pinned at the XP bar, earlier pads stacked above it', () => {
+    const heights = [0.1, 0.2]
+    const bottom = padSlotAnchor('stash', tb, heights, 1)
+    expect(bottom.fracX).toBeCloseTo(leftDockFracX(tb))
+    expect(bottom.fracW).toBeCloseTo(0.09)
+    expect(bottom.fracY).toBeCloseTo(0.75)
+    expect(bottom.fracH).toBeCloseTo(0.2)
+    const top = padSlotAnchor('stash', tb, heights, 0)
+    expect(top.fracX).toBeCloseTo(leftDockFracX(tb))
+    expect(top.fracY).toBeCloseTo(0.75 - 0.006 - 0.1)
+    expect(top.fracH).toBeCloseTo(0.1)
   })
-  it('docks further right (vendor) when the left panel is not detected', () => {
-    const stashX = (1080 * POE_SIDEBAR_RATIO) / 1920
-    const a = regexRemoteAnchor({ leftPanelOpen: false, rightPanelOpen: true }, tb)
-    expect(a.fracX).toBeGreaterThan(stashX)
+  it('vendor: first pad at the vendor dock, later pads hang below it', () => {
+    const heights = [0.3, 0.1]
+    expect(padSlotAnchor('vendor', tb, heights, 0).fracY).toBeCloseTo(0.4)
+    const second = padSlotAnchor('vendor', tb, heights, 1)
+    expect(second.fracX).toBeCloseTo(0.505)
+    expect(second.fracY).toBeCloseTo(0.4 + 0.3 + 0.006)
   })
-  it('pins the stash dock to the XP bar but sits the vendor dock higher', () => {
-    const stash = regexRemoteAnchor({ leftPanelOpen: true, rightPanelOpen: true }, tb)
-    const vendor = regexRemoteAnchor({ leftPanelOpen: false, rightPanelOpen: true }, tb)
-    expect(stash.fracY + stash.fracH).toBeCloseTo(0.95)
-    expect(vendor.fracY).toBeLessThan(stash.fracY)
+  it('stacked pads never overlap', () => {
+    const heights = [0.15, 0.05, 0.2]
+    for (const ctx of ['stash', 'vendor'] as const) {
+      const a = heights.map((_, i) => padSlotAnchor(ctx, tb, heights, i))
+      for (let i = 1; i < a.length; i++) expect(a[i].fracY).toBeGreaterThanOrEqual(a[i - 1].fracY + a[i - 1].fracH)
+    }
+  })
+})
+
+describe('fitAnchorHeight', () => {
+  it('keeps the bottom edge when the anchor sits in the lower half', () => {
+    const a = fitAnchorHeight({ fracX: 0.3, fracY: 0.6, fracW: 0.07, fracH: 0.3 }, 0.1)
+    expect(a.fracY).toBeCloseTo(0.8)
+    expect(a.fracH).toBeCloseTo(0.1)
+  })
+  it('keeps the top edge when the anchor sits in the upper half', () => {
+    const a = fitAnchorHeight({ fracX: 0.3, fracY: 0.1, fracW: 0.07, fracH: 0.2 }, 0.1)
+    expect(a.fracY).toBeCloseTo(0.1)
+    expect(a.fracH).toBeCloseTo(0.1)
+  })
+})
+
+describe('resolvePadAnchor', () => {
+  const def = { fracX: 0.1, fracY: 0.7, fracW: 0.07, fracH: 0.2 }
+  it('refits a stored anchor to the content height', () => {
+    const a = resolvePadAnchor({ fracX: 0.4, fracY: 0.5, fracW: 0.07, fracH: 0.5 }, def, 0.2)
+    expect(a.fracX).toBeCloseTo(0.4)
+    expect(a.fracH).toBeCloseTo(0.2)
+  })
+  it('uses the slot default when nothing is stored', () => {
+    expect(resolvePadAnchor(undefined, def, 0.2)).toEqual(def)
+  })
+})
+
+describe('padsToShow', () => {
+  it('lists keys in game order that have presets', () => {
+    expect(padsToShow([preset({ generator: 'beasts' }), preset({ generator: 'maps' })], 1)).toEqual(['maps', 'beasts'])
+  })
+  it('counts a legacy preset without generator as maps', () => {
+    expect(padsToShow([preset({ generator: undefined })], 1)).toEqual(['maps'])
+  })
+  it('falls back to the first key when empty', () => {
+    expect(padsToShow([], 1)).toEqual(['maps'])
+    expect(padsToShow([], 2)).toEqual(['waystones'])
+  })
+  it('ignores keys the game does not have', () => {
+    expect(padsToShow([preset({ generator: 'beasts' })], 2)).toEqual(['waystones'])
+  })
+})
+
+describe('toggleAction', () => {
+  it('shows missing pads when only some are visible', () => {
+    expect(toggleAction(['maps'], ['maps', 'vendor'])).toBe('show-missing')
+    expect(toggleAction([], ['maps'])).toBe('show-missing')
+  })
+  it('hides all when every wanted pad is visible', () => {
+    expect(toggleAction(['maps', 'vendor'], ['maps', 'vendor'])).toBe('hide-all')
+  })
+})
+
+describe('anchorStoreKey', () => {
+  it('namespaces by game', () => {
+    expect(anchorStoreKey(2, 'tablet')).toBe('poe2:tablet')
+  })
+})
+
+describe('contentFracH', () => {
+  it('divides content px by game height, capped', () => {
+    expect(contentFracH(216, 1080)).toBeCloseTo(0.2)
+    expect(contentFracH(5000, 1080)).toBeCloseTo(0.6)
+  })
+  it('falls back when game height is unknown', () => {
+    expect(contentFracH(100, undefined)).toBeCloseTo(0.4)
+    expect(contentFracH(100, 0)).toBeCloseTo(0.4)
+  })
+})
+
+describe('registerRegexRemotePads', () => {
+  const specs = new Map<string, { htmlEntry: string; escGroup?: string; defaultAnchor: () => { fracH: number } }>()
+  const fakes = new Map<
+    string,
+    {
+      getWindow: ReturnType<typeof vi.fn>
+      reapplyAnchor: ReturnType<typeof vi.fn>
+      isVisible: ReturnType<typeof vi.fn>
+    }
+  >()
+  it('registers every generator pad with its entry and esc group', () => {
+    vi.mocked(registerSecondaryOverlay).mockImplementation(((spec: {
+      id: string
+      htmlEntry: string
+      escGroup?: string
+      defaultAnchor: () => { fracH: number }
+    }) => {
+      specs.set(spec.id, spec)
+      const fake = { getWindow: vi.fn(() => null), reapplyAnchor: vi.fn(), isVisible: vi.fn(() => false) }
+      fakes.set(spec.id, fake)
+      return fake
+    }) as never)
+    registerRegexRemotePads({
+      getTargetBounds: () => ({ width: 1920, height: 1080 }),
+      getPanelState: () => ({ leftPanelOpen: true, rightPanelOpen: true }),
+      getVersion: () => 1,
+      getStoredAnchor: () => undefined,
+      onAnchorChanged: () => {},
+    })
+    for (const key of ALL_REGEX_REMOTE_KEYS) {
+      const spec = specs.get(`regex-remote-${key}`)
+      expect(spec?.htmlEntry).toBe(`regex-remote.html?generator=${key}`)
+      expect(spec?.escGroup).toBe('regex-remote')
+    }
+  })
+  it('sizes from the live window game height (DIP) and reapplies', () => {
+    fakes
+      .get('regex-remote-maps')
+      ?.getWindow.mockReturnValue({ isDestroyed: () => false, getBounds: () => ({ height: 300 }) })
+    vi.mocked(getOverlayAnchor).mockReturnValue({ fracX: 0, fracY: 0, fracW: 0.07, fracH: 0.3 })
+    setPadContentHeight('maps', 216)
+    expect(specs.get('regex-remote-maps')?.defaultAnchor().fracH).toBeCloseTo(0.216)
+    expect(fakes.get('regex-remote-maps')?.reapplyAnchor).toHaveBeenCalled()
+  })
+  it('refits every visible pad when one pad changes height', () => {
+    fakes.get('regex-remote-vendor')?.isVisible.mockReturnValue(true)
+    fakes.get('regex-remote-vendor')?.reapplyAnchor.mockClear()
+    setPadContentHeight('maps', 250)
+    expect(fakes.get('regex-remote-vendor')?.reapplyAnchor).toHaveBeenCalled()
+    fakes.get('regex-remote-vendor')?.isVisible.mockReturnValue(false)
+  })
+  it('falls back to 0.4 with no window or anchor', () => {
+    vi.mocked(getOverlayAnchor).mockReturnValue(null)
+    setPadContentHeight('vendor', 216)
+    expect(specs.get('regex-remote-vendor')?.defaultAnchor().fracH).toBeCloseTo(0.4)
+  })
+})
+
+describe('planPadSync', () => {
+  it('shows only categories that newly gained a preset', () => {
+    expect(planPadSync(['a'], ['a', 'b'], ['a'])).toEqual({ hide: [], reflow: ['a'], show: ['b'] })
+  })
+  it('does not re-show a wanted pad the user closed', () => {
+    expect(planPadSync(['a', 'b'], ['a', 'b'], ['a'])).toEqual({ hide: [], reflow: [], show: [] })
+  })
+  it('hides a visible pad that lost its last preset and reflows shifted ones', () => {
+    expect(planPadSync(['a', 'b', 'c'], ['b', 'c'], ['a', 'b', 'c'])).toEqual({
+      hide: ['a'],
+      reflow: ['b', 'c'],
+      show: [],
+    })
+  })
+  it('reflows every kept pad when the stack changes (stacked positions depend on neighbours)', () => {
+    expect(planPadSync(['a', 'b'], ['a', 'b', 'c'], ['a', 'b']).reflow).toEqual(['a', 'b'])
+  })
+  it('does not reflow when the stack is unchanged', () => {
+    expect(planPadSync(['a', 'b'], ['a', 'b'], ['a', 'b']).reflow).toEqual([])
+  })
+})
+
+describe('isAtSlotDefault', () => {
+  const def = { fracX: 0.2, fracY: 0.5, fracW: 0.07, fracH: 0.3 }
+  it('matches within eps', () => {
+    expect(isAtSlotDefault({ ...def, fracX: 0.204, fracY: 0.496 }, def)).toBe(true)
+  })
+  it('rejects beyond eps on either axis', () => {
+    expect(isAtSlotDefault({ ...def, fracX: 0.21 }, def)).toBe(false)
+    expect(isAtSlotDefault({ ...def, fracY: 0.52 }, def)).toBe(false)
   })
 })

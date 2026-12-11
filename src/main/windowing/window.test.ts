@@ -52,7 +52,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   mock.compositorFocus = true
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
 it('prepares the overlay for the current game before applying interaction', () => {
   const win = createOverlayWindow({
     htmlEntry: 'plugin-overlay.html',
@@ -130,4 +133,18 @@ it.each(['linux', 'win32'])('uses native hiding only on Linux without compositor
     expect(win.moveTop).not.toHaveBeenCalled()
     expect(win.setBounds).not.toHaveBeenCalled()
   }
+})
+
+it('loads a query-string entry via loadFile query in prod and loadURL in dev', () => {
+  vi.stubEnv('ELECTRON_RENDERER_URL', '')
+  const bounds = { x: 0, y: 0, width: 100, height: 100 }
+  const prod = createOverlayWindow({ htmlEntry: 'regex-remote.html?generator=maps', bounds })
+  const [file, opts] = (prod.loadFile as unknown as { mock: { calls: unknown[][] } }).mock.calls[0]
+  expect(String(file).replace(/\\/g, '/')).toMatch(/renderer\/regex-remote\.html$/)
+  expect(opts).toEqual({ query: { generator: 'maps' } })
+
+  vi.stubEnv('ELECTRON_RENDERER_URL', 'http://localhost:5173')
+  const dev = createOverlayWindow({ htmlEntry: 'regex-remote.html?generator=maps', bounds })
+  expect(dev.loadURL).toHaveBeenCalledWith('http://localhost:5173/regex-remote.html?generator=maps')
+  vi.unstubAllEnvs()
 })

@@ -276,6 +276,8 @@ export const api = {
   regexRemoteApply: (presetId: string): void => ipcRenderer.send('regex-remote:apply', presetId),
   closeRegexRemote: (): void => ipcRenderer.send('regex-remote:close'),
   regexRemoteHandFocus: (): void => ipcRenderer.send('regex-remote:hand-focus'),
+  regexRemoteContentHeight: (px: number): void => ipcRenderer.send('regex-remote:content-height', px),
+  resetRegexRemotePositions: (): void => ipcRenderer.send('regex-remote:reset-positions'),
   regexRemoteMountState: (): Promise<boolean> => ipcRenderer.invoke('regex-remote:mount-state'),
   onRegexRemoteMountChanged: (cb: (flush: boolean) => void): (() => void) => {
     const handler = (_: Electron.IpcRendererEvent, flush: boolean): void => cb(flush)

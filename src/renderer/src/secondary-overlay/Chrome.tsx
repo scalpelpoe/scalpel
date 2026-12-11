@@ -34,6 +34,9 @@ interface ChromeProps {
   /** Right-edge twin of flushLeft, for cards mounted against the right side
    *  of the game window. */
   flushRight?: boolean
+  /** Drop the Scalpel logo from the header, for narrow cards where the title
+   *  needs the room (the regex remote pads). */
+  hideLogo?: boolean
 }
 
 /** Active-icon gold - matches ACTIVE_COLOR in the cheat-sheets header. */
@@ -103,6 +106,7 @@ export function Chrome({
   minimized,
   flushLeft,
   flushRight,
+  hideLogo,
 }: ChromeProps): JSX.Element {
   const noDrag = { WebkitAppRegion: 'no-drag' } as React.CSSProperties
   const drag = { WebkitAppRegion: 'drag' } as React.CSSProperties
@@ -117,7 +121,7 @@ export function Chrome({
         style={drag}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <img src={appIcon} alt="Scalpel" className="w-4 h-4 shrink-0" />
+          {!hideLogo && <img src={appIcon} alt="Scalpel" className="w-4 h-4 shrink-0" />}
           {title && <span className="text-text text-xs font-semibold truncate">{title}</span>}
           {headerContent && (
             <div className="flex gap-[6px] flex-wrap" style={noDrag}>

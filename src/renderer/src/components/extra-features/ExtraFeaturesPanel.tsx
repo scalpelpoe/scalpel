@@ -3,6 +3,7 @@ import { HotkeyField } from '../primitives/HotkeyField'
 import type { HotkeySlot } from '../primitives/hotkey-collisions'
 import { narrowScopeForCrossGameConflict } from '../primitives/hotkey-collisions'
 import { appMacroEffectiveScope, scopeAppliesTo } from '@shared/macro-scope'
+import { resetRegexRemotePositions } from '../../shared/platform/api/regex'
 import { usePoeVersion } from '../../shared/poe-version-context'
 import cheatSheetsArt from '../../assets/extra-features/cheat.png'
 import regexRemoteArt from '../../assets/extra-features/remote.png'
@@ -104,6 +105,12 @@ export function ExtraFeaturesPanel({
           value={macroHotkey('toggleRegexRemote')}
           onChange={(h) => setMacroHotkey('toggleRegexRemote', h)}
         />
+        <button
+          onClick={() => resetRegexRemotePositions()}
+          className="btn-ghost text-[11px] text-text-dim hover:text-text self-start px-3 py-1.5"
+        >
+          Reset pad positions
+        </button>
       </FeatureCard>
 
       <FeatureCard

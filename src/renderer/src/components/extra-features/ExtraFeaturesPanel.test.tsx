@@ -11,6 +11,7 @@ beforeEach(() => {
     setProfileSettingForGame: vi.fn(async (_v: number, _k: string, _val: unknown) => baseSettings),
     suspendHotkeys: vi.fn(),
     resumeHotkeys: vi.fn(),
+    resetRegexRemotePositions: vi.fn(),
   }
 })
 
@@ -61,6 +62,12 @@ describe('ExtraFeaturesPanel', () => {
     const props = renderPanel()
     fireEvent.click(screen.getByRole('button', { name: /browse & install in settings/i }))
     expect(props.onOpenSettingsTab).toHaveBeenCalledWith('plugins')
+  })
+
+  it('reset pad positions calls the API', () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: /reset pad positions/i }))
+    expect(window.api.resetRegexRemotePositions).toHaveBeenCalledTimes(1)
   })
 
   it('hides the tab when "Hide this tab" is clicked', () => {

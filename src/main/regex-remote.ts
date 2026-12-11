@@ -1,7 +1,20 @@
+import type { WebContents } from 'electron'
 import type { RegexPreset } from '@shared/types'
+import {
+  ALL_REGEX_REMOTE_KEYS,
+  generatorOf,
+  REGEX_REMOTE_GENERATORS,
+  regexRemotePadId,
+} from '@shared/regex-remote-generators'
 import type { PanelState } from '@shared/panel-state'
 import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
-import { registerSecondaryOverlay, type OverlayAnchor, type Rect, type SecondaryOverlay } from './windowing'
+import {
+  getOverlayAnchor,
+  registerSecondaryOverlay,
+  type OverlayAnchor,
+  type Rect,
+  type SecondaryOverlay,
+} from './windowing'
 
 export interface RegexRemoteApplyDeps {
   /** Presets for the currently active game (caller picks the poe1/poe2 store). */
@@ -24,10 +37,8 @@ export interface RegexRemoteApplyDeps {
 // The pad docks into the bottom-left corner: left edge flush with the stash
 // tab sidebar (see leftDockFracX), bottom edge just above the in-game XP bar.
 // XP_BAR_TOP_FRAC is the XP bar's top as a fraction of screen height (tunable
-// by eye); the pad's bottom sits there and it extends upward by DOCK_FRAC_H.
+// by eye); stash pads' bottom edges sit there and extend upward.
 const XP_BAR_TOP_FRAC = 0.95
-const DOCK_FRAC_W = 0.16
-const DOCK_FRAC_H = 0.4
 
 /** Horizontal dock position (fraction of PoE window width) matching the left
  *  mount of the main Scalpel panel: its left edge sits at the right edge of
@@ -60,55 +71,222 @@ export function bottomLeftSnapTarget(defaultRect: Rect, cur: Rect): Rect {
 const VENDOR_DOCK_FRAC_X = 0.505
 const VENDOR_DOCK_FRAC_Y = 0.4
 
-/** The pad's left-edge dock X (fraction of PoE width) for the current context.
- *  Empirically the panel detector reports leftPanelOpen=true at the stash (its
- *  header matches the left-panel samples) and false at a vendor's Buy/Sell
- *  window, so: stash -> sidebar-flush dock (leftDockFracX); vendor -> the wider
- *  dock further right (VENDOR_DOCK_FRAC_X). */
-export function dockFracX(panel: PanelState, tb: { width: number; height: number } | null | undefined): number {
-  return panel.leftPanelOpen ? leftDockFracX(tb) : VENDOR_DOCK_FRAC_X
+// ---- Per-category pads ------------------------------------------------------
+
+/** Pad width as a fraction of the PoE window; pads stack vertically. */
+const PAD_FRAC_W = 0.09
+/** Vertical gap between stacked pads, as a fraction of the PoE window height. */
+const PAD_GAP_FRAC_H = 0.006
+const PAD_MAX_FRAC_H = 0.6
+const PAD_FALLBACK_FRAC_H = 0.4
+
+export type DockContext = 'stash' | 'vendor'
+
+function dockContext(panel: PanelState): DockContext {
+  return panel.leftPanelOpen ? 'stash' : 'vendor'
 }
 
-/** Context-aware dock anchor (see dockFracX for the stash-vs-vendor mapping).
- *  Stash dock is pinned to the bottom (just above the XP bar); the vendor dock
- *  sits higher in the upper-right beside the Buy/Sell modal. */
-export function regexRemoteAnchor(
-  panel: PanelState,
+/** Default anchor for the pad at `index` in a vertical stack of pads whose
+ *  heights (fractions of the game height) are `heights`, in game order top to
+ *  bottom. Stash stacks are bottom-pinned just above the XP bar and grow
+ *  upward; vendor stacks hang down from the vendor dock. */
+export function padSlotAnchor(
+  ctx: DockContext,
   tb: { width: number; height: number } | null | undefined,
+  heights: number[],
+  index: number,
 ): OverlayAnchor {
+  const fracH = heights[index]
+  const span = (from: number, to: number): number =>
+    heights.slice(from, to).reduce((sum, h) => sum + h + PAD_GAP_FRAC_H, 0)
   return {
-    fracX: dockFracX(panel, tb),
-    fracY: panel.leftPanelOpen ? XP_BAR_TOP_FRAC - DOCK_FRAC_H : VENDOR_DOCK_FRAC_Y,
-    fracW: DOCK_FRAC_W,
-    fracH: DOCK_FRAC_H,
+    fracX: ctx === 'stash' ? leftDockFracX(tb) : VENDOR_DOCK_FRAC_X,
+    fracY:
+      ctx === 'stash' ? XP_BAR_TOP_FRAC - fracH - span(index + 1, heights.length) : VENDOR_DOCK_FRAC_Y + span(0, index),
+    fracW: PAD_FRAC_W,
+    fracH,
   }
 }
 
-let overlay: SecondaryOverlay | null = null
+/** Resize an anchor to `fracH` keeping the edge nearest the screen edge fixed:
+ *  bottom when its centre is in the lower half, otherwise top. */
+export function fitAnchorHeight(a: OverlayAnchor, fracH: number): OverlayAnchor {
+  const keepBottom = a.fracY + a.fracH / 2 > 0.5
+  return { ...a, fracY: keepBottom ? a.fracY + a.fracH - fracH : a.fracY, fracH }
+}
 
-export function registerRegexRemoteOverlay(opts: {
-  onAnchorChanged: (anchor: OverlayAnchor) => void
+export function resolvePadAnchor(
+  stored: OverlayAnchor | undefined,
+  slotDefault: OverlayAnchor,
+  fracH: number,
+): OverlayAnchor {
+  return stored ? fitAnchorHeight(stored, fracH) : slotDefault
+}
+
+/** Generator keys (in game order) that have at least one preset; the first key
+ *  alone when there are none, so the toggle always shows something. */
+export function padsToShow(presets: RegexPreset[], version: 1 | 2): string[] {
+  const used = new Set(presets.map(generatorOf))
+  const keys = REGEX_REMOTE_GENERATORS[version].map((g) => g.key)
+  const shown = keys.filter((k) => used.has(k))
+  return shown.length > 0 ? shown : [keys[0]]
+}
+
+/** What the presets listener should do to keep visible pads in step with a new
+ *  `wanted` list. Only a category that just GAINED its first preset (in `wanted`
+ *  but not `prev`) is shown, so a pad the user closed is never re-shown by an
+ *  unrelated preset write. Visible pads that left `wanted` are hidden; kept
+ *  ones reflow whenever the list changed, since every stacked pad's default
+ *  position depends on the pads around it. */
+export function planPadSync(
+  prev: string[],
+  wanted: string[],
+  visible: string[],
+): { hide: string[]; reflow: string[]; show: string[] } {
+  return {
+    hide: visible.filter((k) => !wanted.includes(k)),
+    reflow: prev.join('|') === wanted.join('|') ? [] : visible.filter((k) => wanted.includes(k)),
+    show: wanted.filter((k) => !prev.includes(k) && !visible.includes(k)),
+  }
+}
+
+/** True when `anchor` sits on the slot default (within `eps` of the fractions),
+ *  i.e. the user snapped the pad back rather than moved it somewhere new. */
+export function isAtSlotDefault(anchor: OverlayAnchor, slotDefault: OverlayAnchor, eps = 0.005): boolean {
+  return Math.abs(anchor.fracX - slotDefault.fracX) <= eps && Math.abs(anchor.fracY - slotDefault.fracY) <= eps
+}
+
+export function toggleAction(visibleKeys: string[], wantedKeys: string[]): 'hide-all' | 'show-missing' {
+  const visible = new Set(visibleKeys)
+  return wantedKeys.every((k) => visible.has(k)) ? 'hide-all' : 'show-missing'
+}
+
+export function anchorStoreKey(version: 1 | 2, key: string): string {
+  return `poe${version}:${key}`
+}
+
+/** Content height in DIP -> fraction of the game window height, capped. */
+export function contentFracH(px: number, gameHeightDip: number | undefined): number {
+  if (!gameHeightDip || gameHeightDip <= 0) return PAD_FALLBACK_FRAC_H
+  return Math.min(PAD_MAX_FRAC_H, px / gameHeightDip)
+}
+
+const pads = new Map<string, SecondaryOverlay>()
+const padIdToKey = new Map<string, string>()
+const contentPx = new Map<string, number>()
+/** Game height in DIP as measured from each pad's own window (see setPadContentHeight). */
+const measuredGameHeight = new Map<string, number>()
+let shownSlots: string[] = []
+let presetsListener: (() => void) | null = null
+
+/** Game height in DIP derived from a pad's live window bounds and anchor
+ *  fraction; undefined while the window or anchor is missing. */
+function liveGameHeightDip(key: string): number | undefined {
+  const win = pads.get(key)?.getWindow()
+  const anchor = getOverlayAnchor(regexRemotePadId(key))
+  if (!win || win.isDestroyed() || !anchor || anchor.fracH <= 0) return undefined
+  return win.getBounds().height / anchor.fracH
+}
+
+export function registerRegexRemotePads(opts: {
   getTargetBounds: () => { width: number; height: number } | null | undefined
   getPanelState: () => PanelState
-}): SecondaryOverlay {
-  if (overlay) return overlay
-  overlay = registerSecondaryOverlay({
-    id: 'regex-remote',
-    htmlEntry: 'regex-remote.html',
-    defaultAnchor: () => regexRemoteAnchor(opts.getPanelState(), opts.getTargetBounds()),
-    snapTarget: bottomLeftSnapTarget,
-    repositionOnShow: true,
-    onAnchorChanged: opts.onAnchorChanged,
-  })
-  return overlay
+  getVersion: () => 1 | 2
+  getStoredAnchor: (storeKey: string) => OverlayAnchor | undefined
+  /** `atDefault`: the new anchor equals the pad's current slot default. */
+  onAnchorChanged: (key: string, anchor: OverlayAnchor, atDefault: boolean) => void
+}): void {
+  const fracHFor = (key: string): number => {
+    const px = contentPx.get(key)
+    if (px === undefined) return PAD_FALLBACK_FRAC_H
+    // Never divide by getTargetBounds: it may be physical px while content px are DIP.
+    return contentFracH(px, liveGameHeightDip(key) ?? measuredGameHeight.get(key))
+  }
+  // A pad the user moved still reserves its place in the stack, so unmoved
+  // neighbours don't jump when one is dragged away.
+  const slotDefault = (key: string): OverlayAnchor => {
+    const stack = shownSlots.includes(key) ? shownSlots : [...shownSlots, key]
+    return padSlotAnchor(
+      dockContext(opts.getPanelState()),
+      opts.getTargetBounds(),
+      stack.map(fracHFor),
+      stack.indexOf(key),
+    )
+  }
+  for (const key of ALL_REGEX_REMOTE_KEYS) {
+    if (pads.has(key)) continue
+    const id = regexRemotePadId(key)
+    padIdToKey.set(id, key)
+    pads.set(
+      key,
+      registerSecondaryOverlay({
+        id,
+        htmlEntry: `regex-remote.html?generator=${key}`,
+        escGroup: 'regex-remote',
+        repositionOnShow: true,
+        defaultAnchor: () => slotDefault(key),
+        storedAnchor: () => {
+          const stored = opts.getStoredAnchor(anchorStoreKey(opts.getVersion(), key))
+          return stored ? resolvePadAnchor(stored, slotDefault(key), fracHFor(key)) : undefined
+        },
+        snapTarget: (defaultRect, cur) =>
+          dockContext(opts.getPanelState()) === 'stash'
+            ? bottomLeftSnapTarget(defaultRect, cur)
+            : { x: defaultRect.x, y: defaultRect.y, width: cur.width, height: cur.height },
+        onAnchorChanged: (anchor) => opts.onAnchorChanged(key, anchor, isAtSlotDefault(anchor, slotDefault(key))),
+      }),
+    )
+  }
 }
 
-export function getRegexRemoteOverlay(): SecondaryOverlay | null {
-  return overlay
+export function getRegexRemotePad(key: string): SecondaryOverlay | null {
+  return pads.get(key) ?? null
 }
 
-export function toggleRegexRemote(): void {
-  overlay?.toggle()
+export function visiblePadKeys(): string[] {
+  return ALL_REGEX_REMOTE_KEYS.filter((k) => pads.get(k)?.isVisible())
+}
+
+/** Hide every pad (game switch). Uses the overlay hide(), which also clears
+ *  wasVisibleBeforeFocusLoss so a PoE refocus doesn't bring them back. */
+export function hideAllRegexRemotePads(): void {
+  for (const pad of pads.values()) pad.hide()
+}
+
+/** Slot order for default placement: index in `keys`. */
+export function setPadSlots(keys: string[]): void {
+  shownSlots = [...keys]
+}
+
+/** Record a pad's rendered content height (renderer px == DIP) and refit it.
+ *  The game height in DIP is derived from the pad's own window bounds and
+ *  anchor fraction so no extra display math is needed here. Every visible pad
+ *  is refit, not just this one: stacked defaults depend on neighbours' heights.
+ *  Refits are programmatic and don't change content, so this can't loop. */
+export function setPadContentHeight(key: string, px: number): void {
+  if (contentPx.get(key) === px) return
+  contentPx.set(key, px)
+  if (!pads.has(key)) return
+  const gameHeightDip = liveGameHeightDip(key)
+  if (gameHeightDip) measuredGameHeight.set(key, gameHeightDip)
+  for (const k of visiblePadKeys()) pads.get(k)?.reapplyAnchor()
+  if (!pads.get(key)?.isVisible()) pads.get(key)?.reapplyAnchor()
+}
+
+export function padKeyForWebContents(wc: WebContents): string | null {
+  for (const [key, pad] of pads) {
+    const win = pad.getWindow()
+    if (win && !win.isDestroyed() && win.webContents === wc) return key
+  }
+  return null
+}
+
+export function setRegexPresetsListener(cb: () => void): void {
+  presetsListener = cb
+}
+
+export function notifyRegexPresetsWritten(): void {
+  presetsListener?.()
 }
 
 /** Resolve a preset by id for the active game and apply its regex to PoE's

@@ -3,7 +3,7 @@ import { CloseSmall, Copy } from '@icon-park/react'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorKey } from './generator-types'
 import { prettyHotkey } from '../../components/primitives/hotkey-utils'
-import { textColorForBg } from '../../shared/regex-preset-colors'
+import { needsChipBorder, textColorForBg } from '../../shared/regex-preset-colors'
 
 const FADE = 16
 
@@ -100,7 +100,7 @@ export function SavedPresetsGrid({
               key={p.id}
               role="button"
               tabIndex={0}
-              className={`rounded cursor-pointer relative group flex items-center gap-2 pl-2 pr-[40px] py-[5px] overflow-hidden ${tinted ? '' : 'bg-black/20 hover:bg-black/30 text-text'}`}
+              className={`rounded cursor-pointer relative group flex items-center gap-2 pl-2 pr-[40px] py-[5px] overflow-hidden ${tinted ? '' : 'bg-black/20 hover:bg-black/30 text-text'}${tinted && needsChipBorder(p.color as string) ? ' border border-white/20' : ''}`}
               style={{
                 minWidth: 80,
                 maxWidth: 225,

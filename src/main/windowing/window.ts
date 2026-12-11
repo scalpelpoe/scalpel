@@ -41,7 +41,14 @@ export function createOverlayWindow({ htmlEntry, bounds, interaction }: CreateOp
   if (process.env.ELECTRON_RENDERER_URL) {
     void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${htmlEntry}`)
   } else {
-    void win.loadFile(join(__dirname, `../renderer/${htmlEntry}`))
+    // htmlEntry may carry a query ('page.html?x=1'); loadFile takes it separately.
+    const qi = htmlEntry.indexOf('?')
+    const file = qi === -1 ? htmlEntry : htmlEntry.slice(0, qi)
+    const query = qi === -1 ? '' : htmlEntry.slice(qi + 1)
+    void win.loadFile(
+      join(__dirname, `../renderer/${file}`),
+      query ? { query: Object.fromEntries(new URLSearchParams(query)) } : undefined,
+    )
   }
   return win
 }

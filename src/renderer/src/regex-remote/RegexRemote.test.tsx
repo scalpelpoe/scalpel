@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RegexRemote } from './RegexRemote'
 import type { RegexPreset } from '@shared/types'
 
+class FakeResizeObserver {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+
 // sortablejs needs real drag events, which jsdom can't produce. Stand in a
 // plain list that hands the component's setList back to the test, so the
 // reorder path can be driven directly.
@@ -39,10 +46,12 @@ function preset(over: Partial<RegexPreset>): RegexPreset {
 }
 
 const apply = vi.fn()
+const contentHeight = vi.fn()
 const reorder = vi.fn(() => Promise.resolve([]))
 
 beforeEach(() => {
   apply.mockReset()
+  contentHeight.mockReset()
   reorder.mockReset()
   sortLists.length = 0
   ;(window as unknown as { api: unknown }).api = {
@@ -54,6 +63,7 @@ beforeEach(() => {
     reorderRegexPresets: reorder,
     regexRemoteMountState: () => Promise.resolve(true),
     onRegexRemoteMountChanged: () => () => {},
+    regexRemoteContentHeight: contentHeight,
   }
 })
 
@@ -62,36 +72,49 @@ afterEach(() => {
 })
 
 describe('RegexRemote', () => {
-  it('renders the empty-state hint when there are no presets', async () => {
-    render(<RegexRemote />)
+  it('renders the empty-state hint when its category has no presets', async () => {
+    render(<RegexRemote generator="maps" />)
     expect(await screen.findByText(/Save regex presets/i)).toBeInTheDocument()
   })
 
-  it('groups presets by generator and applies on chip click', async () => {
+  it('renders only its own category', async () => {
     window.api.getRegexPresets = () =>
       Promise.resolve([
-        preset({ id: 'm1', name: 'High Tier', generator: 'maps' }),
-        preset({ id: 'c1', name: 'Vendor', generator: 'custom' }),
+        preset({ id: 'm1', name: 'AlphaMap', generator: 'maps' }),
+        preset({ id: 'v1', name: 'BetaVendor', generator: 'vendor' }),
       ])
-    render(<RegexRemote />)
-    expect(await screen.findByText('Maps')).toBeInTheDocument()
-    expect(screen.getByText('Custom')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('High Tier'))
+    render(<RegexRemote generator="vendor" />)
+    expect(await screen.findByText('BetaVendor')).toBeInTheDocument()
+    expect(screen.queryByText('AlphaMap')).not.toBeInTheDocument()
+    expect(screen.getByText('Vendor')).toBeInTheDocument()
+    expect(screen.queryByText('Maps')).not.toBeInTheDocument()
+  })
+
+  it('shows the empty-state text when its category has no presets', async () => {
+    window.api.getRegexPresets = () => Promise.resolve([preset({ id: 'm1', name: 'AlphaMap', generator: 'maps' })])
+    render(<RegexRemote generator="vendor" />)
+    expect(await screen.findByText('Save regex presets in the Regex tab to use them here.')).toBeInTheDocument()
+    expect(screen.queryByText('AlphaMap')).not.toBeInTheDocument()
+  })
+
+  it('titles the pad from the PoE2 list when poeVersion is 2', async () => {
+    window.api.getOverlayState = () =>
+      Promise.resolve({ poeVersion: 2, gameBounds: null }) as ReturnType<typeof window.api.getOverlayState>
+    render(<RegexRemote generator="waystones" />)
+    expect(await screen.findByText('Waystones')).toBeInTheDocument()
+  })
+
+  it('applies on chip click', async () => {
+    window.api.getRegexPresets = () => Promise.resolve([preset({ id: 'm1', name: 'High Tier', generator: 'maps' })])
+    render(<RegexRemote generator="maps" />)
+    fireEvent.click(await screen.findByText('High Tier'))
     expect(apply).toHaveBeenCalledWith('m1')
   })
 
-  it('uses PoE2 generator order when poeVersion is 2', async () => {
-    window.api.getOverlayState = () =>
-      Promise.resolve({ poeVersion: 2, gameBounds: null }) as ReturnType<typeof window.api.getOverlayState>
-    window.api.getRegexPresets = () =>
-      Promise.resolve([
-        preset({ id: 'w1', name: 'Red Maps', generator: 'waystones' }),
-        preset({ id: 'c2', name: 'My Custom', generator: 'custom' }),
-      ])
-    render(<RegexRemote />)
-    expect(await screen.findByText('Waystones')).toBeInTheDocument()
-    expect(screen.getByText('Custom')).toBeInTheDocument()
-    expect(screen.queryByText('Flasks')).not.toBeInTheDocument()
+  it('reports content height', async () => {
+    render(<RegexRemote generator="maps" />)
+    await screen.findByText(/Save regex presets/i)
+    await waitFor(() => expect(contentHeight).toHaveBeenCalledWith(expect.any(Number)))
   })
 
   it('renders a reorder grip per entry', async () => {
@@ -100,7 +123,7 @@ describe('RegexRemote', () => {
         preset({ id: 'm1', name: 'High Tier', generator: 'maps' }),
         preset({ id: 'm2', name: 'Low Tier', generator: 'maps' }),
       ])
-    render(<RegexRemote />)
+    render(<RegexRemote generator="maps" />)
     expect(await screen.findByTestId('grab-m1')).toBeInTheDocument()
     expect(screen.getByTestId('grab-m2')).toBeInTheDocument()
   })
@@ -111,7 +134,7 @@ describe('RegexRemote', () => {
     // only thing stopping a hover from washing the preset colour out.
     window.api.getRegexPresets = () =>
       Promise.resolve([preset({ id: 'm1', name: 'High Tier', generator: 'maps', color: '#7c3aed' })])
-    render(<RegexRemote />)
+    render(<RegexRemote generator="maps" />)
     const row = (await screen.findByTestId('grab-m1')).parentElement as HTMLElement
     expect(row.style.background).toBe('rgb(124, 58, 237)')
     expect((row.querySelector('button') as HTMLElement).style.background).toBe('transparent')
@@ -119,21 +142,20 @@ describe('RegexRemote', () => {
 
   it('clicking the grip does not apply the preset', async () => {
     window.api.getRegexPresets = () => Promise.resolve([preset({ id: 'm1', name: 'High Tier', generator: 'maps' })])
-    render(<RegexRemote />)
+    render(<RegexRemote generator="maps" />)
     fireEvent.click(await screen.findByTestId('grab-m1'))
     expect(apply).not.toHaveBeenCalled()
   })
 
-  it('persists a drag as the full preset order, leaving other groups alone', async () => {
+  it('persists a drag as the full preset order, leaving other categories alone', async () => {
     window.api.getRegexPresets = () =>
       Promise.resolve([
         preset({ id: 'm1', name: 'High Tier', generator: 'maps' }),
         preset({ id: 'c1', name: 'My Custom', generator: 'custom' }),
         preset({ id: 'm2', name: 'Low Tier', generator: 'maps' }),
       ])
-    render(<RegexRemote />)
+    render(<RegexRemote generator="maps" />)
     await screen.findByText('High Tier')
-    // First sortable list is the Maps group; drag Low Tier above High Tier.
     sortLists[0]([preset({ id: 'm2', generator: 'maps' }), preset({ id: 'm1', generator: 'maps' })])
     await waitFor(() => expect(reorder).toHaveBeenCalledWith(['m2', 'c1', 'm1']))
   })
@@ -144,7 +166,7 @@ describe('RegexRemote', () => {
         preset({ id: 'm1', name: 'High Tier', generator: 'maps' }),
         preset({ id: 'm2', name: 'Low Tier', generator: 'maps' }),
       ])
-    render(<RegexRemote />)
+    render(<RegexRemote generator="maps" />)
     await screen.findByText('High Tier')
     sortLists[0]([preset({ id: 'm1', generator: 'maps' }), preset({ id: 'm2', generator: 'maps' })])
     expect(reorder).not.toHaveBeenCalled()

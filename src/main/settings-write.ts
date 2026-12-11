@@ -3,6 +3,8 @@ import type Store from 'electron-store'
 import { getOverlayWindow, setCloseOnClickOutside } from './overlay'
 import { withPluginHotkeys } from './app-macros'
 import { getAppWindow } from './app-window'
+import { notifyRegexPresetsWritten } from './regex-remote'
+import { broadcastToWindows } from './window-broadcast'
 import { applyCheatSheetHotkeys, getCheatSheetsOverlay } from './cheat-sheets'
 import { reEvaluateLastItem, setOpenSide } from './evaluation'
 import { clearFilterState, loadFilter } from './filter-state'
@@ -140,6 +142,10 @@ export function broadcastSettingUpdates(
       | undefined
     const currentLeague = current?.activeProfile?.league ?? changedProfile?.league ?? ''
     if (!previous || previousLeague !== currentLeague) broadcastLeagueUpdate(sender, currentLeague)
+    // The active profile owns the regex presets; pad renderers keep their chips
+    // across hide, so tell them (and the pad listener) the list changed.
+    broadcastToWindows('regex-presets-changed')
+    notifyRegexPresetsWritten()
   }
 }
 

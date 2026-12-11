@@ -28,6 +28,7 @@ import { refreshPrices } from '../trade/prices'
 import { invalidateStatMatcherCaches } from '../trade/stat-matcher/cache-invalidation'
 import { getPoeVersion, setPoeVersion } from '../game-state'
 import { refreshScopedHotkeys } from '../hotkeys'
+import { hideAllRegexRemotePads } from '../regex-remote'
 
 function isValidLeagueForGame(store: Store<AppSettings>, league: string, variant: GameVariant): boolean {
   const key = variant === 2 ? 'leaguesPoe2' : 'leaguesPoe1'
@@ -60,6 +61,10 @@ export function switchGameContext(
   // below fires onFilterLoaded -> reEvaluateLastItem, which would otherwise
   // re-open a closed overlay on the new game with the old game's item.
   if (changed) clearLastEvaluatedItem()
+
+  // Regex Remote pads show the previous game's presets; hide them (before the
+  // presets-changed notify in broadcastSettingUpdates) so they don't restore.
+  if (changed) hideAllRegexRemotePads()
 
   const previous = getEffectiveSettings(store)
 

@@ -104,6 +104,8 @@ export const IPC_CHANNELS = {
     REMOTE_HAND_FOCUS: 'regex-remote:hand-focus',
     REMOTE_MOUNT_STATE: 'regex-remote:mount-state',
     REMOTE_MOUNT_CHANGED_EVENT: 'regex-remote:mount-changed',
+    REMOTE_CONTENT_HEIGHT: 'regex-remote:content-height',
+    REMOTE_RESET_POSITIONS: 'regex-remote:reset-positions',
   },
 
   OVERLAY: {

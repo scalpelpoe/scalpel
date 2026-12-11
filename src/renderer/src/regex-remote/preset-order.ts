@@ -1,10 +1,8 @@
 import type { RegexPreset } from '@shared/types'
 
-/** Generator key a preset belongs to. Legacy presets predate the field and are
- *  all Maps presets, matching RegexRemote's grouping. */
-export function generatorOf(preset: RegexPreset): string {
-  return preset.generator ?? 'maps'
-}
+import { generatorOf } from '@shared/regex-remote-generators'
+
+export { generatorOf }
 
 /** Splice a group's new order back into the full preset list, expressed as ids.
  *

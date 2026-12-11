@@ -165,18 +165,32 @@ export function hideFocusedOrAnyVisibleSecondaryOverlay(): boolean {
   for (const state of overlays.values()) {
     if (state.persistOverOthers || state.userPinned) continue
     if (state.win && state.win === focused && state.win.isVisible()) {
-      hideOverlayState(state)
+      hideWithEscGroup(state)
       return true
     }
   }
   for (const state of overlays.values()) {
     if (state.persistOverOthers || state.userPinned) continue
     if (state.win && !state.win.isDestroyed() && state.win.isVisible()) {
-      hideOverlayState(state)
+      hideWithEscGroup(state)
       return true
     }
   }
   return false
+}
+
+/** Hide `chosen`, plus every other visible, unpinned, non-persistent overlay
+ *  sharing its `escGroup`, so one Esc dismisses the whole group. */
+function hideWithEscGroup(chosen: import('./state').OverlayState): void {
+  hideOverlayState(chosen)
+  const group = chosen.spec.escGroup
+  if (!group) return
+  for (const state of overlays.values()) {
+    if (state === chosen || state.spec.escGroup !== group) continue
+    if (state.persistOverOthers || state.userPinned) continue
+    if (!state.win || state.win.isDestroyed() || !state.win.isVisible()) continue
+    hideOverlayState(state)
+  }
 }
 
 function hideOverlayState(state: import('./state').OverlayState): void {

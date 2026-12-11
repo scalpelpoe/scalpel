@@ -1,5 +1,6 @@
 import { app, crashReporter, ipcMain, screen, shell } from 'electron'
 import { externalLinkUrl } from '@shared/external-link'
+import { regexRemotePadId } from '@shared/regex-remote-generators'
 import { installEarlyDiagnostics, recordMainBreadcrumb, recordMainDiagnostic } from './diagnostics'
 
 // Prevent unhandled JS exceptions from crashing the native overlay thread
@@ -94,10 +95,18 @@ import { runRadialPluginIconMigration, runRadialScaleMigration } from './radial-
 import { runRegexMacroMigration } from './regex-macro-migration'
 import {
   applyRegexPreset,
-  getRegexRemoteOverlay,
+  anchorStoreKey,
+  getRegexRemotePad,
   leftDockFracX,
-  registerRegexRemoteOverlay,
-  toggleRegexRemote,
+  padKeyForWebContents,
+  padsToShow,
+  planPadSync,
+  registerRegexRemotePads,
+  setPadContentHeight,
+  setPadSlots,
+  setRegexPresetsListener,
+  toggleAction,
+  visiblePadKeys,
 } from './regex-remote'
 import { detectPanelStateOnce, getCurrentPanelState } from './panel-detection'
 import {
@@ -391,6 +400,11 @@ app.whenReady().then(() => {
     resolvePresetRegex(preset, getProfileBackedSetting(store, 'league'), beastPresetDeps)
 
   const REGEX_REMOTE_FLUSH_EPS = 0.01
+  /** Active game version and its presets; the one source for the pads. */
+  const activeRegexRemote = (): { version: 1 | 2; presets: RegexPreset[] } => {
+    const version = store.get(PROFILE_VERSION_KEY) === 2 ? 2 : 1
+    return { version, presets: store.get(version === 2 ? 'regexPresetsPoe2' : 'regexPresetsPoe1') ?? [] }
+  }
   function regexRemoteFlushLeft(anchor: { fracX: number } | null): boolean {
     if (!anchor || !getCurrentPanelState().leftPanelOpen) return false
     return Math.abs(anchor.fracX - leftDockFracX(platform().windowTracker.targetBounds)) < REGEX_REMOTE_FLUSH_EPS
@@ -399,14 +413,14 @@ app.whenReady().then(() => {
   // Held-key repeat would otherwise open one browser tab per repeat.
   let externalLinkBusy = false
 
-  ipcMain.handle('regex-remote:mount-state', () => regexRemoteFlushLeft(getOverlayAnchor('regex-remote')))
+  const padFlushLeft = (key: string | null): boolean =>
+    key ? regexRemoteFlushLeft(getOverlayAnchor(regexRemotePadId(key))) : false
+
+  ipcMain.handle('regex-remote:mount-state', (event) => padFlushLeft(padKeyForWebContents(event.sender)))
 
   ipcMain.on('regex-remote:apply', (_event, presetId: string) => {
     applyRegexPreset(presetId, {
-      getPresets: () => {
-        const key = store.get(PROFILE_VERSION_KEY) === 2 ? 'regexPresetsPoe2' : 'regexPresetsPoe1'
-        return store.get(key) ?? []
-      },
+      getPresets: () => activeRegexRemote().presets,
       focusGame: () => {
         try {
           platform().windowTracker.focusTarget()
@@ -419,7 +433,43 @@ app.whenReady().then(() => {
       resolveRegex: presetRegex,
     })
   })
-  ipcMain.on('regex-remote:close', () => getRegexRemoteOverlay()?.hide())
+  ipcMain.on('regex-remote:close', (event) => {
+    const key = padKeyForWebContents(event.sender)
+    if (key) getRegexRemotePad(key)?.hide()
+  })
+  ipcMain.on('regex-remote:content-height', (event, px: number) => {
+    const key = padKeyForWebContents(event.sender)
+    if (key && Number.isFinite(px) && px > 0) setPadContentHeight(key, px)
+  })
+  /** Re-place a visible pad programmatically (no onAnchorChanged), then refresh
+   *  its renderer's flush-left state. */
+  const reflowPad = (key: string): void => {
+    const pad = getRegexRemotePad(key)
+    pad?.reapplyAnchor()
+    pad?.send('regex-remote:mount-changed', padFlushLeft(key))
+  }
+  /** Make the visible pads match `wanted`: hide dropped ones, reflow kept ones
+   *  to their new slots, show missing ones. */
+  const syncRegexRemotePads = (wanted: string[]): void => {
+    const visible = visiblePadKeys()
+    setPadSlots(wanted)
+    for (const key of visible) {
+      if (wanted.includes(key)) reflowPad(key)
+      else getRegexRemotePad(key)?.hide()
+    }
+    for (const key of wanted) {
+      if (visible.includes(key)) continue
+      getRegexRemotePad(key)?.show()
+      getRegexRemotePad(key)?.send('regex-remote:mount-changed', padFlushLeft(key))
+    }
+  }
+  /** The wanted list as of the last toggle / presets-listener run; the listener
+   *  diffs against it so it only shows/hides categories whose membership changed. */
+  let regexRemotePrevWanted: string[] = []
+  ipcMain.on('regex-remote:reset-positions', () => {
+    store.set('regexRemoteAnchors', {})
+    for (const key of visiblePadKeys()) reflowPad(key)
+  })
   ipcMain.on('regex-remote:hand-focus', () => {
     try {
       platform().windowTracker.focusTarget()
@@ -465,8 +515,10 @@ app.whenReady().then(() => {
       return
     }
     if (action === 'toggleRegexRemote') {
-      if (getRegexRemoteOverlay()?.isVisible()) {
-        toggleRegexRemote()
+      const { version, presets } = activeRegexRemote()
+      const wanted = padsToShow(presets, version)
+      if (toggleAction(visiblePadKeys(), wanted) === 'hide-all') {
+        for (const key of visiblePadKeys()) getRegexRemotePad(key)?.hide()
         return
       }
       if (regexRemoteToggleBusy) return
@@ -476,11 +528,8 @@ app.whenReady().then(() => {
       getCheatSheetsOverlay()?.hide()
       void detectPanelStateOnce().finally(() => {
         regexRemoteToggleBusy = false
-        toggleRegexRemote()
-        getRegexRemoteOverlay()?.send(
-          'regex-remote:mount-changed',
-          regexRemoteFlushLeft(getOverlayAnchor('regex-remote')),
-        )
+        regexRemotePrevWanted = wanted
+        syncRegexRemotePads(wanted)
       })
       return
     }
@@ -538,15 +587,40 @@ app.whenReady().then(() => {
   setCheatSheetsBeforeShow(() => hideOverlay())
   applyCheatSheetHotkeys(getProfileBackedSetting(store, 'cheatSheets'))
   registerWhiteboardOverlay()
-  registerRegexRemoteOverlay({
-    onAnchorChanged: (anchor) => {
-      getRegexRemoteOverlay()?.send('regex-remote:mount-changed', regexRemoteFlushLeft(anchor))
+  registerRegexRemotePads({
+    getVersion: () => activeRegexRemote().version,
+    getStoredAnchor: (storeKey) => store.get('regexRemoteAnchors')?.[storeKey],
+    onAnchorChanged: (key, anchor, atDefault) => {
+      // Snapped back onto its slot: drop the stored anchor so the pad keeps
+      // following slot changes and the stash/vendor dock instead of pinning.
+      const storeKey = anchorStoreKey(activeRegexRemote().version, key)
+      const anchors = { ...store.get('regexRemoteAnchors') }
+      if (atDefault) delete anchors[storeKey]
+      else anchors[storeKey] = anchor
+      store.set('regexRemoteAnchors', anchors)
+      getRegexRemotePad(key)?.send('regex-remote:mount-changed', regexRemoteFlushLeft(anchor))
       try {
         platform().windowTracker.focusTarget()
       } catch {}
     },
     getTargetBounds: () => platform().windowTracker.targetBounds,
     getPanelState: () => getCurrentPanelState(),
+  })
+  setRegexPresetsListener(() => {
+    const { version, presets } = activeRegexRemote()
+    const wanted = padsToShow(presets, version)
+    const prev = regexRemotePrevWanted
+    regexRemotePrevWanted = wanted
+    setPadSlots(wanted)
+    const visible = visiblePadKeys()
+    if (visible.length === 0) return
+    const plan = planPadSync(prev, wanted, visible)
+    for (const key of plan.hide) getRegexRemotePad(key)?.hide()
+    for (const key of plan.reflow) reflowPad(key)
+    for (const key of plan.show) {
+      getRegexRemotePad(key)?.show()
+      getRegexRemotePad(key)?.send('regex-remote:mount-changed', padFlushLeft(key))
+    }
   })
   registerRadialMenuOverlay({
     getSlices: () => (store.get('radialMenu') as RadialMenuSettings | undefined)?.slices ?? [],

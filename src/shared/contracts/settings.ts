@@ -96,6 +96,9 @@ export interface AppSettings {
    *  anchor". Top-level rather than profile-backed: window geometry is a
    *  per-machine preference, not part of a filter profile. */
   pluginOverlayAnchors?: Record<string, OverlayAnchor>
+  /** Regex Remote pad geometry, keyed `poe<version>:<generator>`. Top-level like
+   *  plugin overlay geometry: a per-machine preference. Absent = slot default. */
+  regexRemoteAnchors?: Record<string, OverlayAnchor>
   /** Radial menu ring config. Top-level (not profile-backed): the ring is a
    *  per-machine input preference, like plugin overlay geometry. */
   radialMenu?: RadialMenuSettings
