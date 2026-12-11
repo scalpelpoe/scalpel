@@ -63,6 +63,15 @@ import { zebraRowBg, stripIpcErrorWrapper } from '../../shared/utils'
 import { useAuth } from '../../shared/use-auth'
 import { ContextMenu, type ContextMenuEntry } from '../../components/primitives/ContextMenu'
 import { learnedMenuEntries, type SessionPref } from './learned-preference-menu'
+import {
+  applyMemory,
+  forgetItem,
+  itemMemoryKey,
+  recallItem,
+  rememberSession,
+  snapshotSession,
+  type SessionSettings,
+} from './filter-memory'
 
 export function PriceCheck({
   item,
@@ -148,6 +157,13 @@ export function PriceCheck({
   // async default-setup runs, and a fast overlay close can race it - either would record the
   // raw matchItemMods state instead of the settled defaults, poisoning the learning data.
   const defaultsApplied = useRef(false)
+  // Exact-item filter memory (filter-memory.ts): the settled defaults this check
+  // opened with, so the session can be diffed against them, and whether the
+  // opening state came from memory rather than the defaults.
+  const memoryKey = useMemo(() => itemMemoryKey(item), [item])
+  const defaultFiltersRef = useRef<StatFilter[] | null>(null)
+  const defaultSettingsRef = useRef<SessionSettings | null>(null)
+  const [restored, setRestored] = useState(false)
   useEffect(() => {
     filtersRef.current = filters
   }, [filters])
@@ -322,14 +338,30 @@ export function PriceCheck({
       // is meaningless. Override to the OTHER primary currency so the user
       // sees a real exchange rate (PoE1: chaos<->divine, PoE2: exalted<->divine).
       const crossCurrency = primaryCurrencySwap(item.name, poeVersion)
-      if (crossCurrency) setPriceOption(crossCurrency)
+      const defaults: SessionSettings = { listedTime, priceOption, statusOption }
+      if (crossCurrency) defaults.priceOption = crossCurrency
       // normalize: the two games' currency lists barely overlap, so a value
       // carried over from the other game (or a retired catalog entry) has to
       // fall back rather than silently ship a dead option id to the API.
       else if (s.activeProfile?.tradePriceOption)
-        setPriceOption(normalizePriceOption(s.activeProfile.tradePriceOption, poeVersion))
-      if (s.tradeStatus) setStatusOption(s.tradeStatus as StatusOption)
-      if (s.tradeDefaultListedTime !== undefined) setListedTime(s.tradeDefaultListedTime as ListedTime)
+        defaults.priceOption = normalizePriceOption(s.activeProfile.tradePriceOption, poeVersion)
+      if (s.tradeStatus) defaults.statusOption = s.tradeStatus as StatusOption
+      if (s.tradeDefaultListedTime !== undefined) defaults.listedTime = s.tradeDefaultListedTime as ListedTime
+      defaultSettingsRef.current = defaults
+      // Re-checking an item the user already adjusted reopens where they left it.
+      const memory = recallItem(localStorage, poeVersion, memoryKey)
+      const opening = memory?.settings ?? defaults
+      setPriceOption(opening.priceOption)
+      setStatusOption(opening.statusOption)
+      setListedTime(opening.listedTime)
+      if (memory?.selectedUnique && unidCandidates?.some((c) => c.name === memory.selectedUnique)) {
+        setSelectedUnique(memory.selectedUnique)
+      }
+      if (memory) {
+        setRestored(true)
+        // The remembered selection is the user's; don't auto-tighten on top of it.
+        mercenaryTightened.current = true
+      }
       if (s.tradeResultsView) setResultsView(s.tradeResultsView)
       setSettingsLoaded(true)
       // Crafting Ready wins for eligible PoE2 white/magic items (it is a superset of
@@ -355,7 +387,9 @@ export function PriceCheck({
           seeded = applyBaseModeToFilters(prev, item.rarity, item.corrupted, { vestigial: item.vestigial })
         else if (preset === 'all')
           seeded = applyAllModsToFilters(prev, item.rarity, item.corrupted, { vestigial: item.vestigial })
-        return applyLearnedDecisions(seeded, learnedDecisions)
+        const settled = applyLearnedDecisions(seeded, learnedDecisions)
+        defaultFiltersRef.current = settled
+        return (memory && applyMemory(settled, memory)) ?? settled
       })
       baseModeApplied.current = true
       defaultsApplied.current = true
@@ -370,6 +404,48 @@ export function PriceCheck({
   )
   // Only dirty after a search has run, not while one is in progress, and never for bulk.
   const searchDirty = searched && !searching && !isBulk && currentSig !== lastSearchedSig.current
+
+  // Persist on every change once the defaults have settled (not just on unmount,
+  // so an app quit mid-check still keeps it). Back at the defaults = forget.
+  useEffect(() => {
+    if (!defaultsApplied.current || !defaultFiltersRef.current || !defaultSettingsRef.current) return
+    const snap = snapshotSession(
+      filters,
+      { listedTime, priceOption, statusOption },
+      selectedUnique,
+      defaultFiltersRef.current,
+      defaultSettingsRef.current,
+      null,
+    )
+    if (snap) rememberSession(localStorage, poeVersion, memoryKey, snap)
+    else forgetItem(localStorage, poeVersion, memoryKey)
+  }, [filters, listedTime, priceOption, statusOption, selectedUnique, memoryKey, poeVersion])
+
+  // Filters or search settings differ from what Scalpel would open with. The
+  // picked unid candidate is not part of this: Reset keeps it.
+  const differsFromDefaults =
+    defaultsApplied.current &&
+    defaultFiltersRef.current !== null &&
+    defaultSettingsRef.current !== null &&
+    snapshotSession(
+      filters,
+      { listedTime, priceOption, statusOption },
+      null,
+      defaultFiltersRef.current,
+      defaultSettingsRef.current,
+      null,
+    ) !== null
+
+  const resetToDefaults = (): void => {
+    const df = defaultFiltersRef.current
+    const ds = defaultSettingsRef.current
+    if (!df || !ds) return
+    setFilters(df)
+    setListedTime(ds.listedTime)
+    setPriceOption(ds.priceOption)
+    setStatusOption(ds.statusOption)
+    setRestored(false)
+  }
   // The Currency Exchange dashboard is up and has taken over the results area.
   const showExchangePanel = shouldShowExchangePanel({ isBulk, details: exchange })
 
@@ -471,6 +547,13 @@ export function PriceCheck({
         if (picks.length > 0) {
           mercenaryTightened.current = true
           const tightened = active.map((f, i) => (picks.includes(i) ? { ...f, enabled: true } : f))
+          // Scalpel picked these, not the user: they are part of the defaults the
+          // filter memory diffs against.
+          if (defaultFiltersRef.current) {
+            defaultFiltersRef.current = defaultFiltersRef.current.map((f, i) =>
+              picks.includes(i) ? { ...f, enabled: true } : f,
+            )
+          }
           // Positional, not a wholesale replace: a chip the user clicked while the
           // search was in flight would otherwise be reverted. Toggling only flips
           // `enabled`, so the indices still line up. If they did click, the query
@@ -819,6 +902,19 @@ export function PriceCheck({
               {/* Per-search Settings chip -- toggles a dropdown row above the search button */}
               {!isBulk && (
                 <FilterChip label="Settings" active={showSettings} onClick={() => setShowSettings((v) => !v)} />
+              )}
+              {!isBulk && differsFromDefaults && (
+                <FilterChip
+                  label="Reset"
+                  active={false}
+                  solidInactive
+                  onClick={resetToDefaults}
+                  title={
+                    restored
+                      ? 'Restored from your last check of this item. Click to go back to the default filters.'
+                      : 'Go back to the default filters'
+                  }
+                />
               )}
             </div>
           )}
