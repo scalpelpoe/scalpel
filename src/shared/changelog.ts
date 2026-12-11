@@ -1,5 +1,20 @@
 export const CHANGELOG: { version: string; notes: string[] }[] = [
   {
+    version: '1.0.9',
+    notes: [
+      'Added support for the PoE2 1.0 league, Conquerors of Wraeclast.',
+      'Price checks now support PoE2 1.0 Tower Shields, Crest Shields, Targes, Traps, Daggers and Swords.',
+      'Updated PoE2 unique and currency exchange data for 1.0.',
+      'Price checks now remember your filters for the last 10 items you adjusted.',
+      'Added a Reset chip to price checks to go back to the default filters.',
+      'Regex Remote now opens one pad per regex category, stacked beside your stash.',
+      'Regex Remote pads now remember where you drag them.',
+      'Added a "Reset pad positions" button for Regex Remote.',
+      'Added more preset colors, plus a custom color picker.',
+      'Fixed PoE2 Waystone price checks returning no results.',
+    ],
+  },
+  {
     version: '1.0.8',
     notes: [
       'Price checks now default to instant buyout listings.',
