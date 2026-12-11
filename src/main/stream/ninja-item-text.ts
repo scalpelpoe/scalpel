@@ -11,11 +11,15 @@ import type { NinjaItemData, NinjaProperty } from './sources/ninja-types'
 
 const RARITY = ['Normal', 'Magic', 'Rare', 'Unique'] as const
 
-/** GGG's filter-list class is not always the clipboard's (tower shields and targes
- *  both copy as "Shields"; item-classes-poe2.json already collapses them). Base
- *  names listed here win over the data lookup. Empty until a base is found that
- *  the data resolves wrongly. */
+/** Base names listed here win over the data lookup. Empty until a base is found
+ *  that the data resolves wrongly. */
 const CLASS_OVERRIDES: Record<string, string> = {}
+
+/** PoE2 1.0 split "Shields" into Tower Shields / Crest Shields / Targes and
+ *  migrated existing items. item-classes-poe2.json keeps "Shields" as their union
+ *  for pre-1.0 copies, but it sorts ahead of the new classes (and PoE1's Shields
+ *  shares two tower-shield names), so it must not claim the bases here. */
+const RETIRED_CLASSES = new Set(['Shields'])
 
 let baseToClass: Map<string, string> | null = null
 
@@ -25,6 +29,7 @@ function classForBase(base: string): string | null {
     // is the only game Scalpel Stream serves, so the version is fixed to 2.
     baseToClass = new Map()
     for (const [cls, info] of Object.entries(getItemClasses(2))) {
+      if (RETIRED_CLASSES.has(cls)) continue
       for (const b of info.bases) if (!baseToClass.has(b.name)) baseToClass.set(b.name, cls)
     }
   }

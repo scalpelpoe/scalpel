@@ -157,8 +157,10 @@ describe('ninjaItemText format', () => {
   })
 
   it.each([
-    ['Splintered Tower Shield', 'Shields'],
-    ['Golden Targe', 'Shields'],
+    ['Splintered Tower Shield', 'Tower Shields'],
+    ['Golden Targe', 'Targes'],
+    ['Blazon Crest Shield', 'Crest Shields'],
+    ['Basket Trap', 'Traps'],
   ])('copies %s as Item Class: %s', (typeLine, itemClass) => {
     const text = ninjaItemText(NinjaItemDataSchema.parse({ typeLine, baseType: typeLine, frameType: 0 }))
     expect(text?.split('\n')[0]).toBe(`Item Class: ${itemClass}`)

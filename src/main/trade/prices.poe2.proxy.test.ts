@@ -406,7 +406,7 @@ describe('fetchPoe2PricesFromProxy', () => {
     }
     const fetchJson = async (_url: string) => stubResp
     const result = await fetchPoe2PricesFromProxy(
-      'Runes of Aldur',
+      'Conquerors of Wraeclast',
       fetchJson,
       { Currency: 'currency' },
       {
@@ -427,8 +427,8 @@ describe('fetchPoe2PricesFromProxy', () => {
   })
 
   it.each([
-    ['Runes of Aldur', 'league'],
-    ['HC Runes of Aldur', 'leaguehc'],
+    ['Conquerors of Wraeclast', 'league'],
+    ['HC Conquerors of Wraeclast', 'leaguehc'],
     ['Standard', 'standard'],
     ['Hardcore', 'standardhc'],
   ])('hits %s -> %s slug', async (league, slug) => {
@@ -456,7 +456,7 @@ describe('fetchAndBuildPoe2PriceMap (direct-ninja fallback)', () => {
     }
     const fetchJson = async (_url: string) => exchange
     const staticMap = { Emerald: ['Old Static Jewel'] }
-    const result = await fetchAndBuildPoe2PriceMap('Runes of Aldur', fetchJson, {}, staticMap)
+    const result = await fetchAndBuildPoe2PriceMap('Conquerors of Wraeclast', fetchJson, {}, staticMap)
     expect(result.priceMap.get('divine orb')).toMatchObject({ chaosValue: 100, divineValue: 1 })
     expect(result.pricesByVariant.size).toBe(0)
     expect(result.uniquesByBase).toEqual(staticMap)

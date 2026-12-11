@@ -129,7 +129,18 @@ export function ninjaUniqueDetailsUrl(
 }
 
 /** Item classes that map to "unique-armours" on poe.ninja. */
-const NINJA_ARMOUR_CLASSES = new Set(['Body Armours', 'Helmets', 'Gloves', 'Boots', 'Shields', 'Quivers'])
+const NINJA_ARMOUR_CLASSES = new Set([
+  'Body Armours',
+  'Helmets',
+  'Gloves',
+  'Boots',
+  'Shields',
+  // PoE2 1.0 split Shields into three classes
+  'Tower Shields',
+  'Crest Shields',
+  'Targes',
+  'Quivers',
+])
 /** Item classes that map to "unique-accessories". */
 const NINJA_ACCESSORY_CLASSES = new Set(['Belts', 'Amulets', 'Rings'])
 /** Item classes that map to "unique-weapons" (anything you swing or shoot). */
@@ -156,6 +167,7 @@ const NINJA_WEAPON_CLASSES = new Set([
   'Flails',
   'Foci',
   'Quarterstaves',
+  'Traps',
 ])
 /** Currency-like classes (everything that the clipboard buckets as "Stackable
  *  Currency" plus the Map Fragments / Delve socketables). Subcategorized

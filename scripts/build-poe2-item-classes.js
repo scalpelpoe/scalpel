@@ -15,6 +15,14 @@
  *
  * Usage:
  *   node scripts/build-poe2-item-classes.js
+ *
+ * 1.0 (Dec 2026): the shipped JSON was refreshed from poe2db's per-class "Item"
+ * tabs, because RePoE-fork had not picked up 1.0 yet. Rerunning this script
+ * against a pre-1.0 RePoE cache would drop the 1.0 bases and the Tower Shields
+ * / Crest Shields / Targes / Traps classes -- check RePoE's item_class names for
+ * the split shield classes and extend CLASS_NAME_MAP before rerunning. The
+ * "Shields" key is kept as the union of the three shield classes so a pre-1.0
+ * "Item Class: Shields" copy still resolves.
  */
 
 const fs = require('node:fs')
@@ -31,16 +39,8 @@ const OUT = path.join(__dirname, '..', 'src', 'shared', 'data', 'items', 'item-c
 // reports zero active listings for -- they're metadata-only PoE1 holdovers /
 // unreleased content that PoE2 players never encounter. Verified against the
 // active league with status=online; re-test if a PoE2 patch reintroduces any.
-const EMPTY_IN_LIVE_TRADE = new Set([
-  'Claw',
-  'Dagger',
-  'Flail',
-  'One Hand Axe',
-  'One Hand Sword',
-  'Two Hand Axe',
-  'Two Hand Sword',
-  'TrapTool',
-])
+// 1.0 released Daggers, One/Two Hand Swords and Traps (Duelist + Shadow).
+const EMPTY_IN_LIVE_TRADE = new Set(['Claw', 'Flail', 'One Hand Axe', 'Two Hand Axe'])
 
 // RePoE singular class name -> in-game clipboard plural form. Anything not
 // listed here is dropped (most of those are PoE1-only mechanics that won't
@@ -70,7 +70,7 @@ const CLASS_NAME_MAP = {
   Spear: 'Spears',
   Staff: 'Staves',
   Talisman: 'Talismans',
-  TrapTool: 'Trap Tools',
+  TrapTool: 'Traps',
   'Two Hand Axe': 'Two Hand Axes',
   'Two Hand Mace': 'Two Hand Maces',
   'Two Hand Sword': 'Two Hand Swords',

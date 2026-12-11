@@ -53,6 +53,12 @@
         "name": "Portent Amulet"
       },
       {
+        "name": "Runemastered Veridical Chain"
+      },
+      {
+        "name": "Scarlet Pendant"
+      },
+      {
         "name": "Solar Amulet"
       },
       {
@@ -85,6 +91,9 @@
         "name": "Forking Belt"
       },
       {
+        "name": "Golden Obi"
+      },
+      {
         "name": "Heavy Belt"
       },
       {
@@ -92,6 +101,9 @@
       },
       {
         "name": "Linen Belt"
+      },
+      {
+        "name": "Loaded Belt"
       },
       {
         "name": "Long Belt"
@@ -107,6 +119,9 @@
       },
       {
         "name": "Rawhide Belt"
+      },
+      {
+        "name": "Runemastered Heavy Belt"
       },
       {
         "name": "Sinew Belt"
@@ -129,7 +144,13 @@
   "Body Armours": {
     "bases": [
       {
+        "name": "Abyssal Cuirass"
+      },
+      {
         "name": "Adherent's Raiment"
+      },
+      {
+        "name": "Adorned Coat"
       },
       {
         "name": "Altar Robe"
@@ -142,6 +163,9 @@
       },
       {
         "name": "Ancient Mail"
+      },
+      {
+        "name": "Arcane Raiment"
       },
       {
         "name": "Armoured Vest"
@@ -165,6 +189,9 @@
         "name": "Bearskin Mantle"
       },
       {
+        "name": "Belted Coat"
+      },
+      {
         "name": "Bone Raiment"
       },
       {
@@ -183,10 +210,16 @@
         "name": "Chieftain Cuirass"
       },
       {
+        "name": "Clandestine Jacket"
+      },
+      {
         "name": "Cleric Vestments"
       },
       {
         "name": "Cloaked Mail"
+      },
+      {
+        "name": "Colosseum Plate"
       },
       {
         "name": "Conjurer Mantle"
@@ -231,6 +264,9 @@
         "name": "Explorer Armour"
       },
       {
+        "name": "Exquisite Vest"
+      },
+      {
         "name": "Falconer's Jacket"
       },
       {
@@ -243,12 +279,7 @@
         "name": "Flowing Raiment"
       },
       {
-        "name": "Full Plate",
-        "reqs": [
-          81,
-          0,
-          0
-        ]
+        "name": "Full Plate"
       },
       {
         "name": "Fur Plate"
@@ -260,13 +291,28 @@
         "name": "Gilded Vestments"
       },
       {
+        "name": "Gladiator Armour"
+      },
+      {
+        "name": "Glorious Plate"
+      },
+      {
         "name": "Golden Mail"
+      },
+      {
+        "name": "Golden Mantle"
+      },
+      {
+        "name": "Golden Plate"
       },
       {
         "name": "Grand Regalia"
       },
       {
         "name": "Grasping Mail"
+      },
+      {
+        "name": "Hardleather Coat"
       },
       {
         "name": "Hatungo Garb"
@@ -294,6 +340,9 @@
       },
       {
         "name": "Hunting Coat"
+      },
+      {
+        "name": "Imperial Robe"
       },
       {
         "name": "Iron Cuirass"
@@ -332,6 +381,9 @@
         "name": "Mail Vestments"
       },
       {
+        "name": "Maji Platemail"
+      },
+      {
         "name": "Mantled Mail"
       },
       {
@@ -339,6 +391,9 @@
       },
       {
         "name": "Maraketh Cuirass"
+      },
+      {
+        "name": "Monastic Garb"
       },
       {
         "name": "Mystic Raiment"
@@ -354,6 +409,9 @@
       },
       {
         "name": "Ornate Ringmail"
+      },
+      {
+        "name": "Overclad Armour"
       },
       {
         "name": "Patchwork Vest"
@@ -386,6 +444,12 @@
         "name": "Rambler Jacket"
       },
       {
+        "name": "Reckoner Jacket"
+      },
+      {
+        "name": "Revered Vestments"
+      },
+      {
         "name": "Rhoahide Coat"
       },
       {
@@ -402,6 +466,597 @@
       },
       {
         "name": "Rugged Cuirass"
+      },
+      {
+        "name": "Runefather's Grasping Mail"
+      },
+      {
+        "name": "Runeforged Abyssal Cuirass"
+      },
+      {
+        "name": "Runeforged Adherent's Raiment"
+      },
+      {
+        "name": "Runeforged Adorned Coat"
+      },
+      {
+        "name": "Runeforged Altar Robe"
+      },
+      {
+        "name": "Runeforged Ancestral Mail"
+      },
+      {
+        "name": "Runeforged Anchorite Garb"
+      },
+      {
+        "name": "Runeforged Arcane Raiment"
+      },
+      {
+        "name": "Runeforged Ascetic Garb"
+      },
+      {
+        "name": "Runeforged Assassin Garb"
+      },
+      {
+        "name": "Runeforged Austere Garb"
+      },
+      {
+        "name": "Runeforged Belted Coat"
+      },
+      {
+        "name": "Runeforged Bone Raiment"
+      },
+      {
+        "name": "Runeforged Ceremonial Robe"
+      },
+      {
+        "name": "Runeforged Chain Mail"
+      },
+      {
+        "name": "Runeforged Champion Cuirass"
+      },
+      {
+        "name": "Runeforged Chieftain Cuirass"
+      },
+      {
+        "name": "Runeforged Clandestine Jacket"
+      },
+      {
+        "name": "Runeforged Cleric Vestments"
+      },
+      {
+        "name": "Runeforged Cloaked Mail"
+      },
+      {
+        "name": "Runeforged Colosseum Plate"
+      },
+      {
+        "name": "Runeforged Conjurer Mantle"
+      },
+      {
+        "name": "Runeforged Conqueror Plate"
+      },
+      {
+        "name": "Runeforged Corsair Coat"
+      },
+      {
+        "name": "Runeforged Corsair Vest"
+      },
+      {
+        "name": "Runeforged Corvus Mantle"
+      },
+      {
+        "name": "Runeforged Dastard Armour"
+      },
+      {
+        "name": "Runeforged Death Mail"
+      },
+      {
+        "name": "Runeforged Death Mantle"
+      },
+      {
+        "name": "Runeforged Elegant Plate"
+      },
+      {
+        "name": "Runeforged Elementalist Robe"
+      },
+      {
+        "name": "Runeforged Enlightened Robe"
+      },
+      {
+        "name": "Runeforged Explorer Armour"
+      },
+      {
+        "name": "Runeforged Exquisite Vest"
+      },
+      {
+        "name": "Runeforged Falconer's Jacket"
+      },
+      {
+        "name": "Runeforged Feathered Raiment"
+      },
+      {
+        "name": "Runeforged Feathered Robe"
+      },
+      {
+        "name": "Runeforged Flowing Raiment"
+      },
+      {
+        "name": "Runeforged Full Plate"
+      },
+      {
+        "name": "Runeforged Fur Plate"
+      },
+      {
+        "name": "Runeforged Garment"
+      },
+      {
+        "name": "Runeforged Gilded Vestments"
+      },
+      {
+        "name": "Runeforged Gladiator Armour"
+      },
+      {
+        "name": "Runeforged Glorious Plate"
+      },
+      {
+        "name": "Runeforged Golden Mail"
+      },
+      {
+        "name": "Runeforged Grand Regalia"
+      },
+      {
+        "name": "Runeforged Grasping Mail"
+      },
+      {
+        "name": "Runeforged Hardleather Coat"
+      },
+      {
+        "name": "Runeforged Hatungo Garb"
+      },
+      {
+        "name": "Runeforged Havoc Raiment"
+      },
+      {
+        "name": "Runeforged Hawker's Jacket"
+      },
+      {
+        "name": "Runeforged Heartcarver Mantle"
+      },
+      {
+        "name": "Runeforged Heavy Plate"
+      },
+      {
+        "name": "Runeforged Hermit Garb"
+      },
+      {
+        "name": "Runeforged Heroic Armour"
+      },
+      {
+        "name": "Runeforged Hexer's Robe"
+      },
+      {
+        "name": "Runeforged Imperial Robe"
+      },
+      {
+        "name": "Runeforged Iron Cuirass"
+      },
+      {
+        "name": "Runeforged Ironclad Vestments"
+      },
+      {
+        "name": "Runeforged Itinerant Jacket"
+      },
+      {
+        "name": "Runeforged Juggernaut Plate"
+      },
+      {
+        "name": "Runeforged Keth Raiment"
+      },
+      {
+        "name": "Runeforged Knight Armour"
+      },
+      {
+        "name": "Runeforged Lamellar Mail"
+      },
+      {
+        "name": "Runeforged Layered Vest"
+      },
+      {
+        "name": "Runeforged Leather Vest"
+      },
+      {
+        "name": "Runeforged Lizardscale Coat"
+      },
+      {
+        "name": "Runeforged Mail Vestments"
+      },
+      {
+        "name": "Runeforged Mantled Mail"
+      },
+      {
+        "name": "Runeforged Marabout Garb"
+      },
+      {
+        "name": "Runeforged Maraketh Cuirass"
+      },
+      {
+        "name": "Runeforged Monastic Garb"
+      },
+      {
+        "name": "Runeforged Mystic Raiment"
+      },
+      {
+        "name": "Runeforged Occultist Mantle"
+      },
+      {
+        "name": "Runeforged Ornate Plate"
+      },
+      {
+        "name": "Runeforged Overclad Armour"
+      },
+      {
+        "name": "Runeforged Pathfinder Coat"
+      },
+      {
+        "name": "Runeforged Pelt Mantle"
+      },
+      {
+        "name": "Runeforged Pilgrim Vestments"
+      },
+      {
+        "name": "Runeforged Plated Vestments"
+      },
+      {
+        "name": "Runeforged Primal Markings"
+      },
+      {
+        "name": "Runeforged Quilted Vest"
+      },
+      {
+        "name": "Runeforged Raider Plate"
+      },
+      {
+        "name": "Runeforged Rambler Jacket"
+      },
+      {
+        "name": "Runeforged Reckoner Jacket"
+      },
+      {
+        "name": "Runeforged Revered Vestments"
+      },
+      {
+        "name": "Runeforged Rhoahide Coat"
+      },
+      {
+        "name": "Runeforged River Raiment"
+      },
+      {
+        "name": "Runeforged Rogue Armour"
+      },
+      {
+        "name": "Runeforged Runner Vest"
+      },
+      {
+        "name": "Runeforged Rusted Cuirass"
+      },
+      {
+        "name": "Runeforged Sacramental Robe"
+      },
+      {
+        "name": "Runeforged Sacrificial Mantle"
+      },
+      {
+        "name": "Runeforged Sacrificial Regalia"
+      },
+      {
+        "name": "Runeforged Scale Mail"
+      },
+      {
+        "name": "Runeforged Scalper's Jacket"
+      },
+      {
+        "name": "Runeforged Scholar's Raiment"
+      },
+      {
+        "name": "Runeforged Scoundrel Jacket"
+      },
+      {
+        "name": "Runeforged Scout's Vest"
+      },
+      {
+        "name": "Runeforged Seastorm Mantle"
+      },
+      {
+        "name": "Runeforged Serpentscale Coat"
+      },
+      {
+        "name": "Runeforged Shaman Mantle"
+      },
+      {
+        "name": "Runeforged Shrouded Mail"
+      },
+      {
+        "name": "Runeforged Shrouded Vest"
+      },
+      {
+        "name": "Runeforged Silk Robe"
+      },
+      {
+        "name": "Runeforged Sleek Jacket"
+      },
+      {
+        "name": "Runeforged Slipstrike Vest"
+      },
+      {
+        "name": "Runeforged Smuggler Coat"
+      },
+      {
+        "name": "Runeforged Soldier Cuirass"
+      },
+      {
+        "name": "Runeforged Steel Plate"
+      },
+      {
+        "name": "Runeforged Stone Cuirass"
+      },
+      {
+        "name": "Runeforged Strider Vest"
+      },
+      {
+        "name": "Runeforged Studded Vest"
+      },
+      {
+        "name": "Runeforged Swiftstalker Coat"
+      },
+      {
+        "name": "Runeforged Tattered Robe"
+      },
+      {
+        "name": "Runeforged Thane Mail"
+      },
+      {
+        "name": "Runeforged Tideseer Mantle"
+      },
+      {
+        "name": "Runeforged Tournament Mail"
+      },
+      {
+        "name": "Runeforged Trailblazer Armour"
+      },
+      {
+        "name": "Runeforged Umbral Garb"
+      },
+      {
+        "name": "Runeforged Utzaal Cuirass"
+      },
+      {
+        "name": "Runeforged Vaal Cuirass"
+      },
+      {
+        "name": "Runeforged Vagabond Armour"
+      },
+      {
+        "name": "Runeforged Venerated Mantle"
+      },
+      {
+        "name": "Runeforged Vile Robe"
+      },
+      {
+        "name": "Runeforged Votive Raiment"
+      },
+      {
+        "name": "Runeforged Warlord Cuirass"
+      },
+      {
+        "name": "Runeforged Waxed Jacket"
+      },
+      {
+        "name": "Runeforged Wayfarer Jacket"
+      },
+      {
+        "name": "Runeforged Wolfskin Mantle"
+      },
+      {
+        "name": "Runeforged Wyrmscale Coat"
+      },
+      {
+        "name": "Runeforged Zenith Vestments"
+      },
+      {
+        "name": "Runemastered Adorned Coat"
+      },
+      {
+        "name": "Runemastered Altar Robe"
+      },
+      {
+        "name": "Runemastered Ancestral Mail"
+      },
+      {
+        "name": "Runemastered Anchorite Garb"
+      },
+      {
+        "name": "Runemastered Ancient Mail"
+      },
+      {
+        "name": "Runemastered Arcane Raiment"
+      },
+      {
+        "name": "Runemastered Assassin Garb"
+      },
+      {
+        "name": "Runemastered Bone Raiment"
+      },
+      {
+        "name": "Runemastered Chain Mail"
+      },
+      {
+        "name": "Runemastered Cleric Vestments"
+      },
+      {
+        "name": "Runemastered Cloaked Mail"
+      },
+      {
+        "name": "Runemastered Corvus Mantle"
+      },
+      {
+        "name": "Runemastered Elementalist Robe"
+      },
+      {
+        "name": "Runemastered Explorer Armour"
+      },
+      {
+        "name": "Runemastered Exquisite Vest"
+      },
+      {
+        "name": "Runemastered Feathered Robe"
+      },
+      {
+        "name": "Runemastered Full Plate"
+      },
+      {
+        "name": "Runemastered Garment"
+      },
+      {
+        "name": "Runemastered Gilded Vestments"
+      },
+      {
+        "name": "Runemastered Grand Regalia"
+      },
+      {
+        "name": "Runemastered Grasping Mail"
+      },
+      {
+        "name": "Runemastered Havoc Raiment"
+      },
+      {
+        "name": "Runemastered Hermit Garb"
+      },
+      {
+        "name": "Runemastered Heroic Armour"
+      },
+      {
+        "name": "Runemastered Hexer's Robe"
+      },
+      {
+        "name": "Runemastered Iron Cuirass"
+      },
+      {
+        "name": "Runemastered Ironclad Vestments"
+      },
+      {
+        "name": "Runemastered Keth Raiment"
+      },
+      {
+        "name": "Runemastered Knight Armour"
+      },
+      {
+        "name": "Runemastered Leather Vest"
+      },
+      {
+        "name": "Runemastered Mail Vestments"
+      },
+      {
+        "name": "Runemastered Marabout Garb"
+      },
+      {
+        "name": "Runemastered Maraketh Cuirass"
+      },
+      {
+        "name": "Runemastered Ornate Ringmail"
+      },
+      {
+        "name": "Runemastered Pathfinder Coat"
+      },
+      {
+        "name": "Runemastered Pilgrim Vestments"
+      },
+      {
+        "name": "Runemastered Primal Markings"
+      },
+      {
+        "name": "Runemastered Quilted Vest"
+      },
+      {
+        "name": "Runemastered Raider Plate"
+      },
+      {
+        "name": "Runemastered Revered Vestments"
+      },
+      {
+        "name": "Runemastered Rhoahide Coat"
+      },
+      {
+        "name": "Runemastered Rogue Armour"
+      },
+      {
+        "name": "Runemastered Rusted Cuirass"
+      },
+      {
+        "name": "Runemastered Sacrificial Mantle"
+      },
+      {
+        "name": "Runemastered Sacrificial Regalia"
+      },
+      {
+        "name": "Runemastered Scale Mail"
+      },
+      {
+        "name": "Runemastered Scalper's Jacket"
+      },
+      {
+        "name": "Runemastered Scholar's Raiment"
+      },
+      {
+        "name": "Runemastered Scout's Vest"
+      },
+      {
+        "name": "Runemastered Serpentscale Coat"
+      },
+      {
+        "name": "Runemastered Shaman Mantle"
+      },
+      {
+        "name": "Runemastered Shrouded Vest"
+      },
+      {
+        "name": "Runemastered Silk Robe"
+      },
+      {
+        "name": "Runemastered Smuggler Coat"
+      },
+      {
+        "name": "Runemastered Steel Plate"
+      },
+      {
+        "name": "Runemastered Strider Vest"
+      },
+      {
+        "name": "Runemastered Studded Vest"
+      },
+      {
+        "name": "Runemastered Tattered Robe"
+      },
+      {
+        "name": "Runemastered Tideseer Mantle"
+      },
+      {
+        "name": "Runemastered Torment Jacket"
+      },
+      {
+        "name": "Runemastered Vaal Cuirass"
+      },
+      {
+        "name": "Runemastered Vagabond Armour"
+      },
+      {
+        "name": "Runemastered Votive Raiment"
+      },
+      {
+        "name": "Runemastered Waxed Jacket"
+      },
+      {
+        "name": "Runemastered Wayfarer Jacket"
       },
       {
         "name": "Runner Vest"
@@ -428,6 +1083,9 @@
         "name": "Scalper's Jacket"
       },
       {
+        "name": "Scholar's Raiment"
+      },
+      {
         "name": "Scoundrel Armour"
       },
       {
@@ -452,12 +1110,7 @@
         "name": "Shrouded Vest"
       },
       {
-        "name": "Silk Robe",
-        "reqs": [
-          0,
-          0,
-          91
-        ]
+        "name": "Silk Robe"
       },
       {
         "name": "Sleek Jacket"
@@ -499,7 +1152,13 @@
         "name": "Tideseer Mantle"
       },
       {
+        "name": "Tournament Mail"
+      },
+      {
         "name": "Trailblazer Armour"
+      },
+      {
+        "name": "Umbral Garb"
       },
       {
         "name": "Utzaal Cuirass"
@@ -509,6 +1168,9 @@
       },
       {
         "name": "Vagabond Armour"
+      },
+      {
+        "name": "Venerated Mantle"
       },
       {
         "name": "Vile Robe"
@@ -533,6 +1195,9 @@
       },
       {
         "name": "Wyrmscale Coat"
+      },
+      {
+        "name": "Zenith Vestments"
       }
     ],
     "size": [
@@ -559,6 +1224,12 @@
       },
       {
         "name": "Blacksteel Sabatons"
+      },
+      {
+        "name": "Bladed Shoes"
+      },
+      {
+        "name": "Bold Sabatons"
       },
       {
         "name": "Bound Boots"
@@ -600,18 +1271,16 @@
         "name": "Daggerfoot Shoes"
       },
       {
-        "name": "Dragonscale Boots",
-        "reqs": [
-          62,
-          62,
-          0
-        ]
+        "name": "Dragonscale Boots"
       },
       {
         "name": "Drakeskin Boots"
       },
       {
         "name": "Dunerunner Sandals"
+      },
+      {
+        "name": "Elaborate Sandals"
       },
       {
         "name": "Elegant Greaves"
@@ -623,10 +1292,16 @@
         "name": "Embossed Boots"
       },
       {
+        "name": "Embroidered Boots"
+      },
+      {
         "name": "Faithful Leggings"
       },
       {
         "name": "Feathered Sandals"
+      },
+      {
+        "name": "Featherweight Boots"
       },
       {
         "name": "Flared Boots"
@@ -635,10 +1310,22 @@
         "name": "Flax Sandals"
       },
       {
+        "name": "Flexile Sabatons"
+      },
+      {
         "name": "Fortress Sabatons"
       },
       {
         "name": "Frayed Shoes"
+      },
+      {
+        "name": "Gilt Leggings"
+      },
+      {
+        "name": "Golden Caligae"
+      },
+      {
+        "name": "Golden Greaves"
       },
       {
         "name": "Goldwork Sabatons"
@@ -650,12 +1337,7 @@
         "name": "Hunting Shoes"
       },
       {
-        "name": "Iron Greaves",
-        "reqs": [
-          8,
-          0,
-          0
-        ]
+        "name": "Iron Greaves"
       },
       {
         "name": "Laced Boots"
@@ -665,6 +1347,9 @@
       },
       {
         "name": "Lattice Sandals"
+      },
+      {
+        "name": "Leatherplate Boots"
       },
       {
         "name": "Lionheart Greaves"
@@ -679,6 +1364,9 @@
         "name": "Mail Sabatons"
       },
       {
+        "name": "Monument Greaves"
+      },
+      {
         "name": "Noble Sabatons"
       },
       {
@@ -691,29 +1379,322 @@
         "name": "Pelt Leggings"
       },
       {
-        "name": "Plated Greaves",
-        "reqs": [
-          44,
-          0,
-          0
-        ]
+        "name": "Pious Leggings"
+      },
+      {
+        "name": "Plated Greaves"
       },
       {
         "name": "Quickslip Shoes"
       },
       {
-        "name": "Rawhide Boots",
-        "reqs": [
-          0,
-          11,
-          0
-        ]
+        "name": "Rawhide Boots"
       },
       {
         "name": "Reefsteel Greaves"
       },
       {
         "name": "Rough Greaves"
+      },
+      {
+        "name": "Runeforged Apostle Leggings"
+      },
+      {
+        "name": "Runeforged Bastion Sabatons"
+      },
+      {
+        "name": "Runeforged Blacksteel Sabatons"
+      },
+      {
+        "name": "Runeforged Bladed Shoes"
+      },
+      {
+        "name": "Runeforged Bold Sabatons"
+      },
+      {
+        "name": "Runeforged Bound Sandals"
+      },
+      {
+        "name": "Runeforged Braced Sabatons"
+      },
+      {
+        "name": "Runeforged Bronze Greaves"
+      },
+      {
+        "name": "Runeforged Bulwark Greaves"
+      },
+      {
+        "name": "Runeforged Carved Greaves"
+      },
+      {
+        "name": "Runeforged Cavalry Boots"
+      },
+      {
+        "name": "Runeforged Charmed Shoes"
+      },
+      {
+        "name": "Runeforged Cinched Boots"
+      },
+      {
+        "name": "Runeforged Covered Sabatons"
+      },
+      {
+        "name": "Runeforged Cryptic Leggings"
+      },
+      {
+        "name": "Runeforged Daggerfoot Shoes"
+      },
+      {
+        "name": "Runeforged Dragonscale Boots"
+      },
+      {
+        "name": "Runeforged Drakeskin Boots"
+      },
+      {
+        "name": "Runeforged Dunerunner Sandals"
+      },
+      {
+        "name": "Runeforged Elaborate Sandals"
+      },
+      {
+        "name": "Runeforged Elegant Greaves"
+      },
+      {
+        "name": "Runeforged Elegant Slippers"
+      },
+      {
+        "name": "Runeforged Embossed Boots"
+      },
+      {
+        "name": "Runeforged Embroidered Boots"
+      },
+      {
+        "name": "Runeforged Faithful Leggings"
+      },
+      {
+        "name": "Runeforged Feathered Sandals"
+      },
+      {
+        "name": "Runeforged Flared Boots"
+      },
+      {
+        "name": "Runeforged Flax Sandals"
+      },
+      {
+        "name": "Runeforged Flexile Sabatons"
+      },
+      {
+        "name": "Runeforged Fortress Sabatons"
+      },
+      {
+        "name": "Runeforged Frayed Shoes"
+      },
+      {
+        "name": "Runeforged Gilt Leggings"
+      },
+      {
+        "name": "Runeforged Grand Cuisses"
+      },
+      {
+        "name": "Runeforged Hunting Shoes"
+      },
+      {
+        "name": "Runeforged Iron Greaves"
+      },
+      {
+        "name": "Runeforged Laced Boots"
+      },
+      {
+        "name": "Runeforged Lattice Sandals"
+      },
+      {
+        "name": "Runeforged Leatherplate Boots"
+      },
+      {
+        "name": "Runeforged Lizardscale Boots"
+      },
+      {
+        "name": "Runeforged Luxurious Slippers"
+      },
+      {
+        "name": "Runeforged Mail Sabatons"
+      },
+      {
+        "name": "Runeforged Monument Greaves"
+      },
+      {
+        "name": "Runeforged Noble Sabatons"
+      },
+      {
+        "name": "Runeforged Ornate Greaves"
+      },
+      {
+        "name": "Runeforged Padded Leggings"
+      },
+      {
+        "name": "Runeforged Pelt Leggings"
+      },
+      {
+        "name": "Runeforged Pious Leggings"
+      },
+      {
+        "name": "Runeforged Quickslip Shoes"
+      },
+      {
+        "name": "Runeforged Rawhide Boots"
+      },
+      {
+        "name": "Runeforged Reefsteel Greaves"
+      },
+      {
+        "name": "Runeforged Rough Greaves"
+      },
+      {
+        "name": "Runeforged Sandsworn Sandals"
+      },
+      {
+        "name": "Runeforged Secured Leggings"
+      },
+      {
+        "name": "Runeforged Sekhema Sandals"
+      },
+      {
+        "name": "Runeforged Serpentscale Boots"
+      },
+      {
+        "name": "Runeforged Shamanistic Leggings"
+      },
+      {
+        "name": "Runeforged Silk Slippers"
+      },
+      {
+        "name": "Runeforged Stacked Sabatons"
+      },
+      {
+        "name": "Runeforged Steelpoint Shoes"
+      },
+      {
+        "name": "Runeforged Stone Greaves"
+      },
+      {
+        "name": "Runeforged Straw Sandals"
+      },
+      {
+        "name": "Runeforged Studded Boots"
+      },
+      {
+        "name": "Runeforged Studded Sandals"
+      },
+      {
+        "name": "Runeforged Tasalian Greaves"
+      },
+      {
+        "name": "Runeforged Threaded Shoes"
+      },
+      {
+        "name": "Runeforged Totemic Greaves"
+      },
+      {
+        "name": "Runeforged Treerunner Shoes"
+      },
+      {
+        "name": "Runeforged Trimmed Greaves"
+      },
+      {
+        "name": "Runeforged Vaal Greaves"
+      },
+      {
+        "name": "Runeforged Velour Shoes"
+      },
+      {
+        "name": "Runeforged Veteran Sabatons"
+      },
+      {
+        "name": "Runeforged Wanderer Shoes"
+      },
+      {
+        "name": "Runeforged Warlock Leggings"
+      },
+      {
+        "name": "Runeforged Weaver Leggings"
+      },
+      {
+        "name": "Runeforged Wrapped Sandals"
+      },
+      {
+        "name": "Runemastered Ancient Leggings"
+      },
+      {
+        "name": "Runemastered Braced Sabatons"
+      },
+      {
+        "name": "Runemastered Bronze Greaves"
+      },
+      {
+        "name": "Runemastered Cinched Boots"
+      },
+      {
+        "name": "Runemastered Covered Sabatons"
+      },
+      {
+        "name": "Runemastered Embossed Boots"
+      },
+      {
+        "name": "Runemastered Feathered Sandals"
+      },
+      {
+        "name": "Runemastered Grand Cuisses"
+      },
+      {
+        "name": "Runemastered Hunting Shoes"
+      },
+      {
+        "name": "Runemastered Iron Greaves"
+      },
+      {
+        "name": "Runemastered Laced Boots"
+      },
+      {
+        "name": "Runemastered Lattice Sandals"
+      },
+      {
+        "name": "Runemastered Lizardscale Boots"
+      },
+      {
+        "name": "Runemastered Mail Sabatons"
+      },
+      {
+        "name": "Runemastered Rough Greaves"
+      },
+      {
+        "name": "Runemastered Secured Leggings"
+      },
+      {
+        "name": "Runemastered Silk Slippers"
+      },
+      {
+        "name": "Runemastered Stacked Sabatons"
+      },
+      {
+        "name": "Runemastered Stone Greaves"
+      },
+      {
+        "name": "Runemastered Straw Sandals"
+      },
+      {
+        "name": "Runemastered Studded Boots"
+      },
+      {
+        "name": "Runemastered Threaded Shoes"
+      },
+      {
+        "name": "Runemastered Trimmed Greaves"
+      },
+      {
+        "name": "Runemastered Velour Shoes"
+      },
+      {
+        "name": "Runemastered Wrapped Sandals"
       },
       {
         "name": "Sandsworn Sandals"
@@ -725,23 +1706,13 @@
         "name": "Sekhema Sandals"
       },
       {
-        "name": "Serpentscale Boots",
-        "reqs": [
-          40,
-          40,
-          0
-        ]
+        "name": "Serpentscale Boots"
       },
       {
         "name": "Shamanistic Leggings"
       },
       {
-        "name": "Silk Slippers",
-        "reqs": [
-          0,
-          0,
-          42
-        ]
+        "name": "Silk Slippers"
       },
       {
         "name": "Silverbuckled Shoes"
@@ -771,10 +1742,16 @@
         "name": "Studded Boots"
       },
       {
+        "name": "Studded Sandals"
+      },
+      {
         "name": "Tasalian Greaves"
       },
       {
         "name": "Threaded Shoes"
+      },
+      {
+        "name": "Totemic Greaves"
       },
       {
         "name": "Treerunner Shoes"
@@ -783,12 +1760,7 @@
         "name": "Trimmed Greaves"
       },
       {
-        "name": "Vaal Greaves",
-        "reqs": [
-          117,
-          0,
-          0
-        ]
+        "name": "Vaal Greaves"
       },
       {
         "name": "Velour Shoes"
@@ -829,23 +1801,19 @@
         "name": "Cavalry Bow"
       },
       {
-        "name": "Composite Bow",
-        "reqs": [
-          0,
-          53,
-          0
-        ]
+        "name": "Chieftain Bow"
       },
       {
-        "name": "Crude Bow",
-        "reqs": [
-          0,
-          14,
-          0
-        ]
+        "name": "Composite Bow"
+      },
+      {
+        "name": "Crude Bow"
       },
       {
         "name": "Cultist Bow"
+      },
+      {
+        "name": "Double Limb Bow"
       },
       {
         "name": "Dualstring Bow"
@@ -855,6 +1823,9 @@
       },
       {
         "name": "Gemini Bow"
+      },
+      {
+        "name": "Greatbow"
       },
       {
         "name": "Guardian Bow"
@@ -878,15 +1849,31 @@
         "name": "Protector Bow"
       },
       {
-        "name": "Recurve Bow",
-        "reqs": [
-          0,
-          65,
-          0
-        ]
+        "name": "Recurve Bow"
       },
       {
         "name": "Rider Bow"
+      },
+      {
+        "name": "Runeforged Composite Bow"
+      },
+      {
+        "name": "Runeforged Crude Bow"
+      },
+      {
+        "name": "Runeforged Dualstring Bow"
+      },
+      {
+        "name": "Runeforged Recurve Bow"
+      },
+      {
+        "name": "Runeforged Shortbow"
+      },
+      {
+        "name": "Runeforged Warden Bow"
+      },
+      {
+        "name": "Runeforged Zealot Bow"
       },
       {
         "name": "Shortbow"
@@ -899,6 +1886,9 @@
       },
       {
         "name": "Twin Bow"
+      },
+      {
+        "name": "Warbow"
       },
       {
         "name": "Warden Bow"
@@ -917,6 +1907,9 @@
   },
   "Bucklers": {
     "bases": [
+      {
+        "name": "Aegis Buckler"
+      },
       {
         "name": "Ancient Buckler"
       },
@@ -951,23 +1944,13 @@
         "name": "Leather Buckler"
       },
       {
-        "name": "Oak Buckler",
-        "reqs": [
-          0,
-          94,
-          0
-        ]
+        "name": "Oak Buckler"
       },
       {
         "name": "Ornate Buckler"
       },
       {
-        "name": "Painted Buckler",
-        "reqs": [
-          0,
-          44,
-          0
-        ]
+        "name": "Painted Buckler"
       },
       {
         "name": "Pearl Buckler"
@@ -980,6 +1963,87 @@
       },
       {
         "name": "Ringed Buckler"
+      },
+      {
+        "name": "Runeforged Aegis Buckler"
+      },
+      {
+        "name": "Runeforged Ancient Buckler"
+      },
+      {
+        "name": "Runeforged Array Buckler"
+      },
+      {
+        "name": "Runeforged Bladeguard Buckler"
+      },
+      {
+        "name": "Runeforged Desert Buckler"
+      },
+      {
+        "name": "Runeforged Edged Buckler"
+      },
+      {
+        "name": "Runeforged Gutspike Buckler"
+      },
+      {
+        "name": "Runeforged Iron Buckler"
+      },
+      {
+        "name": "Runeforged Jingling Buckler"
+      },
+      {
+        "name": "Runeforged Laminate Buckler"
+      },
+      {
+        "name": "Runeforged Leather Buckler"
+      },
+      {
+        "name": "Runeforged Ornate Buckler"
+      },
+      {
+        "name": "Runeforged Pearl Buckler"
+      },
+      {
+        "name": "Runeforged Plated Buckler"
+      },
+      {
+        "name": "Runeforged Ridged Buckler"
+      },
+      {
+        "name": "Runeforged Ringed Buckler"
+      },
+      {
+        "name": "Runeforged Spiked Buckler"
+      },
+      {
+        "name": "Runeforged Spikeward Buckler"
+      },
+      {
+        "name": "Runeforged Wooden Buckler"
+      },
+      {
+        "name": "Runemastered Array Buckler"
+      },
+      {
+        "name": "Runemastered Iron Buckler"
+      },
+      {
+        "name": "Runemastered Leather Buckler"
+      },
+      {
+        "name": "Runemastered Ornate Buckler"
+      },
+      {
+        "name": "Runemastered Plated Buckler"
+      },
+      {
+        "name": "Runemastered Ridged Buckler"
+      },
+      {
+        "name": "Runemastered Spiked Buckler"
+      },
+      {
+        "name": "Runemastered Wooden Buckler"
       },
       {
         "name": "Spiked Buckler"
@@ -1003,6 +2067,9 @@
       },
       {
         "name": "Antidote Charm"
+      },
+      {
+        "name": "Cleansing Charm"
       },
       {
         "name": "Dousing Charm"
@@ -1040,6 +2107,192 @@
       1
     ]
   },
+  "Claws": {
+    "bases": [
+      {
+        "name": "Arced Claw"
+      },
+      {
+        "name": "Armoured Claw"
+      },
+      {
+        "name": "Crude Claw"
+      },
+      {
+        "name": "Edged Claw"
+      },
+      {
+        "name": "Forked Claw"
+      },
+      {
+        "name": "Hooked Claw"
+      },
+      {
+        "name": "Pict Claw"
+      },
+      {
+        "name": "Piercing Claw"
+      },
+      {
+        "name": "Plated Claw"
+      },
+      {
+        "name": "Razorglass Claw"
+      },
+      {
+        "name": "Sharktooth Claw"
+      },
+      {
+        "name": "Talon Claw"
+      },
+      {
+        "name": "Wolfbone Claw"
+      }
+    ]
+  },
+  "Crest Shields": {
+    "bases": [
+      {
+        "name": "Blacksteel Crest Shield"
+      },
+      {
+        "name": "Blazon Crest Shield"
+      },
+      {
+        "name": "Deified Crest Shield"
+      },
+      {
+        "name": "Dekharan Crest Shield"
+      },
+      {
+        "name": "Descry Crest Shield"
+      },
+      {
+        "name": "Emblem Crest Shield"
+      },
+      {
+        "name": "Empyreal Crest Shield"
+      },
+      {
+        "name": "Engraved Crest Shield"
+      },
+      {
+        "name": "Glowering Crest Shield"
+      },
+      {
+        "name": "Intricate Crest Shield"
+      },
+      {
+        "name": "Jingling Crest Shield"
+      },
+      {
+        "name": "Omen Crest Shield"
+      },
+      {
+        "name": "Painted Crest Shield"
+      },
+      {
+        "name": "Quartered Crest Shield"
+      },
+      {
+        "name": "Runeforged Blacksteel Crest Shield"
+      },
+      {
+        "name": "Runeforged Blazon Crest Shield"
+      },
+      {
+        "name": "Runeforged Deified Crest Shield"
+      },
+      {
+        "name": "Runeforged Dekharan Crest Shield"
+      },
+      {
+        "name": "Runeforged Emblem Crest Shield"
+      },
+      {
+        "name": "Runeforged Empyreal Crest Shield"
+      },
+      {
+        "name": "Runeforged Glowering Crest Shield"
+      },
+      {
+        "name": "Runeforged Intricate Crest Shield"
+      },
+      {
+        "name": "Runeforged Jingling Crest Shield"
+      },
+      {
+        "name": "Runeforged Omen Crest Shield"
+      },
+      {
+        "name": "Runeforged Quartered Crest Shield"
+      },
+      {
+        "name": "Runeforged Sectarian Crest Shield"
+      },
+      {
+        "name": "Runeforged Seer Crest Shield"
+      },
+      {
+        "name": "Runeforged Sekheman Crest Shield"
+      },
+      {
+        "name": "Runeforged Sigil Crest Shield"
+      },
+      {
+        "name": "Runeforged Stoic Crest Shield"
+      },
+      {
+        "name": "Runeforged Vaal Crest Shield"
+      },
+      {
+        "name": "Runeforged Wayward Crest Shield"
+      },
+      {
+        "name": "Runemastered Blazon Crest Shield"
+      },
+      {
+        "name": "Runemastered Emblem Crest Shield"
+      },
+      {
+        "name": "Runemastered Intricate Crest Shield"
+      },
+      {
+        "name": "Runemastered Jingling Crest Shield"
+      },
+      {
+        "name": "Runemastered Omen Crest Shield"
+      },
+      {
+        "name": "Runemastered Sigil Crest Shield"
+      },
+      {
+        "name": "Sectarian Crest Shield"
+      },
+      {
+        "name": "Seer Crest Shield"
+      },
+      {
+        "name": "Sekheman Crest Shield"
+      },
+      {
+        "name": "Sigil Crest Shield"
+      },
+      {
+        "name": "Stoic Crest Shield"
+      },
+      {
+        "name": "Vaal Crest Shield"
+      },
+      {
+        "name": "Wayward Crest Shield"
+      }
+    ],
+    "size": [
+      2,
+      3
+    ]
+  },
   "Crossbows": {
     "bases": [
       {
@@ -1058,7 +2311,16 @@
         "name": "Cannonade Crossbow"
       },
       {
+        "name": "Conscripted Instrument"
+      },
+      {
         "name": "Construct Crossbow"
+      },
+      {
+        "name": "Cumbrous Crossbow"
+      },
+      {
+        "name": "Dedalian Crossbow"
       },
       {
         "name": "Desolate Crossbow"
@@ -1073,10 +2335,22 @@
         "name": "Engraved Crossbow"
       },
       {
+        "name": "Esoteric Crossbow"
+      },
+      {
+        "name": "Extravagant Crossbow"
+      },
+      {
         "name": "Flexed Crossbow"
       },
       {
         "name": "Gemini Crossbow"
+      },
+      {
+        "name": "Infernal Crossbow"
+      },
+      {
+        "name": "Intricate Crossbow"
       },
       {
         "name": "Makeshift Crossbow"
@@ -1089,6 +2363,27 @@
       },
       {
         "name": "Robust Crossbow"
+      },
+      {
+        "name": "Runeforged Bombard Crossbow"
+      },
+      {
+        "name": "Runeforged Dyad Crossbow"
+      },
+      {
+        "name": "Runeforged Makeshift Crossbow"
+      },
+      {
+        "name": "Runeforged Sturdy Crossbow"
+      },
+      {
+        "name": "Runeforged Tense Crossbow"
+      },
+      {
+        "name": "Runemastered Dyad Crossbow"
+      },
+      {
+        "name": "Runemastered Tense Crossbow"
       },
       {
         "name": "Siege Crossbow"
@@ -1129,7 +2424,13 @@
         "name": "Bloodletting Dagger"
       },
       {
+        "name": "Charged Dirk"
+      },
+      {
         "name": "Cinquedea"
+      },
+      {
+        "name": "Crescent Dagger"
       },
       {
         "name": "Crone Knife"
@@ -1138,7 +2439,16 @@
         "name": "Engraved Knife"
       },
       {
+        "name": "Ethereal Blade"
+      },
+      {
         "name": "Glass Shank"
+      },
+      {
+        "name": "Hexed Blade"
+      },
+      {
+        "name": "Honed Dagger"
       },
       {
         "name": "Kris Knife"
@@ -1147,19 +2457,43 @@
         "name": "Mail Breaker"
       },
       {
+        "name": "Midnight Dirk"
+      },
+      {
         "name": "Moon Dagger"
       },
       {
         "name": "Obsidian Dagger"
       },
       {
+        "name": "Ornate Knife"
+      },
+      {
         "name": "Parrying Dagger"
+      },
+      {
+        "name": "Phantom Kris"
+      },
+      {
+        "name": "Plate Piercer"
+      },
+      {
+        "name": "Ritual Dagger"
       },
       {
         "name": "Simple Dagger"
       },
       {
         "name": "Skinning Knife"
+      },
+      {
+        "name": "Spectral Kris"
+      },
+      {
+        "name": "Storm Dagger"
+      },
+      {
+        "name": "Winged Dagger"
       }
     ],
     "size": [
@@ -1223,6 +2557,9 @@
         "name": "Arrayed Focus"
       },
       {
+        "name": "Attuned Focus"
+      },
+      {
         "name": "Crystal Focus"
       },
       {
@@ -1244,10 +2581,100 @@
         "name": "Leyline Focus"
       },
       {
+        "name": "Oracular Focus"
+      },
+      {
         "name": "Plumed Focus"
       },
       {
+        "name": "Radiant Focus"
+      },
+      {
         "name": "Runed Focus"
+      },
+      {
+        "name": "Runeforged Antler Focus"
+      },
+      {
+        "name": "Runeforged Arrayed Focus"
+      },
+      {
+        "name": "Runeforged Attuned Focus"
+      },
+      {
+        "name": "Runeforged Crystal Focus"
+      },
+      {
+        "name": "Runeforged Cultist Focus"
+      },
+      {
+        "name": "Runeforged Druidic Focus"
+      },
+      {
+        "name": "Runeforged Elegant Focus"
+      },
+      {
+        "name": "Runeforged Engraved Focus"
+      },
+      {
+        "name": "Runeforged Hallowed Focus"
+      },
+      {
+        "name": "Runeforged Leyline Focus"
+      },
+      {
+        "name": "Runeforged Magus Focus"
+      },
+      {
+        "name": "Runeforged Plumed Focus"
+      },
+      {
+        "name": "Runeforged Runed Focus"
+      },
+      {
+        "name": "Runeforged Sacred Focus"
+      },
+      {
+        "name": "Runeforged Tasalian Focus"
+      },
+      {
+        "name": "Runeforged Tonal Focus"
+      },
+      {
+        "name": "Runeforged Twig Focus"
+      },
+      {
+        "name": "Runeforged Voodoo Focus"
+      },
+      {
+        "name": "Runeforged Whorl Focus"
+      },
+      {
+        "name": "Runeforged Woven Focus"
+      },
+      {
+        "name": "Runemastered Antler Focus"
+      },
+      {
+        "name": "Runemastered Crystal Focus"
+      },
+      {
+        "name": "Runemastered Engraved Focus"
+      },
+      {
+        "name": "Runemastered Plumed Focus"
+      },
+      {
+        "name": "Runemastered Tonal Focus"
+      },
+      {
+        "name": "Runemastered Twig Focus"
+      },
+      {
+        "name": "Runemastered Voodoo Focus"
+      },
+      {
+        "name": "Runemastered Woven Focus"
       },
       {
         "name": "Sacred Focus"
@@ -1286,6 +2713,9 @@
     "bases": [
       {
         "name": "Adherent Cuffs"
+      },
+      {
+        "name": "Adorned Gloves"
       },
       {
         "name": "Adorned Wraps"
@@ -1345,6 +2775,9 @@
         "name": "Cultist Gauntlets"
       },
       {
+        "name": "Destroyer Mitts"
+      },
+      {
         "name": "Detailed Mitts"
       },
       {
@@ -1360,12 +2793,10 @@
         "name": "Embellished Gloves"
       },
       {
-        "name": "Embroidered Gloves",
-        "reqs": [
-          0,
-          0,
-          54
-        ]
+        "name": "Embroidered Gloves"
+      },
+      {
+        "name": "Engraved Bracers"
       },
       {
         "name": "Feathered Mitts"
@@ -1375,6 +2806,9 @@
       },
       {
         "name": "Firm Bracers"
+      },
+      {
+        "name": "Fists of Stone"
       },
       {
         "name": "Furtive Wraps"
@@ -1392,6 +2826,9 @@
         "name": "Goldcast Cuffs"
       },
       {
+        "name": "Golden Bracers"
+      },
+      {
         "name": "Grand Bracers"
       },
       {
@@ -1399,6 +2836,9 @@
       },
       {
         "name": "Grim Gloves"
+      },
+      {
+        "name": "Hardened Bracers"
       },
       {
         "name": "Heirloom Cuffs"
@@ -1414,6 +2854,9 @@
       },
       {
         "name": "Jewelled Gloves"
+      },
+      {
+        "name": "Kalguuran Cuffs"
       },
       {
         "name": "Knightly Mitts"
@@ -1461,6 +2904,9 @@
         "name": "Refined Bracers"
       },
       {
+        "name": "Righteous Cuffs"
+      },
+      {
         "name": "Ringmail Gauntlets"
       },
       {
@@ -1470,10 +2916,346 @@
         "name": "Rope Cuffs"
       },
       {
+        "name": "Runeforged Adherent Cuffs"
+      },
+      {
+        "name": "Runeforged Adorned Gloves"
+      },
+      {
+        "name": "Runeforged Adorned Wraps"
+      },
+      {
+        "name": "Runeforged Aged Cuffs"
+      },
+      {
+        "name": "Runeforged Ancient Cuffs"
+      },
+      {
+        "name": "Runeforged Ancient Mitts"
+      },
+      {
+        "name": "Runeforged Barbed Bracers"
+      },
+      {
+        "name": "Runeforged Baroque Gloves"
+      },
+      {
+        "name": "Runeforged Blacksteel Gauntlets"
+      },
+      {
+        "name": "Runeforged Bolstered Mitts"
+      },
+      {
+        "name": "Runeforged Bound Bracers"
+      },
+      {
+        "name": "Runeforged Bound Cuffs"
+      },
+      {
+        "name": "Runeforged Buckled Wraps"
+      },
+      {
+        "name": "Runeforged Burnished Gauntlets"
+      },
+      {
+        "name": "Runeforged Commander Gauntlets"
+      },
+      {
+        "name": "Runeforged Cultist Gauntlets"
+      },
+      {
+        "name": "Runeforged Destroyer Mitts"
+      },
+      {
+        "name": "Runeforged Detailed Mitts"
+      },
+      {
+        "name": "Runeforged Doubled Gauntlets"
+      },
+      {
+        "name": "Runeforged Elegant Wraps"
+      },
+      {
+        "name": "Runeforged Embroidered Gloves"
+      },
+      {
+        "name": "Runeforged Engraved Bracers"
+      },
+      {
+        "name": "Runeforged Feathered Mitts"
+      },
+      {
+        "name": "Runeforged Fine Bracers"
+      },
+      {
+        "name": "Runeforged Firm Bracers"
+      },
+      {
+        "name": "Runeforged Fists of Stone"
+      },
+      {
+        "name": "Runeforged Furtive Wraps"
+      },
+      {
+        "name": "Runeforged Gauze Wraps"
+      },
+      {
+        "name": "Runeforged Gleaming Cuffs"
+      },
+      {
+        "name": "Runeforged Gold Gloves"
+      },
+      {
+        "name": "Runeforged Goldcast Cuffs"
+      },
+      {
+        "name": "Runeforged Grand Bracers"
+      },
+      {
+        "name": "Runeforged Grand Manchettes"
+      },
+      {
+        "name": "Runeforged Grim Gloves"
+      },
+      {
+        "name": "Runeforged Hardened Bracers"
+      },
+      {
+        "name": "Runeforged Intricate Gloves"
+      },
+      {
+        "name": "Runeforged Jewelled Gloves"
+      },
+      {
+        "name": "Runeforged Kalguuran Cuffs"
+      },
+      {
+        "name": "Runeforged Knightly Mitts"
+      },
+      {
+        "name": "Runeforged Layered Gauntlets"
+      },
+      {
+        "name": "Runeforged Linen Wraps"
+      },
+      {
+        "name": "Runeforged Massive Mitts"
+      },
+      {
+        "name": "Runeforged Moulded Mitts"
+      },
+      {
+        "name": "Runeforged Opulent Gloves"
+      },
+      {
+        "name": "Runeforged Ornate Cuffs"
+      },
+      {
+        "name": "Runeforged Ornate Gauntlets"
+      },
+      {
+        "name": "Runeforged Ornate Mitts"
+      },
+      {
+        "name": "Runeforged Pauascale Gloves"
+      },
+      {
+        "name": "Runeforged Plate Gauntlets"
+      },
+      {
+        "name": "Runeforged Polished Bracers"
+      },
+      {
+        "name": "Runeforged Refined Bracers"
+      },
+      {
+        "name": "Runeforged Righteous Cuffs"
+      },
+      {
+        "name": "Runeforged Ringmail Gauntlets"
+      },
+      {
+        "name": "Runeforged Riveted Mitts"
+      },
+      {
+        "name": "Runeforged Rope Cuffs"
+      },
+      {
+        "name": "Runeforged Sectioned Bracers"
+      },
+      {
+        "name": "Runeforged Secured Wraps"
+      },
+      {
+        "name": "Runeforged Signet Cuffs"
+      },
+      {
+        "name": "Runeforged Sirenscale Gloves"
+      },
+      {
+        "name": "Runeforged Sombre Gloves"
+      },
+      {
+        "name": "Runeforged Spiked Bracers"
+      },
+      {
+        "name": "Runeforged Spined Bracers"
+      },
+      {
+        "name": "Runeforged Spiral Wraps"
+      },
+      {
+        "name": "Runeforged Stalking Bracers"
+      },
+      {
+        "name": "Runeforged Steelmail Gauntlets"
+      },
+      {
+        "name": "Runeforged Stitched Gloves"
+      },
+      {
+        "name": "Runeforged Stocky Mitts"
+      },
+      {
+        "name": "Runeforged Suede Bracers"
+      },
+      {
+        "name": "Runeforged Tempered Mitts"
+      },
+      {
+        "name": "Runeforged Titan Mitts"
+      },
+      {
+        "name": "Runeforged Torn Gloves"
+      },
+      {
+        "name": "Runeforged Utility Wraps"
+      },
+      {
+        "name": "Runeforged Vaal Gloves"
+      },
+      {
+        "name": "Runeforged Vaal Mitts"
+      },
+      {
+        "name": "Runeforged Vaal Wraps"
+      },
+      {
+        "name": "Runeforged War Wraps"
+      },
+      {
+        "name": "Runeforged Zealot Gauntlets"
+      },
+      {
+        "name": "Runemastered Aged Cuffs"
+      },
+      {
+        "name": "Runemastered Bolstered Mitts"
+      },
+      {
+        "name": "Runemastered Buckled Wraps"
+      },
+      {
+        "name": "Runemastered Burnished Gauntlets"
+      },
+      {
+        "name": "Runemastered Doubled Gauntlets"
+      },
+      {
+        "name": "Runemastered Embroidered Gloves"
+      },
+      {
+        "name": "Runemastered Fine Bracers"
+      },
+      {
+        "name": "Runemastered Firm Bracers"
+      },
+      {
+        "name": "Runemastered Furtive Wraps"
+      },
+      {
+        "name": "Runemastered Gauze Wraps"
+      },
+      {
+        "name": "Runemastered Goldcast Cuffs"
+      },
+      {
+        "name": "Runemastered Grand Manchettes"
+      },
+      {
+        "name": "Runemastered Intricate Gloves"
+      },
+      {
+        "name": "Runemastered Jewelled Gloves"
+      },
+      {
+        "name": "Runemastered Layered Gauntlets"
+      },
+      {
+        "name": "Runemastered Linen Wraps"
+      },
+      {
+        "name": "Runemastered Moulded Mitts"
+      },
+      {
+        "name": "Runemastered Pauascale Gloves"
+      },
+      {
+        "name": "Runemastered Plate Gauntlets"
+      },
+      {
+        "name": "Runemastered Ringmail Gauntlets"
+      },
+      {
+        "name": "Runemastered Riveted Mitts"
+      },
+      {
+        "name": "Runemastered Rope Cuffs"
+      },
+      {
+        "name": "Runemastered Sectioned Bracers"
+      },
+      {
+        "name": "Runemastered Sombre Gloves"
+      },
+      {
+        "name": "Runemastered Spined Bracers"
+      },
+      {
+        "name": "Runemastered Spiral Wraps"
+      },
+      {
+        "name": "Runemastered Stitched Gloves"
+      },
+      {
+        "name": "Runemastered Stocky Mitts"
+      },
+      {
+        "name": "Runemastered Suede Bracers"
+      },
+      {
+        "name": "Runemastered Tempered Mitts"
+      },
+      {
+        "name": "Runemastered Titan Mitts"
+      },
+      {
+        "name": "Runemastered Torn Gloves"
+      },
+      {
+        "name": "Runemastered Utility Wraps"
+      },
+      {
+        "name": "Runemastered Verisium Cuffs"
+      },
+      {
         "name": "Sectioned Bracers"
       },
       {
         "name": "Secured Wraps"
+      },
+      {
+        "name": "Signet Cuffs"
       },
       {
         "name": "Sirenscale Gloves"
@@ -1512,6 +3294,9 @@
         "name": "Tempered Mitts"
       },
       {
+        "name": "Tethering Bands"
+      },
+      {
         "name": "Titan Mitts"
       },
       {
@@ -1528,9 +3313,6 @@
       },
       {
         "name": "Vaal Wraps"
-      },
-      {
-        "name": "Kalguuran Cuffs"
       },
       {
         "name": "War Wraps"
@@ -1551,6 +3333,9 @@
       },
       {
         "name": "Ancient Visor"
+      },
+      {
+        "name": "Archon Crown"
       },
       {
         "name": "Armoured Cap"
@@ -1575,6 +3360,9 @@
       },
       {
         "name": "Cabalist Helm"
+      },
+      {
+        "name": "Cassis Helm"
       },
       {
         "name": "Chain Tiara"
@@ -1625,12 +3413,7 @@
         "name": "Desert Circlet"
       },
       {
-        "name": "Divine Crown",
-        "reqs": [
-          132,
-          0,
-          132
-        ]
+        "name": "Divine Crown"
       },
       {
         "name": "Domed Helm"
@@ -1672,7 +3455,7 @@
         "name": "Freebooter Cap"
       },
       {
-        "name": "Cassis Helm"
+        "name": "Gallant Helm"
       },
       {
         "name": "Gladiatorial Helm"
@@ -1684,6 +3467,12 @@
         "name": "Golden Visage"
       },
       {
+        "name": "Golden Wreath"
+      },
+      {
+        "name": "Goliath Greathelm"
+      },
+      {
         "name": "Grand Visage"
       },
       {
@@ -1691,6 +3480,9 @@
       },
       {
         "name": "Guarded Helm"
+      },
+      {
+        "name": "Guardian Greathelm"
       },
       {
         "name": "Hallowed Crown"
@@ -1711,12 +3503,7 @@
         "name": "Horned Crown"
       },
       {
-        "name": "Hunter Hood",
-        "reqs": [
-          0,
-          87,
-          0
-        ]
+        "name": "Hunter Hood"
       },
       {
         "name": "Imperial Greathelm"
@@ -1740,6 +3527,9 @@
         "name": "Lace Hood"
       },
       {
+        "name": "Lavish Crown"
+      },
+      {
         "name": "Leatherbound Hood"
       },
       {
@@ -1761,6 +3551,9 @@
         "name": "Narrow Hood"
       },
       {
+        "name": "Noble Circlet"
+      },
+      {
         "name": "Noble Greathelm"
       },
       {
@@ -1773,7 +3566,436 @@
         "name": "Pariah Mask"
       },
       {
+        "name": "Plumed Cap"
+      },
+      {
         "name": "Rotted Hood"
+      },
+      {
+        "name": "Runeforged Ancestral Tiara"
+      },
+      {
+        "name": "Runeforged Archon Crown"
+      },
+      {
+        "name": "Runeforged Avian Mask"
+      },
+      {
+        "name": "Runeforged Beaded Circlet"
+      },
+      {
+        "name": "Runeforged Brigand Mask"
+      },
+      {
+        "name": "Runeforged Brimmed Helm"
+      },
+      {
+        "name": "Runeforged Cabalist Helm"
+      },
+      {
+        "name": "Runeforged Chain Tiara"
+      },
+      {
+        "name": "Runeforged Champion Helm"
+      },
+      {
+        "name": "Runeforged Closed Helm"
+      },
+      {
+        "name": "Runeforged Commander Greathelm"
+      },
+      {
+        "name": "Runeforged Corsair Cap"
+      },
+      {
+        "name": "Runeforged Covert Hood"
+      },
+      {
+        "name": "Runeforged Cowled Helm"
+      },
+      {
+        "name": "Runeforged Cryptic Crown"
+      },
+      {
+        "name": "Runeforged Cryptic Helm"
+      },
+      {
+        "name": "Runeforged Cultist Crown"
+      },
+      {
+        "name": "Runeforged Death Mask"
+      },
+      {
+        "name": "Runeforged Decorated Helm"
+      },
+      {
+        "name": "Runeforged Deerstalker Hood"
+      },
+      {
+        "name": "Runeforged Desert Cap"
+      },
+      {
+        "name": "Runeforged Divine Crown"
+      },
+      {
+        "name": "Runeforged Druidic Crown"
+      },
+      {
+        "name": "Runeforged Elegant Greathelm"
+      },
+      {
+        "name": "Runeforged Elite Greathelm"
+      },
+      {
+        "name": "Runeforged Face Mask"
+      },
+      {
+        "name": "Runeforged Faridun Mask"
+      },
+      {
+        "name": "Runeforged Feathered Tiara"
+      },
+      {
+        "name": "Runeforged Felt Cap"
+      },
+      {
+        "name": "Runeforged Fierce Greathelm"
+      },
+      {
+        "name": "Runeforged Freebooter Cap"
+      },
+      {
+        "name": "Runeforged Gallant Helm"
+      },
+      {
+        "name": "Runeforged Gladiatorial Helm"
+      },
+      {
+        "name": "Runeforged Gold Circlet"
+      },
+      {
+        "name": "Runeforged Goliath Greathelm"
+      },
+      {
+        "name": "Runeforged Grand Visage"
+      },
+      {
+        "name": "Runeforged Grinning Mask"
+      },
+      {
+        "name": "Runeforged Guarded Helm"
+      },
+      {
+        "name": "Runeforged Guardian Greathelm"
+      },
+      {
+        "name": "Runeforged Hallowed Crown"
+      },
+      {
+        "name": "Runeforged Heavy Crown"
+      },
+      {
+        "name": "Runeforged Hewn Mask"
+      },
+      {
+        "name": "Runeforged Hooded Mask"
+      },
+      {
+        "name": "Runeforged Horned Crown"
+      },
+      {
+        "name": "Runeforged Hunter Hood"
+      },
+      {
+        "name": "Runeforged Imperial Greathelm"
+      },
+      {
+        "name": "Runeforged Inquisitor Crown"
+      },
+      {
+        "name": "Runeforged Iron Crown"
+      },
+      {
+        "name": "Runeforged Jade Tiara"
+      },
+      {
+        "name": "Runeforged Jungle Tiara"
+      },
+      {
+        "name": "Runeforged Kamasan Tiara"
+      },
+      {
+        "name": "Runeforged Lace Hood"
+      },
+      {
+        "name": "Runeforged Lavish Crown"
+      },
+      {
+        "name": "Runeforged Leatherbound Hood"
+      },
+      {
+        "name": "Runeforged Magus Tiara"
+      },
+      {
+        "name": "Runeforged Martyr Crown"
+      },
+      {
+        "name": "Runeforged Masked Greathelm"
+      },
+      {
+        "name": "Runeforged Noble Circlet"
+      },
+      {
+        "name": "Runeforged Noble Greathelm"
+      },
+      {
+        "name": "Runeforged Paragon Greathelm"
+      },
+      {
+        "name": "Runeforged Pariah Mask"
+      },
+      {
+        "name": "Runeforged Plumed Cap"
+      },
+      {
+        "name": "Runeforged Rusted Greathelm"
+      },
+      {
+        "name": "Runeforged Saintly Crown"
+      },
+      {
+        "name": "Runeforged Sandsworn Tiara"
+      },
+      {
+        "name": "Runeforged Sentinel Greathelm"
+      },
+      {
+        "name": "Runeforged Shabby Hood"
+      },
+      {
+        "name": "Runeforged Shaded Mask"
+      },
+      {
+        "name": "Runeforged Shielded Helm"
+      },
+      {
+        "name": "Runeforged Skycrown Tiara"
+      },
+      {
+        "name": "Runeforged Soaring Mask"
+      },
+      {
+        "name": "Runeforged Soldier Greathelm"
+      },
+      {
+        "name": "Runeforged Solid Mask"
+      },
+      {
+        "name": "Runeforged Sorcerous Tiara"
+      },
+      {
+        "name": "Runeforged Spired Greathelm"
+      },
+      {
+        "name": "Runeforged Spiritbone Crown"
+      },
+      {
+        "name": "Runeforged Swathed Cap"
+      },
+      {
+        "name": "Runeforged Trapper Hood"
+      },
+      {
+        "name": "Runeforged Tribal Mask"
+      },
+      {
+        "name": "Runeforged Twig Circlet"
+      },
+      {
+        "name": "Runeforged Twilight Tiara"
+      },
+      {
+        "name": "Runeforged Veiled Mask"
+      },
+      {
+        "name": "Runeforged Velvet Cap"
+      },
+      {
+        "name": "Runeforged Vermeil Circlet"
+      },
+      {
+        "name": "Runeforged Viper Cap"
+      },
+      {
+        "name": "Runeforged Visored Helm"
+      },
+      {
+        "name": "Runeforged Warded Helm"
+      },
+      {
+        "name": "Runeforged Warmonger Greathelm"
+      },
+      {
+        "name": "Runeforged Warrior Greathelm"
+      },
+      {
+        "name": "Runeforged Wicker Tiara"
+      },
+      {
+        "name": "Runeforged Woven Cap"
+      },
+      {
+        "name": "Runeforged Wrapped Cap"
+      },
+      {
+        "name": "Runeforged Wrapped Greathelm"
+      },
+      {
+        "name": "Runemastered Ancient Visor"
+      },
+      {
+        "name": "Runemastered Beaded Circlet"
+      },
+      {
+        "name": "Runemastered Brimmed Helm"
+      },
+      {
+        "name": "Runemastered Chain Tiara"
+      },
+      {
+        "name": "Runemastered Corsair Cap"
+      },
+      {
+        "name": "Runemastered Covert Hood"
+      },
+      {
+        "name": "Runemastered Cowled Helm"
+      },
+      {
+        "name": "Runemastered Cultist Crown"
+      },
+      {
+        "name": "Runemastered Death Mask"
+      },
+      {
+        "name": "Runemastered Decorated Helm"
+      },
+      {
+        "name": "Runemastered Elite Greathelm"
+      },
+      {
+        "name": "Runemastered Face Mask"
+      },
+      {
+        "name": "Runemastered Feathered Tiara"
+      },
+      {
+        "name": "Runemastered Felt Cap"
+      },
+      {
+        "name": "Runemastered Fierce Greathelm"
+      },
+      {
+        "name": "Runemastered Gold Circlet"
+      },
+      {
+        "name": "Runemastered Grand Visage"
+      },
+      {
+        "name": "Runemastered Guarded Helm"
+      },
+      {
+        "name": "Runemastered Heavy Crown"
+      },
+      {
+        "name": "Runemastered Hewn Mask"
+      },
+      {
+        "name": "Runemastered Hooded Mask"
+      },
+      {
+        "name": "Runemastered Horned Crown"
+      },
+      {
+        "name": "Runemastered Hunter Hood"
+      },
+      {
+        "name": "Runemastered Iron Crown"
+      },
+      {
+        "name": "Runemastered Jade Tiara"
+      },
+      {
+        "name": "Runemastered Lace Hood"
+      },
+      {
+        "name": "Runemastered Leatherbound Hood"
+      },
+      {
+        "name": "Runemastered Magus Tiara"
+      },
+      {
+        "name": "Runemastered Martyr Crown"
+      },
+      {
+        "name": "Runemastered Plumed Cap"
+      },
+      {
+        "name": "Runemastered Rusted Greathelm"
+      },
+      {
+        "name": "Runemastered Shabby Hood"
+      },
+      {
+        "name": "Runemastered Shielded Helm"
+      },
+      {
+        "name": "Runemastered Soldier Greathelm"
+      },
+      {
+        "name": "Runemastered Solid Mask"
+      },
+      {
+        "name": "Runemastered Spired Greathelm"
+      },
+      {
+        "name": "Runemastered Spiritbone Crown"
+      },
+      {
+        "name": "Runemastered Tenebrous Crown"
+      },
+      {
+        "name": "Runemastered Tribal Mask"
+      },
+      {
+        "name": "Runemastered Twig Circlet"
+      },
+      {
+        "name": "Runemastered Twilight Tiara"
+      },
+      {
+        "name": "Runemastered Veiled Mask"
+      },
+      {
+        "name": "Runemastered Velvet Cap"
+      },
+      {
+        "name": "Runemastered Vermeil Circlet"
+      },
+      {
+        "name": "Runemastered Viper Cap"
+      },
+      {
+        "name": "Runemastered Visored Helm"
+      },
+      {
+        "name": "Runemastered Warrior Greathelm"
+      },
+      {
+        "name": "Runemastered Wicker Tiara"
+      },
+      {
+        "name": "Runemastered Wrapped Greathelm"
       },
       {
         "name": "Rusted Greathelm"
@@ -1785,7 +4007,13 @@
         "name": "Sandsworn Tiara"
       },
       {
+        "name": "Sentinel Greathelm"
+      },
+      {
         "name": "Shabby Hood"
+      },
+      {
+        "name": "Shaded Mask"
       },
       {
         "name": "Shielded Helm"
@@ -1831,6 +4059,9 @@
       },
       {
         "name": "Twig Circlet"
+      },
+      {
+        "name": "Twilight Tiara"
       },
       {
         "name": "Veiled Mask"
@@ -1883,6 +4114,9 @@
   "Jewels": {
     "bases": [
       {
+        "name": "Diamond"
+      },
+      {
         "name": "Emerald"
       },
       {
@@ -1892,7 +4126,7 @@
         "name": "Sapphire"
       },
       {
-        "name": "Diamond"
+        "name": "Time-Lost Diamond"
       },
       {
         "name": "Time-Lost Emerald"
@@ -1902,9 +4136,6 @@
       },
       {
         "name": "Time-Lost Sapphire"
-      },
-      {
-        "name": "Time-Lost Diamond"
       },
       {
         "name": "Timeless Jewel"
@@ -1918,31 +4149,31 @@
   "Life Flasks": {
     "bases": [
       {
+        "name": "Colossal Life Flask"
+      },
+      {
+        "name": "Gargantuan Life Flask"
+      },
+      {
+        "name": "Giant Life Flask"
+      },
+      {
+        "name": "Grand Life Flask"
+      },
+      {
+        "name": "Greater Life Flask"
+      },
+      {
         "name": "Lesser Life Flask"
       },
       {
         "name": "Medium Life Flask"
       },
       {
-        "name": "Greater Life Flask"
-      },
-      {
-        "name": "Grand Life Flask"
-      },
-      {
-        "name": "Giant Life Flask"
-      },
-      {
-        "name": "Gargantuan Life Flask"
-      },
-      {
-        "name": "Colossal Life Flask"
+        "name": "Transcendent Life Flask"
       },
       {
         "name": "Ultimate Life Flask"
-      },
-      {
-        "name": "Transcendent Life Flask"
       }
     ],
     "size": [
@@ -1953,31 +4184,34 @@
   "Mana Flasks": {
     "bases": [
       {
+        "name": "Anemic Flask"
+      },
+      {
+        "name": "Colossal Mana Flask"
+      },
+      {
+        "name": "Gargantuan Mana Flask"
+      },
+      {
+        "name": "Giant Mana Flask"
+      },
+      {
+        "name": "Grand Mana Flask"
+      },
+      {
+        "name": "Greater Mana Flask"
+      },
+      {
         "name": "Lesser Mana Flask"
       },
       {
         "name": "Medium Mana Flask"
       },
       {
-        "name": "Greater Mana Flask"
-      },
-      {
-        "name": "Grand Mana Flask"
-      },
-      {
-        "name": "Giant Mana Flask"
-      },
-      {
-        "name": "Gargantuan Mana Flask"
-      },
-      {
-        "name": "Colossal Mana Flask"
+        "name": "Transcendent Mana Flask"
       },
       {
         "name": "Ultimate Mana Flask"
-      },
-      {
-        "name": "Transcendent Mana Flask"
       }
     ],
     "size": [
@@ -2059,12 +4293,7 @@
         "name": "Execratus Hammer"
       },
       {
-        "name": "Flanged Mace",
-        "reqs": [
-          152,
-          0,
-          0
-        ]
+        "name": "Flanged Mace"
       },
       {
         "name": "Flared Mace"
@@ -2076,6 +4305,12 @@
         "name": "Jade Club"
       },
       {
+        "name": "Kalguuran Forgehammer"
+      },
+      {
+        "name": "Lumen Mace"
+      },
+      {
         "name": "Marauding Mace"
       },
       {
@@ -2085,15 +4320,37 @@
         "name": "Molten Hammer"
       },
       {
-        "name": "Morning Star",
-        "reqs": [
-          118,
-          0,
-          0
-        ]
+        "name": "Morning Star"
       },
       {
         "name": "Plated Mace"
+      },
+      {
+        "name": "Runeforged Kalguuran Forgehammer"
+      },
+      {
+        "name": "Runeforged Marching Mace"
+      },
+      {
+        "name": "Runeforged Morning Star"
+      },
+      {
+        "name": "Runeforged Slim Mace"
+      },
+      {
+        "name": "Runeforged Spiked Club"
+      },
+      {
+        "name": "Runeforged Warpick"
+      },
+      {
+        "name": "Runeforged Wooden Club"
+      },
+      {
+        "name": "Runemastered Torment Club"
+      },
+      {
+        "name": "Runemastered Wooden Club"
       },
       {
         "name": "Slim Mace"
@@ -2102,12 +4359,7 @@
         "name": "Smithing Hammer"
       },
       {
-        "name": "Spiked Club",
-        "reqs": [
-          41,
-          0,
-          0
-        ]
+        "name": "Spiked Club"
       },
       {
         "name": "Strife Pick"
@@ -2148,13 +4400,46 @@
         "name": "Dark Blade"
       },
       {
+        "name": "Energy Blade"
+      },
+      {
         "name": "Falchion"
+      },
+      {
+        "name": "Golden Blade"
+      },
+      {
+        "name": "Gothic Sword"
+      },
+      {
+        "name": "Imperial Sword"
+      },
+      {
+        "name": "Kalguuran Shortsword"
+      },
+      {
+        "name": "Kopis"
+      },
+      {
+        "name": "Machete"
       },
       {
         "name": "Messer"
       },
       {
+        "name": "Molten Shortsword"
+      },
+      {
+        "name": "Mortuary Sword"
+      },
+      {
         "name": "Runic Shortsword"
+      },
+      {
+        "name": "Sabre"
+      },
+      {
+        "name": "Sanctuary Sword"
       },
       {
         "name": "Scimitar"
@@ -2166,15 +4451,146 @@
         "name": "Sickle Sword"
       },
       {
+        "name": "Slaughter Blade"
+      },
+      {
+        "name": "Temporal Blade"
+      },
+      {
         "name": "Treasured Blade"
       },
       {
         "name": "Vampiric Blade"
+      },
+      {
+        "name": "Vampiric Sword"
       }
     ],
     "size": [
       2,
       3
+    ]
+  },
+  "Quarterstaves": {
+    "bases": [
+      {
+        "name": "Aegis Quarterstaff"
+      },
+      {
+        "name": "Aeonic Quarterstaff"
+      },
+      {
+        "name": "Anima Quarterstaff"
+      },
+      {
+        "name": "Arcing Quarterstaff"
+      },
+      {
+        "name": "Barbarous Quarterstaff"
+      },
+      {
+        "name": "Barrier Quarterstaff"
+      },
+      {
+        "name": "Bladed Quarterstaff"
+      },
+      {
+        "name": "Bolting Quarterstaff"
+      },
+      {
+        "name": "Crackling Quarterstaff"
+      },
+      {
+        "name": "Crescent Quarterstaff"
+      },
+      {
+        "name": "Dreaming Quarterstaff"
+      },
+      {
+        "name": "Gothic Quarterstaff"
+      },
+      {
+        "name": "Graceful Quarterstaff"
+      },
+      {
+        "name": "Guardian Quarterstaff"
+      },
+      {
+        "name": "Hefty Quarterstaff"
+      },
+      {
+        "name": "Long Quarterstaff"
+      },
+      {
+        "name": "Lunar Quarterstaff"
+      },
+      {
+        "name": "Pious Quarterstaff"
+      },
+      {
+        "name": "Razor Quarterstaff"
+      },
+      {
+        "name": "Reaching Quarterstaff"
+      },
+      {
+        "name": "Runeforged Crescent Quarterstaff"
+      },
+      {
+        "name": "Runeforged Gothic Quarterstaff"
+      },
+      {
+        "name": "Runeforged Long Quarterstaff"
+      },
+      {
+        "name": "Runeforged Steelpoint Quarterstaff"
+      },
+      {
+        "name": "Runeforged Wrapped Quarterstaff"
+      },
+      {
+        "name": "Runemastered Gothic Quarterstaff"
+      },
+      {
+        "name": "Runemastered Long Quarterstaff"
+      },
+      {
+        "name": "Runemastered Warding Quarterstaff"
+      },
+      {
+        "name": "Sinister Quarterstaff"
+      },
+      {
+        "name": "Skullcrusher Quarterstaff"
+      },
+      {
+        "name": "Slicing Quarterstaff"
+      },
+      {
+        "name": "Smooth Quarterstaff"
+      },
+      {
+        "name": "Steelpoint Quarterstaff"
+      },
+      {
+        "name": "Striking Quarterstaff"
+      },
+      {
+        "name": "Warding Quarterstaff"
+      },
+      {
+        "name": "Waxing Quarterstaff"
+      },
+      {
+        "name": "Wrapped Quarterstaff"
+      },
+      {
+        "name": "Wyrm Quarterstaff"
+      }
+    ],
+    "size": [
+      2,
+      4
     ]
   },
   "Quivers": {
@@ -2245,6 +4661,9 @@
         "name": "Gold Ring"
       },
       {
+        "name": "Golden Hoop"
+      },
+      {
         "name": "Grasping Ring"
       },
       {
@@ -2270,6 +4689,9 @@
       },
       {
         "name": "Prismatic Ring"
+      },
+      {
+        "name": "Refined Breach Ring"
       },
       {
         "name": "Ring"
@@ -2304,6 +4726,30 @@
   "Sceptres": {
     "bases": [
       {
+        "name": "Aromatic Sceptre"
+      },
+      {
+        "name": "Chronal Sceptre"
+      },
+      {
+        "name": "Clasped Sceptre"
+      },
+      {
+        "name": "Devotional Sceptre"
+      },
+      {
+        "name": "Devouring Sceptre"
+      },
+      {
+        "name": "Hallowed Sceptre"
+      },
+      {
+        "name": "Lupine Sceptre"
+      },
+      {
+        "name": "Ochre Sceptre"
+      },
+      {
         "name": "Omen Sceptre"
       },
       {
@@ -2331,6 +4777,9 @@
       },
       {
         "name": "Ancestor Tower Shield"
+      },
+      {
+        "name": "Aureate Targe"
       },
       {
         "name": "Avian Targe"
@@ -2372,6 +4821,12 @@
         "name": "Cultist Tower Shield"
       },
       {
+        "name": "Defiant Tower Shield"
+      },
+      {
+        "name": "Deified Crest Shield"
+      },
+      {
         "name": "Dekharan Crest Shield"
       },
       {
@@ -2382,6 +4837,9 @@
       },
       {
         "name": "Emblem Crest Shield"
+      },
+      {
+        "name": "Empyreal Crest Shield"
       },
       {
         "name": "Engraved Crest Shield"
@@ -2402,10 +4860,19 @@
         "name": "Glowering Crest Shield"
       },
       {
+        "name": "Golden Flame"
+      },
+      {
+        "name": "Golden Shield"
+      },
+      {
         "name": "Golden Targe"
       },
       {
         "name": "Goldworked Tower Shield"
+      },
+      {
+        "name": "Grand Targe"
       },
       {
         "name": "Hardwood Targe"
@@ -2432,6 +4899,9 @@
         "name": "Metalworked Tower Shield"
       },
       {
+        "name": "Mosaic Targe"
+      },
+      {
         "name": "Noble Tower Shield"
       },
       {
@@ -2441,15 +4911,13 @@
         "name": "Painted Crest Shield"
       },
       {
-        "name": "Painted Tower Shield",
-        "reqs": [
-          87,
-          0,
-          0
-        ]
+        "name": "Painted Tower Shield"
       },
       {
         "name": "Pelage Targe"
+      },
+      {
+        "name": "Phalanx Tower Shield"
       },
       {
         "name": "Polished Targe"
@@ -2462,6 +4930,234 @@
       },
       {
         "name": "Royal Tower Shield"
+      },
+      {
+        "name": "Runeforged Ancestor Tower Shield"
+      },
+      {
+        "name": "Runeforged Aureate Targe"
+      },
+      {
+        "name": "Runeforged Avian Targe"
+      },
+      {
+        "name": "Runeforged Baroque Targe"
+      },
+      {
+        "name": "Runeforged Barricade Tower Shield"
+      },
+      {
+        "name": "Runeforged Blacksteel Crest Shield"
+      },
+      {
+        "name": "Runeforged Blacksteel Tower Shield"
+      },
+      {
+        "name": "Runeforged Blazon Crest Shield"
+      },
+      {
+        "name": "Runeforged Braced Tower Shield"
+      },
+      {
+        "name": "Runeforged Bulwark Tower Shield"
+      },
+      {
+        "name": "Runeforged Carved Targe"
+      },
+      {
+        "name": "Runeforged Chiseled Targe"
+      },
+      {
+        "name": "Runeforged Crescent Targe"
+      },
+      {
+        "name": "Runeforged Crucible Tower Shield"
+      },
+      {
+        "name": "Runeforged Defiant Tower Shield"
+      },
+      {
+        "name": "Runeforged Deified Crest Shield"
+      },
+      {
+        "name": "Runeforged Dekharan Crest Shield"
+      },
+      {
+        "name": "Runeforged Effigial Tower Shield"
+      },
+      {
+        "name": "Runeforged Emblem Crest Shield"
+      },
+      {
+        "name": "Runeforged Empyreal Crest Shield"
+      },
+      {
+        "name": "Runeforged Feathered Targe"
+      },
+      {
+        "name": "Runeforged Fortress Tower Shield"
+      },
+      {
+        "name": "Runeforged Glowering Crest Shield"
+      },
+      {
+        "name": "Runeforged Golden Targe"
+      },
+      {
+        "name": "Runeforged Goldworked Tower Shield"
+      },
+      {
+        "name": "Runeforged Grand Targe"
+      },
+      {
+        "name": "Runeforged Hardwood Targe"
+      },
+      {
+        "name": "Runeforged Heraldric Tower Shield"
+      },
+      {
+        "name": "Runeforged Intricate Crest Shield"
+      },
+      {
+        "name": "Runeforged Jingling Crest Shield"
+      },
+      {
+        "name": "Runeforged Mammoth Targe"
+      },
+      {
+        "name": "Runeforged Mosaic Targe"
+      },
+      {
+        "name": "Runeforged Noble Tower Shield"
+      },
+      {
+        "name": "Runeforged Omen Crest Shield"
+      },
+      {
+        "name": "Runeforged Painted Tower Shield"
+      },
+      {
+        "name": "Runeforged Pelage Targe"
+      },
+      {
+        "name": "Runeforged Phalanx Tower Shield"
+      },
+      {
+        "name": "Runeforged Polished Targe"
+      },
+      {
+        "name": "Runeforged Quartered Crest Shield"
+      },
+      {
+        "name": "Runeforged Rampart Tower Shield"
+      },
+      {
+        "name": "Runeforged Royal Tower Shield"
+      },
+      {
+        "name": "Runeforged Sectarian Crest Shield"
+      },
+      {
+        "name": "Runeforged Seer Crest Shield"
+      },
+      {
+        "name": "Runeforged Sekheman Crest Shield"
+      },
+      {
+        "name": "Runeforged Sigil Crest Shield"
+      },
+      {
+        "name": "Runeforged Soaring Targe"
+      },
+      {
+        "name": "Runeforged Splintered Tower Shield"
+      },
+      {
+        "name": "Runeforged Stoic Crest Shield"
+      },
+      {
+        "name": "Runeforged Stone Targe"
+      },
+      {
+        "name": "Runeforged Stone Tower Shield"
+      },
+      {
+        "name": "Runeforged Stratified Targe"
+      },
+      {
+        "name": "Runeforged Studded Targe"
+      },
+      {
+        "name": "Runeforged Tawhoan Tower Shield"
+      },
+      {
+        "name": "Runeforged Vaal Crest Shield"
+      },
+      {
+        "name": "Runeforged Vaal Tower Shield"
+      },
+      {
+        "name": "Runeforged Wayward Crest Shield"
+      },
+      {
+        "name": "Runemastered Barricade Tower Shield"
+      },
+      {
+        "name": "Runemastered Blacksteel Tower Shield"
+      },
+      {
+        "name": "Runemastered Blazon Crest Shield"
+      },
+      {
+        "name": "Runemastered Braced Tower Shield"
+      },
+      {
+        "name": "Runemastered Crescent Targe"
+      },
+      {
+        "name": "Runemastered Crucible Tower Shield"
+      },
+      {
+        "name": "Runemastered Effigial Tower Shield"
+      },
+      {
+        "name": "Runemastered Emblem Crest Shield"
+      },
+      {
+        "name": "Runemastered Glacial Fortress"
+      },
+      {
+        "name": "Runemastered Hardwood Targe"
+      },
+      {
+        "name": "Runemastered Heraldric Tower Shield"
+      },
+      {
+        "name": "Runemastered Intricate Crest Shield"
+      },
+      {
+        "name": "Runemastered Jingling Crest Shield"
+      },
+      {
+        "name": "Runemastered Omen Crest Shield"
+      },
+      {
+        "name": "Runemastered Painted Tower Shield"
+      },
+      {
+        "name": "Runemastered Rampart Tower Shield"
+      },
+      {
+        "name": "Runemastered Sigil Crest Shield"
+      },
+      {
+        "name": "Runemastered Splintered Tower Shield"
+      },
+      {
+        "name": "Runemastered Vaal Tower Shield"
+      },
+      {
+        "name": "Runemastered Venerable Defender"
       },
       {
         "name": "Sectarian Crest Shield"
@@ -2479,12 +5175,10 @@
         "name": "Soaring Targe"
       },
       {
-        "name": "Splintered Tower Shield",
-        "reqs": [
-          11,
-          0,
-          0
-        ]
+        "name": "Splintered Tower Shield"
+      },
+      {
+        "name": "Stoic Crest Shield"
       },
       {
         "name": "Stone Targe"
@@ -2512,6 +5206,9 @@
       },
       {
         "name": "Wayward Crest Shield"
+      },
+      {
+        "name": "[DNT-UNUSED] Venerable Defender"
       }
     ],
     "size": [
@@ -2526,6 +5223,9 @@
       },
       {
         "name": "Barbed Spear"
+      },
+      {
+        "name": "Bladed Spear"
       },
       {
         "name": "Branched Spear"
@@ -2576,6 +5276,30 @@
         "name": "Pronged Spear"
       },
       {
+        "name": "Runeforged Barbed Spear"
+      },
+      {
+        "name": "Runeforged Forked Spear"
+      },
+      {
+        "name": "Runeforged Hardwood Spear"
+      },
+      {
+        "name": "Runeforged Hunting Spear"
+      },
+      {
+        "name": "Runeforged Ironhead Spear"
+      },
+      {
+        "name": "Runeforged War Spear"
+      },
+      {
+        "name": "Runeforged Winged Spear"
+      },
+      {
+        "name": "Runemastered Ironhead Spear"
+      },
+      {
         "name": "Seaglass Spear"
       },
       {
@@ -2597,7 +5321,7 @@
         "name": "Swift Spear"
       },
       {
-        "name": "Sword Spear"
+        "name": "Temple Spear"
       },
       {
         "name": "War Spear"
@@ -2620,7 +5344,16 @@
         "name": "Chiming Staff"
       },
       {
+        "name": "Dark Staff"
+      },
+      {
+        "name": "Druidic Staff"
+      },
+      {
         "name": "Gelid Staff"
+      },
+      {
+        "name": "Icicle Staff"
       },
       {
         "name": "Paralysing Staff"
@@ -2644,13 +5377,22 @@
         "name": "Reflecting Staff"
       },
       {
+        "name": "Rending Staff"
+      },
+      {
         "name": "Roaring Staff"
+      },
+      {
+        "name": "Rotwood Oar"
       },
       {
         "name": "Sanctified Staff"
       },
       {
         "name": "Voltaic Staff"
+      },
+      {
+        "name": "[DNT-UNUSED] Unused Staff"
       }
     ],
     "size": [
@@ -2671,6 +5413,9 @@
       },
       {
         "name": "Cinderbark Talisman"
+      },
+      {
+        "name": "Condemned Talisman"
       },
       {
         "name": "Cruel Talisman"
@@ -2712,6 +5457,27 @@
         "name": "Rabid Talisman"
       },
       {
+        "name": "Roaring Talisman"
+      },
+      {
+        "name": "Runeforged Changeling Talisman"
+      },
+      {
+        "name": "Runeforged Familial Talisman"
+      },
+      {
+        "name": "Runeforged Nettle Talisman"
+      },
+      {
+        "name": "Runeforged Vicious Talisman"
+      },
+      {
+        "name": "Runemastered Familial Talisman"
+      },
+      {
+        "name": "Runemastered Nettle Talisman"
+      },
+      {
         "name": "Spiny Talisman"
       },
       {
@@ -2725,6 +5491,402 @@
       },
       {
         "name": "Wildwood Talisman"
+      },
+      {
+        "name": "Wingbeat Talisman"
+      }
+    ],
+    "size": [
+      2,
+      2
+    ]
+  },
+  "Targes": {
+    "bases": [
+      {
+        "name": "Aureate Targe"
+      },
+      {
+        "name": "Avian Targe"
+      },
+      {
+        "name": "Baroque Targe"
+      },
+      {
+        "name": "Carved Targe"
+      },
+      {
+        "name": "Chiseled Targe"
+      },
+      {
+        "name": "Crescent Targe"
+      },
+      {
+        "name": "Feathered Targe"
+      },
+      {
+        "name": "Fur-lined Targe"
+      },
+      {
+        "name": "Golden Targe"
+      },
+      {
+        "name": "Grand Targe"
+      },
+      {
+        "name": "Hardwood Targe"
+      },
+      {
+        "name": "Ironwood Targe"
+      },
+      {
+        "name": "Mammoth Targe"
+      },
+      {
+        "name": "Mercenary Targe"
+      },
+      {
+        "name": "Mosaic Targe"
+      },
+      {
+        "name": "Pelage Targe"
+      },
+      {
+        "name": "Polished Targe"
+      },
+      {
+        "name": "Runeforged Aureate Targe"
+      },
+      {
+        "name": "Runeforged Avian Targe"
+      },
+      {
+        "name": "Runeforged Baroque Targe"
+      },
+      {
+        "name": "Runeforged Carved Targe"
+      },
+      {
+        "name": "Runeforged Chiseled Targe"
+      },
+      {
+        "name": "Runeforged Crescent Targe"
+      },
+      {
+        "name": "Runeforged Feathered Targe"
+      },
+      {
+        "name": "Runeforged Golden Targe"
+      },
+      {
+        "name": "Runeforged Grand Targe"
+      },
+      {
+        "name": "Runeforged Hardwood Targe"
+      },
+      {
+        "name": "Runeforged Mammoth Targe"
+      },
+      {
+        "name": "Runeforged Mosaic Targe"
+      },
+      {
+        "name": "Runeforged Pelage Targe"
+      },
+      {
+        "name": "Runeforged Polished Targe"
+      },
+      {
+        "name": "Runeforged Soaring Targe"
+      },
+      {
+        "name": "Runeforged Stone Targe"
+      },
+      {
+        "name": "Runeforged Stratified Targe"
+      },
+      {
+        "name": "Runeforged Studded Targe"
+      },
+      {
+        "name": "Runemastered Crescent Targe"
+      },
+      {
+        "name": "Runemastered Hardwood Targe"
+      },
+      {
+        "name": "Runemastered Venerable Defender"
+      },
+      {
+        "name": "Soaring Targe"
+      },
+      {
+        "name": "Stone Targe"
+      },
+      {
+        "name": "Stratified Targe"
+      },
+      {
+        "name": "Studded Targe"
+      },
+      {
+        "name": "Venerable Defender"
+      },
+      {
+        "name": "[DNT-UNUSED] Venerable Defender"
+      }
+    ],
+    "size": [
+      2,
+      3
+    ]
+  },
+  "Tower Shields": {
+    "bases": [
+      {
+        "name": "Aged Tower Shield"
+      },
+      {
+        "name": "Ancestor Tower Shield"
+      },
+      {
+        "name": "Barricade Tower Shield"
+      },
+      {
+        "name": "Blacksteel Tower Shield"
+      },
+      {
+        "name": "Braced Tower Shield"
+      },
+      {
+        "name": "Bulwark Tower Shield"
+      },
+      {
+        "name": "Crucible Tower Shield"
+      },
+      {
+        "name": "Cultist Tower Shield"
+      },
+      {
+        "name": "Defiant Tower Shield"
+      },
+      {
+        "name": "Effigial Tower Shield"
+      },
+      {
+        "name": "Fortress Tower Shield"
+      },
+      {
+        "name": "Glacial Fortress"
+      },
+      {
+        "name": "Golden Flame"
+      },
+      {
+        "name": "Golden Shield"
+      },
+      {
+        "name": "Goldworked Tower Shield"
+      },
+      {
+        "name": "Heraldric Tower Shield"
+      },
+      {
+        "name": "Metalworked Tower Shield"
+      },
+      {
+        "name": "Noble Tower Shield"
+      },
+      {
+        "name": "Painted Tower Shield"
+      },
+      {
+        "name": "Phalanx Tower Shield"
+      },
+      {
+        "name": "Rampart Tower Shield"
+      },
+      {
+        "name": "Royal Tower Shield"
+      },
+      {
+        "name": "Runeforged Ancestor Tower Shield"
+      },
+      {
+        "name": "Runeforged Barricade Tower Shield"
+      },
+      {
+        "name": "Runeforged Blacksteel Tower Shield"
+      },
+      {
+        "name": "Runeforged Braced Tower Shield"
+      },
+      {
+        "name": "Runeforged Bulwark Tower Shield"
+      },
+      {
+        "name": "Runeforged Crucible Tower Shield"
+      },
+      {
+        "name": "Runeforged Defiant Tower Shield"
+      },
+      {
+        "name": "Runeforged Effigial Tower Shield"
+      },
+      {
+        "name": "Runeforged Fortress Tower Shield"
+      },
+      {
+        "name": "Runeforged Goldworked Tower Shield"
+      },
+      {
+        "name": "Runeforged Heraldric Tower Shield"
+      },
+      {
+        "name": "Runeforged Noble Tower Shield"
+      },
+      {
+        "name": "Runeforged Painted Tower Shield"
+      },
+      {
+        "name": "Runeforged Phalanx Tower Shield"
+      },
+      {
+        "name": "Runeforged Rampart Tower Shield"
+      },
+      {
+        "name": "Runeforged Royal Tower Shield"
+      },
+      {
+        "name": "Runeforged Splintered Tower Shield"
+      },
+      {
+        "name": "Runeforged Stone Tower Shield"
+      },
+      {
+        "name": "Runeforged Tawhoan Tower Shield"
+      },
+      {
+        "name": "Runeforged Vaal Tower Shield"
+      },
+      {
+        "name": "Runemastered Barricade Tower Shield"
+      },
+      {
+        "name": "Runemastered Blacksteel Tower Shield"
+      },
+      {
+        "name": "Runemastered Braced Tower Shield"
+      },
+      {
+        "name": "Runemastered Crucible Tower Shield"
+      },
+      {
+        "name": "Runemastered Effigial Tower Shield"
+      },
+      {
+        "name": "Runemastered Glacial Fortress"
+      },
+      {
+        "name": "Runemastered Heraldric Tower Shield"
+      },
+      {
+        "name": "Runemastered Painted Tower Shield"
+      },
+      {
+        "name": "Runemastered Rampart Tower Shield"
+      },
+      {
+        "name": "Runemastered Splintered Tower Shield"
+      },
+      {
+        "name": "Runemastered Vaal Tower Shield"
+      },
+      {
+        "name": "Splintered Tower Shield"
+      },
+      {
+        "name": "Stone Tower Shield"
+      },
+      {
+        "name": "Tawhoan Tower Shield"
+      },
+      {
+        "name": "Vaal Tower Shield"
+      }
+    ],
+    "size": [
+      2,
+      4
+    ]
+  },
+  "Traps": {
+    "bases": [
+      {
+        "name": "Amphora Trap"
+      },
+      {
+        "name": "Arsonist's Trap"
+      },
+      {
+        "name": "Basket Trap"
+      },
+      {
+        "name": "Bladed Trap"
+      },
+      {
+        "name": "Brazier Trap"
+      },
+      {
+        "name": "Clamping Trap"
+      },
+      {
+        "name": "Clay Trap"
+      },
+      {
+        "name": "Clockwork Trap"
+      },
+      {
+        "name": "Conduit Trap"
+      },
+      {
+        "name": "Heavy Trap"
+      },
+      {
+        "name": "Hook Trap"
+      },
+      {
+        "name": "Jaw Trap"
+      },
+      {
+        "name": "Lead Trap"
+      },
+      {
+        "name": "Lethal Trap"
+      },
+      {
+        "name": "Masterwork Trap"
+      },
+      {
+        "name": "Mechanised Trap"
+      },
+      {
+        "name": "Medallion Trap"
+      },
+      {
+        "name": "Refined Trap"
+      },
+      {
+        "name": "Snare Trap"
+      },
+      {
+        "name": "Spike Trap"
+      },
+      {
+        "name": "Urn Trap"
+      },
+      {
+        "name": "Voltaic Trap"
       }
     ],
     "size": [
@@ -2812,6 +5974,9 @@
         "name": "Giant Maul"
       },
       {
+        "name": "Greatmace"
+      },
+      {
         "name": "Heavy Greathammer"
       },
       {
@@ -2830,7 +5995,49 @@
         "name": "Pointed Maul"
       },
       {
+        "name": "Precise Greathammer"
+      },
+      {
         "name": "Ruination Maul"
+      },
+      {
+        "name": "Runeforged Crumbling Maul"
+      },
+      {
+        "name": "Runeforged Cultist Greathammer"
+      },
+      {
+        "name": "Runeforged Felled Greatclub"
+      },
+      {
+        "name": "Runeforged Forge Maul"
+      },
+      {
+        "name": "Runeforged Leaden Greathammer"
+      },
+      {
+        "name": "Runeforged Oak Greathammer"
+      },
+      {
+        "name": "Runeforged Pointed Maul"
+      },
+      {
+        "name": "Runeforged Studded Greatclub"
+      },
+      {
+        "name": "Runeforged Temple Maul"
+      },
+      {
+        "name": "Runemastered Aberrant Sledge"
+      },
+      {
+        "name": "Runemastered Felled Greatclub"
+      },
+      {
+        "name": "Runemastered Oak Greathammer"
+      },
+      {
+        "name": "Runemastered Studded Greatclub"
       },
       {
         "name": "Sacred Maul"
@@ -2865,10 +6072,25 @@
   "Two Hand Swords": {
     "bases": [
       {
+        "name": "Ancestral Sword"
+      },
+      {
         "name": "Ancient Greatblade"
       },
       {
+        "name": "Arced Blade"
+      },
+      {
         "name": "Arced Longsword"
+      },
+      {
+        "name": "Arming Longsword"
+      },
+      {
+        "name": "Balanced Longsword"
+      },
+      {
+        "name": "Bastard Sword"
       },
       {
         "name": "Blessed Claymore"
@@ -2877,10 +6099,43 @@
         "name": "Broad Greatsword"
       },
       {
+        "name": "Chieftain Sword"
+      },
+      {
+        "name": "Claymore"
+      },
+      {
         "name": "Corroded Longsword"
       },
       {
+        "name": "Covetous Blade"
+      },
+      {
+        "name": "Cursed Blade"
+      },
+      {
+        "name": "Dread Longsword"
+      },
+      {
+        "name": "Energy Blade"
+      },
+      {
+        "name": "Flamberge"
+      },
+      {
         "name": "Flanged Greatblade"
+      },
+      {
+        "name": "Flourished Longsword"
+      },
+      {
+        "name": "Greatsword"
+      },
+      {
+        "name": "Holy Longsword"
+      },
+      {
+        "name": "Hungering Longsword"
       },
       {
         "name": "Iron Greatsword"
@@ -2889,7 +6144,22 @@
         "name": "Keen Greatsword"
       },
       {
+        "name": "Khanda"
+      },
+      {
+        "name": "Lithe Blade"
+      },
+      {
+        "name": "Montante"
+      },
+      {
         "name": "Obsidian Greatsword"
+      },
+      {
+        "name": "Ornate Longsword"
+      },
+      {
+        "name": "Primordial Blade"
       },
       {
         "name": "Regalia Longsword"
@@ -2898,10 +6168,37 @@
         "name": "Rippled Greatsword"
       },
       {
+        "name": "Rippled Longsword"
+      },
+      {
+        "name": "Ritual Sword"
+      },
+      {
+        "name": "Runeforged Arced Blade"
+      },
+      {
+        "name": "Runeforged Bastard Sword"
+      },
+      {
+        "name": "Runemastered Vampiric Longsword"
+      },
+      {
+        "name": "Saw Blade"
+      },
+      {
         "name": "Stone Greatsword"
       },
       {
+        "name": "Twilight Longsword"
+      },
+      {
+        "name": "Tyrant Blade"
+      },
+      {
         "name": "Ultra Greatsword"
+      },
+      {
+        "name": "Vampiric Longsword"
       }
     ],
     "size": [
@@ -2921,16 +6218,37 @@
         "name": "Bone Wand"
       },
       {
+        "name": "Critical Wand"
+      },
+      {
         "name": "Dueling Wand"
+      },
+      {
+        "name": "Frigid Wand"
       },
       {
         "name": "Galvanic Wand"
       },
       {
+        "name": "Offering Wand"
+      },
+      {
+        "name": "Primordial Wand"
+      },
+      {
+        "name": "Runemastered Runic Fork"
+      },
+      {
         "name": "Runic Fork"
       },
       {
+        "name": "Searing Wand"
+      },
+      {
         "name": "Siphoning Wand"
+      },
+      {
+        "name": "Torture Wand"
       },
       {
         "name": "Twisted Wand"
@@ -2945,92 +6263,6 @@
     "size": [
       1,
       3
-    ]
-  },
-  "Quarterstaves": {
-    "bases": [
-      {
-        "name": "Aegis Quarterstaff"
-      },
-      {
-        "name": "Arcing Quarterstaff"
-      },
-      {
-        "name": "Barbarous Quarterstaff"
-      },
-      {
-        "name": "Barrier Quarterstaff"
-      },
-      {
-        "name": "Bladed Quarterstaff"
-      },
-      {
-        "name": "Bolting Quarterstaff"
-      },
-      {
-        "name": "Crackling Quarterstaff"
-      },
-      {
-        "name": "Crescent Quarterstaff"
-      },
-      {
-        "name": "Dreaming Quarterstaff"
-      },
-      {
-        "name": "Gothic Quarterstaff"
-      },
-      {
-        "name": "Guardian Quarterstaff"
-      },
-      {
-        "name": "Hefty Quarterstaff"
-      },
-      {
-        "name": "Long Quarterstaff"
-      },
-      {
-        "name": "Lunar Quarterstaff"
-      },
-      {
-        "name": "Razor Quarterstaff"
-      },
-      {
-        "name": "Reaching Quarterstaff"
-      },
-      {
-        "name": "Sinister Quarterstaff"
-      },
-      {
-        "name": "Skullcrusher Quarterstaff"
-      },
-      {
-        "name": "Slicing Quarterstaff"
-      },
-      {
-        "name": "Smooth Quarterstaff"
-      },
-      {
-        "name": "Steelpoint Quarterstaff"
-      },
-      {
-        "name": "Striking Quarterstaff"
-      },
-      {
-        "name": "Warding Quarterstaff"
-      },
-      {
-        "name": "Waxing Quarterstaff"
-      },
-      {
-        "name": "Wrapped Quarterstaff"
-      },
-      {
-        "name": "Wyrm Quarterstaff"
-      }
-    ],
-    "size": [
-      2,
-      4
     ]
   }
 }

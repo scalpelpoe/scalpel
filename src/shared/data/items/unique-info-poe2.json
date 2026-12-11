@@ -1,4 +1,7 @@
 {
+  "Aberrant Sledge": [
+    "Twisted Empyrean"
+  ],
   "Abyss Tablet": [
     "Unforeseen Consequences"
   ],
@@ -7,6 +10,12 @@
   ],
   "Acrid Wand": [
     "Cursecarver"
+  ],
+  "Adorned Coat": [
+    "Hyrri's Ire"
+  ],
+  "Aeonic Quarterstaff": [
+    "Collapsing Horizon"
   ],
   "Aged Cuffs": [
     "Shackles of the Wretched"
@@ -25,7 +34,8 @@
   "Amethyst Ring": [
     "Blackflame",
     "Ming's Heart",
-    "Original Sin"
+    "Original Sin",
+    "Veilpiercer"
   ],
   "Amphora Relic": [
     "The Peacemaker's Draught"
@@ -36,17 +46,23 @@
   "Anchorite Garb": [
     "Redflare Conduit"
   ],
+  "Ancient Leggings": [
+    "Decree of Flight"
+  ],
+  "Ancient Mail": [
+    "Decree of Loyalty"
+  ],
+  "Ancient Visor": [
+    "Decree of Acuity"
+  ],
   "Antidote Charm": [
     "Arakaali's Gift"
   ],
   "Antler Focus": [
     "Effigy of Cruelty"
   ],
-  "Armoured Cap": [
-    "Alpha's Howl"
-  ],
-  "Armoured Vest": [
-    "Hyrri's Ire"
+  "Arcane Raiment": [
+    "Silks of Veneration"
   ],
   "Array Buckler": [
     "Sunsplinter"
@@ -255,11 +271,11 @@
     "Thief's Torment",
     "Vigilant View"
   ],
+  "Engraved Bracers": [
+    "Horror's Flight"
+  ],
   "Engraved Focus": [
     "Carrion Call"
-  ],
-  "Enlightened Robe": [
-    "Silks of Veneration"
   ],
   "Execratus Hammer": [
     "Nebuloch"
@@ -267,6 +283,9 @@
   "Explorer Armour": [
     "Belly of the Beast",
     "Pragmatism"
+  ],
+  "Exquisite Vest": [
+    "The Auspex"
   ],
   "Face Mask": [
     "Mask of the Sanguimancer"
@@ -308,6 +327,9 @@
   "Firm Bracers": [
     "Grip of Winter"
   ],
+  "Flanged Mace": [
+    "Sadist's Mercy"
+  ],
   "Forge Maul": [
     "Trephina"
   ],
@@ -345,6 +367,9 @@
   "Gilded Vestments": [
     "Couture of Crimson"
   ],
+  "Glacial Fortress": [
+    "Nightfall"
+  ],
   "Gold Amulet": [
     "Eye of Chayula",
     "Serpent's Egg"
@@ -378,6 +403,9 @@
   "Grand Regalia": [
     "Morior Invictus"
   ],
+  "Grand Spear": [
+    "The Ordained"
+  ],
   "Grand Visage": [
     "Solus Ipse"
   ],
@@ -395,6 +423,9 @@
   ],
   "Havoc Raiment": [
     "Cloak of Defiance"
+  ],
+  "Heartwood Shortbow": [
+    "Periphery"
   ],
   "Heavy Belt": [
     "Headhunter",
@@ -470,6 +501,11 @@
   "Ironhead Spear": [
     "Tyranny's Grip"
   ],
+  "Irradiated Tablet": [
+    "Mastered Domain",
+    "The Grand Project",
+    "Visions of Paradise"
+  ],
   "Jade Amulet": [
     "Choir of the Storm",
     "Defiance of Destiny",
@@ -484,11 +520,18 @@
   "Jingling Crest Shield": [
     "Crest of Ardura"
   ],
+  "Kalguuran Cuffs": [
+    "The Prisoner's Manacles"
+  ],
+  "Kalguuran Forgehammer": [
+    "Serle's Grit"
+  ],
   "Keth Raiment": [
     "Prayers for Rain"
   ],
   "Knight Armour": [
     "Perfidy",
+    "The Sunken Vessel",
     "Widow's Reign"
   ],
   "Lace Hood": [
@@ -496,6 +539,9 @@
   ],
   "Laced Boots": [
     "Briarpatch"
+  ],
+  "Lamellar Mail": [
+    "The Fallen Formation"
   ],
   "Lapis Amulet": [
     "Ligurium Talisman",
@@ -542,6 +588,9 @@
   "Long Quarterstaff": [
     "Pillar of the Caged God"
   ],
+  "Lumbering Talisman": [
+    "Surge of the Tide"
+  ],
   "Lunar Amulet": [
     "Rondel of Fragility"
   ],
@@ -572,9 +621,18 @@
   "Martyr Crown": [
     "Veil of the Night"
   ],
+  "Monument Greaves": [
+    "Kaom's Roots"
+  ],
+  "Morning Star": [
+    "Brutus' Lead Sprinkler"
+  ],
   "Moulded Mitts": [
     "Atziri's Acuity",
     "Hateforge"
+  ],
+  "Nettle Talisman": [
+    "Spiteful Floret"
   ],
   "Oak Greathammer": [
     "Hrimnor's Hymn"
@@ -587,13 +645,17 @@
     "Font of Power"
   ],
   "Ornate Belt": [
-    "Ryslatha's Coil"
+    "Ryslatha's Coil",
+    "Siegebreaker"
   ],
   "Ornate Buckler": [
     "Calgyra's Arc"
   ],
   "Ornate Gauntlets": [
     "Death Articulated"
+  ],
+  "Ornate Ringmail": [
+    "Loreweave"
   ],
   "Overseer Tablet": [
     "Cruel Hegemony",
@@ -616,6 +678,9 @@
   "Penetrating Quiver": [
     "Drillneck"
   ],
+  "Perching Staff": [
+    "The Raven's Flock"
+  ],
   "Permafrost Staff": [
     "The Whispering Ice"
   ],
@@ -631,18 +696,17 @@
   "Plated Buckler": [
     "Rondel de Ezo"
   ],
-  "Plated Raiment": [
-    "Vis Mortis"
-  ],
   "Plated Vestments": [
     "Voll's Protector"
+  ],
+  "Plumed Cap": [
+    "Alpha's Howl"
   ],
   "Pointed Maul": [
     "Tidebreaker"
   ],
-  "Precursor Tablet": [
-    "The Grand Project",
-    "Visions of Paradise"
+  "Primal Markings": [
+    "Forgotten Warden"
   ],
   "Primed Quiver": [
     "Cadiro's Gambit"
@@ -682,6 +746,10 @@
   "Reflecting Staff": [
     "Atziri's Rule"
   ],
+  "Revered Vestments": [
+    "Geofri's Sanctuary",
+    "The Unleashed"
+  ],
   "Rhoahide Coat": [
     "Briskwrap"
   ],
@@ -689,8 +757,11 @@
     "Kaltenhalt"
   ],
   "Ring": [
+    "Eshtera's Path",
     "Kalandra's Touch",
-    "Sekhema's Resolve"
+    "Safrin's Resolve",
+    "Sekhema's Resolve",
+    "Zaida's Longevity"
   ],
   "Ringmail Gauntlets": [
     "Jarngreipr"
@@ -711,7 +782,8 @@
     "Legionstride"
   ],
   "Ruby": [
-    "Grand Spectrum"
+    "Grand Spectrum",
+    "Split Personality"
   ],
   "Ruby Charm": [
     "Ngamahu's Chosen"
@@ -719,6 +791,9 @@
   "Ruby Ring": [
     "Blistering Bond",
     "Cracklecreep"
+  ],
+  "Runic Fork": [
+    "Runeseeker's Call"
   ],
   "Rusted Cuirass": [
     "Bramblejack"
@@ -739,6 +814,9 @@
   "Sacrificial Regalia": [
     "Atziri's Splendour"
   ],
+  "Sapphire": [
+    "Voices"
+  ],
   "Sapphire Charm": [
     "Breath of the Mountains"
   ],
@@ -752,6 +830,9 @@
   ],
   "Scalper's Jacket": [
     "Zerphi's Serape"
+  ],
+  "Scholar's Raiment": [
+    "Vis Mortis"
   ],
   "Scout's Vest": [
     "The Rat Cage"
@@ -772,7 +853,8 @@
     "Innsmouth"
   ],
   "Shaman Mantle": [
-    "Husk of Dreams"
+    "Husk of Dreams",
+    "Reverie"
   ],
   "Shielded Helm": [
     "The Vile Knight"
@@ -814,7 +896,8 @@
   ],
   "Solar Amulet": [
     "Beacon of Azis",
-    "Fireflower"
+    "Fireflower",
+    "Immaculate Adherence"
   ],
   "Soldier Greathelm": [
     "Ezomyte Peak"
@@ -867,6 +950,12 @@
   "Stitched Gloves": [
     "Doedre's Tenure"
   ],
+  "Stocky Mitts": [
+    "Facebreaker"
+  ],
+  "Stoic Sceptre": [
+    "Sylvan's Effigy"
+  ],
   "Stone Charm": [
     "For Utopia"
   ],
@@ -900,8 +989,14 @@
   "Temple Maul": [
     "Shyaba"
   ],
+  "Tenebrous Crown": [
+    "Vestige of Darkness"
+  ],
   "Tense Crossbow": [
     "Rampart Raptor"
+  ],
+  "Tethering Bands": [
+    "The Master's Reach"
   ],
   "Thawing Charm": [
     "Nascent Hope"
@@ -946,6 +1041,12 @@
   "Toxic Quiver": [
     "Murkshaft"
   ],
+  "Transcendent Mana Flask": [
+    "Uhtred's Chalice"
+  ],
+  "Trarthan Cannon": [
+    "Redemption"
+  ],
   "Tribal Mask": [
     "Glimpse of Chaos",
     "The Vertex"
@@ -959,8 +1060,17 @@
   "Twig Focus": [
     "Deathrattle"
   ],
+  "Twisted Wand": [
+    "Liminal Coil"
+  ],
+  "Two-Stone Ring": [
+    "Berek's Grip",
+    "Berek's Pass",
+    "Berek's Respite"
+  ],
   "Ultimate Life Flask": [
-    "Olroth's Resolve"
+    "Olroth's Resolve",
+    "Opportunity"
   ],
   "Ultimate Mana Flask": [
     "Melting Maelstrom"
@@ -969,7 +1079,9 @@
     "Bursting Decay"
   ],
   "Utility Belt": [
-    "Ingenuity"
+    "Cat O' Nine Tails",
+    "Ingenuity",
+    "Mageblood"
   ],
   "Utility Wraps": [
     "Thunderfist"
@@ -995,8 +1107,11 @@
   "Velvet Cap": [
     "Heatshiver"
   ],
-  "Kalguuran Cuffs": [
-    "The Prisoner's Manacles"
+  "Venerable Defender": [
+    "Eyes of the Runefather"
+  ],
+  "Veridical Chain": [
+    "Eventide Petals"
   ],
   "Vermeil Circlet": [
     "Crown of Eyes"
@@ -1027,6 +1142,12 @@
   ],
   "War Spear": [
     "Daevata's Wind"
+  ],
+  "Warden Bow": [
+    "Ironbound"
+  ],
+  "Warding Quarterstaff": [
+    "Duality"
   ],
   "Warpick": [
     "Sculpted Suffering"
@@ -1071,9 +1192,6 @@
   ],
   "Wrapped Sandals": [
     "Wanderlust"
-  ],
-  "Wyrm Quarterstaff": [
-    "Collapsing Horizon"
   ],
   "Zealot Bow": [
     "Slivertongue"

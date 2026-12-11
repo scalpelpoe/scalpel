@@ -62,10 +62,16 @@ export const ITEM_CLASS_TO_CATEGORY: Record<string, string> = {
   // look up by the exact class name the clipboard reports. Without these
   // entries the trade router falls back to `query.type = baseType`, which
   // constrains the search to one base type when the user wants the whole
-  // class. Excluded classes that PoE2 players never see drops in (Claws,
-  // Daggers, Flails, 1H/2H Swords + Axes, Trap Tools) -- adding them here
-  // would point the router at a category with zero live listings.
+  // class. Daggers and 1H/2H Swords (shared keys above) went live in PoE2 1.0.
   Bucklers: 'armour.buckler',
+  // PoE2 1.0 split Shields into three item classes. Trade kept one category
+  // for all of them, so each maps to armour.shield (bare "Shields" above still
+  // covers pre-1.0 copies).
+  'Tower Shields': 'armour.shield',
+  'Crest Shields': 'armour.shield',
+  Targes: 'armour.shield',
+  // PoE2 1.0 Shadow weapon class (two-handed, thrown).
+  Traps: 'weapon.trap',
   Crossbows: 'weapon.crossbow',
   Spears: 'weapon.spear',
   Foci: 'armour.focus',
@@ -136,6 +142,10 @@ const ARMOUR_CLASSES = new Set([
   // PoE2 offhand/armour classes that roll local block / energy-shield mods
   'Bucklers',
   'Foci',
+  // PoE2 1.0 shield split
+  'Tower Shields',
+  'Crest Shields',
+  'Targes',
 ])
 // Item classes that have local weapon mods
 const WEAPON_CLASSES = new Set([
@@ -154,6 +164,7 @@ const WEAPON_CLASSES = new Set([
   'Staves',
   'Talismans',
   'Thrusting One Hand Swords',
+  'Traps',
   'Two Hand Axes',
   'Two Hand Maces',
   'Two Hand Swords',

@@ -45,7 +45,7 @@ describe('new profile league default', () => {
   // it stays on the dead one forever.
   const cached = {
     1: ['Allflame', 'Hardcore Allflame', 'Ruthless Allflame', 'Standard', 'Hardcore', 'Ruthless'],
-    2: ['Runes of Aldur', 'HC Runes of Aldur', 'Standard', 'Hardcore'],
+    2: ['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'],
   } as const
 
   it('starts a new profile on the current softcore league from the cached list', () => {
@@ -53,13 +53,13 @@ describe('new profile league default', () => {
     const store = makeStore({})
 
     expect(ensureProfileForGame(store, 1).league).toBe('Allflame')
-    expect(ensureProfileForGame(store, 2).league).toBe('Runes of Aldur')
+    expect(ensureProfileForGame(store, 2).league).toBe('Conquerors of Wraeclast')
   })
 
   it('uses the bundled list when no refresh has landed yet', () => {
     const profiles = setupProfiles()
     expect(profiles.createDefault(1).league).toBe('Covens')
-    expect(profiles.createDefault(2).league).toBe('Runes of Aldur')
+    expect(profiles.createDefault(2).league).toBe('Conquerors of Wraeclast')
   })
 
   it('gives a manually created profile the current league too', () => {
@@ -185,7 +185,7 @@ describe('profile-settings', () => {
 
   it('prefers the active profile over a stale last-used id for the same variant', () => {
     const profiles = setupProfiles()
-    const activePoe2 = { ...profiles.createDefault(2), league: 'Runes of Aldur' }
+    const activePoe2 = { ...profiles.createDefault(2), league: 'Conquerors of Wraeclast' }
     const staleLast = { ...profiles.createDefault(2), league: 'Other' }
     profiles.saveProfile(activePoe2)
     profiles.saveProfile(staleLast)

@@ -14,6 +14,7 @@ const TWO_HAND_CLASSES = new Set([
   'Two Hand Swords',
   'Warstaves',
   'Quarterstaves',
+  'Traps',
 ])
 // Weapon classes used to cast spells rather than make attacks.
 const CASTER_CLASSES = new Set(['Wands', 'Sceptres', 'Staves', 'Warstaves'])

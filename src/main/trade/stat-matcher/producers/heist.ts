@@ -1,6 +1,8 @@
 import { getPoeVersion } from '@main/game-state'
 import type { StatFilter } from '../../trade'
 
+const NO_AREA_LEVEL_CHIP_CLASSES = new Set(['Maps', 'Waystones', 'Sanctum Research'])
+
 type HeistItemInfo = {
   heistJobs?: Array<{ skill: string; level: number }>
   heistTarget?: string
@@ -69,8 +71,10 @@ export function buildHeistFilters(itemInfo: HeistItemInfo | undefined): StatFilt
     }
   }
 
-  // Area level chip (for heist contracts/blueprints)
-  if (itemInfo?.monsterLevel && itemInfo.itemClass !== 'Maps' && itemInfo.itemClass !== 'Sanctum Research') {
+  // Area level chip (for heist contracts/blueprints). Maps and waystones carry
+  // their level in the tier (PoE2 1.0 waystone popups show "Monster Level"), and
+  // trade does not index area_level on them, so a chip there blanks the search.
+  if (itemInfo?.monsterLevel && !NO_AREA_LEVEL_CHIP_CLASSES.has(itemInfo.itemClass ?? '')) {
     // Both PoE2 trial keys (Djinn Barya and Inscribed Ultimatum) render as an
     // editable row with both ends pinned - within an ascendancy bracket a LOWER
     // area level is worth more, so an open-ended min lumps the item in with

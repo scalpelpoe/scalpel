@@ -28,7 +28,7 @@ const ARMOUR_SLOTS: Record<string, Slot> = {
   Amulets: 'Amulet',
 }
 
-const OFF_HAND_CLASSES = new Set(['Quivers', 'Shields', 'Foci', 'Bucklers'])
+const OFF_HAND_CLASSES = new Set(['Quivers', 'Shields', 'Tower Shields', 'Crest Shields', 'Targes', 'Foci', 'Bucklers'])
 
 const WEAPON_CLASSES =
   /^(One Hand|Two Hand|Bows|Crossbows|Wands|Sceptres|Staves|Quarterstaves|Warstaves|Spears|Flails|Claws|Daggers|Talismans|Traps)/

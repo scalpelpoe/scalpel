@@ -2006,6 +2006,16 @@ describe('matchItemMods', () => {
       expect(areaLevel).toBeUndefined()
     })
 
+    it('does not generate area level chip for PoE2 waystones (1.0 popups show monster level)', () => {
+      const filters = matchItemMods(
+        [],
+        [],
+        undefined,
+        makeItemInfo({ itemClass: 'Waystones', sockets: '', mapTier: 15, monsterLevel: 79 }),
+      )
+      expect(filters.find((f) => f.id === 'misc.area_level')).toBeUndefined()
+    })
+
     it('does not generate area level chip for forbidden tomes (sanctum research)', () => {
       const filters = matchItemMods(
         [],
