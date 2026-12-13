@@ -241,6 +241,7 @@ export function onPriceCheck(
     }>
     league: string
     chaosPerDivine?: number
+    poe2ChaosPerDivine?: number
     unidCandidates?: Array<{ name: string; chaosValue: number }>
     sessionId: number
     learnedDecisions: Record<string, boolean>

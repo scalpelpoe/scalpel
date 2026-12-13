@@ -515,6 +515,7 @@ export const api = {
       }>
       league: string
       chaosPerDivine?: number
+      poe2ChaosPerDivine?: number
       divineGraph?: (number | null)[]
       unidCandidates?: Array<{ name: string; chaosValue: number }>
       sessionId: number

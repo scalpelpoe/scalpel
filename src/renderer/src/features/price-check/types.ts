@@ -69,6 +69,9 @@ export interface PriceCheckProps {
   league: string
   poeVersion: 1 | 2
   chaosPerDivine?: number
+  /** Chaos Orbs per divine in PoE2, where chaosPerDivine counts exalted orbs.
+   *  Absent in PoE1. */
+  poe2ChaosPerDivine?: number
   /** Divine Orb's 7-day sparkline, shipped alongside chaosPerDivine so the
    *  pair-currency header can chart the divine rate for Exalted/Chaos Orb. */
   divineGraph?: (number | null)[]

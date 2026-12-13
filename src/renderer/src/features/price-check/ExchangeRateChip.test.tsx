@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, fireEvent, render } from '@testing-library/react'
+import { PoeVersionProvider } from '../../shared/poe-version-context'
+
+vi.mock('../../shared/currency-icons', () => ({
+  getCurrencyIconMap: () => ({ chaos: 'chaos.png', divine: 'divine.png', exalted: 'exalted.png' }),
+}))
+
+import { ExchangeRateChip, type ExchangeRate } from './ExchangeRateChip'
+
+const EXALTED = { currency: 'exalted', perDivine: 92.89 }
+const CHAOS = { currency: 'chaos', perDivine: 20.55 }
+
+function renderChip(rates: ExchangeRate[]) {
+  const { container } = render(
+    <PoeVersionProvider version={2}>
+      <ExchangeRateChip rates={rates} />
+    </PoeVersionProvider>,
+  )
+  return {
+    chip: container.querySelector('.exchange-rate-chip')!,
+    shown: () => container.querySelector('[aria-hidden="false"]')?.textContent,
+    tooltip: () => container.querySelector('.exchange-rate-tooltip')?.textContent,
+  }
+}
+
+const advance = (ms: number) => act(() => void vi.advanceTimersByTime(ms))
+
+describe('ExchangeRateChip', () => {
+  beforeEach(() => void vi.useFakeTimers())
+  afterEach(() => void vi.useRealTimers())
+
+  it('rotates through the rates every 3s and wraps', () => {
+    const { shown } = renderChip([EXALTED, CHAOS])
+    expect(shown()).toBe('93=1')
+    advance(2999)
+    expect(shown()).toBe('93=1')
+    advance(1)
+    expect(shown()).toBe('21=1')
+    advance(3000)
+    expect(shown()).toBe('93=1')
+  })
+
+  it('holds the current rate while hovered, with a matching table', () => {
+    const { chip, shown, tooltip } = renderChip([EXALTED, CHAOS])
+    advance(3000)
+    fireEvent.mouseEnter(chip)
+    advance(9000)
+    expect(shown()).toBe('21=1')
+    expect(tooltip()).toContain('0.1=2.1')
+    fireEvent.mouseLeave(chip)
+    advance(3000)
+    expect(shown()).toBe('93=1')
+  })
+
+  it('stays put with a single rate', () => {
+    const { shown } = renderChip([CHAOS])
+    advance(9000)
+    expect(shown()).toBe('21=1')
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})

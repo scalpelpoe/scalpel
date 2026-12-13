@@ -170,6 +170,7 @@ export default function App(): JSX.Element {
     }>
     league: string
     chaosPerDivine?: number
+    poe2ChaosPerDivine?: number
     divineGraph?: (number | null)[]
     unidCandidates?: Array<{ name: string; chaosValue: number }>
     sessionId: number
@@ -1030,6 +1031,7 @@ export default function App(): JSX.Element {
                       league={priceCheckData.league}
                       poeVersion={poeVersion ?? 1}
                       chaosPerDivine={priceCheckData.chaosPerDivine}
+                      poe2ChaosPerDivine={priceCheckData.poe2ChaosPerDivine}
                       divineGraph={priceCheckData.divineGraph}
                       unidCandidates={priceCheckData.unidCandidates}
                       sessionId={priceCheckData.sessionId}

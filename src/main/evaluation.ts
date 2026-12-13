@@ -172,12 +172,15 @@ export async function preloadPriceCheck(item: PoeItem, store: Store<AppSettings>
 
   const divinePrice = lookupPrice('Divine Orb', 'Divine Orb')
   const chaosPerDivine = divinePrice?.chaosValue ?? 0
+  // PoE2's chaosValue counts exalted orbs, so its actual chaos rate comes off Chaos Orb.
+  const chaosOrbInDivine = getPoeVersion() === 2 ? lookupPrice('Chaos Orb', 'Chaos Orb')?.divineValue : undefined
   getOverlayWindow()?.webContents.send(IPC_CHANNELS.OVERLAY.PRICE_CHECK_EVENT, {
     item,
     priceInfo,
     statFilters,
     league,
     chaosPerDivine,
+    poe2ChaosPerDivine: chaosOrbInDivine ? 1 / chaosOrbInDivine : undefined,
     divineGraph: divinePrice?.graph,
     sessionId,
     learnedDecisions,

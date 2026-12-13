@@ -49,6 +49,7 @@ import { applyLearnedDecisions } from './learned-decisions'
 import { pickMercenarySupportsToEnable } from './mercenary-tighten'
 import { toggleFilterAt } from './toggle-filter'
 import { shouldAutoBulkSearch, shouldShowExchangePanel } from './exchange-view'
+import { BuyoutCurrencyChip } from './BuyoutCurrencyChip'
 import type { ListedTime, PriceOption, ResultsView, StatusOption } from './search-settings'
 import {
   LISTED_TIME_OPTIONS,
@@ -80,6 +81,7 @@ export function PriceCheck({
   league,
   poeVersion,
   chaosPerDivine,
+  poe2ChaosPerDivine,
   divineGraph,
   unidCandidates,
   sessionId,
@@ -631,6 +633,7 @@ export function PriceCheck({
         isDivCard={isDivCard}
         priceInfo={priceInfo}
         chaosPerDivine={chaosPerDivine}
+        poe2ChaosPerDivine={poe2ChaosPerDivine}
         divineGraph={divineGraph}
         stackSize={item.stackSize > 1 ? item.stackSize : undefined}
         maxStackSize={item.maxStackSize}
@@ -899,6 +902,12 @@ export function PriceCheck({
                   />
                 ) : null,
               )}
+              <BuyoutCurrencyChip
+                version={poeVersion}
+                value={priceOption}
+                defaultValue={defaultSettingsRef.current?.priceOption ?? priceOption}
+                onChange={setPriceOption}
+              />
               {/* Per-search Settings chip -- toggles a dropdown row above the search button */}
               {!isBulk && (
                 <FilterChip label="Settings" active={showSettings} onClick={() => setShowSettings((v) => !v)} />

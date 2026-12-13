@@ -102,7 +102,7 @@ export function FilterChip({
           ? 'rgba(0,0,0,0.25)'
           : effectiveActive
             ? isAccent
-              ? 'rgba(200,169,110,0.13)'
+              ? 'color-mix(in srgb, var(--accent) 13%, transparent)'
               : `${effectiveColor}22`
             : solidInactive
               ? 'rgba(255,255,255,0.08)'
@@ -111,7 +111,7 @@ export function FilterChip({
           ? '2px solid var(--border)'
           : effectiveActive
             ? isAccent
-              ? '2px solid rgba(200,169,110,0.4)'
+              ? '2px solid color-mix(in srgb, var(--accent) 40%, transparent)'
               : `2px solid ${effectiveColor}66`
             : solidInactive
               ? '2px solid transparent'
