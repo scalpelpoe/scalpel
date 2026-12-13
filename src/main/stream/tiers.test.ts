@@ -246,8 +246,30 @@ describe('applyTiers', () => {
   })
 
   it('shows local crit chance in percent', () => {
-    // LocalCriticalStrikeChance4 stores 358 for +3.58%.
-    const bow = tieredSnapshot().equipment.Weapon2
+    // LocalCriticalStrikeChance4 stores 358 for +3.58%. PoE2 1.0 stopped spawning this
+    // ladder (weapons roll "% increased" now), so the live dataset no longer has it;
+    // the pre-1.0 rungs are pinned here to keep the fixture bow's conversion covered.
+    const rungs: [string, number, number, number][] = [
+      ['of Menace', 1, 101, 150],
+      ['of Havoc', 20, 151, 210],
+      ['of Disaster', 30, 211, 270],
+      ['of Calamity', 44, 311, 380],
+      ['of Ruin', 59, 381, 440],
+      ['of Unmaking', 73, 441, 500],
+    ]
+    const legacy: TierDataset = {
+      schemaVersion: 1,
+      mods: rungs.map(([n, l, lo, hi]) => ({
+        n,
+        l,
+        g: 'CriticalStrikeChanceIncrease',
+        s: [['local_critical_strike_chance', lo, hi]],
+        t: '',
+      })),
+      pools: [{ LocalBaseCriticalStrikeChance: rungs.map((_, i) => i) }],
+      bases: { 'Obliterator Bow': 0 },
+    }
+    const bow = tieredSnapshot(legacy).equipment.Weapon2
     const line = lineWith(bow, '+3.58% to Critical Hit Chance')
     expect(line?.tier?.label).toBe('S3')
     expect(line?.range).toEqual({ min: 3.11, max: 3.8 })
