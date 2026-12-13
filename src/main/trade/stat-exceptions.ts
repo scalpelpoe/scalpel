@@ -9,6 +9,11 @@ export const STAT_ID_REMAPS: Record<string, string> = {
   // "Socketed Gems are Supported by Level # Chance To Bleed" (capital T) is the wrong variant.
   // The correct one is "supported" (lowercase s) -> stat_2178803872
   'explicit.stat_4197676934': 'explicit.stat_2178803872',
+  // PoE2 1.0 keystones: the catalog lists the zero-listing option id ahead of the plain
+  // one that items index on. Probed 2026-12-12.
+  'explicit.stat_3831171903|4': 'explicit.stat_346029096', // Avatar of Fire
+  'explicit.stat_3831171903|1': 'explicit.stat_2648570028', // Ancestral Bond
+  'explicit.stat_3831171903|11': 'explicit.stat_3849554033', // Whispers of Doom
 }
 
 /** PoE1 "+#% Chance to Block Attack Damage while wielding a Staff":
@@ -62,6 +67,38 @@ export function resolveVisceraImplicitStatId(
   if (itemClass !== 'Viscera') return statId
   const table = baseType === COVEN_QUEENS_CROWN ? COVEN_QUEENS_CROWN_TWINS : VISCERA_IMPLICIT_TWINS
   return table[statId] ?? statId
+}
+
+/** PoE2 1.0 added mods whose trade text is byte-identical to another stat's, split by
+ *  item class. The matcher keeps the catalog-first id, so every other class searched
+ *  an id its items never carry and came back empty. Probed live on Conquerors of
+ *  Wraeclast, 2026-12-12, by searching each id per category. */
+const POE2_CLASS_TWINS: Array<Record<string, string>> = [
+  // #% more Spell Damage
+  { Wands: 'explicit.stat_586295982', Foci: 'explicit.stat_3217704906', Staves: 'explicit.stat_2886964002' },
+  // #% more Spell Fire Damage (Ashcaller / The Searing Touch)
+  { Wands: 'explicit.stat_1727490735', Staves: 'explicit.stat_2819922232' },
+]
+
+/** Dusk Vigil is the one staff whose "more Spell Damage" sits on the wand id. */
+const DUSK_VIGIL_SPELL_DAMAGE = { staves: 'explicit.stat_2886964002', own: 'explicit.stat_586295982' }
+
+/** #% increased Critical Hit Chance: weapons only on one id, everything else on the other. */
+const POE2_CRIT_CHANCE = { global: 'explicit.stat_587431675', weapon: 'explicit.stat_2375316951' }
+
+/** PoE2 only: PoE1 reuses both crit ids for other stats. */
+export function resolvePoe2ClassTwinStatId(
+  statId: string,
+  item: { itemClass?: string; name?: string } | undefined,
+  isWeapon: boolean,
+): string {
+  if (statId === POE2_CRIT_CHANCE.global || statId === POE2_CRIT_CHANCE.weapon) {
+    return isWeapon ? POE2_CRIT_CHANCE.weapon : POE2_CRIT_CHANCE.global
+  }
+  const twins = POE2_CLASS_TWINS.find((t) => Object.values(t).includes(statId))
+  const resolved = twins?.[item?.itemClass ?? ''] ?? statId
+  if (resolved === DUSK_VIGIL_SPELL_DAMAGE.staves && item?.name === 'Dusk Vigil') return DUSK_VIGIL_SPELL_DAMAGE.own
+  return resolved
 }
 
 export function resolveStaffBlockAttackStatId(statId: string, itemClass: string | undefined): string {

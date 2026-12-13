@@ -6,7 +6,7 @@ import { isClusterJewel } from '@shared/poe-item'
 import type { ModTier } from '@shared/data/tiers/types'
 import { modSourceForAffix } from '@shared/data/tiers/mod-sources'
 import type { StatFilter } from '../../trade'
-import { resolveStaffBlockAttackStatId } from '../../stat-exceptions'
+import { resolvePoe2ClassTwinStatId, resolveStaffBlockAttackStatId } from '../../stat-exceptions'
 import { findAdvMod } from '../adv-mods'
 import { computeValueBounds } from '../bounds'
 import { isDefenseMod, isLocalMod, isLowPriority } from '../classification'
@@ -325,6 +325,9 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
       // stat_1001829678 "(Staves)". Pin by item class so jewel searches aren't
       // forced onto the staves id (and unique staves still get the Staves twin).
       matched.statId = resolveStaffBlockAttackStatId(matched.statId, itemInfo?.itemClass)
+
+      // PoE2 publishes several stats under identical text with one id per item class.
+      if (isPoe2) matched.statId = resolvePoe2ClassTwinStatId(matched.statId, itemInfo, isWeapon)
 
       // Determine if this value is fixed or rolled, and capture tier/range for display
       // Fixed values (min === max in tier range, or no range) use exact match

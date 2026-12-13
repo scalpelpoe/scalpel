@@ -7690,6 +7690,119 @@ describe('PoE1 Viscera implicit twins (#699)', () => {
   })
 })
 
+// ─── PoE2 1.0 "more Spell Damage" twins ──────────────────────────────────────
+
+describe('PoE2 "more Spell Damage" twins', () => {
+  // Three byte-identical texts, one per weapon family. Live catalog order.
+  const WAND = { id: 'explicit.stat_586295982', text: '#% more Spell Damage', type: 'explicit' }
+  const FOCUS = { id: 'explicit.stat_3217704906', text: '#% more Spell Damage', type: 'explicit' }
+  const STAFF = { id: 'explicit.stat_2886964002', text: '#% more Spell Damage', type: 'explicit' }
+
+  let prevVersion: ReturnType<typeof getPoeVersion>
+  beforeEach(() => {
+    prevVersion = getPoeVersion()
+    setPoeVersion(2)
+    _setStatEntriesForTests([WAND, FOCUS, STAFF])
+  })
+  afterEach(() => {
+    _setStatEntriesForTests([])
+    setPoeVersion(prevVersion)
+  })
+
+  const spellRow = (itemClass: string, baseType: string, mod = '55% more Spell Damage') =>
+    matchItemMods([mod], [], undefined, makeItemInfo({ itemClass, baseType })).find(
+      (f) => f.text === '55% more Spell Damage',
+    )
+
+  it.each([
+    ['Staves', 'Chiming Staff', STAFF.id],
+    ['Foci', 'Twig Focus', FOCUS.id],
+    ['Wands', 'Bone Wand', WAND.id],
+  ])('searches %s on the twin that class indexes on', (itemClass, baseType, id) => {
+    const row = spellRow(itemClass, baseType)
+    expect(row?.id).toBe(id)
+    expect(row?.value).toBe(55)
+  })
+
+  it('does not depend on catalog order', () => {
+    _setStatEntriesForTests([STAFF, FOCUS, WAND])
+    expect(spellRow('Wands', 'Bone Wand')?.id).toBe(WAND.id)
+  })
+
+  it('keeps Dusk Vigil on the wand twin, unlike every other staff', () => {
+    const idFor = (name: string, baseType: string) =>
+      matchItemMods(
+        ['55% more Spell Damage'],
+        [],
+        undefined,
+        makeItemInfo({ rarity: 'Unique', itemClass: 'Staves', name, baseType }),
+      ).find((f) => f.text === '55% more Spell Damage')?.id
+    expect(idFor('Dusk Vigil', 'Ashen Staff')).toBe(WAND.id)
+    expect(idFor('Sire of Shards', 'Chiming Staff')).toBe(STAFF.id)
+  })
+
+  it('carries the staff twin into both rows of a fractured roll', () => {
+    const ids = matchItemMods(
+      ['55% more Spell Damage (fractured)'],
+      [],
+      undefined,
+      makeItemInfo({ itemClass: 'Staves', baseType: 'Chiming Staff' }),
+    )
+      .filter((f) => f.text.startsWith('55% more Spell Damage'))
+      .map((f) => f.id)
+    expect(ids).toEqual(['fractured.stat_2886964002', STAFF.id])
+  })
+})
+
+describe('PoE2 1.0 identical-text twins', () => {
+  const CRIT_GLOBAL = { id: 'explicit.stat_587431675', text: '#% increased Critical Hit Chance', type: 'explicit' }
+  const CRIT_WEAPON = { id: 'explicit.stat_2375316951', text: '#% increased Critical Hit Chance', type: 'explicit' }
+  const FIRE_STAFF = { id: 'explicit.stat_2819922232', text: '#% more Spell Fire Damage', type: 'explicit' }
+  const FIRE_WAND = { id: 'explicit.stat_1727490735', text: '#% more Spell Fire Damage', type: 'explicit' }
+  const AVATAR_OPTION = { id: 'explicit.stat_3831171903|4', text: 'Avatar of Fire', type: 'explicit' }
+  const AVATAR = { id: 'explicit.stat_346029096', text: 'Avatar of Fire', type: 'explicit' }
+
+  let prevVersion: ReturnType<typeof getPoeVersion>
+  beforeEach(() => {
+    prevVersion = getPoeVersion()
+    setPoeVersion(2)
+    _setStatEntriesForTests([CRIT_GLOBAL, CRIT_WEAPON, FIRE_STAFF, FIRE_WAND, AVATAR_OPTION, AVATAR])
+  })
+  afterEach(() => {
+    _setStatEntriesForTests([])
+    setPoeVersion(prevVersion)
+  })
+
+  const idOf = (mod: string, itemClass: string) =>
+    matchItemMods([mod], [], undefined, makeItemInfo({ itemClass })).find((f) => f.text === mod)?.id
+
+  it.each([
+    ['Spears', CRIT_WEAPON.id],
+    ['Traps', CRIT_WEAPON.id],
+    ['Amulets', CRIT_GLOBAL.id],
+    ['Helmets', CRIT_GLOBAL.id],
+  ])('searches crit chance on %s by the id that class carries', (itemClass, id) => {
+    expect(idOf('20% increased Critical Hit Chance', itemClass)).toBe(id)
+  })
+
+  it.each([
+    ['Wands', FIRE_WAND.id],
+    ['Staves', FIRE_STAFF.id],
+  ])('searches more Spell Fire Damage on %s by the id that class carries', (itemClass, id) => {
+    expect(idOf('20% more Spell Fire Damage', itemClass)).toBe(id)
+  })
+
+  it('searches a keystone on the plain id, not the dead option id', () => {
+    expect(idOf('Avatar of Fire', 'Body Armours')).toBe(AVATAR.id)
+  })
+
+  it('leaves the shared crit id alone on a PoE1 weapon', () => {
+    setPoeVersion(1)
+    _setStatEntriesForTests([{ ...CRIT_GLOBAL, text: '#% increased Global Critical Strike Chance' }])
+    expect(idOf('20% increased Global Critical Strike Chance', 'Daggers')).toBe(CRIT_GLOBAL.id)
+  })
+})
+
 describe('"slower" against a "faster" stat', () => {
   // Inquisitor's Claw prints "expires 19% slower"; trade only has "#% faster".
   it('matches the faster stat with a negated value', () => {
