@@ -1,5 +1,14 @@
 export const CHANGELOG: { version: string; notes: string[] }[] = [
   {
+    version: '1.1.0',
+    notes: [
+      'Updated the regex tool with the latest from poe.re and poe2.re.',
+      'Added colored link, Divination Card and Buckler options to the regex tool.',
+      'Fixed the PoE2 vendor regex physical damage option highlighting every physical weapon.',
+      'Fixed Regex Remote pads running off the screen when you have a lot of them.',
+    ],
+  },
+  {
     version: '1.0.9',
     notes: [
       'Added support for the PoE2 1.0 league, Conquerors of Wraeclast.',
