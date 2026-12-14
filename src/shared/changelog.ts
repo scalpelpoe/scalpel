@@ -14,6 +14,8 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Added a "Reset pad positions" button for Regex Remote.',
       'Added more preset colors, plus a custom color picker.',
       'Updated PoE2 mod tiers for 1.0.',
+      'Added logging to help track down overlay freezes.',
+      'Bug reports now include your graphics card and driver version.',
       'Fixed PoE2 Waystone price checks returning no results.',
       'Fixed "more Spell Damage" finding no listings on PoE2 wands and foci.',
       'Fixed "increased Critical Hit Chance" finding no listings on PoE2 weapons.',
