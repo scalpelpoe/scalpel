@@ -21,6 +21,7 @@ import { buildTabletRegex } from './tablet-engine'
 import { generateTabletPresetTags, TYPE_LABELS, type TabletTagState } from './tablet-preset-tags'
 import { useRegexTrade } from './useRegexTrade'
 import { TradeResults } from './TradeResults'
+import { buildRangeHints } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 
@@ -40,11 +41,8 @@ const TAG_SECTIONS: Array<[string, string]> = [
   ['map_boss', 'Map Boss'],
 ]
 
-function tabletRangeHint(id: string | number): string | undefined {
-  const mod = TABLET_MODS.find((m) => m.id === Number(id))
-  if (!mod || mod.ranges[0]?.length !== 2) return undefined
-  return `${mod.ranges[0][0]}-${mod.ranges[0][1]}`
-}
+const RANGE_HINTS = buildRangeHints(TABLET_MODS)
+const tabletRangeHint = (id: string | number): string | undefined => RANGE_HINTS.get(Number(id))
 
 export const TabletGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function TabletGenerator(
   {

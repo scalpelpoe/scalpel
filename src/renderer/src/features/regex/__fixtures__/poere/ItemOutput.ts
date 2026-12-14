@@ -1,10 +1,15 @@
-// Verbatim from poe.re (veiset/poe-vendor-string) src/pages/item/ItemOuput.ts
-// (upstream filename typo kept; modulo Biome formatting applied by the
-// pre-commit hook, semantics unchanged). Only the imports are adapted to
-// fixture-local types. Parity fixture - do not edit. When parity fails, fix
-// the port.
-import type { RareModSelection, ItemAffixRegex, ItemCraftingSettings } from './ItemTypes'
-import { generateNumberRegex } from './GenerateNumberRegex'
+// Verbatim from veiset/poe.re shared/core/item/ItemOutput.ts (December 2026). Only the imports are
+// adapted to fixture-local types. Parity fixture - do not edit. When parity fails, fix the port.
+import type {
+  RareModSelection,
+  SelectedMagicMod,
+  Itembase,
+  ItemBase,
+  ItemAffixRegex,
+  ItemCraftingSettings,
+} from './ItemTypes'
+import { generateBoundedValueRegex } from '../poe2re/GenerateNumberRegexCurrent'
+import { countWords, wordRegex } from './ItemTypes'
 
 type RareModSelectionEntry = {
   key: string
@@ -15,11 +20,50 @@ type RareModSelectionEntry = {
 const openPrefix = (item: string) => `^${item}`
 const openSuffix = (item: string) => `${item}$`
 
-export function generateMagicItemRegex(settings: ItemCraftingSettings) {
-  const itemBase = settings.itembase
-  const selectedMods = settings.selectedMagicMods
-  if (!itemBase) return ''
+const decimalRange = /\d\.\d/
+
+// Some mods are displayed with a decimal: either the value range itself is fractional, or the value is stored
+// per minute and displayed per second (a 625/min roll shows up as "10.4"). Only those need the number match to
+// allow a decimal part, for every other mod it would just be extra regex length.
+const displaysDecimals = (affix: ItemAffixRegex) =>
+  affix.affixes.some((a) => decimalRange.test(a.name)) ||
+  affix.stats.some((s) => s.id.includes('per_minute') && s.hasRange)
+
+function boundedValueRegex(value: string, numberIndex: number, affix: ItemAffixRegex): string {
+  const max = affix.stats.find((stat) => stat.numberIndex === numberIndex)?.max ?? affix.stats[numberIndex]?.max
+  return generateBoundedValueRegex(value, max?.toString() ?? '', false, displaysDecimals(affix))
+}
+
+export function generateMagicItemRegex(settings: ItemCraftingSettings, basetypes: ItemBase[]) {
+  const itembase = settings.itembase
+  if (!itembase) return ''
+
+  const regex = generateRegexAffixes(settings, itembase)
+
+  if (settings.matchSimilarBases) {
+    return regex.replaceAll(itembase.item, itemGenericMatch(itembase, basetypes))
+  }
+  return regex
+}
+
+function itemGenericMatch(itembase: Itembase, basetypes: ItemBase[]) {
+  const words = itembase.item.trim().split(/\s+/)
+  const lastWord = words[words.length - 1]
+  const firstWordsCount = words.length - 1
+
+  if (firstWordsCount > 0) {
+    return `${wordRegex(firstWordsCount)}\\s${lastWord}`
+  }
+
+  const similarItems =
+    basetypes.find((b) => b.name === itembase.baseType)?.items.filter((item) => countWords(item) === 1) ?? []
+  return similarItems.length > 1 ? `(${similarItems.join('|')})` : itembase.item
+}
+
+function generateRegexAffixes(settings: ItemCraftingSettings, itemBase: Itembase) {
+  const selectedMods: SelectedMagicMod[] = settings.selectedMagicMods
   const mods = selectedMods.filter((e) => e.basetype === itemBase.baseType)
+
   const prefixes = mods.filter((e) => e.affix === 'PREFIX').map((e) => e.regex.desc)
   const suffixes = mods.filter((e) => e.affix === 'SUFFIX').map((e) => e.regex.desc)
 
@@ -64,11 +108,9 @@ export function generateRareItemRegex(
 
   if (!itemBase) return ''
 
-  const mods: RareModSelectionEntry[] = Object.entries(selectedMods).map(([key, value]) => ({
-    key,
-    value,
-    regex: affixMap[key],
-  }))
+  const mods: RareModSelectionEntry[] = Object.entries(selectedMods)
+    .map(([key, value]) => ({ key, value, regex: affixMap[key] }))
+    .filter((entry): entry is RareModSelectionEntry => entry.regex !== undefined)
 
   const result = mods
     .filter((e) => e.value.selected)
@@ -78,17 +120,24 @@ export function generateRareItemRegex(
       const hasRangeInsideRegex =
         rangeInRegex !== undefined && e.value.values[rangeInRegex] !== '' && e.value.values[rangeInRegex] !== undefined
       const regex = hasRangeInsideRegex
-        ? e.regex.regex.replace('\\d+', generateNumberRegex(e.value.values[rangeInRegex], false).replaceAll('.', '\\d'))
-        : e.regex.regex
+        ? e.regex.regex.replace(
+            '\\d+',
+            boundedValueRegex(e.value.values[rangeInRegex], rangeInRegex, e.regex) + '[^ ]+',
+          )
+        : displaysDecimals(e.regex)
+          ? e.regex.regex.replace('\\d+', '[\\d.]+')
+          : e.regex.regex
       const numbersBefore = e.regex.before
-        .map((number) => e.value.values[number])
-        .filter((e) => e !== undefined && e !== '')
-        .map((f) => generateNumberRegex(f, false).replaceAll('.', '\\d'))
+        .flatMap((numberIndex) => {
+          const value = e.value.values[numberIndex]
+          return value !== undefined && value !== '' ? [boundedValueRegex(value, numberIndex, e.regex)] : []
+        })
         .join('.*')
       const numbersAfter = e.regex.after
-        .map((number) => e.value.values[number])
-        .filter((e) => e !== undefined && e !== '')
-        .map((f) => generateNumberRegex(f, false).replaceAll('.', '\\d'))
+        .flatMap((numberIndex) => {
+          const value = e.value.values[numberIndex]
+          return value !== undefined && value !== '' ? [boundedValueRegex(value, numberIndex, e.regex)] : []
+        })
         .join('.*')
 
       const regexStr = [numbersBefore, regex, numbersAfter].filter((e) => e !== undefined && e !== '').join('.*')

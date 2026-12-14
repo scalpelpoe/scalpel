@@ -223,7 +223,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   const mapStateRegex = buildMapStateRegex(mapState)
   const regex = [qualifierRegex, modRegex, mapStateRegex].filter(Boolean).join(' ')
   const qualifierCount = QUALIFIERS.filter((q) => qualifiers[q.id] != null && qualifiers[q.id]! > 0).length
-  const hasMoreQualifier = ['morecurrency', 'morescarabs', 'moremaps'].some(
+  const hasMoreQualifier = ['morecurrency', 'morescarabs', 'moredivcards', 'moremaps'].some(
     (k) => qualifiers[k] != null && qualifiers[k]! > 0,
   )
   const tierIcons = hasMoreQualifier || tradeOriginator ? ORIGINATOR_TIER_ICONS : MAP_TIER_ICONS

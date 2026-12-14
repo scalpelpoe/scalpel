@@ -1,7 +1,21 @@
-// Verbatim copy of poe2.re's CURRENT src/lib/GenerateNumberRegex.ts (veiset/poe2.re).
-// Used with attribution. Paired with relic-number-regex.ts; relic-number-regex.test.ts
-// asserts the two stay equal. This is a NEWER algorithm than the older vintage in
-// __fixtures__/poe2re/GenerateNumberRegex.ts (which pairs with waystone-number-regex.ts).
+/* Port of the number-regex generator poe.re and poe2.re share today
+ * (shared/core/regex/GenerateNumberRegex.ts), used by the relic and PoE1 Items tabs.
+ * waystone-number-regex.ts is the older poe2.re vintage with an over100 flag; the two
+ * intentionally differ. number-regex-current.test.ts asserts parity with the fixture.
+ *
+ *   round10 -- floor the value to the nearest 10 before building the pattern. There is
+ *              no over100 flag: a 3-digit (100+) branch is always included. */
+import { generateNumberRangeRegex } from './waystone-number-regex'
+
+/** Matches a rolled value bounded to its "(min-max)" range display, anchored on the "(".
+ *  Falls back to an open-ended ">= min" when the bounds don't fit 2 digits. `decimals`
+ *  allows a decimal part before the "(", e.g. "127.7(96.1-128)". */
+export function generateBoundedValueRegex(min: string, max: string, round10: boolean, decimals = false): string {
+  const ranged = generateNumberRangeRegex(min, max, round10)
+  const number = ranged !== '' ? ranged : generateNumberRegex(min, round10)
+  return `${number.replace(/\./g, '\\d')}${decimals ? '(\\.\\d+)?' : ''}\\(`
+}
+
 export function generateNumberRegex(number: string, round10: boolean): string {
   const numbers = number.match(/\d/g)
   if (numbers === null) {

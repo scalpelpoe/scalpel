@@ -102,65 +102,7 @@ function makeSettings(overrides: {
         suffixes,
       },
     },
-    vendor: {
-      resultSettings: { customText: '', autoCopy: false },
-      itemProperty: { quality: false, sockets: false },
-      itemType: { rare: false, magic: false, normal: false },
-      resistances: { fire: false, cold: false, lightning: false, chaos: false },
-      movementSpeed: { move30: false, move25: false, move20: false, move15: false, move10: false },
-      itemMods: {
-        physical: false,
-        spellDamage: false,
-        elemental: false,
-        coldDamage: false,
-        fireDamage: false,
-        lightningDamage: false,
-        chaosDamage: false,
-        spirit: false,
-        rarity: false,
-        maxLife: false,
-        maxMana: false,
-        attackSpeed: false,
-        castSpeed: false,
-        skillLevel: false,
-        skillLevelMinion: false,
-        skillLevelMelee: false,
-        skillLevelSpell: false,
-        skillLevelFire: false,
-        skillLevelCold: false,
-        skillLevelLightning: false,
-        skillLevelPhysical: false,
-        skillLevelProjectile: false,
-        strength: false,
-        intelligence: false,
-        dexterity: false,
-      },
-      itemClass: {
-        amulets: false,
-        rings: false,
-        belts: false,
-        daggers: false,
-        wands: false,
-        oneHandMaces: false,
-        sceptres: false,
-        bows: false,
-        staves: false,
-        twoHandMaces: false,
-        quarterstaves: false,
-        spears: false,
-        crossbows: false,
-        talisman: false,
-        gloves: false,
-        boots: false,
-        bodyArmours: false,
-        helmets: false,
-        quivers: false,
-        foci: false,
-        shields: false,
-      },
-      itemLevel: { min: 0, max: 0 },
-      characterLevel: { min: 0, max: 0 },
-    },
+    vendor: undefined as never,
     tablet: {
       resultSettings: { customText: '', autoCopy: false },
       rarity: { normal: false, magic: false, rare: false },
@@ -410,7 +352,7 @@ describe('waystone-engine: bounded value(min-max) matching', () => {
     expect(result).toBe(`"${expectedRange}.*${fireMod.regex}"`)
   })
 
-  it('value on a rangeless mod falls back to the scalar >= regex', () => {
+  it('value on a rangeless mod is ignored', () => {
     // Rangeless mods exist in the vendor data (ranges: []), but the picker's
     // waystoneRangeHint gate hides the value input for them, so the engine guard is
     // only reachable via stale persisted values -- construct one to exercise it.
@@ -439,9 +381,7 @@ describe('waystone-engine: bounded value(min-max) matching', () => {
       round10: false,
       over100: false,
     })
-    const expectedScalar = generateNumberRegex('25', false, false)
-    expect(result).toBe(`"${expectedScalar}.*${rangelessMod.regex}"`)
-    expect(result).not.toContain('\\(')
+    expect(result).toBe(`"${rangelessMod.regex}"`)
   })
 
   it('over100 widens the scalar fallback for an out-of-range value', () => {

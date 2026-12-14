@@ -1,5 +1,6 @@
 import type { WaystoneMod } from '@shared/data/regex/waystone-mods'
 import { generateBoundedValueRegex, generateNumberRegex } from './waystone-number-regex'
+import { selectedOptionRegex } from './selected-option-regex'
 import { generateRarityRegex, type RaritySettings } from './rarity-regex'
 
 export interface WaystoneTier {
@@ -158,15 +159,9 @@ function buildTierRegex(tier: WaystoneTier): string | null {
   return result === '' ? null : `"${result}"`
 }
 
-/** poe2.re's selectedOptionRegex (current vintage): a chosen magnitude becomes a
- *  bounded [value..modMax] range anchored on the "(min-max)" display's open paren.
- *  A falsy value (0 / undefined) yields the bare token. Mods without range data
- *  (upstream's UI cannot select those; ours guards) keep the legacy >= scalar form. */
+/** A chosen minimum becomes a bounded [value..modMax] term next to the mod's fragment. */
 function modToken(mod: WaystoneMod, value: number | undefined, round10: boolean, over100: boolean): string {
-  if (!value) return mod.regex
-  const rangeMax = mod.ranges[0]?.length === 2 ? mod.ranges[0][1] : undefined
-  if (rangeMax === undefined) return `${generateNumberRegex(String(value), round10, over100)}.*${mod.regex}`
-  return `${generateBoundedValueRegex(String(value), String(rangeMax), round10, over100)}.*${mod.regex}`
+  return selectedOptionRegex(mod, value, (min, max) => generateBoundedValueRegex(min, max, round10, over100))
 }
 
 function buildModifierRegex(

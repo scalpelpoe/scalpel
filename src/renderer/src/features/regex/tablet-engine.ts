@@ -1,5 +1,6 @@
 import type { TabletMod } from '@shared/data/regex/tablet-mods'
-import { generateBoundedValueRegex, generateNumberRegex } from './waystone-number-regex'
+import { generateBoundedValueRegex } from './waystone-number-regex'
+import { selectedOptionRegex } from './selected-option-regex'
 import { generateRarityRegex } from './rarity-regex'
 
 export interface TabletRarity {
@@ -50,14 +51,9 @@ export function buildTabletRegex(args: TabletBuildArgs): string {
   return result.join(' ').trim()
 }
 
-/** Mirrors poe2.re selectedOptionRegex (current vintage): bounded [value..modMax]
- *  range anchored on the range paren; bare regex for falsy values; legacy scalar
- *  form for rangeless mods (unreachable via the UI, guarded for stale presets). */
+/** A chosen minimum becomes a bounded [value..modMax] term next to the mod's fragment. */
 function affixToken(mod: TabletMod, value: number | undefined, round10: boolean): string {
-  if (!value) return mod.regex
-  const rangeMax = mod.ranges[0]?.length === 2 ? mod.ranges[0][1] : undefined
-  if (rangeMax === undefined) return `${generateNumberRegex(String(value), round10, false)}.*${mod.regex}`
-  return `${generateBoundedValueRegex(String(value), String(rangeMax), round10, false)}.*${mod.regex}`
+  return selectedOptionRegex(mod, value, (min, max) => generateBoundedValueRegex(min, max, round10, false))
 }
 
 function modifierRegex(mods: TabletMod[], selections: TabletSelections, round10: boolean): string[] {

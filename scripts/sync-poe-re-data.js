@@ -324,7 +324,20 @@ function parseAffixToken(token) {
   }
 }
 
-function affixTokenTarget({ dir, typeName, constName, from }) {
+/** Reworded mods keep the id of the previously committed text, so presets holding it survive. */
+const renamedKey = (pinned, renames) => (m) => {
+  const name = collapse(m.name)
+  return pinned.has(name) ? name : (renames[name] ?? name)
+}
+
+/** PoE2 1.0 fixed both of these rolls at 1 and upstream reissued the mods under new ids. */
+const TABLET_RENAMES = {
+  'Expeditions contain # Additional Boss encased in ice in Map':
+    'Expeditions contain # Additional Bosses encased in ice in Map',
+  'Map has # additional random Modifier': 'Map has # additional random Modifiers',
+}
+
+function affixTokenTarget({ dir, typeName, constName, from, renames = {} }) {
   const to = `${dir}/${typeName.replace('Regex', '')}.Gen.ts`
   return {
     game: 'poe2',
@@ -335,7 +348,7 @@ function affixTokenTarget({ dir, typeName, constName, from }) {
       const mods = pinIds(
         json.tokens.map(parseAffixToken).sort((a, b) => a.name.localeCompare(b.name)),
         pinned,
-        (m) => collapse(m.name),
+        renamedKey(pinned, renames),
         (m) => m.id,
       )
       return `${header}
@@ -381,7 +394,7 @@ const relicTarget = {
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
       pinned,
-      (m) => (pinned.has(collapse(m.name)) ? collapse(m.name) : (RELIC_RENAMES[m.name] ?? collapse(m.name))),
+      renamedKey(pinned, RELIC_RENAMES),
       (m) => hashId(`${m.name}|${m.affix}`),
     )
     return `${header}
@@ -418,6 +431,7 @@ const TARGETS = [
     typeName: 'TabletRegex',
     constName: 'tabletRegex',
     from: 'tablet/Generated.Tablet.ENGLISH.min.json',
+    renames: TABLET_RENAMES,
   }),
   relicTarget,
 ]

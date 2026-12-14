@@ -4,7 +4,9 @@
  *  engine port stays a mechanical translation. */
 
 export interface VendorPoe1Settings {
-  links: { any3: boolean; any4: boolean; any5: boolean; any6: boolean; socket6: boolean }
+  links: { any2: boolean; any3: boolean; any4: boolean; any5: boolean; any6: boolean; socket6: boolean }
+  /** Links between red/green/blue sockets only (white and colorless excluded). */
+  coloredLinks: { any2: boolean; any3: boolean; any4: boolean; any5: boolean; any6: boolean }
   colors3: {
     rrr: boolean
     ggg: boolean
@@ -45,7 +47,15 @@ export interface VendorPoe1Settings {
   gems: number[]
 }
 
-export type VendorPoe1BooleanGroup = 'links' | 'colors3' | 'colors2' | 'movement' | 'plusGems' | 'damage' | 'weapon'
+export type VendorPoe1BooleanGroup =
+  | 'links'
+  | 'coloredLinks'
+  | 'colors3'
+  | 'colors2'
+  | 'movement'
+  | 'plusGems'
+  | 'damage'
+  | 'weapon'
 
 export interface VendorPoe1Toggle {
   group: VendorPoe1BooleanGroup
@@ -69,7 +79,8 @@ export interface VendorPoe1Tab {
 }
 
 export const DEFAULT_VENDOR_POE1_SETTINGS: VendorPoe1Settings = {
-  links: { any3: false, any4: false, any5: false, any6: false, socket6: false },
+  links: { any2: false, any3: false, any4: false, any5: false, any6: false, socket6: false },
+  coloredLinks: { any2: false, any3: false, any4: false, any5: false, any6: false },
   colors3: {
     rrr: false,
     ggg: false,
@@ -117,11 +128,23 @@ export const VENDOR_POE1_TABS: VendorPoe1Tab[] = [
       {
         label: 'Any links',
         toggles: [
+          { group: 'links', field: 'any2', label: 'Any 2-link', sockets: '*-*' },
           { group: 'links', field: 'any3', label: 'Any 3-link', sockets: '*-*-*' },
           { group: 'links', field: 'any4', label: 'Any 4-link', sockets: '*-*-*-*' },
           { group: 'links', field: 'any5', label: 'Any 5-link', sockets: '*-*-*-*-*' },
           { group: 'links', field: 'any6', label: 'Any 6 link' },
           { group: 'links', field: 'socket6', label: 'Any 6 socket' },
+        ],
+      },
+      {
+        label: 'Any colored links',
+        caption: 'Red, green and blue sockets only.',
+        toggles: [
+          { group: 'coloredLinks', field: 'any2', label: 'Any colored 2-link' },
+          { group: 'coloredLinks', field: 'any3', label: 'Any colored 3-link' },
+          { group: 'coloredLinks', field: 'any4', label: 'Any colored 4-link' },
+          { group: 'coloredLinks', field: 'any5', label: 'Any colored 5-link' },
+          { group: 'coloredLinks', field: 'any6', label: 'Any colored 6-link' },
         ],
       },
       {
@@ -211,6 +234,7 @@ export const VENDOR_POE1_TABS: VendorPoe1Tab[] = [
 
 const BOOLEAN_GROUPS: VendorPoe1BooleanGroup[] = [
   'links',
+  'coloredLinks',
   'colors3',
   'colors2',
   'movement',

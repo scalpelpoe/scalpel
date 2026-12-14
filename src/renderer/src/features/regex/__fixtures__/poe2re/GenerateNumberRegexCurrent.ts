@@ -1,16 +1,14 @@
-/* Reference implementation from poe2.re/src/lib/GenerateNumberRegex.ts (July 2026
- * vintage: bounded-range matching for the "value(min-max)" item text). The older
- * vintage our engines' scalar generateNumberRegex tracks lives in
- * ./GenerateNumberRegex.ts - both are kept because different engine paths track
- * different upstream vintages. Do not edit. */
-export function generateNumberRegex(number: string, round10: boolean): string {
+/* Verbatim from veiset/poe.re shared/core/regex/GenerateNumberRegex.ts (December 2026), the one
+ * generator poe.re and poe2.re now share. Biome formatting only. The older poe2.re vintage
+ * the waystone/tablet scalar path tracks lives in ./GenerateNumberRegex.ts. Parity fixture - do not edit. */
+export function generateNumberRegex(number: string, optimize: boolean): string {
   const numbers = number.match(/\d/g)
   if (numbers === null) {
     return ''
   }
-  const quant = round10 ? Math.floor(Number(numbers.join('')) / 10) * 10 : Number(numbers.join(''))
+  const quant = optimize ? Math.floor(Number(numbers.join('')) / 10) * 10 : Number(numbers.join(''))
   if (isNaN(quant) || quant === 0) {
-    if (round10 && numbers.length === 1) {
+    if (optimize && numbers.length === 1) {
       return '.'
     }
     return ''
@@ -38,10 +36,11 @@ export function generateNumberRegex(number: string, round10: boolean): string {
 
 // Matches an affix's actual rolled value bounded to "(min-max)", anchored on "("
 // Falls back to an open-ended ">= min" match when the bounds don't fit a 2-digit range
-export function generateBoundedValueRegex(min: string, max: string, round10: boolean): string {
+// With decimals, the rolled value may carry a decimal part before the "(", e.g. "127.7(96.1-128)"
+export function generateBoundedValueRegex(min: string, max: string, round10: boolean, decimals = false): string {
   const ranged = generateNumberRangeRegex(min, max, round10)
   const number = ranged !== '' ? ranged : generateNumberRegex(min, round10)
-  return `${number.replace(/\./g, '\\d')}\\(`
+  return `${number.replace(/\./g, '\\d')}${decimals ? '(\\.\\d+)?' : ''}\\(`
 }
 
 // Generates the shortest regex matching an inclusive [min, max] integer range.
@@ -105,6 +104,66 @@ function twoDigitParts(lo: number, hi: number): string[] {
     parts.push(d === 0 ? `${c}0` : `${c}[0-${d}]`)
   }
   return parts
+}
+
+/**
+ * Takes a number as an input and generates a regex that matches
+ * that number or a higher number (and that's less than 1000, cause size limitations)
+ */
+export function minNumberRegex(number: string, optimize: boolean): string {
+  const numbers = number.match(/\d/g)
+  if (numbers === null) {
+    return ''
+  }
+
+  const n = optimize ? Math.floor(Number(numbers.join('')) / 10) * 10 : Number(numbers.join(''))
+
+  return match2(n)
+}
+
+/**
+ * Regex for a 1-digit number
+ */
+function match1(n: number): string {
+  const n1 = n % 10
+  if (n >= 9) return ''
+  if (n1 === 0) return '\\d'
+  return `[${n1}-9]`
+}
+
+/**
+ * Regex for a 2-digit number
+ */
+function match2(n: number) {
+  const n2 = n % 100
+  const n1 = n % 10
+  if (n >= 99) return '\\d\\d'
+  if (n2 === 0) return '\\d\\d'
+  const trunc = truncateLastDigit(n2)
+  const truncP1 = trunc + 1
+  const oneNumberRegex = match1(n) ? `${match1(n)}|` : ''
+  if (trunc >= 2) {
+    return `${oneNumberRegex}[1-${trunc}]${match1(n1)}|${truncP1}\\d`
+  } else {
+    return `${oneNumberRegex}${match1(n)}|1${match1(n1)}|${truncP1}\\d`
+  }
+}
+
+/**
+ * Regex for a 3-digit number
+ */
+function match3(n: number) {
+  const n3 = n % 1000
+  const n2 = n % 100
+  const n1 = n % 10
+  if (n >= 999) return '...'
+  if (n2 === 0) return '...'
+
+  return `${match1(n)}`
+}
+
+function truncateLastDigit(n: number): number {
+  return Math.floor(n / 10)
 }
 
 function threeDigitMin(n: number): string {

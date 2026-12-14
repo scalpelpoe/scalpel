@@ -24,6 +24,7 @@ export interface VendorSettings {
     skillLevelFire: boolean
     skillLevelCold: boolean
     skillLevelLightning: boolean
+    skillLevelChaos: boolean
     skillLevelPhysical: boolean
     skillLevelProjectile: boolean
     strength: boolean
@@ -52,6 +53,7 @@ export interface VendorSettings {
     quivers: boolean
     foci: boolean
     shields: boolean
+    bucklers: boolean
   }
   itemLevel: { min: number; max: number }
   characterLevel: { min: number; max: number }
@@ -101,6 +103,7 @@ export const DEFAULT_VENDOR_SETTINGS: VendorSettings = {
     skillLevelFire: false,
     skillLevelCold: false,
     skillLevelLightning: false,
+    skillLevelChaos: false,
     skillLevelPhysical: false,
     skillLevelProjectile: false,
     strength: false,
@@ -129,6 +132,7 @@ export const DEFAULT_VENDOR_SETTINGS: VendorSettings = {
     quivers: false,
     foci: false,
     shields: false,
+    bucklers: false,
   },
   itemLevel: { min: 0, max: 0 },
   characterLevel: { min: 0, max: 0 },
@@ -170,6 +174,7 @@ export const VENDOR_TABS: VendorTab[] = [
           { group: 'itemMods', field: 'skillLevelFire', label: '+# to level of fire spell skills' },
           { group: 'itemMods', field: 'skillLevelCold', label: '+# to level of cold spell skills' },
           { group: 'itemMods', field: 'skillLevelLightning', label: '+# to level of lightning spell skills' },
+          { group: 'itemMods', field: 'skillLevelChaos', label: '+# to level of chaos spell skills' },
           { group: 'itemMods', field: 'skillLevelPhysical', label: '+# to level of physical spell skills' },
           { group: 'itemMods', field: 'skillLevelProjectile', label: '+# to level of projectile skills' },
         ],
@@ -280,6 +285,7 @@ export const VENDOR_TABS: VendorTab[] = [
           { group: 'itemClass', field: 'quivers', label: 'Quivers' },
           { group: 'itemClass', field: 'foci', label: 'Foci' },
           { group: 'itemClass', field: 'shields', label: 'Shields' },
+          { group: 'itemClass', field: 'bucklers', label: 'Bucklers' },
         ],
       },
     ],

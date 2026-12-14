@@ -2,112 +2,15 @@ import { describe, it, expect } from 'vitest'
 import { buildVendorRegex, buildVendorGroupsRegex, type VendorSettings } from './vendor-engine'
 import { DEFAULT_VENDOR_SETTINGS } from '@shared/data/regex/vendor-toggles'
 import { generateVendorRegex } from './__fixtures__/poe2re/VendorResult'
-import type { Settings } from './__fixtures__/poe2re/Settings'
+import { GroupCondition, type VendorGroup } from './__fixtures__/poe2re/Settings'
 
-function emptyVendorSettings(): VendorSettings {
-  return {
-    itemProperty: { quality: false, sockets: false },
-    itemType: { rare: false, magic: false, normal: false },
-    resistances: { fire: false, cold: false, lightning: false, chaos: false },
-    movementSpeed: { move30: false, move25: false, move20: false, move15: false, move10: false },
-    itemMods: {
-      physical: false,
-      spellDamage: false,
-      elemental: false,
-      coldDamage: false,
-      fireDamage: false,
-      lightningDamage: false,
-      chaosDamage: false,
-      spirit: false,
-      rarity: false,
-      maxLife: false,
-      maxMana: false,
-      attackSpeed: false,
-      castSpeed: false,
-      skillLevel: false,
-      skillLevelMinion: false,
-      skillLevelMelee: false,
-      skillLevelSpell: false,
-      skillLevelFire: false,
-      skillLevelCold: false,
-      skillLevelLightning: false,
-      skillLevelPhysical: false,
-      skillLevelProjectile: false,
-      strength: false,
-      intelligence: false,
-      dexterity: false,
-    },
-    itemClass: {
-      amulets: false,
-      rings: false,
-      belts: false,
-      daggers: false,
-      wands: false,
-      oneHandMaces: false,
-      sceptres: false,
-      bows: false,
-      staves: false,
-      twoHandMaces: false,
-      quarterstaves: false,
-      spears: false,
-      crossbows: false,
-      talisman: false,
-      gloves: false,
-      boots: false,
-      bodyArmours: false,
-      helmets: false,
-      quivers: false,
-      foci: false,
-      shields: false,
-    },
-    itemLevel: { min: 0, max: 0 },
-    characterLevel: { min: 0, max: 0 },
-  }
-}
+const emptyVendorSettings = (): VendorSettings => structuredClone(DEFAULT_VENDOR_SETTINGS)
 
-/** Wrap a VendorSettings into the upstream Settings shape (adds resultSettings +
- *  a stub waystone slice the vendor path never reads). */
-function asUpstream(v: VendorSettings, customText = ''): Settings {
-  return {
-    waystone: {
-      resultSettings: { customText: '', autoCopy: false },
-      tier: { min: 0, max: 0 },
-      rarity: { corrupted: false, uncorrupted: false },
-      revives: { min: 0, max: 6 },
-      rarityFilter: { normal: false, magic: false, rare: false },
-      modifier: {
-        over100: false,
-        round10: false,
-        dropOverX: false,
-        dropOverValue: 0,
-        delirious: false,
-        anyPack: false,
-        prefixSelectType: 'any',
-        prefixes: [],
-        suffixes: [],
-      },
-    },
-    vendor: { ...v, resultSettings: { customText, autoCopy: false } },
-    tablet: {
-      resultSettings: { customText: '', autoCopy: false },
-      rarity: { normal: false, magic: false, rare: false },
-      type: {
-        irradiated: false,
-        ritual: false,
-        delirium: false,
-        breach: false,
-        abyss: false,
-        temple: false,
-        overseer: false,
-        expedition: false,
-      },
-      modifier: { usesRemaining: false, numUsesRemaining: 1, affixes: [], affixSelectType: 'any', round10: false },
-    },
-  }
-}
+/** Our groups are always OR inside, AND between, which is upstream's OR condition. */
+const asUpstream = (v: VendorSettings): VendorGroup => ({ ...v, condition: GroupCondition.OR })
 
 describe('buildVendorRegex parity', () => {
-  const cases: Array<{ name: string; mutate: (v: VendorSettings) => void; customText?: string }> = [
+  const cases: Array<{ name: string; mutate: (v: VendorSettings) => void }> = [
     { name: 'empty', mutate: () => {} },
     {
       name: 'quality + sockets',
@@ -221,6 +124,8 @@ describe('buildVendorRegex parity', () => {
         v.itemMods.skillLevel = true
         v.itemMods.skillLevelMinion = true
         v.itemMods.skillLevelProjectile = true
+        v.itemMods.skillLevelSpell = true
+        v.itemMods.skillLevelChaos = true
       },
     },
     {
@@ -240,6 +145,12 @@ describe('buildVendorRegex parity', () => {
       name: 'single item class',
       mutate: (v) => {
         v.itemClass.amulets = true
+      },
+    },
+    {
+      name: 'bucklers',
+      mutate: (v) => {
+        v.itemClass.bucklers = true
       },
     },
     {
@@ -275,13 +186,6 @@ describe('buildVendorRegex parity', () => {
       },
     },
     {
-      name: 'custom text',
-      mutate: (v) => {
-        v.itemClass.bows = true
-      },
-      customText: 'foo bar',
-    },
-    {
       name: 'kitchen sink',
       mutate: (v) => {
         v.itemProperty.quality = true
@@ -295,7 +199,6 @@ describe('buildVendorRegex parity', () => {
         v.itemLevel = { min: 70, max: 84 }
         v.characterLevel = { min: 60, max: 80 }
       },
-      customText: 'mirror',
     },
   ]
 
@@ -303,9 +206,53 @@ describe('buildVendorRegex parity', () => {
     it(`matches upstream: ${c.name}`, () => {
       const v = emptyVendorSettings()
       c.mutate(v)
-      expect(buildVendorRegex(v, c.customText)).toBe(generateVendorRegex(asUpstream(v, c.customText)))
+      expect(buildVendorRegex(v)).toBe(generateVendorRegex(asUpstream(v)))
     })
   }
+})
+
+describe('buildVendorRegex against item text', () => {
+  const test = (group: 'itemMods' | 'resistances', field: string, lines: string[]): boolean => {
+    const v = emptyVendorSettings()
+    ;(v[group] as Record<string, boolean>)[field] = true
+    return new RegExp(buildVendorRegex(v).slice(1, -1), 'im').test(lines.join('\n'))
+  }
+  const weapon = [
+    'Item Class: One Hand Maces',
+    'Rarity: Magic',
+    'Wooden Club',
+    'Physical Damage: 12-20',
+    'Critical Hit Chance: 5.00%',
+    'Attacks per Second: 1.45',
+    'Item Level: 3',
+  ]
+
+  it("physical damage matches the mods and not a weapon's property line (veiset/poe.re#597)", () => {
+    const physical = (lines: string[]): boolean => test('itemMods', 'physical', lines)
+    expect(physical(weapon)).toBe(false)
+    expect(physical([...weapon, '+12 to Accuracy Rating'])).toBe(false)
+    expect(physical([...weapon, '45% increased Physical Damage'])).toBe(true)
+    expect(physical([...weapon, 'Adds 2 to 4 Physical Damage'])).toBe(true)
+    expect(physical(['Iron Ring', 'Adds 1 to 4 Physical Damage to Attacks'])).toBe(true)
+    expect(physical(['Broadhead Quiver', '12% increased Global Physical Damage'])).toBe(true)
+    expect(physical(['Armour: 45', '5 to 7 Physical Thorns damage'])).toBe(false)
+    expect(physical(['Shield', '4% additional Physical Damage Reduction'])).toBe(false)
+  })
+
+  it('spirit matches the mod and not the Spirit property line', () => {
+    expect(test('itemMods', 'spirit', ['Rattling Sceptre', 'Spirit: 100'])).toBe(false)
+    expect(test('itemMods', 'spirit', ['Gold Amulet', '+12 to Spirit'])).toBe(true)
+  })
+
+  it('each resistance matches only its own element', () => {
+    for (const field of ['fire', 'cold', 'lightning', 'chaos']) {
+      for (const other of ['Fire', 'Cold', 'Lightning', 'Chaos']) {
+        expect(test('resistances', field, [`+12% to ${other} Resistance`]), `${field} vs ${other}`).toBe(
+          other.toLowerCase() === field,
+        )
+      }
+    }
+  })
 })
 
 describe('buildVendorRegex specifics', () => {
@@ -321,12 +268,11 @@ describe('buildVendorRegex specifics', () => {
 })
 
 /**
- * Golden strings captured by hand from the LIVE poe2.re/vendor page (not from the
- * verbatim VendorResult.ts fixture). The parity block above proves we match their
- * code; these anchor our output to their actual site output, so a systematic
- * transcription error in the fixture (which would pass parity) gets caught here.
+ * Golden strings first captured by hand from the LIVE poe2.re/vendor page, not from the
+ * verbatim fixture, so a transcription error there (which would pass parity) gets caught
+ * here. The resistance strings were updated by hand for upstream #470, not recaptured.
  */
-describe('buildVendorRegex golden (live poe2.re/vendor captures)', () => {
+describe('buildVendorRegex golden (poe2.re/vendor output)', () => {
   const golden: Array<{ name: string; mutate: (v: VendorSettings) => void; expected: string }> = [
     {
       name: 'quality + sockets',
@@ -341,7 +287,7 @@ describe('buildVendorRegex golden (live poe2.re/vendor captures)', () => {
       mutate: (v) => {
         v.resistances.fire = true
       },
-      expected: '"fi.+res"',
+      expected: '"re res"',
     },
     {
       name: 'all four resistances',
@@ -351,7 +297,7 @@ describe('buildVendorRegex golden (live poe2.re/vendor captures)', () => {
         v.resistances.lightning = true
         v.resistances.chaos = true
       },
-      expected: '"resi"',
+      expected: '"(re|ld|ng|os) res"',
     },
     {
       name: 'movement 30 + 25',
@@ -397,7 +343,7 @@ describe('buildVendorRegex golden (live poe2.re/vendor captures)', () => {
         v.characterLevel = { min: 60, max: 80 }
       },
       expected:
-        '"y: \\+|y: r|m level: (7\\d|8[0-4])\\b|s: level (6\\d|[7-7]\\d|80)\\b|(fi|co).+res|30% i.+mov|\\d [cfl].+da|\\d.+m life|s: boo"',
+        '"y: \\+|y: r|m level: (7\\d|8[0-4])\\b|s: level (6\\d|[7-7]\\d|80)\\b|(re|ld) res|30% i.+mov|\\d [cfl].+da|\\d.+m life|s: boo"',
     },
   ]
 

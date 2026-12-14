@@ -29,6 +29,7 @@ export const QUALIFIER_GROUPS: QualifierGroup[] = [
       { id: 'morecurrency', label: MAP_REWARD_LABELS.morecurrency, keyword: 'ore cu', suffix: '%' },
       // 3.30 replaced More Scarabs with More Threads; id kept for saved presets.
       { id: 'morescarabs', label: MAP_REWARD_LABELS.morescarabs, keyword: 'e thr', suffix: '%' },
+      { id: 'moredivcards', label: 'More Divination Cards', keyword: 'e div', suffix: '%' }, // poe.re: "e div.*"
       { id: 'moremaps', label: MAP_REWARD_LABELS.moremaps, keyword: 're maps', suffix: '%' },
       { id: 'rarity', label: MAP_REWARD_LABELS.rarity, keyword: 'm rar', suffix: '%' },
     ],

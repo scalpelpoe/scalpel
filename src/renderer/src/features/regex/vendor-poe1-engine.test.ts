@@ -12,11 +12,17 @@ function empty(): VendorPoe1Settings {
  *  dropped "Other Links" feature - always off). */
 function adapt(s: VendorPoe1Settings): PoeStringSettings {
   return {
+    anyTwoLink: s.links.any2,
     anyThreeLink: s.links.any3,
     anyFourLink: s.links.any4,
     anyFiveLink: s.links.any5,
     anySixLink: s.links.any6,
     anySixSocket: s.links.socket6,
+    anyTwoColorLink: s.coloredLinks.any2,
+    anyThreeColorLink: s.coloredLinks.any3,
+    anyFourColorLink: s.coloredLinks.any4,
+    anyFiveColorLink: s.coloredLinks.any5,
+    anySixColorLink: s.coloredLinks.any6,
     movement: { ten: s.movement.ten, fifteen: s.movement.fifteen },
     colors: {
       ...s.colors3,
@@ -27,7 +33,6 @@ function adapt(s: VendorPoe1Settings): PoeStringSettings {
     plusGems: { ...s.plusGems },
     damage: { ...s.damage },
     weapon: { ...s.weapon },
-    gems: [...s.gems],
   }
 }
 
@@ -42,14 +47,22 @@ describe('targeted parity with poe.re', () => {
   })
 
   it('any-link and socket toggles', () => {
-    for (const field of ['any3', 'any4', 'any5', 'any6', 'socket6'] as const) {
+    for (const field of ['any2', 'any3', 'any4', 'any5', 'any6', 'socket6'] as const) {
       const s = empty()
       s.links[field] = true
       expectParity(s)
     }
     const all = empty()
-    all.links = { any3: true, any4: true, any5: true, any6: true, socket6: true }
+    all.links = { any2: true, any3: true, any4: true, any5: true, any6: true, socket6: true }
     expectParity(all)
+  })
+
+  it('each colored-link toggle individually', () => {
+    for (const field of ['any2', 'any3', 'any4', 'any5', 'any6'] as const) {
+      const s = empty()
+      s.coloredLinks[field] = true
+      expectParity(s)
+    }
   })
 
   it('each 3L color toggle individually', () => {
@@ -107,17 +120,23 @@ describe('targeted parity with poe.re', () => {
     expectParity(w2) // multi: s:.+(ax|sw)
   })
 
-  it('gems, including the quote-wrap when a gem regex contains a space', () => {
-    const inHo = regexGems.tokens.find((t) => t.regex === 'in ho')
-    const pie = regexGems.tokens.find((t) => t.regex === '^pie')
-    expect(inHo).toBeDefined()
-    expect(pie).toBeDefined()
+  it('phys damage matches the mod and not the weapon property line', () => {
     const s = empty()
-    s.gems = [pie!.id]
-    expectParity(s)
-    const t = empty()
-    t.gems = [inHo!.id, pie!.id]
-    expectParity(t) // 'in ho' contains a space -> whole result gets quote-wrapped
+    s.damage.phys = true
+    const re = new RegExp(buildVendorPoe1Regex(s).slice(1, -1), 'im')
+    expect(re.test('Physical Damage: 12-20')).toBe(false)
+    expect(re.test('45% increased Physical Damage')).toBe(true)
+  })
+
+  // poe.re moved gems to their own page (#537), so there is no upstream output to compare.
+  it('gems join as alternatives, quote-wrapped when a gem regex contains a space', () => {
+    const inHo = regexGems.tokens.find((t) => t.regex === 'in ho')!
+    const pie = regexGems.tokens.find((t) => t.regex === '^pie')!
+    const s = empty()
+    s.gems = [pie.id]
+    expect(buildVendorPoe1Regex(s)).toBe('^pie')
+    s.gems = [inHo.id, pie.id]
+    expect(buildVendorPoe1Regex(s)).toBe('"in ho|^pie"')
   })
 })
 
@@ -137,13 +156,18 @@ describe('seeded random parity sweep', () => {
     const rand = mulberry32(0x5ca19e1)
     for (let i = 0; i < 500; i++) {
       const s = empty()
-      for (const group of ['links', 'colors3', 'colors2', 'movement', 'plusGems', 'damage', 'weapon'] as const) {
+      for (const group of [
+        'links',
+        'coloredLinks',
+        'colors3',
+        'colors2',
+        'movement',
+        'plusGems',
+        'damage',
+        'weapon',
+      ] as const) {
         const obj = s[group] as Record<string, boolean>
         for (const field of Object.keys(obj)) obj[field] = rand() < 0.2
-      }
-      const gemCount = Math.floor(rand() * 4)
-      for (let g = 0; g < gemCount; g++) {
-        s.gems.push(regexGems.tokens[Math.floor(rand() * regexGems.tokens.length)].id)
       }
       expect(buildVendorPoe1Regex(s), `iteration ${i}: ${JSON.stringify(s)}`).toBe(generateResultString(adapt(s)))
     }
@@ -175,7 +199,7 @@ describe('groups and warnings (Scalpel extensions over poe.re)', () => {
     gemsVsPhys.gems = [regexGems.tokens[0].id]
     gemsVsPhys.damage.phys = true
     expect(buildVendorPoe1Warnings([gemsVsPhys])).toBe(
-      'Heavy Strike will be displayed [conflict: phys damage & vendor gems]',
+      'Undesired gems will be displayed [conflict: phys damage & vendor gems]',
     )
     expect(buildVendorPoe1Warnings([wand, structuredClone(wand)])).toBe(
       'All wands will be displayed [conflict: +1 wand & weapon base=wand].',

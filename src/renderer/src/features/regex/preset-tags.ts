@@ -136,6 +136,7 @@ const QUALIFIER_TAG_NAMES: Record<string, string> = {
   packsize: 'pack',
   morecurrency: '+currency',
   morescarabs: '+threads',
+  moredivcards: '+divs',
   moremaps: '+maps',
   rarity: 'rarity',
   quality: 'qual',

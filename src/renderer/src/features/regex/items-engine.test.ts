@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { itemRegex } from '@shared/data/regex/vendor/item/GeneratedItemMods'
 import type { ItemAffixRegex } from '@shared/data/regex/vendor/item/GeneratedItemMods'
 import { DEFAULT_ITEMS_STATE, rareModKey, type ItemsState } from '@shared/data/regex/items-state'
-import { generateMagicItemRegex, generateRareItemRegex } from './__fixtures__/poere/ItemOuput'
+import { generateMagicItemRegex, generateRareItemRegex } from './__fixtures__/poere/ItemOutput'
 import type { ItemCraftingSettings, RareModSelection, SelectedMagicMod } from './__fixtures__/poere/ItemTypes'
 import { buildItemsAffixMap, buildItemsRegex, cleanItemsCategoryName, groupItemsCategories } from './items-engine'
 
@@ -40,6 +40,7 @@ function adapt(s: ItemsState): ItemCraftingSettings {
   }))
   return {
     itembase,
+    matchSimilarBases: false,
     selectedRareMods,
     selectedMagicMods,
     rareSettings: {
@@ -56,7 +57,7 @@ function expectRareParity(s: ItemsState): void {
 }
 
 function expectMagicParity(s: ItemsState): void {
-  expect(buildItemsRegex(affixMap, s)).toBe(generateMagicItemRegex(adapt(s)))
+  expect(buildItemsRegex(affixMap, s)).toBe(generateMagicItemRegex(adapt(s), []))
 }
 
 /** Deterministic PRNG for the sweep (Date.now/Math.random are banned in tests
@@ -174,6 +175,40 @@ describe('rare parity', () => {
       const mode = (['all', 'any', 'prefixSuffix'] as const)[Math.floor(rand() * 3)]
       expectRareParity(state({ itembase: { baseType, item: 'X' }, rareMatchMode: mode, selectedRareMods }))
     }
+  })
+})
+
+describe('rare values against real item text', () => {
+  // Wording of a regen mod as the game prints it with its range: "127.7(96.1-128)".
+  const regen: ItemAffixRegex = {
+    desc: 'Regenerate # Life per second',
+    regex: 'te \\d+ l',
+    start: 0,
+    end: 0,
+    disabled: [],
+    before: [],
+    on: [0],
+    after: [],
+    affixtype: 'PREFIX',
+    stats: [{ id: 'base_life_regeneration_rate_per_minute', min: 5766, max: 7680, numberIndex: 0, hasRange: true }],
+    affixes: [{ name: 'Regenerate (96.1-128) Life per second', desc: 'Test' }],
+  }
+  const build = (values: Record<number, string>): RegExp => {
+    const s = state({
+      itembase: { baseType: 'Daggers', item: 'Glass Shank' },
+      selectedRareMods: { 'Daggers-prefix-regen': { values } },
+    })
+    return new RegExp(buildItemsRegex({ 'Daggers-prefix-regen': regen }, s).slice(1, -1), 'i')
+  }
+
+  it('a minimum matches a decimal roll at or above it', () => {
+    expect(build({ 0: '99' }).test('Regenerate 127.7(96.1-128) Life per second')).toBe(true)
+    expect(build({ 0: '120' }).test('Regenerate 127.7(96.1-128) Life per second')).toBe(true)
+    expect(build({ 0: '120' }).test('Regenerate 101.2(96.1-128) Life per second')).toBe(false)
+  })
+
+  it('no minimum still matches a decimal roll', () => {
+    expect(build({}).test('Regenerate 127.7 Life per second')).toBe(true)
   })
 })
 

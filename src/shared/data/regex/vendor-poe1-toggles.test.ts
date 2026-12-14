@@ -49,7 +49,16 @@ describe('catalog consistency', () => {
           seen.add(key)
         }
     const expected = new Set<string>()
-    for (const group of ['links', 'colors3', 'colors2', 'movement', 'plusGems', 'damage', 'weapon'] as const)
+    for (const group of [
+      'links',
+      'coloredLinks',
+      'colors3',
+      'colors2',
+      'movement',
+      'plusGems',
+      'damage',
+      'weapon',
+    ] as const)
       for (const field of Object.keys(DEFAULT_VENDOR_POE1_SETTINGS[group])) expected.add(`${group}.${field}`)
     expect(seen).toEqual(expected)
   })

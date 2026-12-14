@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { MAP_MODS } from '@shared/data/regex/map-mods'
 import { DEFAULT_MAP_STATE } from '@shared/data/regex/map-state'
-import { decodePoeReExport, extractPoeReMapSettings, poeReExportToMapsPreset } from './poe-re-import'
+import {
+  decodePoeReExport,
+  extractPoeReMapSettings,
+  mapPoeReToMapsPreset,
+  poeReExportToMapsPreset,
+} from './poe-re-import'
 
 const NIGHTMARE_ID = MAP_MODS.find((m) => m.nightmare)!.id
 const REGULAR_ID = MAP_MODS.find((m) => !m.nightmare)!.id
@@ -179,5 +184,10 @@ describe('poeReExportToMapsPreset: mapState', () => {
     expect(result.unsupported).not.toContain('map rarity include/exclude')
     expect(result.unsupported).not.toContain('corrupted filter')
     expect(result.unsupported).not.toContain('unidentified filter')
+  })
+
+  it('imports the More Currency, Threads and Divination Cards minimums', () => {
+    const { preset } = mapPoeReToMapsPreset({ currency: '40', scarab: '30', divination: '20' })
+    expect(preset.qualifiers).toEqual({ morecurrency: 40, morescarabs: 30, moredivcards: 20 })
   })
 })

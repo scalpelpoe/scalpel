@@ -236,14 +236,12 @@ describe('buildTabletRegex: bounded value(min-max) matching', () => {
     expect(buildTabletRegex(a)).toBe(`"${expectedRange}.*${mod.regex}"`)
   })
 
-  it('value on a rangeless mod falls back to the scalar >= regex', () => {
+  it('value on a rangeless mod is ignored', () => {
     const mod = TABLET_MODS.find((m) => m.ranges.length === 0)!
     const a = emptyArgs()
     a.selections.want = new Set([mod.id])
     a.selections.wantValues = { [mod.id]: 25 }
-    const expectedScalar = generateNumberRegex('25', false, false)
-    expect(buildTabletRegex(a)).toBe(`"${expectedScalar}.*${mod.regex}"`)
-    expect(buildTabletRegex(a)).not.toContain('\\(')
+    expect(buildTabletRegex(a)).toBe(`"${mod.regex}"`)
   })
 })
 

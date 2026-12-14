@@ -31,6 +31,25 @@ export type RareModSelection = {
   }
 }
 
+export interface ItemBase {
+  items: string[]
+  name: string
+}
+
+// shared/core/utils.ts
+export function countWords(str: string): number {
+  return str.trim().split(/\s+/).length
+}
+
+// shared/core/regex/NumberOfWordsRegex.ts
+export function wordRegex(numberOfWords: number): string {
+  if (numberOfWords <= 0) return ''
+  if (numberOfWords === 1) return '\\w+'
+  if (numberOfWords === 2) return '\\w+ \\w+'
+  if (numberOfWords > 2) return `(\\w+ ){${numberOfWords - 1}}\\w+`
+  return ''
+}
+
 export type AffixType = 'PREFIX' | 'SUFFIX'
 
 export interface SelectedMagicMod {
@@ -43,6 +62,7 @@ export interface SelectedMagicMod {
 
 export interface ItemCraftingSettings {
   itembase: Itembase | undefined
+  matchSimilarBases: boolean
   selectedRareMods: { [p: string]: RareModSelection }
   selectedMagicMods: SelectedMagicMod[]
   rareSettings: {

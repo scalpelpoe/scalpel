@@ -4,8 +4,9 @@
  *  - simplifyRBG's `(\[rgb])` middle group can never match (upstream escaping bug)
  *  - the final quote-wrap triggers when the result contains a quote OR a space
  *    (`result.match('"| ')` is the regex `"|<space>`)
- *  - generateGems reduces without an initial value and lets unknown ids through
- *    its `!== null` filter as undefined (harmless via the UI; kept as-is)
+ *  - gems are ours only now (poe.re moved them to their own page, #537). The term
+ *    reduces without an initial value and lets unknown ids through its `!== null`
+ *    filter as undefined (harmless via the UI; kept as-is)
  *  - the emission order of 3L color terms (ggb before ggr, bbg before bbr) feeds
  *    the simplify passes' exact-substring matching and must not be "tidied"
  *  The specLink ("Other Links") feature is dropped per spec; upstream emits ''
@@ -20,6 +21,7 @@ const GEM_REGEX_BY_ID = new Map(regexGems.tokens.map((token) => [token.id, token
 export function buildVendorPoe1Regex(s: VendorPoe1Settings): string {
   let result = ''
   result = addExpression(result, sixSocket(s))
+  result = addExpression(result, anyColoredLink(s))
   result = addExpression(result, fourLink(s))
   result = addExpression(result, fiveLink(s))
   result = addExpression(result, sixLink(s))
@@ -48,8 +50,9 @@ export function buildVendorPoe1GroupsRegex(groups: VendorPoe1Settings[]): string
     .join(' ')
 }
 
-/** Upstream generateWarnings, evaluated per group and deduplicated. Message
- *  strings are verbatim from poe.re. Null when there is nothing to warn about. */
+/** Upstream generateWarnings, evaluated per group and deduplicated, plus the two
+ *  gem conflicts poe.re dropped when it moved gems off its vendor page (ours still
+ *  has them). Null when there is nothing to warn about. */
 export function buildVendorPoe1Warnings(groups: VendorPoe1Settings[]): string | null {
   const messages: string[] = []
   for (const g of groups) {
@@ -61,7 +64,7 @@ export function buildVendorPoe1Warnings(groups: VendorPoe1Settings[]): string | 
       messages.push('Undesired gems will be displayed [conflict: weapon types & vendor gems]')
     }
     if (usesGems && g.damage.phys) {
-      messages.push('Heavy Strike will be displayed [conflict: phys damage & vendor gems]')
+      messages.push('Undesired gems will be displayed [conflict: phys damage & vendor gems]')
     }
   }
   const unique = Array.from(new Set(messages))
@@ -69,7 +72,17 @@ export function buildVendorPoe1Warnings(groups: VendorPoe1Settings[]): string | 
 }
 
 function sixSocket(s: VendorPoe1Settings): string {
-  return s.links.socket6 ? '(\\w\\W){5}' : ''
+  return s.links.socket6 ? '(\\w[ -]){5}\\w' : ''
+}
+
+/** Shortest chain wins: it already matches every longer one. */
+function anyColoredLink(s: VendorPoe1Settings): string {
+  if (s.coloredLinks.any2) return '[rgb]-[rgb]'
+  if (s.coloredLinks.any3) return '([rgb]-){2}[rgb]'
+  if (s.coloredLinks.any4) return '([rgb]-){3}[rgb]'
+  if (s.coloredLinks.any5) return '([rgb]-){4}[rgb]'
+  if (s.coloredLinks.any6) return '([rgb]-){5}[rgb]'
+  return ''
 }
 
 function fourLink(s: VendorPoe1Settings): string {
@@ -89,7 +102,7 @@ function threeLink(s: VendorPoe1Settings): string {
 
   let result = ''
   if (s.links.any3) {
-    result = addExpression(result, '-\\w-')
+    result = addExpression(result, '-[rgbw]-')
     return result
   }
   if (rrr) result = addExpression(result, 'r-r-r')
@@ -117,6 +130,7 @@ function threeLink(s: VendorPoe1Settings): string {
 function twoLink(s: VendorPoe1Settings): string {
   const { rr, gg, bb, rb, gr, bg } = s.colors2
   let result = ''
+  if (s.links.any2) result = addExpression(result, '"ts:.*\\w-"')
   if (rr) result = addExpression(result, 'r-r')
   if (gg) result = addExpression(result, 'g-g')
   if (bb) result = addExpression(result, 'b-b')
@@ -149,10 +163,10 @@ function plusGemsTerm(s: VendorPoe1Settings): string {
 function weaponDamageTerm(s: VendorPoe1Settings): string {
   const { phys, firemult, coldmult, chaosmult } = s.damage
   let result = ''
-  if (phys) result = addExpression(result, 'Glint|Heav')
-  if (firemult) result = addExpression(result, 'Earn')
-  if (coldmult) result = addExpression(result, 'Incl')
-  if (chaosmult) result = addExpression(result, 'Wani')
+  if (phys) result = addExpression(result, 'd.+cal d')
+  if (firemult) result = addExpression(result, 'fi.+d.+er$')
+  if (coldmult) result = addExpression(result, 'co.+d.+er$')
+  if (chaosmult) result = addExpression(result, 'ch.+d.+er$')
   return result
 }
 

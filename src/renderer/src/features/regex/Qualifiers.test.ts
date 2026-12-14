@@ -55,6 +55,7 @@ describe('buildQualifierRegex', () => {
     packsize: 'Monster Pack Size: +45% (augmented)',
     morecurrency: 'More Currency: +45% (augmented)',
     morescarabs: 'More Threads: +45% (augmented)',
+    moredivcards: 'More Divination Cards: +45% (augmented)',
     moremaps: 'More Maps: +45% (augmented)',
     rarity: 'Item Rarity: +45% (augmented)',
     quality: 'Quality (Quantity): +45% (augmented)',
@@ -64,7 +65,7 @@ describe('buildQualifierRegex', () => {
     quality_divination: 'Quality (Divination Cards): +45% (augmented)',
     quality_scarab: 'Quality (Threads): +45% (augmented)',
   }
-  const OTHER_LINES = ['Item Quantity: +45% (augmented)', 'Threads: 45%', 'More Divination Cards: +45% (augmented)']
+  const OTHER_LINES = ['Item Quantity: +45% (augmented)', 'Threads: 45%']
 
   it.each(QUALIFIERS.map((q) => q.id))('%s matches only its own 3.30 tooltip line', (id) => {
     const re = new RegExp(buildQualifierRegex({ [id]: 40 }).slice(1, -1), 'i')

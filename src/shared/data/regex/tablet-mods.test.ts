@@ -22,4 +22,11 @@ describe('TABLET_MODS', () => {
   it('exposes prefix/suffix as the affix discriminator', () => {
     expect(TABLET_MODS.every((m) => m.affix === 'PREFIX' || m.affix === 'SUFFIX')).toBe(true)
   })
+
+  // PoE2 1.0 reworded these; saved presets hold the ids, so a resync must not renumber them.
+  it('keeps the pre-1.0 ids of mods upstream reworded', () => {
+    const byId = new Map(TABLET_MODS.map((m) => [m.id, m.text]))
+    expect(byId.get(1185635217)).toContain('encased in ice')
+    expect(byId.get(-759046327)).toContain('additional random Modifier')
+  })
 })

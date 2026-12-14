@@ -13,19 +13,15 @@ import { ModList } from './ModList'
 import { RELIC_MODS } from '@shared/data/regex/relic-mods'
 import { buildRelicRegex, type RelicMatchType, type RelicSelections } from './relic-engine'
 import { generateRelicPresetTags } from './relic-preset-tags'
+import { buildRangeHints } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 
 const PREFIX_MODS = RELIC_MODS.filter((m) => m.affix === 'PREFIX')
 const SUFFIX_MODS = RELIC_MODS.filter((m) => m.affix === 'SUFFIX')
 
-/** "min-max" hint for a ranged mod's value input, or undefined for the two
- *  unranged relic mods (which then show no input). Pure over RELIC_MODS. */
-function relicRangeHint(id: string | number): string | undefined {
-  const mod = RELIC_MODS.find((m) => m.id === Number(id))
-  if (!mod || mod.ranges[0]?.length !== 2) return undefined
-  return `${mod.ranges[0][0]}-${mod.ranges[0][1]}`
-}
+const RANGE_HINTS = buildRangeHints(RELIC_MODS)
+const relicRangeHint = (id: string | number): string | undefined => RANGE_HINTS.get(Number(id))
 
 export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function RelicGenerator(
   {

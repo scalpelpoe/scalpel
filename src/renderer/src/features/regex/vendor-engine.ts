@@ -1,13 +1,12 @@
 /** Faithful port of poe2.re's vendor regex builder (src/pages/vendor/VendorResult.ts).
  *  Mirrors its output bug-for-bug; see vendor-engine.test.ts for the parity check.
- *  Quirks preserved deliberately: all-3 rarities and all-4 resistances drop their
- *  term; movement-speed tiers group by zero/five ending; `[move0, move5].join('')`
- *  relies on Array.toString for the single-tier case. */
+ *  Quirks preserved deliberately: all-3 rarities drop their term; movement-speed
+ *  tiers group by zero/five ending; `[move0, move5].join('')` relies on Array.toString for the single-tier case. */
 
 import type { VendorSettings } from '@shared/data/regex/vendor-toggles'
 export type { VendorSettings } from '@shared/data/regex/vendor-toggles'
 
-export function buildVendorRegex(s: VendorSettings, customText = ''): string {
+export function buildVendorRegex(s: VendorSettings): string {
   const terms = [
     ...itemProperty(s.itemProperty),
     itemType(s.itemType),
@@ -16,7 +15,6 @@ export function buildVendorRegex(s: VendorSettings, customText = ''): string {
     resistances(s.resistances),
     movement(s.movementSpeed),
     ...itemMods(s.itemMods),
-    customText || null,
     itemClass(s.itemClass),
   ].filter((e) => e !== null && e !== '')
   return terms.length > 0 ? `"${terms.join('|')}"` : ''
@@ -44,13 +42,11 @@ function itemType(s: VendorSettings['itemType']): string | null {
 }
 
 function resistances(s: VendorSettings['resistances']): string | null {
-  const res = [s.fire ? 'fi' : null, s.cold ? 'co' : null, s.lightning ? 'li' : null, s.chaos ? 'ch' : null].filter(
+  const res = [s.fire ? 're' : null, s.cold ? 'ld' : null, s.lightning ? 'ng' : null, s.chaos ? 'os' : null].filter(
     (e) => e !== null,
   )
   if (res.length === 0) return null
-  if (res.length === 4) return 'resi'
-  if (res.length > 1) return `(${res.join('|')}).+res`
-  return `${res.join('|')}.+res`
+  return res.length > 1 ? `(${res.join('|')}) res` : `${res[0]} res`
 }
 
 function movement(s: VendorSettings['movementSpeed']): string | null {
@@ -82,19 +78,22 @@ function itemMods(s: VendorSettings['itemMods']): (string | null)[] {
     .join('|')
 
   return [
-    s.physical ? 'ph.*da' : null,
+    // Ends the line or goes on with " to Attacks", so a weapon's "Physical Damage: 8-13"
+    // property line doesn't match (veiset/poe.re#598).
+    s.physical ? 'ysical damage($| to)' : null,
     s.spellDamage ? 'ell.*ge$' : null,
     eleDamage ? `\\d ${eleString}.+da` : null,
     s.skillLevel ? '^\\+.*ills$' : null,
     s.skillLevelMinion ? '^\\+.*ion skills$' : null,
     s.skillLevelMelee ? '^\\+.*ee skills$' : null,
-    s.skillLevelSpell ? '^\\+.*l sp.*ls$' : null,
+    s.skillLevelSpell ? '^\\+.*all sp.*ls$' : null,
     s.skillLevelFire ? '^\\+.*re sp.*ls$' : null,
     s.skillLevelCold ? '^\\+.*ld sp.*ls$' : null,
     s.skillLevelLightning ? '^\\+.*ng sp.*ls$' : null,
+    s.skillLevelChaos ? '^\\+.*os sp.*ls$' : null,
     s.skillLevelPhysical ? '^\\+.*al sp.*ls$' : null,
     s.skillLevelProjectile ? '^\\+.*ile skills$' : null,
-    s.spirit ? 'spiri' : null,
+    s.spirit ? 'o sp' : null,
     s.rarity ? 'd rari' : null,
     s.attackSpeed ? 'ck spe' : null,
     s.castSpeed ? 'st spe' : null,
@@ -127,6 +126,7 @@ function itemClass(s: VendorSettings['itemClass']): string | null {
     s.quivers ? 'qui' : null,
     s.foci ? 'fo' : null,
     s.shields ? 'sh' : null,
+    s.bucklers ? 'bu' : null,
   ].filter((e) => e !== null)
   if (itemClasses.length === 0) return null
   if (itemClasses.length === 1) return `s: ${itemClasses.join('')}`

@@ -8,6 +8,7 @@ const KNOWN_QUALIFIERS = new Set([
   'packsize',
   'morecurrency',
   'morescarabs',
+  'moredivcards',
   'moremaps',
   'rarity',
   'quality',
@@ -34,6 +35,9 @@ export interface PoeReMapSettings {
   packsize?: string
   itemRarity?: string
   mapDropChance?: string
+  currency?: string
+  scarab?: string
+  divination?: string
   displayNightmareMods?: boolean
   quality?: {
     regular?: string
@@ -256,6 +260,9 @@ export function mapPoeReToMapsPreset(
   setQualifier(qualifiers, 'packsize', map.packsize)
   setQualifier(qualifiers, 'rarity', map.itemRarity)
   setQualifier(qualifiers, 'moremaps', map.mapDropChance)
+  setQualifier(qualifiers, 'morecurrency', map.currency)
+  setQualifier(qualifiers, 'morescarabs', map.scarab)
+  setQualifier(qualifiers, 'moredivcards', map.divination)
   if (map.quality) {
     setQualifier(qualifiers, 'quality', map.quality.regular)
     setQualifier(qualifiers, 'quality_packsize', map.quality.packSize)

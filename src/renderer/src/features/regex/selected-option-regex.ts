@@ -1,0 +1,51 @@
+/** Port of poe2.re's selectedOptionRegex (poe2/src/utils/SelectedOptionRegex.ts), shared by
+ *  the waystone, tablet and relic tabs. Parity-tested against the verbatim fixture. */
+
+interface RangedMod {
+  regex: string
+  /** Display text with `#` roll placeholders. */
+  text: string
+  ranges: number[][]
+}
+
+/** Which side of the mod's first rolled number its regex fragment sits on. Undefined when
+ *  the fragment spans the number (or there is none), so no value term can be placed. */
+export function numericRegexPosition(mod: Pick<RangedMod, 'regex' | 'text'>): 'before' | 'after' | undefined {
+  const numberIndex = mod.text.indexOf('#')
+  if (numberIndex === -1) return undefined
+  try {
+    const match = new RegExp(mod.regex, 'i').exec(mod.text.replaceAll('#', '0'))
+    if (!match) return undefined
+    if (match.index + match[0].length <= numberIndex) return 'before'
+    if (match.index > numberIndex) return 'after'
+  } catch {
+    // The game's regex dialect isn't guaranteed to compile in JS; treat it as unplaceable.
+  }
+  return undefined
+}
+
+/** Mod fragment plus, when a minimum is set, its bounded value term on the side of the
+ *  fragment the number is printed. A falsy value means "any roll". */
+export function selectedOptionRegex(
+  mod: RangedMod,
+  value: number | undefined,
+  boundedValue: (min: string, max: string) => string,
+): string {
+  if (!value || !mod.ranges[0]) return mod.regex
+  const position = numericRegexPosition(mod)
+  if (!position) return mod.regex
+  const valueRegex = boundedValue(String(value), String(mod.ranges[0][1]))
+  return position === 'before' ? `${mod.regex}.*${valueRegex}` : `${valueRegex}.*${mod.regex}`
+}
+
+/** Mod id -> "min-max" placeholder for its value input. Mods missing from the map take no
+ *  value: no roll range, a fractional one, or a fragment that spans the number. */
+export function buildRangeHints(mods: Array<RangedMod & { id: number }>): Map<number, string> {
+  const hints = new Map<number, string>()
+  for (const mod of mods) {
+    const range = mod.ranges[0]
+    if (range?.length !== 2 || !range.every(Number.isInteger) || !numericRegexPosition(mod)) continue
+    hints.set(mod.id, `${range[0]}-${range[1]}`)
+  }
+  return hints
+}

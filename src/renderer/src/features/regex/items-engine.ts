@@ -1,10 +1,12 @@
-/** Faithful port of poe.re's Item page output builder (src/pages/item/ItemOuput.ts,
- *  upstream filename typo and all) plus the small GroupUtils helpers the UI needs.
+/** Faithful port of poe.re's Item page output builder (shared/core/item/ItemOutput.ts)
+ *  plus the small GroupUtils helpers the UI needs.
  *  See items-engine.test.ts for the parity checks against the verbatim fixture.
  *  Quirks preserved deliberately:
  *  - only stats listed in `on` get substituted INTO the regex fragment, and only
  *    on[0]; `regex.replace('\\d+', ...)` rewrites the first occurrence only
- *  - number regexes are generated dot-style then rewritten '.' -> '\d'
+ *  - a value term is bounded to the roll's "(min-max)" display, so a substituted
+ *    fragment also has to skip the rest of it ("[^ ]+")
+ *  - mods displayed with decimals allow a decimal part in every number match
  *  - before/after values join with '.*' and concatenate around the fragment
  *  - prefixSuffix mode silently falls back to per-mod AND terms when either
  *    side is empty
@@ -15,6 +17,7 @@
  *    open-affix two-term output with its exact '\\s'/'\\s?' usage
  *  - upstream's unreachable "Error reading configuration" tail is dropped
  *  Scalpel-only divergences (documented, not parity-relevant):
+ *  - upstream's "match similar bases" magic option is not ported
  *  - selections whose key no longer resolves in the dataset are skipped
  *    (upstream would crash on stale persisted state)
  *  - Magic mode with an empty item name returns '' (our class-first selector
@@ -22,7 +25,7 @@
 
 import type { CategoryRegex, ItemAffixRegex, ItemRegex } from '@shared/data/regex/vendor/item/GeneratedItemMods'
 import type { ItemsState } from '@shared/data/regex/items-state'
-import { itemsNumberRegex } from './items-number-regex'
+import { generateBoundedValueRegex } from './number-regex-current'
 
 export type ItemsAffixMap = Record<string, ItemAffixRegex>
 
@@ -47,8 +50,27 @@ export function buildItemsRegex(affixMap: ItemsAffixMap, state: ItemsState): str
   return buildMagic(state)
 }
 
-function numberTerm(value: string): string {
-  return itemsNumberRegex(value, false).replaceAll('.', '\\d')
+const DECIMAL_RANGE = /\d\.\d/
+
+/** True for mods shown with a decimal: a fractional value range, or a value stored per
+ *  minute and displayed per second (a 625/min roll shows as "10.4"). */
+function displaysDecimals(affix: ItemAffixRegex): boolean {
+  return (
+    affix.affixes.some((a) => DECIMAL_RANGE.test(a.name)) ||
+    affix.stats.some((s) => s.id.includes('per_minute') && s.hasRange)
+  )
+}
+
+function numberTerm(value: string, numberIndex: number, affix: ItemAffixRegex): string {
+  const max = affix.stats.find((s) => s.numberIndex === numberIndex)?.max ?? affix.stats[numberIndex]?.max
+  return generateBoundedValueRegex(value, max?.toString() ?? '', false, displaysDecimals(affix))
+}
+
+function numberTerms(indexes: number[], values: Record<number, string>, affix: ItemAffixRegex): string {
+  return indexes
+    .filter((i) => values[i] !== undefined && values[i] !== '')
+    .map((i) => numberTerm(values[i], i, affix))
+    .join('.*')
 }
 
 function buildRare(affixMap: ItemsAffixMap, state: ItemsState): string {
@@ -62,18 +84,12 @@ function buildRare(affixMap: ItemsAffixMap, state: ItemsState): string {
       const hasRangeInsideRegex =
         rangeInRegex !== undefined && sel.values[rangeInRegex] !== '' && sel.values[rangeInRegex] !== undefined
       const regex = hasRangeInsideRegex
-        ? regexInfo.regex.replace('\\d+', numberTerm(sel.values[rangeInRegex]))
-        : regexInfo.regex
-      const numbersBefore = regexInfo.before
-        .map((n) => sel.values[n])
-        .filter((v) => v !== undefined && v !== '')
-        .map((v) => numberTerm(v))
-        .join('.*')
-      const numbersAfter = regexInfo.after
-        .map((n) => sel.values[n])
-        .filter((v) => v !== undefined && v !== '')
-        .map((v) => numberTerm(v))
-        .join('.*')
+        ? regexInfo.regex.replace('\\d+', `${numberTerm(sel.values[rangeInRegex], rangeInRegex, regexInfo)}[^ ]+`)
+        : displaysDecimals(regexInfo)
+          ? regexInfo.regex.replace('\\d+', '[\\d.]+')
+          : regexInfo.regex
+      const numbersBefore = numberTerms(regexInfo.before, sel.values, regexInfo)
+      const numbersAfter = numberTerms(regexInfo.after, sel.values, regexInfo)
       const str = [numbersBefore, regex, numbersAfter].filter((v) => v !== undefined && v !== '').join('.*')
       return [{ str, affixtype: regexInfo.affixtype }]
     })

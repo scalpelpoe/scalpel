@@ -1,15 +1,17 @@
-/* Verbatim copy of poe.re's src/utils/OutputString.ts (veiset/poe-vendor-string),
- * used as a parity reference only. The single change from upstream is the
- * regexGems import path. Do not "fix" or refactor this file - drift from upstream
- * is exactly what the parity test exists to catch. */
-
-import { regexGems } from '@shared/data/regex/vendor/gems/Generated.Gems.English'
-
+/* Verbatim from veiset/poe.re poe/src/utils/OutputString.ts (December 2026), used as a parity
+ * reference only. Do not fix or refactor: drift from upstream is what the parity test catches.
+ * Gems left this function in upstream #537 (own page); our engine still appends them. */
 export interface PoeStringSettings {
+  anyTwoLink: boolean
   anyThreeLink: boolean
   anyFourLink: boolean
   anyFiveLink: boolean
   anySixLink: boolean
+  anyTwoColorLink: boolean
+  anyThreeColorLink: boolean
+  anyFourColorLink: boolean
+  anyFiveColorLink: boolean
+  anySixColorLink: boolean
   anySixSocket: boolean
   movement: {
     ten: boolean
@@ -78,12 +80,12 @@ export interface PoeStringSettings {
     wand: boolean
     shield: boolean
   }
-  gems: number[] // GeneratedGems keys
 }
 
 export function generateResultString(settings: PoeStringSettings): string {
   let result = ''
   result = addExpression(result, generate6Socket(settings))
+  result = addExpression(result, generateAnyColoredLinkStr(settings))
   result = addExpression(result, generate4LinkStr(settings))
   result = addExpression(result, generate5LinkStr(settings))
   result = addExpression(result, generate6LinkStr(settings))
@@ -94,7 +96,6 @@ export function generateResultString(settings: PoeStringSettings): string {
   result = addExpression(result, plusGemsStr(settings))
   result = addExpression(result, generateWeaponDamage(settings))
   result = addExpression(result, generateWeaponType(settings))
-  result = addExpression(result, generateGems(settings))
   result = simplifyRBG(result)
   // fix for quoted regexes
   if (result.match('"| ')) {
@@ -109,18 +110,11 @@ export function generateWarnings(settings: PoeStringSettings): string | undefine
   if (plusGemsStr(settings) && settings.weapon.wand) {
     warnings += 'All wands will be displayed [conflict: +1 wand & weapon base=wand].'
   }
-  const usesVendorGems = !!generateGems(settings)
-  if (usesVendorGems && generateWeaponType(settings)) {
-    warnings += 'Undesired gems will be displayed [conflict: weapon types & vendor gems]'
-  }
-  if (usesVendorGems && settings.damage.phys) {
-    warnings += 'Heavy Strike will be displayed [conflict: phys damage & vendor gems]'
-  }
   return warnings ?? undefined
 }
 
 export function generate6Socket(settings: PoeStringSettings): string {
-  return settings.anySixSocket ? '(\\w\\W){5}' : ''
+  return settings.anySixSocket ? '(\\w[ -]){5}\\w' : ''
 }
 
 export function generate3LinkStr(settings: PoeStringSettings): string {
@@ -129,7 +123,7 @@ export function generate3LinkStr(settings: PoeStringSettings): string {
 
   let result = ''
   if (settings.anyThreeLink) {
-    result = addExpression(result, '-\\w-')
+    result = addExpression(result, '-[rgbw]-')
     return result
   }
   if (rrr) result = addExpression(result, 'r-r-r')
@@ -166,6 +160,15 @@ export function generate6LinkStr(settings: PoeStringSettings): string {
   return settings.anySixLink ? '(-\\w){5}' : ''
 }
 
+export function generateAnyColoredLinkStr(settings: PoeStringSettings): string {
+  if (settings.anyTwoColorLink) return '[rgb]-[rgb]'
+  if (settings.anyThreeColorLink) return '([rgb]-){2}[rgb]'
+  if (settings.anyFourColorLink) return '([rgb]-){3}[rgb]'
+  if (settings.anyFiveColorLink) return '([rgb]-){4}[rgb]'
+  if (settings.anySixColorLink) return '([rgb]-){5}[rgb]'
+  return ''
+}
+
 export function generateSpecLinkStr(settings: PoeStringSettings): string {
   if (!settings.colors.specLink) return ''
   const { r, g, b } = settings.colors.specLinkColors
@@ -191,6 +194,7 @@ function oneAndAnyAny(c: string): string {
 export function generate2Link(settings: PoeStringSettings) {
   const { rr, gg, bb, rb, gr, bg } = settings.colors
   let result = ''
+  if (settings.anyTwoLink) result = addExpression(result, '"ts:.*\\w-"')
   if (rr) result = addExpression(result, 'r-r')
   if (gg) result = addExpression(result, 'g-g')
   if (bb) result = addExpression(result, 'b-b')
@@ -376,10 +380,10 @@ export function plusGemsStr(settings: PoeStringSettings): string {
 export function generateWeaponDamage(settings: PoeStringSettings): string {
   const { phys, firemult, coldmult, chaosmult } = settings.damage
   let result = ''
-  if (phys) result = addExpression(result, 'Glint|Heav')
-  if (firemult) result = addExpression(result, 'Earn')
-  if (coldmult) result = addExpression(result, 'Incl')
-  if (chaosmult) result = addExpression(result, 'Wani')
+  if (phys) result = addExpression(result, 'd.+cal d')
+  if (firemult) result = addExpression(result, 'fi.+d.+er$')
+  if (coldmult) result = addExpression(result, 'co.+d.+er$')
+  if (chaosmult) result = addExpression(result, 'ch.+d.+er$')
 
   return result
 }
@@ -404,15 +408,4 @@ export function generateWeaponType(settings: PoeStringSettings): string {
   } else {
     return ''
   }
-}
-
-export function generateGems(settings: PoeStringSettings): string {
-  if (!settings.gems.length) {
-    return ''
-  }
-  const tokensById = new Map(regexGems.tokens.map((token) => [token.id, token.regex]))
-
-  const gems = settings.gems.map((id) => tokensById.get(id)).filter((e) => e !== null) as string[]
-
-  return gems.reduce((expr, gemKey) => addExpression(expr, gemKey as string))
 }

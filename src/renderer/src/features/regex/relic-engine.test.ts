@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { buildRelicRegex, type RelicSelections } from './relic-engine'
 import type { RelicMod } from '@shared/data/regex/relic-mods'
-import { generateNumberRegex } from './relic-number-regex'
+import { RELIC_MODS } from '@shared/data/regex/relic-mods'
+import { generateRelicResult } from './__fixtures__/poe2re/RelicResult'
 
 // Inline fixtures (independent of the generated data) so expectations are stable.
 const P1: RelicMod = {
@@ -80,11 +81,26 @@ describe('buildRelicRegex', () => {
     expect(buildRelicRegex({ mods: MODS, selections: sel({ want: new Set([1]), matchType: 'both' }) })).toBe('"lif"')
   })
 
-  it('prefixes a magnitude via generateNumberRegex when a value is set', () => {
-    const num = generateNumberRegex('10', false)
+  it('prefixes a bounded magnitude when a value is set', () => {
     expect(buildRelicRegex({ mods: MODS, selections: sel({ want: new Set([1]), wantValues: { 1: 10 } }) })).toBe(
-      `"${num}.*lif"`,
+      '"(1\\d|2[0-5])\\(.*lif"',
     )
+  })
+
+  it('matches upstream for every relic mod with a minimum, in both match modes', () => {
+    for (const mod of RELIC_MODS) {
+      const value = mod.ranges[0]?.[0] ?? 5
+      const option = { name: mod.text, value, isSelected: true, ranges: mod.ranges, regex: mod.regex }
+      for (const matchType of ['any', 'both'] as const) {
+        const ours = buildRelicRegex({
+          mods: RELIC_MODS,
+          selections: sel({ want: new Set([mod.id]), wantValues: { [mod.id]: value }, matchType }),
+        })
+        const modifier =
+          mod.affix === 'PREFIX' ? { prefixes: [option], suffixes: [] } : { prefixes: [], suffixes: [option] }
+        expect(ours, mod.text).toBe(generateRelicResult({ relic: { matchType, modifier } }))
+      }
+    }
   })
 
   it('ignores a falsy (0) value, emitting the bare token', () => {

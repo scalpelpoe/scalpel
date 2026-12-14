@@ -29,6 +29,7 @@ import { generateWaystonePresetTags } from './waystone-preset-tags'
 import { useRegexTrade } from './useRegexTrade'
 import { WaystoneTierPicker } from './WaystoneTierPicker'
 import { TradeResults } from './TradeResults'
+import { buildRangeHints } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 
@@ -39,14 +40,8 @@ type TradePanel = 'picker' | 'results' | null
 const PREFIX_MODS = WAYSTONE_MODS.filter((m) => m.affix === 'PREFIX')
 const SUFFIX_MODS = WAYSTONE_MODS.filter((m) => m.affix === 'SUFFIX')
 
-/** Placeholder hint ("min-max") for a ranged mod's value input, or undefined when the
- *  mod has no numeric range (so unranged mods show no input). Pure over WAYSTONE_MODS,
- *  so it lives at module scope rather than being rebuilt on every render. */
-function waystoneRangeHint(id: string | number): string | undefined {
-  const mod = WAYSTONE_MODS.find((m) => m.id === Number(id))
-  if (!mod || mod.ranges[0]?.length !== 2) return undefined
-  return `${mod.ranges[0][0]}-${mod.ranges[0][1]}`
-}
+const RANGE_HINTS = buildRangeHints(WAYSTONE_MODS)
+const waystoneRangeHint = (id: string | number): string | undefined => RANGE_HINTS.get(Number(id))
 
 export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function WaystonesGenerator(
   {
