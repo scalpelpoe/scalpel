@@ -129,6 +129,7 @@ export const IPC_CHANNELS = {
     OPEN_SETTINGS_EVENT: 'open-settings',
     OPEN_VIEW_EVENT: 'open-view',
     OVERLAY_HIDE_EVENT: 'overlay-hide',
+    OVERLAY_HIDE_PROGRESS: 'overlay-hide-progress',
     OVERLAY_SHOW_EVENT: 'overlay-show',
     GAME_BOUNDS_EVENT: 'game-bounds',
     OVERLAY_DETACH_EVENT: 'overlay-detach',

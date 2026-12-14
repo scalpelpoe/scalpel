@@ -97,6 +97,10 @@ export function onOverlayHide(cb: () => void): () => void {
   return window.api.onOverlayHide(cb)
 }
 
+export function reportOverlayHide(stage: 'received' | 'painted'): void {
+  window.api.reportOverlayHide(stage)
+}
+
 export function onSkipAnimation(cb: () => void): () => void {
   return window.api.onSkipAnimation(cb)
 }

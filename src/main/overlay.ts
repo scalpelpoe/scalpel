@@ -2,9 +2,10 @@ import { desktop } from './desktop'
 import { join } from 'node:path'
 import { BrowserWindow, ipcMain, screen, webContents } from 'electron'
 import { startClientLogWatcher } from './client-log'
-import { guardNativeListener, registerDiagnosticProvider } from './diagnostics'
+import { guardNativeListener, recordMainBreadcrumb, registerDiagnosticProvider } from './diagnostics'
 import { setGameAttached } from './game-presence'
 import { getPoeVersion, setPoeVersion } from './game-state'
+import { createOverlayCloseWatch, type OverlayCloseStage } from './overlay-close-watch'
 import { loadTierData, refreshTierData } from './tier-data'
 import { loadPremiumMods, refreshPremiumMods } from './premium-mods'
 import { loadEndgameFilterSupport, refreshEndgameFilterSupport } from './trade/endgame-filter-support'
@@ -47,6 +48,9 @@ const RETARGET_WATCHDOG_MS = 2000
 let multiTitleMode = false
 
 let overlayVisibilityListener: ((visible: boolean) => void) | null = null
+
+const closeWatch = createOverlayCloseWatch((line) => recordMainBreadcrumb(line))
+ipcMain.on(IPC_CHANNELS.OVERLAY.OVERLAY_HIDE_PROGRESS, (_event, stage: OverlayCloseStage) => closeWatch.report(stage))
 
 /** Notified with the current `overlayVisible` state on every showOverlay/hideOverlay
  *  call, so other modules (hotkeys.ts's Escape globalShortcut sync) can react without
@@ -447,8 +451,10 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
 
     // Linux setOpacity is a no-op; unmap so a hidden, click-through overlay
     // cannot remain painted over another application. Windows avoids animation.
-    if (process.platform === 'linux' || traits.compositorFocus) origHide()
-    else overlayWindow?.setOpacity(0)
+    if (process.platform === 'linux' || traits.compositorFocus) {
+      origHide()
+      closeWatch.cancel('window unmapped')
+    } else overlayWindow?.setOpacity(0)
     overlayWindow?.setIgnoreMouseEvents(true)
     currentInteractiveWindow = null
     interactiveLocked = false
@@ -651,6 +657,7 @@ export function showOverlay(): void {
   const wb = getWhiteboardOverlay()
   if (wb && !wb.getPersistOverOthers()) wb.hide()
   overlayVisible = true
+  closeWatch.cancel('reopened')
   lastShowTime = Date.now()
   // Call the overridden showInactive() to properly reset opacityHidden and restore visibility.
   // Direct setOpacity(1) alone doesn't reset the closure flag, so the next hide/show cycle
@@ -706,6 +713,8 @@ export function hideOverlay(): void {
   // Tell renderer to hide its content (don't call overlayWindow.hide() -
   // The window tracker manages window visibility and would re-show it, causing flicker)
   overlayWindow.webContents.send('overlay-hide')
+  // Compositor-focus sessions unmapped the window above, so it won't paint again.
+  if (!traits.compositorFocus) closeWatch.start()
   if (!traits.compositorFocus) windowTracker.focusTarget()
   overlayVisibilityListener?.(false)
 }

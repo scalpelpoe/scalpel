@@ -14,6 +14,7 @@ const mock = vi.hoisted(() => ({
   dismiss: vi.fn(() => true),
   compositorFocus: true,
   overlayFocused: true,
+  breadcrumb: vi.fn(),
 }))
 vi.mock('electron', () => ({
   BrowserWindow: class {
@@ -75,6 +76,7 @@ vi.mock('@scalpel/platform', () => {
 vi.mock('./diagnostics', () => ({
   guardNativeListener: (_: string, cb: any) => cb,
   registerDiagnosticProvider: vi.fn(),
+  recordMainBreadcrumb: mock.breadcrumb,
 }))
 vi.mock('./client-log', () => ({ startClientLogWatcher: vi.fn() }))
 vi.mock('./game-state', () => ({ getPoeVersion: () => 2, setPoeVersion: vi.fn() }))
@@ -265,5 +267,50 @@ describe('X11 overlay focus release', () => {
     setCloseOnClickOutside(true)
     mock.mouse.mousedown({ x: 900, y: 700 })
     expect(mock.focus).toHaveBeenCalledOnce()
+  })
+})
+
+describe('stalled close logging', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    mock.compositorFocus = false
+    window = createOverlayWindow(2)
+    showOverlay()
+    mock.breadcrumb.mockClear()
+  })
+  afterEach(() => {
+    hideOverlay()
+    vi.clearAllTimers()
+    vi.useRealTimers()
+    mock.compositorFocus = true
+  })
+  it('logs a close the overlay never painted', async () => {
+    hideOverlay()
+    mock.ipc['overlay-hide-progress']({ sender: { id: 1 } }, 'received')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(mock.breadcrumb).toHaveBeenCalledOnce()
+    expect(mock.breadcrumb).toHaveBeenCalledWith(expect.stringContaining('not painted'))
+  })
+  it('stays quiet once the overlay reports the close painted', async () => {
+    hideOverlay()
+    mock.ipc['overlay-hide-progress']({ sender: { id: 1 } }, 'received')
+    mock.ipc['overlay-hide-progress']({ sender: { id: 1 } }, 'painted')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(mock.breadcrumb).not.toHaveBeenCalled()
+  })
+  it('stays quiet when the overlay is reopened right away', async () => {
+    hideOverlay()
+    showOverlay()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(mock.breadcrumb).not.toHaveBeenCalled()
+  })
+  it('stops watching when Linux unmaps the window, since an unmapped window never paints', async () => {
+    vi.stubGlobal('process', { ...process, platform: 'linux' })
+    await vi.advanceTimersByTimeAsync(200)
+    hideOverlay()
+    window.hide()
+    await vi.advanceTimersByTimeAsync(5000)
+    vi.unstubAllGlobals()
+    expect(mock.breadcrumb).not.toHaveBeenCalled()
   })
 })

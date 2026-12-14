@@ -377,6 +377,7 @@ export const api = {
     ipcRenderer.on('overlay-hide', handler)
     return () => ipcRenderer.removeListener('overlay-hide', handler)
   },
+  reportOverlayHide: (stage: 'received' | 'painted'): void => ipcRenderer.send('overlay-hide-progress', stage),
   onOverlayShow: (cb: () => void): (() => void) => {
     const handler = (): void => cb()
     ipcRenderer.on('overlay-show', handler)
