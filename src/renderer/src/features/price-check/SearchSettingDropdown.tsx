@@ -9,16 +9,19 @@ export function SearchSettingDropdown<T extends string>({
   value,
   options,
   onChange,
+  disabled,
 }: {
   value: T
   options: ReadonlyArray<{ value: T; label: string; group?: string }>
   onChange: (v: T) => void
+  disabled?: boolean
 }): JSX.Element {
   return (
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="text-[11px] rounded bg-black/30 border border-border text-text outline-none px-[6px] py-[5px] cursor-pointer min-w-0"
+      disabled={disabled}
+      className="text-[11px] rounded bg-black/30 border border-border text-text outline-none px-[6px] py-[5px] cursor-pointer min-w-0 disabled:opacity-50 disabled:cursor-default"
     >
       {renderSelectOptions(options)}
     </select>

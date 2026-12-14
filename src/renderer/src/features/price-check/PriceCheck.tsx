@@ -608,6 +608,16 @@ export function PriceCheck({
     }
   }, [selectedUnique, isBulk, settingsLoaded, exchange])
 
+  // The buyout-currency dropdown under the filters searches as soon as a currency
+  // is picked. doSearch reads priceOption from state, so the search waits for the
+  // render that carries the new value instead of firing from the change handler.
+  const searchOnPriceChange = useRef(false)
+  useEffect(() => {
+    if (!searchOnPriceChange.current) return
+    searchOnPriceChange.current = false
+    if (!searching) void doSearch()
+  }, [priceOption])
+
   const toggleFilter = (idx: number): void => {
     setFilters((prev) => toggleFilterAt(prev, idx))
   }
@@ -1007,37 +1017,53 @@ export function PriceCheck({
                   </Fragment>
                 ))}
 
-                {/* Show more / hide toggle when collapsed after search */}
-                {filtersCollapsed && hiddenCount > 0 && (
-                  <div
-                    onClick={() => {
-                      setFiltersCollapsed(false)
-                      setCollapsedVisibleIndices(null)
-                    }}
-                    className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
-                  >
-                    <span className="text-[10px] text-text-dim">&#9654;</span>
-                    <span className="text-[11px] text-text-dim">
-                      {hiddenCount} more filter{hiddenCount !== 1 ? 's' : ''}
-                    </span>
+                {/* Footer: show more / hide toggle on the left, buyout currency on the right */}
+                <div className="flex items-center justify-between gap-[6px] pr-3">
+                  {/* Show more / hide toggle when collapsed after search */}
+                  {filtersCollapsed && hiddenCount > 0 ? (
+                    <div
+                      onClick={() => {
+                        setFiltersCollapsed(false)
+                        setCollapsedVisibleIndices(null)
+                      }}
+                      className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
+                    >
+                      <span className="text-[10px] text-text-dim">&#9654;</span>
+                      <span className="text-[11px] text-text-dim">
+                        {hiddenCount} more filter{hiddenCount !== 1 ? 's' : ''}
+                      </span>
+                    </div>
+                  ) : !filtersCollapsed && searched && hiddenCount > 0 ? (
+                    /* Collapse toggle when expanded and has disabled */
+                    <div
+                      onClick={() => {
+                        setFiltersCollapsed(true)
+                        setCollapsedVisibleIndices(
+                          new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0)),
+                        )
+                      }}
+                      className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
+                    >
+                      <span className="text-[10px] text-text-dim">&#9650;</span>
+                      <span className="text-[11px] text-text-dim">Hide unused filters</span>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
+                  {/* Buyout currency: picking one re-runs the search straight away */}
+                  <div className="py-[4px]" title="Buyout currency (searches immediately)">
+                    <SearchSettingDropdown
+                      value={priceOption}
+                      options={getPriceOptions(poeVersion)}
+                      onChange={(next) => {
+                        if (next === priceOption) return
+                        searchOnPriceChange.current = true
+                        setPriceOption(next)
+                      }}
+                      disabled={searching}
+                    />
                   </div>
-                )}
-
-                {/* Collapse toggle when expanded and has disabled */}
-                {!filtersCollapsed && searched && hiddenCount > 0 && (
-                  <div
-                    onClick={() => {
-                      setFiltersCollapsed(true)
-                      setCollapsedVisibleIndices(
-                        new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0)),
-                      )
-                    }}
-                    className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
-                  >
-                    <span className="text-[10px] text-text-dim">&#9650;</span>
-                    <span className="text-[11px] text-text-dim">Hide unused filters</span>
-                  </div>
-                )}
+                </div>
               </div>
             )
           })()}
