@@ -1,18 +1,24 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type Store from 'electron-store'
-import { beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AppSettings } from '@shared/types'
 
 const HOME = '/home/exile'
 
 const STORE_GET_MOCK = vi.fn().mockReturnValue(null)
 
+const mock = vi.hoisted(() => ({
+  crashDumps: '/tmp/userData/no-crashpad',
+  getGPUInfo: vi.fn(),
+}))
+
 vi.mock('electron', () => ({
   app: {
     isReady: () => true,
-    getPath: (key: string) => (key === 'home' ? HOME : '/tmp/userData'),
+    getPath: (key: string) => (key === 'home' ? HOME : key === 'crashDumps' ? mock.crashDumps : '/tmp/userData'),
+    getGPUInfo: mock.getGPUInfo,
     getVersion: () => '0.9.9-rc1',
     isPackaged: true,
   },
@@ -28,6 +34,7 @@ import {
   _settingsSummaryForTests as settingsSummary,
   _githubIssueUrlForTests as githubIssueUrl,
   _runtimeDiagnosticsSummaryForTests as runtimeDiagnosticsSummary,
+  createAndOpenBugReport,
   recordMainBreadcrumb,
   registerDiagnostics,
 } from './diagnostics'
@@ -236,5 +243,69 @@ describe('runtimeDiagnosticsSummary', () => {
     expect(logDiag).toHaveProperty('logFileBytes')
     expect(logDiag).toHaveProperty('logTailBytesIncluded')
     expect(logDiag).toHaveProperty('logTruncatedInReport')
+  })
+})
+
+describe('crash dump count', () => {
+  const countDumps = (files: string[]): unknown => {
+    mock.crashDumps = mkdtempSync(join(tmpdir(), 'scalpel-crashpad-'))
+    for (const dir of ['reports', 'pending', 'completed']) mkdirSync(join(mock.crashDumps, dir))
+    for (const file of files) writeFileSync(join(mock.crashDumps, file), '')
+    return (runtimeDiagnosticsSummary().logDiagnostics as Record<string, unknown>).recentCrashDumpCount
+  }
+
+  it('counts the dumps Crashpad writes to reports/ on Windows', () => {
+    expect(countDumps(['reports/a.dmp', 'reports/b.dmp', 'reports/metadata', 'settings.dat'])).toBe(2)
+  })
+
+  it('counts pending and completed dumps on Linux', () => {
+    expect(countDumps(['pending/a.dmp', 'completed/b.dmp', 'completed/b.meta'])).toBe(2)
+  })
+
+  it('reports zero when there are no dumps', () => {
+    expect(countDumps([])).toBe(0)
+  })
+})
+
+describe('GPU details in the bug report', () => {
+  const COMPLETE = {
+    gpuDevice: [
+      { active: true, vendorId: 4098, deviceId: 30032, driverVersion: '32.0.31044.16', subSysId: 607458444 },
+      { active: false, vendorId: 4318, deviceId: 140, driverVersion: '10.0.1' },
+    ],
+    auxAttributes: { glRenderer: 'ANGLE (AMD, AMD Radeon RX 9070 XT, D3D11)' },
+  }
+  const reportText = async (): Promise<string> => readFileSync((await createAndOpenBugReport()).reportPath, 'utf-8')
+
+  afterEach(() => {
+    vi.useRealTimers()
+    mock.getGPUInfo.mockReset()
+  })
+
+  it('lists the model and each GPU with hex ids and driver version', async () => {
+    mock.getGPUInfo.mockResolvedValue(COMPLETE)
+    const gpu = JSON.parse((await reportText()).split('GPU:\n')[1].split('\n\n')[0])
+    expect(gpu).toEqual({
+      renderer: 'ANGLE (AMD, AMD Radeon RX 9070 XT, D3D11)',
+      devices: [
+        { active: true, vendorId: '0x1002', deviceId: '0x7550', driverVersion: '32.0.31044.16' },
+        { active: false, vendorId: '0x10de', deviceId: '0x008c', driverVersion: '10.0.1' },
+      ],
+    })
+  })
+
+  it('falls back to basic info when the GPU process never answers', async () => {
+    vi.useFakeTimers()
+    mock.getGPUInfo.mockImplementation((level: string) =>
+      level === 'basic' ? Promise.resolve({ gpuDevice: COMPLETE.gpuDevice }) : new Promise(() => {}),
+    )
+    const text = reportText()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(await text).toContain('"deviceId": "0x7550"')
+  })
+
+  it('still writes the report when no GPU info is available', async () => {
+    mock.getGPUInfo.mockRejectedValue(new Error('GPU access not allowed'))
+    expect(await reportText()).toContain('GPU:\n"unavailable"')
   })
 })

@@ -15,6 +15,9 @@ const MAX_LOG_BYTES = 256 * 1024
 // recent half so the file never grows without bound.
 const MAX_LOG_FILE_BYTES = 4 * 1024 * 1024
 const EARLY_LOGS: string[] = []
+// Crashpad files dumps in subfolders: reports/ on Windows, pending/ and completed/ elsewhere.
+const CRASH_DUMP_DIRS = ['reports', 'pending', 'completed']
+const GPU_INFO_TIMEOUT_MS = 3000
 
 // Provider-based diagnostics: each module registers a stateless getter.
 // runtimeDiagnosticsSummary() calls every provider and merges their output.
@@ -282,14 +285,17 @@ function collectLogDiagnostics(): Record<string, unknown> {
   try {
     const crashDir = app.getPath('crashDumps')
     if (crashDir && existsSync(crashDir)) {
-      const dmpFiles = readdirSync(crashDir).filter((f) => f.endsWith('.dmp'))
+      const dmpFiles = CRASH_DUMP_DIRS.map((dir) => join(crashDir, dir))
+        .filter((dir) => existsSync(dir))
+        .flatMap((dir) => readdirSync(dir).map((f) => join(dir, f)))
+        .filter((f) => f.endsWith('.dmp'))
       result.recentCrashDumpCount = dmpFiles.length
       if (dmpFiles.length > 0) {
         const now = Date.now()
         let newest = 0
         for (const f of dmpFiles) {
           try {
-            const mtime = statSync(join(crashDir, f)).mtimeMs
+            const mtime = statSync(f).mtimeMs
             if (mtime > newest) newest = mtime
           } catch {
             /* individual file stat failure */
@@ -342,9 +348,46 @@ function githubIssueUrl(reportPath: string): string {
   return `${GITHUB_NEW_ISSUE_URL}?title=${title}&body=${encodeURIComponent(body)}`
 }
 
-function createBugReport(): BugReportResult {
+interface GpuInfo {
+  gpuDevice?: Array<{ active: boolean; vendorId: number; deviceId: number; driverVersion?: string }>
+  auxAttributes?: { glRenderer?: string }
+}
+
+async function gpuSummary(): Promise<unknown> {
+  // 'complete' names the model and the active GPU but waits on the GPU process,
+  // which may be the very thing that's broken. 'basic' still has ids and drivers.
+  for (const level of ['complete', 'basic'] as const) {
+    let timer: NodeJS.Timeout | undefined
+    try {
+      const info = (await Promise.race([
+        app.getGPUInfo(level),
+        new Promise((_resolve, reject) => {
+          timer = setTimeout(() => reject(new Error('GPU info timed out')), GPU_INFO_TIMEOUT_MS)
+        }),
+      ])) as GpuInfo
+      const hex = (id: number): string => `0x${id.toString(16).padStart(4, '0')}`
+      return {
+        renderer: info.auxAttributes?.glRenderer,
+        devices: (info.gpuDevice ?? []).map((d) => ({
+          active: d.active,
+          vendorId: hex(d.vendorId),
+          deviceId: hex(d.deviceId),
+          driverVersion: d.driverVersion,
+        })),
+      }
+    } catch {
+      /* try the next level */
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  return 'unavailable'
+}
+
+async function createBugReport(): Promise<BugReportResult> {
   const dir = diagnosticsDir()
   if (!dir) throw new Error('Diagnostics directory is not available yet')
+  const gpu = await gpuSummary()
   const createdAt = new Date().toISOString()
   const reportPath = join(dir, `scalpel-report-${createdAt.replace(/[:.]/g, '-')}.txt`)
   const content = redact(
@@ -354,6 +397,9 @@ function createBugReport(): BugReportResult {
       '',
       'Environment:',
       JSON.stringify(environmentSummary(), null, 2),
+      '',
+      'GPU:',
+      JSON.stringify(gpu, null, 2),
       '',
       'Settings summary:',
       JSON.stringify(settingsSummary(), null, 2),
@@ -373,7 +419,7 @@ function createBugReport(): BugReportResult {
 }
 
 export async function createAndOpenBugReport(): Promise<BugReportResult> {
-  const report = createBugReport()
+  const report = await createBugReport()
   await shell.openExternal(report.githubIssueUrl)
   shell.showItemInFolder(report.reportPath)
   return report
