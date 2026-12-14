@@ -605,6 +605,7 @@ app.whenReady().then(() => {
         platform().windowTracker.focusTarget()
       } catch {}
     },
+    onRepositioned: (key) => getRegexRemotePad(key)?.send('regex-remote:mount-changed', padFlushLeft(key)),
     getTargetBounds: () => platform().windowTracker.targetBounds,
     getPanelState: () => getCurrentPanelState(),
   })

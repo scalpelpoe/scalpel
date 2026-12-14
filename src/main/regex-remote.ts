@@ -73,8 +73,10 @@ const VENDOR_DOCK_FRAC_Y = 0.4
 
 // ---- Per-category pads ------------------------------------------------------
 
-/** Pad width as a fraction of the PoE window; pads stack vertically. */
+/** Pad width as a fraction of the PoE window. */
 const PAD_FRAC_W = 0.09
+/** Highest a stack may reach, as a fraction of the PoE window height. */
+const PAD_TOP_FRAC = 0.02
 /** Vertical gap between stacked pads, as a fraction of the PoE window height. */
 const PAD_GAP_FRAC_H = 0.006
 const PAD_MAX_FRAC_H = 0.6
@@ -86,25 +88,59 @@ function dockContext(panel: PanelState): DockContext {
   return panel.leftPanelOpen ? 'stash' : 'vendor'
 }
 
-/** Default anchor for the pad at `index` in a vertical stack of pads whose
- *  heights (fractions of the game height) are `heights`, in game order top to
- *  bottom. Stash stacks are bottom-pinned just above the XP bar and grow
- *  upward; vendor stacks hang down from the vendor dock. */
+const sumHeights = (hs: number[]): number => hs.reduce((sum, h) => sum + h, 0) + PAD_GAP_FRAC_H * (hs.length - 1)
+
+/** Split a stack into columns no taller than the usable height, filling each
+ *  before starting the next. */
+function packColumns(heights: number[]): number[][] {
+  const columns: number[][] = [[]]
+  for (const h of heights) {
+    const col = columns[columns.length - 1]
+    if (col.length > 0 && sumHeights([...col, h]) > XP_BAR_TOP_FRAC - PAD_TOP_FRAC) columns.push([h])
+    else col.push(h)
+  }
+  return columns
+}
+
+/** Default anchor for the pad at `index` in a stack of pads whose heights
+ *  (fractions of the game height) are `heights`, in game order top to bottom.
+ *  Stash stacks are bottom-pinned just above the XP bar and grow upward; vendor
+ *  stacks hang down from the vendor dock, starting higher when they'd otherwise
+ *  run past the XP bar. A stack taller than the screen wraps into columns to the
+ *  right, shifted left as needed to stay clear of the inventory panel. */
 export function padSlotAnchor(
   ctx: DockContext,
   tb: { width: number; height: number } | null | undefined,
   heights: number[],
   index: number,
 ): OverlayAnchor {
-  const fracH = heights[index]
-  const span = (from: number, to: number): number =>
-    heights.slice(from, to).reduce((sum, h) => sum + h + PAD_GAP_FRAC_H, 0)
+  const columns = packColumns(heights)
+  let colIndex = 0
+  let row = index
+  while (row >= columns[colIndex].length) row -= columns[colIndex++].length
+  const column = columns[colIndex]
+
+  const sidebar = leftDockFracX(tb)
+  // Same on-screen gap as between rows, converted from height to width.
+  const colStep = PAD_FRAC_W + (PAD_GAP_FRAC_H * sidebar) / POE_SIDEBAR_RATIO
+  const groupW = colStep * (columns.length - 1) + PAD_FRAC_W
+  let left = ctx === 'stash' ? sidebar : VENDOR_DOCK_FRAC_X
+  if (columns.length > 1) {
+    left = Math.max(sidebar, Math.min(left, 1 - sidebar - groupW))
+    // Too many columns to fit between the side panels: staying on screen wins.
+    left = Math.max(0, Math.min(left, 1 - groupW))
+  }
+
+  // Vendor columns share the tallest one's top so the group reads as a grid.
+  const top =
+    ctx === 'stash'
+      ? XP_BAR_TOP_FRAC - sumHeights(column)
+      : Math.min(VENDOR_DOCK_FRAC_Y, XP_BAR_TOP_FRAC - Math.max(...columns.map(sumHeights)))
   return {
-    fracX: ctx === 'stash' ? leftDockFracX(tb) : VENDOR_DOCK_FRAC_X,
-    fracY:
-      ctx === 'stash' ? XP_BAR_TOP_FRAC - fracH - span(index + 1, heights.length) : VENDOR_DOCK_FRAC_Y + span(0, index),
+    fracX: left + colIndex * colStep,
+    fracY: top + column.slice(0, row).reduce((sum, h) => sum + h + PAD_GAP_FRAC_H, 0),
     fracW: PAD_FRAC_W,
-    fracH,
+    fracH: heights[index],
   }
 }
 
@@ -178,6 +214,7 @@ const contentPx = new Map<string, number>()
 const measuredGameHeight = new Map<string, number>()
 let shownSlots: string[] = []
 let presetsListener: (() => void) | null = null
+let notifyRepositioned: (key: string) => void = () => {}
 
 /** Game height in DIP derived from a pad's live window bounds and anchor
  *  fraction; undefined while the window or anchor is missing. */
@@ -195,7 +232,11 @@ export function registerRegexRemotePads(opts: {
   getStoredAnchor: (storeKey: string) => OverlayAnchor | undefined
   /** `atDefault`: the new anchor equals the pad's current slot default. */
   onAnchorChanged: (key: string, anchor: OverlayAnchor, atDefault: boolean) => void
+  /** A pad was re-placed by a height change or its first show, which can move
+   *  it between columns and so on or off the stash edge. */
+  onRepositioned: (key: string) => void
 }): void {
+  notifyRepositioned = opts.onRepositioned
   const fracHFor = (key: string): number => {
     const px = contentPx.get(key)
     if (px === undefined) return PAD_FALLBACK_FRAC_H
@@ -224,6 +265,7 @@ export function registerRegexRemotePads(opts: {
         htmlEntry: `regex-remote.html?generator=${key}`,
         escGroup: 'regex-remote',
         repositionOnShow: true,
+        onFirstShow: () => opts.onRepositioned(key),
         defaultAnchor: () => slotDefault(key),
         storedAnchor: () => {
           const stored = opts.getStoredAnchor(anchorStoreKey(opts.getVersion(), key))
@@ -269,8 +311,10 @@ export function setPadContentHeight(key: string, px: number): void {
   if (!pads.has(key)) return
   const gameHeightDip = liveGameHeightDip(key)
   if (gameHeightDip) measuredGameHeight.set(key, gameHeightDip)
-  for (const k of visiblePadKeys()) pads.get(k)?.reapplyAnchor()
-  if (!pads.get(key)?.isVisible()) pads.get(key)?.reapplyAnchor()
+  for (const k of new Set([...visiblePadKeys(), key])) {
+    pads.get(k)?.reapplyAnchor()
+    notifyRepositioned(k)
+  }
 }
 
 export function padKeyForWebContents(wc: WebContents): string | null {

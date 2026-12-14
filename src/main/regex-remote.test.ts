@@ -16,7 +16,7 @@ import {
   setPadContentHeight,
   type RegexRemoteApplyDeps,
 } from './regex-remote'
-import type { RegexPreset } from '@shared/types'
+import type { OverlayAnchor, RegexPreset } from '@shared/types'
 import { ALL_REGEX_REMOTE_KEYS } from '@shared/regex-remote-generators'
 import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
 
@@ -141,6 +141,54 @@ describe('padSlotAnchor', () => {
       for (let i = 1; i < a.length; i++) expect(a[i].fracY).toBeGreaterThanOrEqual(a[i - 1].fracY + a[i - 1].fracH)
     }
   })
+  describe('when one column is too tall', () => {
+    const right = (a: { fracX: number; fracW: number }): number => a.fracX + a.fracW
+    const overlaps = (a: OverlayAnchor, b: OverlayAnchor): boolean =>
+      a.fracX < right(b) && b.fracX < right(a) && a.fracY < b.fracY + b.fracH && b.fracY < a.fracY + a.fracH
+    const layout = (ctx: 'stash' | 'vendor', heights: number[], bounds = tb): OverlayAnchor[] =>
+      heights.map((_, i) => padSlotAnchor(ctx, bounds, heights, i))
+
+    it('vendor: uses the space above the dock before adding a column', () => {
+      const [a, b] = layout('vendor', [0.35, 0.33])
+      expect(a.fracX).toBeCloseTo(0.505)
+      expect(b.fracX).toBeCloseTo(0.505)
+      expect(a.fracY).toBeLessThan(0.4)
+      expect(b.fracY + b.fracH).toBeCloseTo(0.95)
+    })
+    it('vendor: wraps to a top-aligned second column clear of the inventory', () => {
+      const [a, b, c, d] = layout('vendor', [0.35, 0.33, 0.3, 0.2])
+      expect(b.fracX).toBeCloseTo(a.fracX)
+      expect(c.fracX).toBeGreaterThan(right(a))
+      expect(d.fracX).toBeCloseTo(c.fracX)
+      expect(c.fracY).toBeCloseTo(a.fracY)
+      expect(right(c)).toBeLessThanOrEqual(1 - leftDockFracX(tb) + 1e-9)
+    })
+    it('stash: wraps to a second column on the right, both sitting on the XP bar', () => {
+      const [a, b, c, d] = layout('stash', [0.35, 0.33, 0.3, 0.2])
+      expect(a.fracX).toBeCloseTo(leftDockFracX(tb))
+      expect(b.fracY + b.fracH).toBeCloseTo(0.95)
+      expect(c.fracX).toBeGreaterThan(right(a))
+      expect(d.fracY + d.fracH).toBeCloseTo(0.95)
+    })
+    it.each([
+      ['16:9', { width: 1920, height: 1080 }],
+      ['21:9', { width: 3440, height: 1440 }],
+      ['4:3', { width: 1600, height: 1200 }],
+    ])('keeps every pad on screen without overlap at %s', (_name, bounds) => {
+      for (const ctx of ['stash', 'vendor'] as const) {
+        for (const heights of [[0.35, 0.33, 0.3, 0.2], Array<number>(5).fill(0.4), Array<number>(6).fill(0.6)]) {
+          const pads = layout(ctx, heights, bounds)
+          pads.forEach((p, i) => {
+            expect(p.fracX).toBeGreaterThanOrEqual(0)
+            expect(right(p)).toBeLessThanOrEqual(1 + 1e-9)
+            expect(p.fracY).toBeGreaterThanOrEqual(0)
+            expect(p.fracY + p.fracH).toBeLessThanOrEqual(0.95 + 1e-9)
+            for (const q of pads.slice(i + 1)) expect(overlaps(p, q)).toBe(false)
+          })
+        }
+      }
+    })
+  })
 })
 
 describe('fitAnchorHeight', () => {
@@ -212,7 +260,11 @@ describe('contentFracH', () => {
 })
 
 describe('registerRegexRemotePads', () => {
-  const specs = new Map<string, { htmlEntry: string; escGroup?: string; defaultAnchor: () => { fracH: number } }>()
+  const onRepositioned = vi.fn()
+  const specs = new Map<
+    string,
+    { htmlEntry: string; escGroup?: string; defaultAnchor: () => { fracH: number }; onFirstShow?: () => void }
+  >()
   const fakes = new Map<
     string,
     {
@@ -239,6 +291,7 @@ describe('registerRegexRemotePads', () => {
       getVersion: () => 1,
       getStoredAnchor: () => undefined,
       onAnchorChanged: () => {},
+      onRepositioned,
     })
     for (const key of ALL_REGEX_REMOTE_KEYS) {
       const spec = specs.get(`regex-remote-${key}`)
@@ -261,6 +314,16 @@ describe('registerRegexRemotePads', () => {
     setPadContentHeight('maps', 250)
     expect(fakes.get('regex-remote-vendor')?.reapplyAnchor).toHaveBeenCalled()
     fakes.get('regex-remote-vendor')?.isVisible.mockReturnValue(false)
+  })
+  it('reports pads it re-placed, since a reflow can move a pad between columns', () => {
+    fakes.get('regex-remote-vendor')?.isVisible.mockReturnValue(true)
+    onRepositioned.mockClear()
+    setPadContentHeight('maps', 260)
+    expect(onRepositioned.mock.calls.map(([key]) => key).sort()).toEqual(['maps', 'vendor'])
+    fakes.get('regex-remote-vendor')?.isVisible.mockReturnValue(false)
+    onRepositioned.mockClear()
+    specs.get('regex-remote-vendor')?.onFirstShow?.()
+    expect(onRepositioned).toHaveBeenCalledWith('vendor')
   })
   it('falls back to 0.4 with no window or anchor', () => {
     vi.mocked(getOverlayAnchor).mockReturnValue(null)
