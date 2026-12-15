@@ -109,7 +109,7 @@ export function applyEdits(pc: PriceCheck, edits: Array<RowEdit | undefined>): R
 }
 
 /**
- * Build a trade2 search URL from a price check and viewer edits.
+ * Build a PoE2 trade search URL from a price check and viewer edits.
  */
 export function tradeSearchUrl(pc: PriceCheck, edits: Array<RowEdit | undefined>): string {
   const body = applyEdits(pc, edits)
@@ -125,5 +125,5 @@ export function tradeSearchUrl(pc: PriceCheck, edits: Array<RowEdit | undefined>
     query.status = { option: 'securable' }
   }
   const q = encodeURIComponent(JSON.stringify(body))
-  return `https://www.pathofexile.com/trade2/search/poe2/${encodeURIComponent(pc.league)}?q=${q}`
+  return `https://pathofexile2.com/trade/search/poe2/${encodeURIComponent(pc.league)}?q=${q}`
 }

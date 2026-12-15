@@ -85,7 +85,7 @@ describe('PriceCheckPanel', () => {
     const link = screen.getByRole('link', { name: /Search on trade/ })
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    expect(href()).toMatch(/^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Fate%20of%20the%20Vaal\?q=/)
+    expect(href()).toMatch(/^https:\/\/pathofexile2\.com\/trade\/search\/poe2\/Fate%20of%20the%20Vaal\?q=/)
   })
 
   it('toggling a row disables its stat in the search link, and Reset restores it', () => {
