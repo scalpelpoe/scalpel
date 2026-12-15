@@ -1,5 +1,5 @@
 import type { StatFilter } from '../../trade'
-import { PSEUDO_WEIGHT_GROUPS, type PseudoAccumulatorEntry } from '../pseudo'
+import { PSEUDO_WEIGHT_GROUPS, type PseudoAccumulatorEntry, withCombinedPseudos } from '../pseudo'
 
 // Add pseudo stats at the top of the list. Pack the rolled-up total into
 // the label the same way defense chips do ("Armour: 450") so the user can
@@ -10,7 +10,7 @@ export function emitPseudoFilters(
   pct: number,
 ): StatFilter[] {
   return (
-    Object.entries(pseudoAccumulator)
+    Object.entries(withCombinedPseudos(pseudoAccumulator))
       // Drop pseudos that didn't reach their quorum -- e.g. consolidated added-ele-
       // damage shows only when 2+ colors contributed; a single-color roll already
       // has its own filter row and the pseudo would just duplicate it.
