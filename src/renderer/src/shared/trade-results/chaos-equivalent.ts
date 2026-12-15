@@ -1,3 +1,5 @@
+import { formatPriceTooltip } from '../currency-short-labels'
+
 /** PoE2 exchange rates the price check already holds (the same poe.ninja
  *  numbers behind the header's "N = 1 divine" chip), used to show what a
  *  listing costs in Chaos Orbs. */
@@ -29,4 +31,11 @@ export function toChaosEquivalent(
 export function formatChaos(value: number): string {
   if (value >= 10) return Math.round(value).toLocaleString('en-US')
   return String(parseFloat(value.toFixed(1)))
+}
+
+/** A listing price's hover text: "8 div", plus " ≈ 200 c" when it converts. */
+export function priceTooltip(amount: number, currency: string, rates: ChaosRates | null | undefined): string {
+  const base = formatPriceTooltip(amount, currency)
+  const chaos = toChaosEquivalent(amount, currency, rates)
+  return chaos == null ? base : `${base} \u2248 ${formatPriceTooltip(formatChaos(chaos), 'chaos')}`
 }

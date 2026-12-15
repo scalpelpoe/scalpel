@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatChaos, toChaosEquivalent } from './chaos-equivalent'
+import { formatChaos, priceTooltip, toChaosEquivalent } from './chaos-equivalent'
 
 const RATES = { exaltedPerDivine: 150, chaosPerDivine: 25 }
 
@@ -38,5 +38,16 @@ describe('formatChaos', () => {
   it('keeps one decimal below 10', () => {
     expect(formatChaos(5)).toBe('5')
     expect(formatChaos(2.46)).toBe('2.5')
+  })
+})
+
+describe('priceTooltip', () => {
+  it('appends the chaos equivalent when the price converts', () => {
+    expect(priceTooltip(8, 'divine', RATES)).toBe('8 div \u2248 200 c')
+  })
+
+  it('is just the price otherwise', () => {
+    expect(priceTooltip(12, 'chaos', RATES)).toBe('12 c')
+    expect(priceTooltip(8, 'divine', undefined)).toBe('8 div')
   })
 })
