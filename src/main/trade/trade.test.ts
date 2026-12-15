@@ -115,7 +115,6 @@ import {
   buildGemTypeField,
   buildRegexStatGroups,
   fetchMoreListings,
-  filterListingsByCurrency,
   getBulkExchangeId,
   isBulkExchangeItem,
   modEntryText,
@@ -2940,36 +2939,6 @@ describe('searchWaystonesByRegex', () => {
     )
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     expect(body.query.filters.trade_filters?.filters.price).toBeUndefined()
-  })
-
-  it('omits the price filter for Ex, Div or Chaos and keeps only those listings', async () => {
-    const result = await searchWaystonesByRegex(
-      'Standard',
-      14,
-      [],
-      [],
-      'any',
-      {},
-      {},
-      { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
-      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
-      'any',
-      'exalted_divine_chaos',
-      true,
-    )
-    const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
-    expect(body.query.filters.trade_filters?.filters.price).toBeUndefined()
-    const priced = (currency: string) => ({ id: currency, price: { amount: 1, currency } })
-    const kept = filterListingsByCurrency(
-      [priced('exalted'), priced('aug'), priced('divine'), { id: 'none', price: null }, priced('chaos')],
-      result.queryId,
-    )
-    expect(kept.map((l) => l.id)).toEqual(['exalted', 'divine', 'chaos'])
-  })
-
-  it('leaves listings alone for options GGG filters itself', () => {
-    const listings = [{ id: 'a', price: { amount: 1, currency: 'aug' } }]
-    expect(filterListingsByCurrency(listings, 'some-other-query')).toEqual(listings)
   })
 
   it('matches the exact waystone stat, not a tablet-scoped fuzzy match', async () => {

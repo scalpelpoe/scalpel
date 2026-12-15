@@ -12,7 +12,6 @@ import { vaalGemType } from '@shared/data/trade/vaal-gems'
 import { getTradeUrls } from '@shared/endpoints'
 import { stripTradeTokens } from '@shared/game-text'
 import { hasGeneratedName, isClusterJewel, isSkillGem, splitRuneTier } from '@shared/poe-item'
-import { allowedListingCurrencies } from '@shared/trade-price-options'
 import { recordMainBreadcrumb } from '../diagnostics'
 import { getPoeVersion } from '../game-state'
 import { getOverlayWindow } from '../overlay'
@@ -172,36 +171,6 @@ const TRADE_DIALECTS: Record<1 | 2, TradeDialect> = {
     priceEquivalent: 'exalted_equivalent',
     weightedPseudoIds: POE2_WEIGHTED_PSEUDO_IDS,
   },
-}
-
-/** Whether a buyout option goes out as `trade_filters.price.option`. The
- *  "equivalent" pseudo-option and the client-filtered ones (Ex, Div or Chaos --
- *  see allowedListingCurrencies) are not valid API values and leave the price
- *  filter off entirely. */
-function sendsPriceFilter(option: string, dialect: TradeDialect): boolean {
-  return option !== dialect.priceEquivalent && !allowedListingCurrencies(option)
-}
-
-/** queryId -> currencies to keep, for searches made with a client-filtered
- *  buyout option. Looked up again when "Load more" fetches the next page. */
-const listingCurrencyFilters = new Map<string, readonly string[]>()
-
-function rememberCurrencyFilter(queryId: string | undefined, option: string | undefined): void {
-  const allowed = allowedListingCurrencies(option)
-  if (!queryId || !allowed) return
-  if (listingCurrencyFilters.size > 200) listingCurrencyFilters.clear()
-  listingCurrencyFilters.set(queryId, allowed)
-}
-
-/** Drop listings priced outside the client-filtered currencies of `queryId`'s
- *  search. A no-op for searches GGG already filtered by price. */
-export function filterListingsByCurrency<T extends { price: { currency: string } | null }>(
-  listings: T[],
-  queryId: string | undefined,
-): T[] {
-  const allowed = queryId ? listingCurrencyFilters.get(queryId) : undefined
-  if (!allowed) return listings
-  return listings.filter((l) => l.price != null && allowed.includes(l.price.currency))
 }
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -1486,7 +1455,7 @@ export function buildTradeQuery(
   if (collapseListings) {
     tradeFiltersInner.collapse = { option: 'true' }
   }
-  if (sendsPriceFilter(priceOption, dialect)) {
+  if (priceOption !== dialect.priceEquivalent) {
     tradeFiltersInner.price = { min: null, max: null, option: priceOption }
   }
   if (listedTime) tradeFiltersInner.indexed = { option: listedTime }
@@ -1527,8 +1496,6 @@ export async function searchTrade(
     )
   }
 
-  rememberCurrencyFilter(searchResult.id, options.tradePriceOption)
-
   if (!searchResult.result || searchResult.result.length === 0) {
     return {
       total: searchResult.total ?? 0,
@@ -1562,7 +1529,7 @@ export async function searchTrade(
     ),
   )
 
-  const listings = filterListingsByCurrency(parseFetchedListings(fetchedEntries), searchResult.id)
+  const listings = parseFetchedListings(fetchedEntries)
 
   return {
     total: searchResult.total,
@@ -2321,7 +2288,7 @@ export async function searchMapsByRegex(
           // Same rule as the main search: send the buyout currency for every
           // option except the "equivalent" pseudo-option, which isn't a valid
           // API value and has to leave the price filter off entirely.
-          ...(sendsPriceFilter(tradePriceOption, dialect)
+          ...(tradePriceOption !== dialect.priceEquivalent
             ? { price: { min: null, max: null, option: tradePriceOption } }
             : {}),
           ...(collapseListings ? { collapse: { option: 'true' } } : {}),
@@ -2337,16 +2304,11 @@ export async function searchMapsByRegex(
     body,
   })) as TradeSearchResult
 
-  rememberCurrencyFilter(searchResult.id, tradePriceOption)
-
   if (!searchResult.result || searchResult.result.length === 0) {
     return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
   }
 
-  const listings = filterListingsByCurrency(
-    await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id),
-    searchResult.id,
-  )
+  const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
 
   return {
     total: searchResult.total ?? 0,
@@ -2361,7 +2323,7 @@ export async function fetchMoreListings(
   ids: string[],
 ): Promise<{ listings: TradeListing[]; remainingIds: string[] }> {
   const batch = ids.slice(0, 10)
-  const listings = filterListingsByCurrency(await fetchAndMapListings(batch, queryId), queryId)
+  const listings = await fetchAndMapListings(batch, queryId)
   return { listings, remainingIds: ids.slice(10) }
 }
 
@@ -2472,7 +2434,7 @@ export async function searchWaystonesByRegex(
           // Same rule as the main search: send the buyout currency for every
           // option except the "equivalent" pseudo-option, which isn't a valid
           // API value and has to leave the price filter off entirely.
-          ...(sendsPriceFilter(tradePriceOption, dialect)
+          ...(tradePriceOption !== dialect.priceEquivalent
             ? { price: { min: null, max: null, option: tradePriceOption } }
             : {}),
           ...(collapseListings ? { collapse: { option: 'true' } } : {}),
@@ -2486,16 +2448,11 @@ export async function searchWaystonesByRegex(
     body: JSON.stringify({ query, sort: { price: 'asc' } }),
   })) as TradeSearchResult
 
-  rememberCurrencyFilter(searchResult.id, tradePriceOption)
-
   if (!searchResult.result || searchResult.result.length === 0) {
     return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
   }
 
-  const listings = filterListingsByCurrency(
-    await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id),
-    searchResult.id,
-  )
+  const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
   return {
     total: searchResult.total ?? 0,
     listings,
@@ -2580,7 +2537,7 @@ export async function searchTabletsByRegex(
           // Same rule as the main search: send the buyout currency for every
           // option except the "equivalent" pseudo-option, which isn't a valid
           // API value and has to leave the price filter off entirely.
-          ...(sendsPriceFilter(tradePriceOption, dialect)
+          ...(tradePriceOption !== dialect.priceEquivalent
             ? { price: { min: null, max: null, option: tradePriceOption } }
             : {}),
           ...(collapseListings ? { collapse: { option: 'true' } } : {}),
@@ -2594,16 +2551,11 @@ export async function searchTabletsByRegex(
     body: JSON.stringify({ query, sort: { price: 'asc' } }),
   })) as TradeSearchResult
 
-  rememberCurrencyFilter(searchResult.id, tradePriceOption)
-
   if (!searchResult.result || searchResult.result.length === 0) {
     return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
   }
 
-  const listings = filterListingsByCurrency(
-    await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id),
-    searchResult.id,
-  )
+  const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
   return {
     total: searchResult.total ?? 0,
     listings,
