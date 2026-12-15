@@ -64,6 +64,10 @@ export interface KeyCombo {
   ctrl: boolean
   shift: boolean
   alt: boolean
+  /** Bound by physical position (a `Phys:` token): `keycode` is the US-layout
+   *  position, which the input hook may report differently under the active
+   *  layout - resolve it with `input.layoutKeycode` before comparing. */
+  physical?: true
 }
 
 const MODIFIER_PREFIX = /^(CommandOrControl|Control|Ctrl|Command|Shift|Alt|Option)\+/
@@ -89,11 +93,12 @@ export function parseAccelerator(accelerator: string): KeyCombo | null {
     match = rest.match(MODIFIER_PREFIX)
   }
 
-  let keycode = 0
   const physical = decodePhysicalToken(rest)
-  if (physical) keycode = CODE_TO_UIOHOOK[physical.code] ?? 0
-  else if (KEY_MAP[rest]) keycode = KEY_MAP[rest]
-
+  if (physical) {
+    const keycode = CODE_TO_UIOHOOK[physical.code] ?? 0
+    return keycode ? { keycode, ctrl, shift, alt, physical: true } : null
+  }
+  const keycode = KEY_MAP[rest] ?? 0
   return keycode ? { keycode, ctrl, shift, alt } : null
 }
 

@@ -11,6 +11,8 @@ const mock = vi.hoisted(() => {
     scalpelFocused: false,
     typingInOverlay: false,
     targetHasFocus: false,
+    // US-position keycode -> keycode the hook reports under the active layout.
+    layout: {} as Record<number, number>,
   }
   const registered = new Map<string, () => void>()
   const listeners: Record<string, Array<(event: never) => void>> = {}
@@ -56,6 +58,8 @@ const mock = vi.hoisted(() => {
     '7': 55,
     '8': 56,
     '9': 57,
+    Quote: 40,
+    Backquote: 41,
   })
   const uIOhook = {
     on: vi.fn((event: string, handler: (event: never) => void) => {
@@ -67,6 +71,7 @@ const mock = vi.hoisted(() => {
     keyTap: vi.fn(),
     seesInjectedKeys: true,
     physicallyHeld: () => null,
+    layoutKeycode: (keycode: number) => state.layout[keycode] ?? keycode,
   }
   const trigger = vi.fn()
   // Stateful: a chat paste refuses to inject until it can read its own command
@@ -174,6 +179,7 @@ beforeEach(() => {
   mock.state.scalpelFocused = false
   mock.state.typingInOverlay = false
   mock.state.targetHasFocus = false
+  mock.state.layout = {}
   mock.registered.clear()
   vi.clearAllMocks()
   setAppMacros([])
@@ -382,5 +388,78 @@ describe('focus-away suspend (PoE blur + leave-Scalpel)', () => {
     resumeHotkeysForFocusReturn()
     resumeHotkeysForFocusReturn()
     expect(mock.registered.size).toBe(registeredBefore)
+  })
+})
+
+// #708: on Windows uiohook reports the active layout's virtual key, not the
+// key's position. The AZERTY "²" key sits at the US "`" position (Backquote)
+// but produces VK_OEM_7, which uiohook reports as Quote.
+describe('physically-bound hotkeys under a non-US layout', () => {
+  const azerty = () => {
+    mock.state.layout = { [mock.keycodes.Backquote]: mock.keycodes.Quote }
+  }
+  const press = (keycode: number) => emitKeydown({ keycode, ctrlKey: true, shiftKey: false, altKey: false })
+  // The trigger dedupes presses within 100ms across tests (module state), so
+  // every test runs on a clock well past the previous one.
+  let clock = Date.now() + 1_000_000
+  const freshClock = () => {
+    vi.useFakeTimers()
+    clock += 10_000
+    vi.setSystemTime(clock)
+  }
+
+  it('fires the trigger when the layout reports the bound position under another keycode', () => {
+    freshClock()
+    mock.state.targetHasFocus = true
+    azerty()
+    setHotkey('CommandOrControl+Phys:Backquote:²')
+
+    press(mock.keycodes.Quote)
+
+    expect(mock.trigger).toHaveBeenCalledOnce()
+    expect(mock.registered.has('CommandOrControl+Phys:Backquote:²')).toBe(false)
+  })
+
+  it('does not fire on the keycode the US layout would report for that position', () => {
+    freshClock()
+    mock.state.targetHasFocus = true
+    azerty()
+    setHotkey('CommandOrControl+Phys:Backquote:`')
+
+    press(mock.keycodes.Backquote)
+
+    expect(mock.trigger).not.toHaveBeenCalled()
+  })
+
+  it('still fires on a US layout', () => {
+    freshClock()
+    mock.state.targetHasFocus = true
+    setHotkey('CommandOrControl+Phys:Backquote:`')
+
+    press(mock.keycodes.Backquote)
+
+    expect(mock.trigger).toHaveBeenCalledOnce()
+  })
+
+  it('releases the key the layout reports, not the stored position', () => {
+    freshClock()
+    mock.state.targetHasFocus = true
+    azerty()
+    setHotkey('CommandOrControl+Phys:Backquote:²')
+
+    press(mock.keycodes.Quote)
+
+    expect(mock.uIOhook.keyToggle).toHaveBeenCalledWith(mock.keycodes.Quote, 'up')
+  })
+
+  it('fires a physically-bound secondary overlay hotkey through the layout', () => {
+    const handler = vi.fn()
+    mock.state.targetHasFocus = true
+    azerty()
+    setSecondaryOverlayHotkeys([{ accelerator: 'CommandOrControl+Phys:Backquote:²', handler }])
+
+    press(mock.keycodes.Quote)
+
+    expect(handler).toHaveBeenCalledOnce()
   })
 })

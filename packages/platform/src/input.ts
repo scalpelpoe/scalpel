@@ -1,4 +1,5 @@
 import { UiohookKey, uIOhook } from 'uiohook-napi'
+import { layoutKeycode } from './native/windows-keyboard-layout'
 import type { InputEvents, InputHook } from './types'
 
 /** Key codes for `InputHook`: PC scancodes as uiohook reports them. */
@@ -23,4 +24,5 @@ export const uiohookInput: InputHook = {
   keyToggle: (key, state) => uIOhook.keyToggle(key, state),
   seesInjectedKeys: true,
   physicallyHeld: () => null,
+  layoutKeycode,
 }

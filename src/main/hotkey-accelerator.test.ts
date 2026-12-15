@@ -23,6 +23,7 @@ describe('parseAccelerator', () => {
       ctrl: true,
       shift: false,
       alt: false,
+      physical: true,
     })
   })
 
@@ -32,6 +33,7 @@ describe('parseAccelerator', () => {
       ctrl: false,
       shift: false,
       alt: false,
+      physical: true,
     })
   })
 
@@ -41,6 +43,7 @@ describe('parseAccelerator', () => {
       ctrl: false,
       shift: false,
       alt: true,
+      physical: true,
     })
   })
 

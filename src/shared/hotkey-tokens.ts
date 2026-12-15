@@ -2,10 +2,12 @@
 //
 // Electron accelerators and uiohook both fall down on non-US keys: a Danish "æ"
 // records as the character "Æ", which Electron's globalShortcut cannot bind and
-// which has no fixed uiohook keycode (uiohook matches by physical position, and
-// layouts disagree on where a glyph lives - Danish puts æ on the Semicolon
-// position, Norwegian puts ø there). The only stable identity is the physical
-// position (DOM KeyboardEvent.code), which maps 1:1 onto uiohook's key names.
+// which has no fixed uiohook keycode (layouts disagree on where a glyph lives -
+// Danish puts æ on the Semicolon position, Norwegian puts ø there). The only
+// stable identity is the physical position (DOM KeyboardEvent.code), which maps
+// 1:1 onto uiohook's key names. On Windows uiohook reports the layout's virtual
+// key rather than the position, so the main process translates the stored
+// position through the active layout before matching (input.layoutKeycode).
 //
 // So for OEM/punctuation/international keys we store a composite token carrying
 // BOTH the physical code (for matching, in the main process) and the glyph the

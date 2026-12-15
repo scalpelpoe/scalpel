@@ -80,11 +80,19 @@ let lastEscapeFireAt = 0
 let escapeShortcutRegistered = false
 let overlayVisibleForEscape = false
 
+/** The keycode the input hook reports for this combo's key right now. A
+ *  physically-bound key (Phys: token) is stored as its US-layout position, but
+ *  on Windows uiohook reports the active layout's virtual key, so the AZERTY
+ *  "²" key (Backquote position) arrives as Quote. Resolve through the layout. */
+function comboKeycode(c: KeyCombo): number {
+  return c.physical ? input.layoutKeycode(c.keycode) : c.keycode
+}
+
 function matchesCombo(
   e: { keycode: number; ctrlKey: boolean; shiftKey: boolean; altKey: boolean },
   c: KeyCombo,
 ): boolean {
-  return e.keycode === c.keycode && e.ctrlKey === c.ctrl && e.shiftKey === c.shift && e.altKey === c.alt
+  return e.ctrlKey === c.ctrl && e.shiftKey === c.shift && e.altKey === c.alt && e.keycode === comboKeycode(c)
 }
 
 /** PoE2 binds W/A/S/D to movement, so a hotkey that shares one of those keys
@@ -97,7 +105,7 @@ function matchesCombo(
  *  Exchange-2's keepModKeys release. */
 function releaseHotkeyKey(combo: KeyCombo | null): void {
   if (!combo) return
-  input.keyToggle(combo.keycode, 'up')
+  input.keyToggle(comboKeycode(combo), 'up')
 }
 
 function fireTrigger(): void {
