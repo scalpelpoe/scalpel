@@ -236,7 +236,7 @@ describe('trade-link', () => {
       const edits = initialEdits(pc.rows)
       const url = tradeSearchUrl(pc, edits)
 
-      expect(url).toMatch(/^https:\/\/www\.pathofexile\.com\/trade2\/search\/poe2\/Rise%20of%20the%20Abyssal\?q=/)
+      expect(url).toMatch(/^https:\/\/pathofexile2\.com\/trade\/search\/poe2\/Rise%20of%20the%20Abyssal\?q=/)
 
       // Decode and verify the query matches applyEdits output
       const qMatch = url.match(/\?q=(.+)$/)
