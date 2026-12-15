@@ -1,13 +1,14 @@
 import { useWhiteboardStore } from '../state/store'
 import { IconShape } from './icons'
 import type { ShapeElement } from '@shared/whiteboard-types'
+import { m } from '@shared/paraglide/messages.js'
 
-const VARIANTS: Array<{ value: ShapeElement['shape']; label: string }> = [
-  { value: 'rect', label: 'Rectangle' },
-  { value: 'ellipse', label: 'Ellipse' },
-  { value: 'triangle', label: 'Triangle' },
-  { value: 'line', label: 'Line' },
-  { value: 'arrow', label: 'Arrow' },
+const VARIANTS: Array<{ value: ShapeElement['shape']; label: () => string }> = [
+  { value: 'rect', label: () => m.wb_shape_rect() },
+  { value: 'ellipse', label: () => m.wb_shape_ellipse() },
+  { value: 'triangle', label: () => m.wb_shape_triangle() },
+  { value: 'line', label: () => m.wb_shape_line() },
+  { value: 'arrow', label: () => m.wb_shape_arrow() },
 ]
 
 export function ShapeVariantPicker(): JSX.Element {
@@ -26,7 +27,7 @@ export function ShapeVariantPicker(): JSX.Element {
               active ? 'text-text' : 'text-text-dim',
             ].join(' ')}
             onClick={() => setVariant(v.value)}
-            title={v.label}
+            title={v.label()}
             aria-pressed={active}
           >
             <IconShape variant={v.value} />

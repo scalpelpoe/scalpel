@@ -5,6 +5,7 @@ import { formatEv } from './utils'
 import { DivCardPriceChip } from './DivCardPriceChip'
 import { ScryingOrbButton } from './ScryingOrbButton'
 import { zebraRowBg } from '../../shared/utils'
+import { m } from '@shared/paraglide/messages.js'
 
 interface ExpandedCardListProps {
   cards: MapCardEntry[]
@@ -41,19 +42,21 @@ export function ExpandedCardList({
       <div className="flex items-center gap-[10px] py-[6px] pr-[14px] pl-0 text-[10px] font-bold text-text-dim uppercase tracking-[0.5px] border-b border-border bg-[rgba(0,0,0,0.3)]">
         <div style={{ width: Math.round(34 * (237 / 170)) }} className="shrink-0" />
         <span className="flex-1 flex items-center gap-[10px]">
-          Card
+          {m.divcard_col_card()}
           <ScryingOrbButton mapName={mapName} />
         </span>
-        <span className="w-[55px] text-right">Weight</span>
-        <span className="w-[65px] text-right">Price</span>
-        <span className="w-[55px] text-right">EV/Map</span>
+        <span className="w-[55px] text-right">{m.divcard_col_weight()}</span>
+        <span className="w-[65px] text-right">{m.divcard_col_price()}</span>
+        <span className="w-[55px] text-right">{m.divcard_col_ev()}</span>
         <span className="w-5" />
       </div>
 
       {/* Outlier notice */}
       {flaggedCount > 0 && (
         <div className="py-1 px-[14px] text-[10px] text-[#ef9a3f] bg-[rgba(239,154,63,0.06)] border-b border-border">
-          {flaggedCount} outlier{flaggedCount > 1 ? 's' : ''} excluded from EV
+          {flaggedCount === 1
+            ? m.divcard_outlier_one({ count: flaggedCount })
+            : m.divcard_outlier_many({ count: flaggedCount })}
         </div>
       )}
 
@@ -94,11 +97,7 @@ export function ExpandedCardList({
             </span>
             <span
               className="text-[11px] text-text-dim relative z-[2] font-mono w-[55px] text-right"
-              title={
-                c.card.weightSource === 'mapsofexile'
-                  ? 'Not in the stacked deck pool - weight from Maps of Exile'
-                  : undefined
-              }
+              title={c.card.weightSource === 'mapsofexile' ? m.divcard_mapsofexile_title() : undefined}
             >
               {Math.round(c.card.weight ?? 0)}
               {c.card.weightSource === 'mapsofexile' ? '*' : ''}
@@ -120,7 +119,7 @@ export function ExpandedCardList({
                 e.stopPropagation()
                 onToggleFlag(c.card.name)
               }}
-              title={isFlagged ? 'Unflag outlier' : 'Flag as outlier'}
+              title={isFlagged ? m.divcard_unflag_outlier() : m.divcard_flag_outlier()}
               className={`w-5 text-center cursor-pointer relative z-[2] text-[11px] select-none ${isFlagged ? 'text-[#ef9a3f]' : 'text-text-dim'}`}
               style={{ opacity: isFlagged ? 1 : 0.3 }}
               onMouseEnter={(e) => {

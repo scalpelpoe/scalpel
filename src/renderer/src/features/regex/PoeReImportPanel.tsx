@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { m } from '@shared/paraglide/messages.js'
 import type { RegexPreset } from '@shared/types'
 import {
   decodePoeReExport,
@@ -66,10 +67,7 @@ export function PoeReImportPanel({ open, onImport }: PoeReImportPanelProps): JSX
         paddingTop: open ? 8 : 0,
       }}
     >
-      <p className="text-[10px] text-text-dim m-0 mb-2 leading-relaxed">
-        On poe.re → Maps → profile → Export, copy the string, paste here. Avoid/want mods and qualifiers load into
-        Scalpel; trade-only toggles are skipped.
-      </p>
+      <p className="text-[10px] text-text-dim m-0 mb-2 leading-relaxed">{m.regex_import_instructions()}</p>
       <textarea
         value={raw}
         onChange={(e) => {
@@ -79,15 +77,18 @@ export function PoeReImportPanel({ open, onImport }: PoeReImportPanelProps): JSX
         }}
         rows={3}
         spellCheck={false}
-        placeholder="Paste poe.re export string…"
+        placeholder={m.regex_import_placeholder()}
         className="w-full box-border text-[11px] font-mono bg-black/30 rounded px-2 py-1.5 text-text outline-none resize-none border border-white/10"
       />
       {preview?.ok && (
         <div className="mt-1.5 text-[10px] text-text-dim leading-relaxed">
-          Preview:{' '}
-          <span className="text-text">{(preview.result.profileName ?? preview.result.preset.name) || 'unnamed'}</span>
+          {m.regex_import_preview()}{' '}
+          <span className="text-text">
+            {(preview.result.profileName ?? preview.result.preset.name) || m.regex_import_unnamed()}
+          </span>
           {' · '}
-          {preview.result.preset.avoid.length} avoid / {preview.result.preset.want.length} want
+          {preview.result.preset.avoid.length} {m.regex_subtab_avoid().toLowerCase()} /{' '}
+          {preview.result.preset.want.length} {m.regex_subtab_want().toLowerCase()}
           {preview.result.unknownModIds.length > 0 && (
             <span className="text-[#ff9800]"> · {preview.result.unknownModIds.length} unknown id(s)</span>
           )}
@@ -97,7 +98,9 @@ export function PoeReImportPanel({ open, onImport }: PoeReImportPanelProps): JSX
           {/* Named rather than counted: "quality match-any" changes what the regex
               matches, so it needs to be readable before the user commits to it. */}
           {preview.result.unsupported.length > 0 && (
-            <div className="text-text-dim opacity-70">Not applied: {preview.result.unsupported.join(', ')}</div>
+            <div className="text-text-dim opacity-70">
+              {m.regex_import_not_applied({ items: preview.result.unsupported.join(', ') })}
+            </div>
           )}
         </div>
       )}
@@ -113,7 +116,7 @@ export function PoeReImportPanel({ open, onImport }: PoeReImportPanelProps): JSX
           disabled={!preview?.ok}
           onClick={apply}
         >
-          Import into Maps
+          {m.regex_import_button()}
         </button>
       </div>
     </div>

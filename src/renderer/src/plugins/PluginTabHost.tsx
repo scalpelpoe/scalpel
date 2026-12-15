@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { FullScreen } from '@icon-park/react'
 import { PluginErrorBoundary } from './boundary'
 import type { RegisteredTab } from './PluginHost'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   pluginTabs: RegisteredTab[]
@@ -36,14 +37,14 @@ export function PluginTabHost({ pluginTabs, activeId, onPluginError }: Props): J
           <div className="flex justify-end px-2 py-1 shrink-0">
             <button
               type="button"
-              title={`Open ${tab.overlay.title} in a window`}
+              title={m.plugin_open_window({ title: tab.overlay.title })}
               onClick={() => {
                 void window.api.pluginOpenOverlay(tab.pluginId)
               }}
               className="btn-ghost text-text-dim hover:text-text flex items-center gap-1 text-[11px] px-2 py-1"
             >
               <FullScreen size={13} theme="outline" fill="currentColor" />
-              Pop out
+              {m.plugin_pop_out()}
             </button>
           </div>
         )}

@@ -4,6 +4,7 @@ import { visColors } from './constants'
 import { BoundaryControl } from './BoundaryControl'
 import { DismissibleTip } from '@renderer/shared/DismissibleTip'
 import type { PendingThreshold } from './types'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Apply a boundary change and push adjacent boundaries to avoid collisions */
 export function applyBoundaryChange(boundaries: number[], index: number, newValue: number, minValue: number): number[] {
@@ -151,10 +152,7 @@ export function BreakpointEditor({
       </div>
 
       <div className="mt-2">
-        <DismissibleTip id="filter-panel.threshold-segment">
-          Tip: Selecting a different segment in the threshold editor changes which block is being viewed and edited in
-          your filter.
-        </DismissibleTip>
+        <DismissibleTip id="filter-panel.threshold-segment">{m.filter_threshold_tip()}</DismissibleTip>
       </div>
     </div>
   )

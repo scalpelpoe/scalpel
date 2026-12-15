@@ -2,6 +2,7 @@ import { usePoeVersion } from '../../shared/poe-version-context'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import dustIcon from '../../assets/currency/thaumaturgic-dust.png'
 import { formatDust, logPos, logScale, setLastMovedAbove, setLastMovedBelow } from './constants'
+import { m } from '@shared/paraglide/messages.js'
 
 interface FilterModeToggleProps {
   hasDust: boolean
@@ -44,7 +45,7 @@ export function FilterModeToggle({
             background: filterMode === mode ? 'var(--accent)' : 'transparent',
           }}
         >
-          {mode}
+          {mode === 'price' ? m.audit_mode_price() : mode === 'dust' ? m.audit_mode_dust() : m.audit_mode_both()}
         </div>
       ))}
     </div>

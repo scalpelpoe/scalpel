@@ -4,6 +4,7 @@ import { RgbaColorPicker } from 'react-colorful'
 import type { FilterAction, RgbaColor } from '@shared/types'
 import { getColorFreqs } from './color-freq-cache'
 import type { ColorEntry } from './types'
+import { m } from '@shared/paraglide/messages.js'
 
 function ColorInputs({
   rgba,
@@ -54,7 +55,7 @@ function ColorInputs({
   return (
     <div className="mt-1 w-[180px] flex flex-col gap-1">
       <div className="flex items-center gap-1">
-        <span className={labelClass}>Hex</span>
+        <span className={labelClass}>{m.filter_color_hex()}</span>
         <input
           type="text"
           value={hex}
@@ -64,7 +65,7 @@ function ColorInputs({
         />
       </div>
       <div className="flex items-center gap-1">
-        <span className={labelClass}>RGBA</span>
+        <span className={labelClass}>{m.filter_color_rgba()}</span>
         {(['r', 'g', 'b', 'a'] as const).map((ch) => (
           <input
             key={ch}
@@ -122,9 +123,9 @@ export function ColorActionEditor({
   }
 
   const label: Record<string, string> = {
-    SetTextColor: 'Text',
-    SetBorderColor: 'Border',
-    SetBackgroundColor: 'Background',
+    SetTextColor: m.filter_color_text(),
+    SetBorderColor: m.filter_color_border(),
+    SetBackgroundColor: m.filter_color_background(),
   }
 
   // Perceived brightness accounting for alpha blending on dark bg. When the
@@ -169,7 +170,7 @@ export function ColorActionEditor({
               textShadow: `0 1px 2px ${shadowColor}`,
             }}
           >
-            {(label[action.type] ?? action.type) + (unset ? ' (none)' : '')}
+            {(label[action.type] ?? action.type) + (unset ? m.filter_color_none_suffix() : '')}
           </span>
           <svg
             width="12"
@@ -179,7 +180,7 @@ export function ColorActionEditor({
             className="opacity-[0.85]"
             style={{ filter: `drop-shadow(0 1px 2px ${shadowColor})` }}
           >
-            <title>Pick color</title>
+            <title>{m.filter_color_pick()}</title>
             <path
               d="M13.3 2.7a2.4 2.4 0 0 0-3.4 0L8.5 4.1 7.1 2.7 5.7 4.1l1.4 1.4-5 5V13h2.5l5-5 1.4 1.4 1.4-1.4-1.4-1.4 1.4-1.4a2.4 2.4 0 0 0 .8-1.7c0-.7-.3-1.3-.8-1.8z"
               fill={textColor}
@@ -200,7 +201,9 @@ export function ColorActionEditor({
                 <RgbaColorPicker color={{ r: rgba.r, g: rgba.g, b: rgba.b, a: rgba.a / 255 }} onChange={handleChange} />
                 {swatches.length > 0 && (
                   <div className="mt-[6px]">
-                    <div className="text-[9px] text-text-dim mb-1 uppercase tracking-[0.5px]">Most used</div>
+                    <div className="text-[9px] text-text-dim mb-1 uppercase tracking-[0.5px]">
+                      {m.filter_color_most_used()}
+                    </div>
                     <div
                       className="grid gap-[3px] w-[180px]"
                       style={{ gridTemplateColumns: `repeat(${SWATCHES_PER_ROW}, 16px)` }}
@@ -233,7 +236,7 @@ export function ColorActionEditor({
                   >
                     ▸
                   </span>
-                  Manual input
+                  {m.filter_color_manual_input()}
                 </div>
                 {showInputs && <ColorInputs rgba={rgba} onChange={handleChange} />}
               </div>

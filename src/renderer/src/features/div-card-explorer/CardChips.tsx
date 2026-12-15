@@ -1,4 +1,5 @@
 import type { MapCardEntry, TierStyle } from './types'
+import { m } from '@shared/paraglide/messages.js'
 
 interface CardChipsProps {
   topCards: MapCardEntry[]
@@ -58,7 +59,11 @@ export function CardChips({
             </span>
           )
         })}
-        {totalCount > showCount && <span className="text-text-dim text-[9px]">+{totalCount - showCount} more</span>}
+        {totalCount > showCount && (
+          <span className="text-text-dim text-[9px]">
+            {m.item_summary_more_maps({ count: totalCount - showCount })}
+          </span>
+        )}
       </div>
     </div>
   )

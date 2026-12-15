@@ -31,6 +31,8 @@ describe('initMainLocale', () => {
   it('seeds the locale from the store so getLocale reflects the persisted value', () => {
     initMainLocale(makeStore('de').store)
     expect(getLocale()).toBe('de')
+    initMainLocale(makeStore('tr').store)
+    expect(getLocale()).toBe('tr')
   })
 
   it('falls back to en when the stored value is not a valid locale', () => {

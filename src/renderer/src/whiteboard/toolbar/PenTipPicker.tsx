@@ -1,9 +1,10 @@
 import { useWhiteboardStore } from '../state/store'
 import { TipSquiggle } from './tool-icons'
+import { m } from '@shared/paraglide/messages.js'
 
-const TIPS: Array<{ label: 'Small' | 'Large'; width: number }> = [
-  { label: 'Small', width: 0.003 },
-  { label: 'Large', width: 0.009 },
+const TIPS: Array<{ key: 'small' | 'large'; label: () => string; width: number }> = [
+  { key: 'small', label: () => m.wb_tip_small(), width: 0.003 },
+  { key: 'large', label: () => m.wb_tip_large(), width: 0.009 },
 ]
 
 export function PenTipPicker(): JSX.Element {
@@ -15,17 +16,17 @@ export function PenTipPicker(): JSX.Element {
         const active = Math.abs(t.width - width) < 1e-6
         return (
           <button
-            key={t.label}
+            key={t.key}
             type="button"
             className={[
               'btn-ghost btn-bounce w-10 h-10 flex items-center justify-center',
               active ? 'text-text' : 'text-text-dim',
             ].join(' ')}
             onClick={() => setWidth(t.width)}
-            title={t.label}
+            title={t.label()}
             aria-pressed={active}
           >
-            <TipSquiggle thick={t.label === 'Large'} />
+            <TipSquiggle thick={t.key === 'large'} />
           </button>
         )
       })}

@@ -1,4 +1,5 @@
 import { scaledPx } from '@renderer/shared/font-scale'
+import { m } from '@shared/paraglide/messages.js'
 
 interface SaveButtonProps {
   isDirty: boolean
@@ -26,7 +27,7 @@ export function SaveButton({ isDirty, isSaving, isSaved, onSave, compact }: Save
         ...(isSaving ? { opacity: 0.6 } : {}),
       }}
     >
-      {isSaving ? 'Saving...' : isSaved ? 'Saved' : 'Save'}
+      {isSaving ? m.filter_saving() : isSaved ? m.filter_saved() : m.history_save()}
     </button>
   )
 }

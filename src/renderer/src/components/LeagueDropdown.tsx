@@ -1,3 +1,5 @@
+import { m } from '@shared/paraglide/messages.js'
+
 /** Native-select-backed league picker that renders like a `setting-box`.
  *  Used by both onboarding (PreferencesStep) and settings (GeneralTab) so
  *  the look + behavior stays in lockstep. */
@@ -30,7 +32,7 @@ export function LeagueDropdown({
             sel?.focus()
           }}
         >
-          Change
+          {m.common_change()}
         </button>
         <select
           id={id}

@@ -2,14 +2,14 @@ import type { AppSettings, ProfileSettingValue, RuntimeSettings } from '@shared/
 import { PoeLoginButton } from './PoeLoginButton'
 import { HotkeyField } from '@renderer/components/primitives/HotkeyField'
 import {
-  ADAPTIVE_MODE_OPTIONS,
-  AFFIXES_PRECHECKED_OPTIONS,
-  LISTED_TIME_OPTIONS,
+  getAdaptiveModeOptions,
+  getAffixesPrecheckedOptions,
+  getListedTimeOptions,
   getPriceOptions,
   normalizePriceOption,
-  RESULTS_VIEW_OPTIONS,
-  STATUS_OPTIONS,
-  TIMELESS_SEARCH_OPTIONS,
+  getResultsViewOptions,
+  getStatusOptions,
+  getTimelessSearchOptions,
 } from '@renderer/shared/trade-settings'
 import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectBox'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
@@ -55,7 +55,7 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
         <SettingSelectBox
           label={m.settings_pc_trade_listings()}
           value={settings.tradeStatus ?? 'securable'}
-          options={STATUS_OPTIONS}
+          options={getStatusOptions()}
           onChange={(v) => update('tradeStatus', v)}
         />
         <SettingSelectBox
@@ -67,13 +67,13 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
         <SettingSelectBox
           label={m.settings_pc_listing_time()}
           value={settings.tradeDefaultListedTime ?? ''}
-          options={LISTED_TIME_OPTIONS}
+          options={getListedTimeOptions()}
           onChange={(v) => update('tradeDefaultListedTime', v)}
         />
         <SettingSelectBox
           label={m.settings_pc_results_view()}
           value={settings.tradeResultsView ?? 'default'}
-          options={RESULTS_VIEW_OPTIONS}
+          options={getResultsViewOptions()}
           onChange={(v) => update('tradeResultsView', v)}
         />
         <SettingToggleBox
@@ -101,19 +101,19 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
         <SettingSelectBox
           label={m.settings_pc_adaptive_defaults()}
           value={settings.adaptiveDefaultsMode ?? 'eager'}
-          options={ADAPTIVE_MODE_OPTIONS}
+          options={getAdaptiveModeOptions()}
           onChange={(v) => update('adaptiveDefaultsMode', v)}
         />
         <SettingSelectBox
           label={m.settings_pc_affixes_prechecked()}
           value={settings.tradeAffixesPrechecked ?? 'default'}
-          options={AFFIXES_PRECHECKED_OPTIONS}
+          options={getAffixesPrecheckedOptions()}
           onChange={(v) => update('tradeAffixesPrechecked', v)}
         />
         <SettingSelectBox
           label={m.settings_pc_timeless_search()}
           value={settings.tradeTimelessSearch ?? 'seed'}
-          options={TIMELESS_SEARCH_OPTIONS}
+          options={getTimelessSearchOptions()}
           onChange={(v) => update('tradeTimelessSearch', v)}
         />
       </div>

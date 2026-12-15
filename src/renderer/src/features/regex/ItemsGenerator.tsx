@@ -20,6 +20,7 @@ import { buildItemsAffixMap, buildItemsRegex, cleanItemsCategoryName, groupItems
 import { generateItemsPresetTags } from './items-preset-tags'
 import { ItemsBasePicker } from './ItemsBasePicker'
 import { ItemsRareModRow } from './ItemsRareModRow'
+import { m } from '@shared/paraglide/messages.js'
 
 /** The 3.4 MB mods dataset loads once per process on first tab open. Module
  *  promise (not per-mount) so remounts reuse the in-flight/finished load; the
@@ -38,10 +39,10 @@ function loadDataset(): Promise<Record<string, ItemRegex>> {
   return datasetPromise
 }
 
-const MATCH_MODES: Array<{ key: ItemsRareMatchMode; label: string }> = [
-  { key: 'all', label: 'ALL mods' },
-  { key: 'any', label: 'ANY mod' },
-  { key: 'prefixSuffix', label: '1 Prefix + 1 Suffix' },
+const MATCH_MODES: Array<{ key: ItemsRareMatchMode; label: () => string }> = [
+  { key: 'all', label: () => m.regex_items_all_mods() },
+  { key: 'any', label: () => m.regex_items_any_mod() },
+  { key: 'prefixSuffix', label: () => m.regex_items_prefix_suffix() },
 ]
 
 export const ItemsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function ItemsGenerator(
@@ -196,7 +197,7 @@ export const ItemsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
           <FilterChip
             label={
               <>
-                <Search size={12} theme="outline" fill="currentColor" /> Search
+                <Search size={12} theme="outline" fill="currentColor" /> {m.regex_search_chip()}
               </>
             }
             active={searchOpen}
@@ -227,7 +228,7 @@ export const ItemsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
           <div className="relative">
             <input
               type="text"
-              placeholder="Search mods..."
+              placeholder={m.regex_search_mods_placeholder()}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
@@ -254,13 +255,13 @@ export const ItemsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
           {(['Rare', 'Magic'] as const).map((r) => (
             <FilterChip
               key={r}
-              label={r}
+              label={r === 'Rare' ? m.regex_rarity_rare() : m.regex_rarity_magic()}
               active={state.rarity === r}
               disabled={r === 'Magic' && rareOnly}
               onClick={() => setRarity(r)}
             />
           ))}
-          {rareOnly && <span className="text-[10px] text-text-dim">This base only supports rare items</span>}
+          {rareOnly && <span className="text-[10px] text-text-dim">{m.regex_items_rare_only_note()}</span>}
         </div>
         <ItemsBasePicker
           rarity={state.rarity}
@@ -268,50 +269,49 @@ export const ItemsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
           onPick={pickBase}
           onClear={() => setState((prev) => ({ ...prev, itembase: null }))}
         />
-        <DismissibleTip id="items.data-caveats">
-          poe.re data caveats: cluster jewels are missing notables; open prefix/suffix does not work for magic synth
-          items; magic items with influenced mods match any tier; some ranges can be weird.
-        </DismissibleTip>
+        <DismissibleTip id="items.data-caveats">{m.regex_items_caveats()}</DismissibleTip>
       </div>
 
       <div className="flex-1 overflow-y-auto bg-bg-card">
-        {!dataset && !loadFailed && <div className="px-3 py-4 text-[11px] text-text-dim">Loading item data...</div>}
+        {!dataset && !loadFailed && (
+          <div className="px-3 py-4 text-[11px] text-text-dim">{m.regex_items_loading()}</div>
+        )}
 
         {!dataset && loadFailed && (
-          <div className="px-3 py-4 text-[11px] text-text-dim">
-            Failed to load item data - close and reopen this tab to retry.
-          </div>
+          <div className="px-3 py-4 text-[11px] text-text-dim">{m.regex_items_load_failed()}</div>
         )}
 
         {dataset && !state.itembase && (
           <div className="px-3 py-4 text-[11px] text-text-dim">
-            {state.rarity === 'Rare' ? 'Pick an item class to list its mods.' : 'Pick an item to match its magic name.'}
+            {state.rarity === 'Rare' ? m.regex_items_pick_class() : m.regex_items_pick_item()}
           </div>
         )}
 
         {dataset && state.itembase && needsItemPick && (
-          <div className="px-3 py-4 text-[11px] text-text-dim">
-            Pick a specific item - magic matching uses the item name.
-          </div>
+          <div className="px-3 py-4 text-[11px] text-text-dim">{m.regex_items_pick_specific()}</div>
         )}
 
         {/* Rare mode */}
         {dataset && activeItem && state.rarity === 'Rare' && (
           <>
             <div className="flex items-center gap-[6px] px-3 py-2">
-              {MATCH_MODES.map((m) => (
+              {MATCH_MODES.map((mode) => (
                 <FilterChip
-                  key={m.key}
-                  label={m.label}
-                  active={state.rareMatchMode === m.key}
-                  onClick={() => setState((prev) => ({ ...prev, rareMatchMode: m.key }))}
+                  key={mode.key}
+                  label={mode.label()}
+                  active={state.rareMatchMode === mode.key}
+                  onClick={() => setState((prev) => ({ ...prev, rareMatchMode: mode.key }))}
                 />
               ))}
             </div>
             {warnings.length > 0 && (
               <div className="px-3 pb-1">
                 <FilterChip
-                  label={`${conflictsOpen ? 'Hide' : 'Show'} mod conflicts (${warnings.length})`}
+                  label={
+                    conflictsOpen
+                      ? m.regex_items_hide_conflicts({ count: warnings.length })
+                      : m.regex_items_show_conflicts({ count: warnings.length })
+                  }
                   active={conflictsOpen}
                   solidInactive
                   onClick={() => setConflictsOpen(!conflictsOpen)}
@@ -319,7 +319,7 @@ export const ItemsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
                 {conflictsOpen &&
                   warnings.map((w) => (
                     <div key={w} className="text-[10px] text-text-dim px-1 pt-1">
-                      duplicate: {w}
+                      {m.regex_items_duplicate_prefix({ name: w })}
                     </div>
                   ))}
               </div>
@@ -354,12 +354,12 @@ export const ItemsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
         {dataset && activeItem && state.rarity === 'Magic' && !needsItemPick && (
           <>
             <ToggleRow
-              label="Only match if both prefix and suffix is found"
+              label={m.regex_items_magic_both()}
               checked={state.magicBothAffixes}
               onChange={() => setState((prev) => ({ ...prev, magicBothAffixes: !prev.magicBothAffixes }))}
             />
             <ToggleRow
-              label="Match an open prefix or suffix"
+              label={m.regex_items_magic_open()}
               checked={state.magicOpenAffix}
               onChange={() => setState((prev) => ({ ...prev, magicOpenAffix: !prev.magicOpenAffix }))}
             />

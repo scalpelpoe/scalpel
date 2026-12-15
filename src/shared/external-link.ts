@@ -2,7 +2,7 @@
  *  app macros. Used by both main (macro routing) and renderer (button onClick,
  *  preload IPC subscription). */
 import { hasGeneratedName, SKILL_GEM_CLASSES } from './poe-item'
-import type { PriceInfo } from './types'
+import type { AppLocale, PriceInfo } from './types'
 
 export type ExternalLinkTarget = 'wiki' | 'poedb'
 
@@ -48,9 +48,11 @@ export function externalLinkUrl(
   target: ExternalLinkTarget,
   item: { name: string; baseType: string; rarity: string },
   poeVersion: 1 | 2,
+  locale?: AppLocale,
 ): string {
   const cfg = TARGETS[target]
-  return `https://${cfg.hostByVersion[poeVersion]}${cfg.path}${cfg.slug(externalLookupName(item))}`
+  const path = target === 'poedb' && poeVersion === 2 && locale === 'tr' ? '/tr/' : cfg.path
+  return `https://${cfg.hostByVersion[poeVersion]}${path}${cfg.slug(externalLookupName(item))}`
 }
 
 // ─── poe.ninja deep-linking ──────────────────────────────────────────────────

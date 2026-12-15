@@ -23,6 +23,7 @@ import { parseSocketString } from './parse-sockets'
 // pull its icons directly from the PoE1 sheet rather than going through the shared
 // iconMap -- these are module-load-time constants evaluated before initIconMap runs.
 import itemIcons from '@scalpel/item-data/poe1.json'
+import { m } from '@shared/paraglide/messages.js'
 
 // Flatten the PoE1 per-class basetype lists into a name -> reqs lookup.
 // SocketRecolor is gated on features.socketRecolor (PoE1-only), so we pin the
@@ -51,11 +52,37 @@ const CHANCE_ROW: { key: 'r' | 'g' | 'b' | 'w'; img: string }[] = [
   { key: 'w', img: socketColorless },
 ]
 
-const NOTICE_TEXT = {
-  'no-requirements': 'No stat requirements to calculate probabilities',
-  'no-item-level': "Item level unknown, can't calculate socket color odds",
-  'no-colors': 'Pick at least one colored socket',
+function getNoticeText(notice: keyof typeof NOTICE_KEYS): string {
+  switch (notice) {
+    case 'no-requirements':
+      return m.recolor_no_requirements()
+    case 'no-item-level':
+      return m.recolor_no_item_level()
+    case 'no-colors':
+      return m.recolor_no_colors()
+  }
+}
+
+const NOTICE_KEYS = {
+  'no-requirements': true,
+  'no-item-level': true,
+  'no-colors': true,
 } as const
+
+function localizeRecipeLabel(key: CraftResult['key'], fallback: string): string {
+  switch (key) {
+    case 'nonwhite2':
+      return m.recolor_recipe_2_nonwhite()
+    case 'nonwhite3':
+      return m.recolor_recipe_3_nonwhite()
+    case 'nonwhite4':
+      return m.recolor_recipe_4_nonwhite()
+    case 'drop':
+      return m.recolor_recipe_natural()
+    default:
+      return fallback
+  }
+}
 
 interface Props {
   item: PoeItem
@@ -189,7 +216,7 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
                 )
               })}
             </div>
-            <span className="text-[9px] text-text-dim">Click to recolor sockets, white means any</span>
+            <span className="text-[9px] text-text-dim">{m.recolor_tip()}</span>
           </div>
 
           {/* Per-socket odds for this item. White dominates unless the item is high
@@ -208,7 +235,7 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
 
         {/* Results */}
         <div className="flex-1 overflow-y-auto bg-bg-solid">
-          {notice && <div className="p-3 text-[11px] text-text-dim text-center">{NOTICE_TEXT[notice]}</div>}
+          {notice && <div className="p-3 text-[11px] text-text-dim text-center">{getNoticeText(notice)}</div>}
 
           {results.length > 0 && (
             <div className="flex flex-col">
@@ -243,8 +270,8 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
                         color: isBest ? 'var(--accent)' : 'var(--text)',
                       }}
                     >
-                      {r.label}
-                      {isBest ? ' (Best Option)' : ''}
+                      {localizeRecipeLabel(r.key, r.label)}
+                      {isBest ? m.recolor_best_option() : ''}
                     </span>
 
                     {swatch.length > 0 && (
@@ -257,7 +284,7 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
 
                     <span className="inline-flex items-center gap-[3px] rounded shrink-0 whitespace-nowrap text-[10px] bg-white/[0.06] px-1.5 py-[2px] min-w-[54px] justify-end">
                       <span className="text-text-dim">
-                        Tries:{' '}
+                        {m.recolor_tries()}{' '}
                         <span className="font-bold text-white">
                           {r.chance > 0 ? Math.round(1 / r.chance).toLocaleString() : '-'}
                         </span>
@@ -273,9 +300,9 @@ export function SocketRecolor({ item, priceInfo, chaosPerDivine, divineGraph }: 
                         }}
                         title={
                           estimatedKeys.has(r.key)
-                            ? 'Price unavailable, cost is an estimate'
+                            ? m.recolor_price_unavailable()
                             : views.length > 1
-                              ? 'Click to cycle currency'
+                              ? m.recolor_cycle_currency()
                               : undefined
                         }
                       >

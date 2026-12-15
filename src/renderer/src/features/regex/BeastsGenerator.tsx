@@ -25,6 +25,7 @@ import { InfoChip } from '../../shared/InfoChip'
 import { PriceChip } from '../../shared/PriceChip'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
+import { m } from '@shared/paraglide/messages.js'
 
 type RowMode = 'auto' | 'pin' | 'mute'
 
@@ -74,11 +75,11 @@ function RecipeLine({ recipe }: { recipe: string }): JSX.Element | null {
 
 function relativeAge(updatedAt: number, now: number): string {
   const minutes = Math.max(0, Math.round((now - updatedAt) / 60000))
-  if (minutes < 1) return 'just now'
-  if (minutes === 1) return '1 min ago'
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 1) return m.regex_beasts_age_now()
+  if (minutes === 1) return m.regex_beasts_age_min_one()
+  if (minutes < 60) return m.regex_beasts_age_min_many({ count: minutes })
   const hours = Math.round(minutes / 60)
-  return hours === 1 ? '1 hour ago' : `${hours} hours ago`
+  return hours === 1 ? m.regex_beasts_age_hour_one() : m.regex_beasts_age_hour_many({ count: hours })
 }
 
 function BeastRow({
@@ -224,19 +225,24 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
   const warning = useMemo(() => {
     if (result.droppedPins.length > 0) {
       const n = result.droppedPins.length
-      return `${n} pinned ${n === 1 ? 'beast' : 'beasts'} did not fit the ${beastBudget(state)} character limit.`
+      const budget = beastBudget(state)
+      return n === 1
+        ? m.regex_beasts_dropped_one({ count: n, budget })
+        : m.regex_beasts_dropped_many({ count: n, budget })
     }
-    if (fetchError) return 'Could not reach poe.ninja. Pinned beasts still generate.'
-    if (!loading && prices.length === 0) return `poe.ninja has no beast prices for ${league || 'this league'}.`
+    if (fetchError) return m.regex_beasts_fetch_error()
+    if (!loading && prices.length === 0) {
+      return m.regex_beasts_no_league_prices({ league: league || m.regex_beasts_this_league() })
+    }
     return null
   }, [result.droppedPins, fetchError, loading, prices.length, league, state])
 
   const leagueLabel = league ? ` - ${league}` : ''
   const priceSourceLine = loading
-    ? `Prices from poe.ninja${leagueLabel} - loading`
+    ? m.regex_beasts_prices_loading({ league: leagueLabel })
     : updatedAt == null
-      ? `Prices from poe.ninja${leagueLabel} - unavailable`
-      : `Prices from poe.ninja${leagueLabel} - updated ${relativeAge(updatedAt, now)}`
+      ? m.regex_beasts_prices_unavailable({ league: leagueLabel })
+      : m.regex_beasts_prices_updated({ league: leagueLabel, age: relativeAge(updatedAt, now) })
 
   // ---- State updates ---------------------------------------------------------
   const patch = (over: Partial<BeastState>): void => setState((prev) => ({ ...prev, ...over }))
@@ -289,7 +295,7 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
           <FilterChip
             label={
               <>
-                <Search size={12} theme="outline" fill="currentColor" /> Search
+                <Search size={12} theme="outline" fill="currentColor" /> {m.regex_search_chip()}
               </>
             }
             active={searchOpen}
@@ -307,7 +313,7 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
           <FilterChip
             label={
               <>
-                <Refresh size={12} theme="outline" fill="currentColor" spin={loading} /> Refresh
+                <Refresh size={12} theme="outline" fill="currentColor" spin={loading} /> {m.common_refresh()}
               </>
             }
             solidInactive
@@ -330,7 +336,7 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
           <div className="relative">
             <input
               type="text"
-              placeholder="Search beasts or recipes..."
+              placeholder={m.regex_search_beasts_placeholder()}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
@@ -358,36 +364,40 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
         className="flex flex-wrap items-center gap-[6px] px-3 py-[6px] border-b border-border"
         style={{ background: 'var(--bg-solid)', minHeight: 40 }}
       >
-        <span className="text-[10px] text-text-dim">Min</span>
+        <span className="text-[10px] text-text-dim">{m.regex_beasts_min()}</span>
         <ScrubInput
           value={state.minChaos}
           onChange={(v) => patch({ minChaos: v })}
           min={0}
           max={999999}
-          placeholder="any"
+          placeholder={m.regex_beasts_any()}
           suffix="c"
         />
-        <span className="text-[10px] text-text-dim">Max</span>
+        <span className="text-[10px] text-text-dim">{m.regex_beasts_max()}</span>
         <ScrubInput
           value={state.maxChaos}
           onChange={(v) => patch({ maxChaos: v })}
           min={0}
           max={999999}
-          placeholder="any"
+          placeholder={m.regex_beasts_any()}
           suffix="c"
         />
         <FilterChip
-          label="Harvest"
+          label={m.regex_beasts_harvest()}
           active={state.includeHarvest}
           onClick={() => patch({ includeHarvest: !state.includeHarvest })}
         />
         <FilterChip
-          label="Menagerie (100)"
+          label={m.regex_beasts_menagerie()}
           active={state.menagerieLimit}
           onClick={() => patch({ menagerieLimit: !state.menagerieLimit })}
         />
         {hasNonRed && (
-          <FilterChip label="Red only" active={state.redOnly} onClick={() => patch({ redOnly: !state.redOnly })} />
+          <FilterChip
+            label={m.regex_beasts_red_only()}
+            active={state.redOnly}
+            onClick={() => patch({ redOnly: !state.redOnly })}
+          />
         )}
       </div>
 
@@ -396,19 +406,17 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
         <div className="flex items-center justify-between gap-2">
           <span className="text-[10px] text-text-dim">{priceSourceLine}</span>
           <InfoChip size="sm">
-            <span className="text-text-dim">{result.included.size} in regex</span>
+            <span className="text-text-dim">{m.regex_beasts_in_regex({ count: result.included.size })}</span>
           </InfoChip>
         </div>
-        <DismissibleTip id="regex-tool.beast-pin">
-          Click a beast to pin it (always included), click again to mute it (never included).
-        </DismissibleTip>
+        <DismissibleTip id="regex-tool.beast-pin">{m.regex_beasts_pin_tip()}</DismissibleTip>
       </div>
 
       {/* Beast list */}
       <div className="flex-1 overflow-y-auto bg-bg-card">
         {visibleRows.length === 0 ? (
           <div className="px-3 py-4 text-[11px] text-text-dim text-center">
-            {loading ? 'Loading beast prices...' : 'No beasts match your search.'}
+            {loading ? m.regex_beasts_loading() : m.regex_beasts_no_match()}
           </div>
         ) : (
           visibleRows.map((row, i) => (

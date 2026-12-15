@@ -9,6 +9,7 @@ import type { ExternalLinkTarget } from '@shared/external-link'
 import { externalLinkUrl, ninjaLinkUrl } from '@shared/external-link'
 import { getGameFeatures } from '@shared/game-features'
 import { PoeVersionProvider } from '../shared/poe-version-context'
+import { useCurrentLocale } from '../shared/locale'
 import { CurrencyLabelsProvider } from '../shared/currency-labels-context'
 import { useReportInputFocus } from '../shared/use-report-input-focus'
 import { useCurrentZone } from '../shared/use-current-zone'
@@ -112,6 +113,7 @@ export default function App(): JSX.Element {
   // PoE version detection. `features` is the single source of truth for UI
   // divergence between PoE1 and PoE2 -- prefer it over branching on poeVersion.
   const [poeVersion, setPoeVersion] = useState<1 | 2 | null>(null)
+  const locale = useCurrentLocale()
   const features = getGameFeatures(poeVersion)
 
   // Swap the per-version icon CDN sheet into the shared iconMap whenever the
@@ -747,7 +749,7 @@ export default function App(): JSX.Element {
   // hides the button. Wiki and PoEDB both have PoE1 and PoE2 sites.
   const externalLinkHandler = (target: ExternalLinkTarget, item: PoeItem | undefined): (() => void) | undefined => {
     if (!item || !poeVersion) return undefined
-    return () => window.api.openExternal(externalLinkUrl(target, item, poeVersion))
+    return () => window.api.openExternal(externalLinkUrl(target, item, poeVersion, locale))
   }
 
   // poe.ninja deep-link handler. Returns undefined when there's no item, no league

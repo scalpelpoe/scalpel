@@ -34,8 +34,12 @@ describe('externalLinkUrl', () => {
   it('routes to PoE2 hosts for poeVersion 2', () => {
     const wiki = externalLinkUrl('wiki', { name: 'Foo Bar', baseType: 'Bar', rarity: 'Rare' }, 2)
     const poedb = externalLinkUrl('poedb', { name: 'Foo Bar', baseType: 'Bar', rarity: 'Rare' }, 2)
+    const poedbTr = externalLinkUrl('poedb', { name: 'Foo Bar', baseType: 'Bar', rarity: 'Rare' }, 2, 'tr')
+    const poedb1Tr = externalLinkUrl('poedb', { name: 'Foo Bar', baseType: 'Bar', rarity: 'Rare' }, 1, 'tr')
     expect(wiki).toBe('https://www.poe2wiki.net/wiki/Bar')
     expect(poedb).toBe('https://poe2db.tw/us/Bar')
+    expect(poedbTr).toBe('https://poe2db.tw/tr/Bar')
+    expect(poedb1Tr).toBe('https://poedb.tw/us/Bar')
   })
 
   it('strips apostrophes for poedb slugs', () => {

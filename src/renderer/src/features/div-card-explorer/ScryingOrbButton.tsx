@@ -3,6 +3,7 @@ import { SCRYING_ORB_AREAS, scryingAreaForMap } from '@shared/data/trade/scrying
 import { getTradeUrls } from '@shared/endpoints'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { formatPriceTooltip } from '../../shared/currency-short-labels'
+import { m } from '@shared/paraglide/messages.js'
 
 interface ScryingOrbButtonProps {
   mapName: string
@@ -23,11 +24,11 @@ type Status = 'idle' | 'loading' | 'priced' | 'error'
 const sessionCache = new Map<string, ScryingResult>()
 
 function renderContent(status: Status, result: ScryingResult | null): JSX.Element {
-  if (status === 'loading') return <>Searching...</>
+  if (status === 'loading') return <>{m.price_check_searching()}</>
   if (status === 'error') {
     return (
       <>
-        Scrying Orb <span className="text-text-dim font-normal">search failed</span>
+        Scrying Orb <span className="text-text-dim font-normal">{m.scrying_search_failed()}</span>
       </>
     )
   }
@@ -35,7 +36,7 @@ function renderContent(status: Status, result: ScryingResult | null): JSX.Elemen
     if (!result.price) {
       return (
         <>
-          Scrying Orb <span className="text-text-dim font-normal">none listed</span>
+          Scrying Orb <span className="text-text-dim font-normal">{m.scrying_none_listed()}</span>
         </>
       )
     }
@@ -43,7 +44,7 @@ function renderContent(status: Status, result: ScryingResult | null): JSX.Elemen
     // search, so from here the button only reopens the saved trade query.
     return (
       <>
-        Buy Scrying Orb
+        {m.scrying_buy()}
         <span
           className="inline-flex items-center gap-[2px]"
           title={formatPriceTooltip(result.price.amount, result.price.currency)}
@@ -51,11 +52,11 @@ function renderContent(status: Status, result: ScryingResult | null): JSX.Elemen
           {result.price.amount}
           <CurrencyIcon name={result.price.currency} className="w-[10px] h-[10px]" />
         </span>
-        <span className="text-text-dim font-normal">{result.total} listed</span>
+        <span className="text-text-dim font-normal">{m.scrying_listed({ count: result.total })}</span>
       </>
     )
   }
-  return <>Check Scrying Orb Price</>
+  return <>{m.scrying_check_price()}</>
 }
 
 /** "Scrying Orb" button for the Div Card Explorer's expanded map panel. A

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CloseSmall } from '@icon-park/react'
 import { searchItemBases, searchItemClasses, type ItemsBaseRef, type ItemsRarity } from '@shared/data/regex/items-state'
+import { m } from '@shared/paraglide/messages.js'
 
 interface ItemsBasePickerProps {
   rarity: ItemsRarity
@@ -53,7 +54,7 @@ export function ItemsBasePicker({ rarity, itembase, onPick, onClear }: ItemsBase
     <div className="relative">
       <input
         type="text"
-        placeholder={rarity === 'Rare' ? 'Search item class...' : 'Search for item...'}
+        placeholder={rarity === 'Rare' ? m.regex_items_search_class() : m.regex_items_search_item()}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)

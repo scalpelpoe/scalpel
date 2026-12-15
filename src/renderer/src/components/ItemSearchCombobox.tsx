@@ -6,6 +6,8 @@ import { IconGlow } from '../shared/IconGlow'
 import { LootLabel, HiddenLootLabel } from '../shared/LootLabel'
 import { InfoChip } from '../shared/InfoChip'
 import { goldIcon } from '../shared/icons'
+import { matchesLocalizedSearch } from '@shared/data/regex/regex-language'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Row payload the combobox holds onto -- base shape from main + the resolved icon URL. */
 type SearchItem = SearchableItem & { iconUrl: string | null }
@@ -92,12 +94,12 @@ export function ItemSearchCombobox({ onPicked }: { onPicked?: () => void }): JSX
   }, [open, query])
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const q = query.trim()
     if (!q) return []
     return items
       .map((it) => {
-        const nameMatch = it.name.toLowerCase().includes(q)
-        const rewardMatch = !nameMatch && !!it.reward && it.reward.toLowerCase().includes(q)
+        const nameMatch = matchesLocalizedSearch(q, it.name)
+        const rewardMatch = !nameMatch && !!it.reward && matchesLocalizedSearch(q, it.reward)
         if (!nameMatch && !rewardMatch) return null
         return { item: it, rewardMatch }
       })
@@ -136,7 +138,7 @@ export function ItemSearchCombobox({ onPicked }: { onPicked?: () => void }): JSX
         ref={inputRef}
         type="text"
         value={query}
-        placeholder="Search items..."
+        placeholder={m.search_items_placeholder()}
         onChange={(e) => {
           setQuery(e.target.value)
           setOpen(true)
@@ -189,7 +191,9 @@ export function ItemSearchCombobox({ onPicked }: { onPicked?: () => void }): JSX
                     ) : (
                       <span className="text-[11px] text-text-dim">{item.name}</span>
                     )}
-                    {isHidden && <span className="text-[9px] font-bold text-hide shrink-0">[HIDDEN]</span>}
+                    {isHidden && (
+                      <span className="text-[9px] font-bold text-hide shrink-0">{m.search_items_hidden_badge()}</span>
+                    )}
                     {rewardMatch && item.reward && (
                       <InfoChip size="sm" className="shrink min-w-0 max-w-full ml-2">
                         <span className="overflow-hidden text-ellipsis whitespace-nowrap">{item.reward}</span>

@@ -1,6 +1,7 @@
 export {
   type ListedTime,
   LISTED_TIME_OPTIONS,
+  getListedTimeOptions,
   type PriceOption,
   getPriceOptions,
   defaultPriceOption,
@@ -8,8 +9,11 @@ export {
   primaryCurrencySwap,
   type StatusOption,
   STATUS_OPTIONS,
+  getStatusOptions,
   type ResultsView,
   RESULTS_VIEW_OPTIONS,
+  getResultsViewOptions,
   type AdaptiveMode,
   ADAPTIVE_MODE_OPTIONS,
+  getAdaptiveModeOptions,
 } from '../../shared/trade-settings'

@@ -1,5 +1,6 @@
 import type { FilterCondition } from '@shared/types'
 import { ItemChip } from '@renderer/components/ItemChip'
+import { m } from '@shared/paraglide/messages.js'
 
 export function ConditionRow({ cond, itemClass }: { cond: FilterCondition; itemClass: string }): JSX.Element {
   const numericTypes = new Set([
@@ -34,7 +35,7 @@ export function ConditionRow({ cond, itemClass }: { cond: FilterCondition; itemC
               name={v}
               itemClass={itemClass}
               onClick={() => window.api.lookupBaseType(v, itemClass)}
-              title={`Switch to ${v}`}
+              title={m.overlay_switch_to({ name: v })}
             />
           ))}
         </span>

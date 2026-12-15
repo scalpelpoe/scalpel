@@ -5,13 +5,12 @@ import { ExternalLinkButton } from '../../shared/ExternalLinkButton'
 import { RateChart } from '../../shared/RateChart'
 import { formatRate } from '../../shared/utils'
 import { PairSwitch } from './PairSwitch'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   details: UniqueTrackerDetails
   onOpenNinja?: () => void
 }
-
-const LISTINGS_LABEL = { prefix: '', suffix: ' listed' }
 
 /** League price history for a unique worth a divine or more, from its UNLINKED
  *  poe.ninja line (5L/6L copies are priced separately and would inflate it).
@@ -31,7 +30,9 @@ export function PriceTrackerPanel({ details, onOpenNinja }: Props): JSX.Element 
        *  (ml-auto keeps them right-aligned) instead of sliding under the chip. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-black/20 px-3 py-2">
         <div className="grow min-w-0 flex items-center gap-2">
-          <div className="shrink-0 text-[16px] font-semibold text-[#ffc83c] leading-tight">Price Tracker</div>
+          <div className="shrink-0 text-[16px] font-semibold text-[#ffc83c] leading-tight">
+            {m.price_check_tracker_title()}
+          </div>
           <div className="shrink-0 inline-flex items-center gap-[5px] bg-black/30 rounded-full px-[9px] py-[2px]">
             <span data-testid="tracker-hero-rate" className="text-[15px] font-bold leading-none">
               {formatRate(pair.rate)}
@@ -42,7 +43,7 @@ export function PriceTrackerPanel({ details, onOpenNinja }: Props): JSX.Element 
             <span
               data-testid="tracker-variant"
               className="min-w-0 truncate text-[10px] text-text-dim"
-              title={`Tracking the ${details.variant} variant`}
+              title={m.price_check_tracker_variant_title({ variant: details.variant })}
             >
               {details.variant}
             </span>
@@ -53,8 +54,8 @@ export function PriceTrackerPanel({ details, onOpenNinja }: Props): JSX.Element 
           <PairSwitch currencies={details.pairs.map((p) => p.currency)} active={pairIdx} onChange={setPairIdx} />
           {onOpenNinja && (
             <ExternalLinkButton
-              label="Ninja"
-              title="Open the poe.ninja page for this item in your browser"
+              label={m.price_check_link_ninja()}
+              title={m.price_check_link_ninja_title()}
               onClick={onOpenNinja}
             />
           )}
@@ -62,9 +63,16 @@ export function PriceTrackerPanel({ details, onOpenNinja }: Props): JSX.Element 
       </div>
 
       {pair.history.length === 0 ? (
-        <div className="h-[110px] flex items-center justify-center text-[11px] text-text-dim">No price history yet</div>
+        <div className="h-[110px] flex items-center justify-center text-[11px] text-text-dim">
+          {m.price_check_no_price_history()}
+        </div>
       ) : (
-        <RateChart points={pair.history} currency={pair.currency} height={110} volumeLabel={LISTINGS_LABEL} />
+        <RateChart
+          points={pair.history}
+          currency={pair.currency}
+          height={110}
+          volumeLabel={{ prefix: '', suffix: m.price_check_tracker_listed_suffix() }}
+        />
       )}
     </div>
   )

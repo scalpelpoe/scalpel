@@ -75,6 +75,7 @@ import {
 import { getStreamRuntime } from './handlers/stream'
 import { initLearning } from './learning'
 import { initMainLocale } from './locale'
+import { getLocale } from '@shared/paraglide/runtime.js'
 import { flushAll as flushPluginStorage } from './plugins/storage'
 import { registerCheatSheetProtocol } from './cheat-sheet-protocol'
 import { registerScalpelInternalProtocol, registerScalpelInternalSchemePrivileges } from './plugins/protocol'
@@ -555,7 +556,7 @@ app.whenReady().then(() => {
         .then((item) => {
           if (!item?.name) return
           const version = store.get(PROFILE_VERSION_KEY) === 2 ? 2 : 1
-          return shell.openExternal(externalLinkUrl(target, item, version))
+          return shell.openExternal(externalLinkUrl(target, item, version, getLocale()))
         })
         .catch((e) => recordMainDiagnostic('open-external-link', e))
         .finally(() => {

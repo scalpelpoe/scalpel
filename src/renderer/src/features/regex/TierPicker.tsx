@@ -1,6 +1,7 @@
 // Tier art is resolved at module load for TIER_MAP/ZANA_MAP_TIERS below; since the
 // regex tool is PoE1-specific (poe.re tier schema), pull from the PoE1 sheet.
 import itemIcons from '@scalpel/item-data/poe1.json'
+import { m } from '@shared/paraglide/messages.js'
 import { FilterChip } from '../../components/primitives/FilterChip'
 
 const icons = itemIcons as Record<string, string>
@@ -113,13 +114,13 @@ export function TierPicker({
     >
       <div className="flex gap-[4px] mb-[4px]">
         <FilterChip
-          label="Originator"
+          label={m.regex_maps_tier_originator()}
           active={tradeOriginator}
           onClick={() => setTradeOriginator((v) => !v)}
           color="#dddddd"
         />
         <FilterChip
-          label="8-mod Corrupted"
+          label={m.regex_maps_tier_8mod()}
           active={tradeCorrupted8mod}
           onClick={() => setTradeCorrupted8mod((v) => !v)}
           color="#ef5350"
@@ -132,7 +133,7 @@ export function TierPicker({
               key={t}
               icon={ORIGINATOR_TIER_ICONS[t]}
               size={38}
-              title={`Originator Tier ${t}`}
+              title={m.regex_maps_tier_originator_title({ tier: t })}
               disabled={disabled}
               onClick={() => searchMapTrade(t, false)}
             />
@@ -140,7 +141,7 @@ export function TierPicker({
           <TierButton
             icon={MAP_TIER_ICONS.nightmare}
             size={38}
-            title="Nightmare"
+            title={m.regex_maps_nightmare()}
             disabled={disabled}
             onClick={() => searchMapTrade(16, true)}
           />
@@ -162,7 +163,7 @@ export function TierPicker({
                   key={t}
                   icon={tierIcons[t]}
                   size={26}
-                  title={`Tier ${t}`}
+                  title={m.regex_maps_tier_title({ tier: t })}
                   disabled={disabled}
                   onClick={() => searchMapTrade(t, false)}
                 />
@@ -187,12 +188,12 @@ export function TierPicker({
               onMouseLeave={(e) => {
                 e.currentTarget.style.background = showAllTiers ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.05)'
               }}
-              title="Show all tiers"
+              title={m.regex_maps_tier_show_all_title()}
             >
               <span className="text-[9px] font-semibold text-text-dim leading-tight text-center">
-                All
+                {m.regex_maps_tier_all()}
                 <br />
-                tiers
+                {m.regex_maps_tier_tiers()}
               </span>
             </button>
             {[14, 15, 16].map((t) => (
@@ -200,7 +201,7 @@ export function TierPicker({
                 key={t}
                 icon={tierIcons[t]}
                 size={38}
-                title={`Tier ${t}`}
+                title={m.regex_maps_tier_title({ tier: t })}
                 disabled={disabled}
                 onClick={() => searchMapTrade(t, false)}
               />
@@ -208,7 +209,7 @@ export function TierPicker({
             <TierButton
               icon={MAP_TIER_ICONS.nightmare}
               size={38}
-              title="Nightmare"
+              title={m.regex_maps_nightmare()}
               disabled={disabled}
               onClick={() => searchMapTrade(16, true)}
             />

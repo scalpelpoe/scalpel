@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Save, Plus, FSevenKey } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
 import { DismissibleTip } from '../../shared/DismissibleTip'
 import { poeRegexMaxLength } from './regex-engine'
 import {
@@ -7,6 +8,7 @@ import {
   useRegexKey,
   ensureLegacyRegexKeysMigrated,
   usePersistedBool,
+  usePersistedString,
   TabSeparator,
 } from './mapmods-helpers'
 import poereIconTight from '../../assets/other/poere-logo-tight.svg'
@@ -26,9 +28,11 @@ import { VendorPoe1Generator } from './VendorPoe1Generator'
 import { TabletGenerator } from './TabletGenerator'
 import { RelicGenerator } from './RelicGenerator'
 import { usePoeVersion } from '../../shared/poe-version-context'
+import { useCurrentLocale } from '../../shared/locale'
+import type { RegexLanguage } from '@shared/data/regex/regex-language'
 import { HotkeyField } from '../../components/primitives/HotkeyField'
 import { PresetColorPicker } from './PresetColorPicker'
-import type { GeneratorConfig, GeneratorHandle, GeneratorKey } from './generator-types'
+import type { GeneratorHandle, GeneratorKey } from './generator-types'
 import type { AppSettings, RegexPreset, RegexPresetTag, RuntimeSettings } from '@shared/types'
 import type { HotkeySlot } from '../../components/primitives/hotkey-collisions'
 
@@ -50,21 +54,21 @@ interface Props {
  *  Generator availability is per-game: PoE1 uses Maps + Vendor + Flasks + Custom;
  *  PoE2 uses Waystones + Tablet + Vendor + Relic + Custom. */
 const GENERATORS_POE1 = [
-  { key: 'maps', label: 'Maps' },
-  { key: 'vendor', label: 'Vendor' },
-  { key: 'flasks', label: 'Flasks' },
-  { key: 'items', label: 'Items' },
-  { key: 'beasts', label: 'Beasts' },
-  { key: 'custom', label: 'Custom' },
-] as const satisfies readonly GeneratorConfig[]
+  { key: 'maps', label: () => m.regex_tab_maps() },
+  { key: 'vendor', label: () => m.regex_tab_vendor() },
+  { key: 'flasks', label: () => m.regex_tab_flasks() },
+  { key: 'items', label: () => m.regex_tab_items() },
+  { key: 'beasts', label: () => m.regex_tab_beasts() },
+  { key: 'custom', label: () => m.regex_tab_custom() },
+] as const
 
 const GENERATORS_POE2 = [
-  { key: 'waystones', label: 'Waystones' },
-  { key: 'tablet', label: 'Tablet' },
-  { key: 'vendor', label: 'Vendor' },
-  { key: 'relic', label: 'Relic' },
-  { key: 'custom', label: 'Custom' },
-] as const satisfies readonly GeneratorConfig[]
+  { key: 'waystones', label: () => m.regex_tab_waystones() },
+  { key: 'tablet', label: () => m.regex_tab_tablet() },
+  { key: 'vendor', label: () => m.regex_tab_vendor() },
+  { key: 'relic', label: () => m.regex_tab_relic() },
+  { key: 'custom', label: () => m.regex_tab_custom() },
+] as const
 
 export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Element {
   // Move legacy unsuffixed regex-tool keys into the poe1: namespace before any
@@ -72,13 +76,23 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   ensureLegacyRegexKeysMigrated()
   const key = useRegexKey()
   const poeVersion = usePoeVersion()
+  const appLocale = useCurrentLocale()
+  const [regexLangOverride, setRegexLangOverride] = usePersistedString<string>(key('regex-lang'), '')
+  const regexLang: RegexLanguage =
+    poeVersion === 2
+      ? regexLangOverride === 'en' || regexLangOverride === 'tr'
+        ? regexLangOverride
+        : appLocale === 'tr'
+          ? 'tr'
+          : 'en'
+      : 'en'
   const maxLength = poeRegexMaxLength(poeVersion)
   const GENERATORS = poeVersion === 2 ? GENERATORS_POE2 : GENERATORS_POE1
   const defaultGenerator = GENERATORS[0].key as GeneratorKey
 
   const [generator, _setGenerator] = useState<GeneratorKey>(() =>
     loadStorage(key('generator'), defaultGenerator, (s) =>
-      (GENERATORS as readonly GeneratorConfig[]).some((g) => g.key === s) ? (s as GeneratorKey) : defaultGenerator,
+      GENERATORS.some((g) => g.key === s) ? (s as GeneratorKey) : defaultGenerator,
     ),
   )
 
@@ -387,7 +401,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     <FilterChip
       label={
         <>
-          <FSevenKey size={12} theme="outline" fill="currentColor" /> Save &amp; Bind
+          <FSevenKey size={12} theme="outline" fill="currentColor" /> {m.regex_save_and_bind()}
         </>
       }
       active={saveOpen}
@@ -399,7 +413,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     <FilterChip
       label={
         <>
-          <Save size={12} theme="outline" fill="currentColor" /> Load
+          <Save size={12} theme="outline" fill="currentColor" /> {m.regex_load()}
         </>
       }
       active={loadOpen}
@@ -415,7 +429,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     <FilterChip
       label={
         <>
-          <Plus size={12} theme="outline" fill="currentColor" /> Start New
+          <Plus size={12} theme="outline" fill="currentColor" /> {m.regex_start_new()}
         </>
       }
       solidInactive
@@ -434,12 +448,14 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       }}
     >
       <div className="flex flex-col gap-2">
-        <span className="text-[9px] text-text-dim font-semibold uppercase tracking-wider">Saved Regex Name</span>
+        <span className="text-[9px] text-text-dim font-semibold uppercase tracking-wider">
+          {m.regex_saved_name_label()}
+        </span>
         {/* Name + color row */}
         <div className="flex gap-2 items-center">
           <input
             type="text"
-            placeholder="Name (e.g. Vendor rares, High tier waystones)"
+            placeholder={m.regex_saved_name_placeholder()}
             value={presetName}
             onChange={(e) => setPresetName(e.target.value)}
             className="flex-1 min-w-0 text-[11px] bg-black/30 rounded px-3 py-[6px] text-text outline-none"
@@ -465,12 +481,10 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
         <HotkeyField
           value={boundHotkey}
           onChange={(h) => void (h ? bindHotkey(h) : unbindHotkey())}
-          placeholder="Set hotkey for this regex (optional)"
+          placeholder={m.regex_hotkey_placeholder()}
         />
 
-        <DismissibleTip id="regex-tool.macro-tag">
-          Tip: Set a hotkey to paste this regex in-game, and a color to find it faster!
-        </DismissibleTip>
+        <DismissibleTip id="regex-tool.macro-tag">{m.regex_save_tip()}</DismissibleTip>
       </div>
     </div>
   )
@@ -496,6 +510,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen: closeSharedPanels,
+    regexLang,
   }
 
   // Extension point: add a case here to render a new generator. Each generator owns its
@@ -541,14 +556,14 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
                 setRegex(e.target.value)
                 activeHandleRef.current?.setRegexText?.(e.target.value)
               }}
-              placeholder="Paste your custom regex here"
+              placeholder={m.regex_custom_placeholder()}
               spellCheck={false}
               className="value flex-1 min-w-0 bg-transparent border-none outline-none font-mono placeholder:text-text-dim"
               style={{ color: isOverLimit ? '#ef5350' : undefined }}
             />
           ) : (
             <span className="value select-all" style={{ color: isOverLimit ? '#ef5350' : undefined }}>
-              {regex || <span className="dim">Select mods to generate regex</span>}
+              {regex || <span className="dim">{m.regex_empty_prompt()}</span>}
             </span>
           )}
           <button
@@ -559,20 +574,32 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
             disabled={!regex}
             className="primary disabled:opacity-30 disabled:cursor-default"
           >
-            {copied ? 'Copied!' : 'Copy'}
+            {copied ? m.regex_copied() : m.regex_copy()}
           </button>
         </div>
         <div className="grid grid-cols-3 items-center mt-1">
-          <div className="flex justify-start">
+          <div className="flex justify-start items-center gap-1">
             <InfoChip size="sm">
-              <span className="text-text-dim">{regex ? 'active' : 'empty'}</span>
+              <span className="text-text-dim">{regex ? m.regex_status_active() : m.regex_status_empty()}</span>
             </InfoChip>
+            {poeVersion === 2 && (
+              <InfoChip size="sm" className="!px-[6px]">
+                <button
+                  type="button"
+                  onClick={() => setRegexLangOverride(regexLang === 'tr' ? 'en' : 'tr')}
+                  title={m.regex_lang_toggle_title()}
+                  className="text-[9px] font-bold uppercase tracking-wider border-none bg-transparent cursor-pointer p-0 text-accent"
+                >
+                  {regexLang.toUpperCase()}
+                </button>
+              </InfoChip>
+            )}
           </div>
           <div className="flex justify-center">
             <InfoChip size="sm">
               {(() => {
                 const url = poeVersion === 2 ? POE2_RE_URL : POE_RE_URL
-                const label = poeVersion === 2 ? 'Powered by poe2.re' : 'Powered by poe.re'
+                const label = poeVersion === 2 ? m.regex_powered_by_poe2() : m.regex_powered_by_poe()
                 return (
                   <a
                     href={url}
@@ -611,7 +638,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
                     e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
                   }}
                 >
-                  Clear
+                  {m.regex_clear()}
                 </button>
               </span>
             </InfoChip>
@@ -642,7 +669,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
                   if (generator !== g.key) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
                 }}
               >
-                {g.label}
+                {g.label()}
               </button>
             </Fragment>
           )

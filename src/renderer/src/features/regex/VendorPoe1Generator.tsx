@@ -28,6 +28,7 @@ import socketColorless from '../../assets/sockets/socket-colorless.png'
 import socketLink from '../../assets/sockets/socket-link.png'
 import type { RegexPreset, RegexPresetTag } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Per-category-tab icon. */
 const TAB_ICONS: Record<VendorPoe1TabKey, typeof Magic> = {
@@ -112,9 +113,27 @@ function vendorPoe1GroupSummary(group: VendorPoe1Settings): string[] {
   counts.gems = group.gems.length
 
   const parts: string[] = []
-  if (counts.links) parts.push(`${counts.links} ${counts.links === 1 ? 'link' : 'links'}`)
-  if (counts.item) parts.push(`${counts.item} ${counts.item === 1 ? 'mod' : 'mods'}`)
-  if (counts.gems) parts.push(`${counts.gems} ${counts.gems === 1 ? 'gem' : 'gems'}`)
+  if (counts.links) {
+    parts.push(
+      counts.links === 1
+        ? m.regex_vendor_count_link_one({ count: counts.links })
+        : m.regex_vendor_count_link_many({ count: counts.links }),
+    )
+  }
+  if (counts.item) {
+    parts.push(
+      counts.item === 1
+        ? m.regex_vendor_count_mod_one({ count: counts.item })
+        : m.regex_vendor_count_mod_many({ count: counts.item }),
+    )
+  }
+  if (counts.gems) {
+    parts.push(
+      counts.gems === 1
+        ? m.regex_vendor_count_gem_one({ count: counts.gems })
+        : m.regex_vendor_count_gem_many({ count: counts.gems }),
+    )
+  }
   return parts
 }
 
@@ -276,7 +295,7 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
           <FilterChip
             label={
               <>
-                <Search size={12} theme="outline" fill="currentColor" /> Search
+                <Search size={12} theme="outline" fill="currentColor" /> {m.regex_search_chip()}
               </>
             }
             active={searchOpen}
@@ -307,7 +326,7 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
           <div className="relative">
             <input
               type="text"
-              placeholder="Search options..."
+              placeholder={m.regex_search_options_placeholder()}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
@@ -340,7 +359,9 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
               const summary = vendorPoe1GroupSummary(g)
               return (
                 <Fragment key={`group-${i}`}>
-                  {i > 0 && <span className="text-[9px] font-bold text-text-dim px-[2px] shrink-0">AND</span>}
+                  {i > 0 && (
+                    <span className="text-[9px] font-bold text-text-dim px-[2px] shrink-0">{m.regex_vendor_and()}</span>
+                  )}
                   <button
                     onClick={() => selectGroup(i)}
                     className="flex items-center gap-1 px-2 py-[4px] rounded text-[11px] font-semibold border-none cursor-pointer shrink-0"
@@ -351,11 +372,11 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
                   >
                     <span className="flex items-center gap-1.5">
                       {summary.length === 0 ? (
-                        <span style={{ fontWeight: 500 }}>empty</span>
+                        <span style={{ fontWeight: 500 }}>{m.regex_status_empty()}</span>
                       ) : (
                         summary.map((p, idx) => (
                           <Fragment key={p}>
-                            {idx > 0 && <span className="font-bold">OR</span>}
+                            {idx > 0 && <span className="font-bold">{m.regex_vendor_or()}</span>}
                             <span style={{ fontWeight: 500 }}>{p}</span>
                           </Fragment>
                         ))
@@ -389,12 +410,10 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
                 e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
               }}
             >
-              <Plus size={12} theme="outline" fill="currentColor" /> Group
+              <Plus size={12} theme="outline" fill="currentColor" /> {m.regex_vendor_group_btn()}
             </button>
           </div>
-          <DismissibleTip id="vendor-poe1.groups">
-            Conditions in a group match with OR; separate groups must all match (AND).
-          </DismissibleTip>
+          <DismissibleTip id="vendor-poe1.groups">{m.regex_vendor_group_tip()}</DismissibleTip>
         </div>
       )}
 
@@ -430,7 +449,11 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
               >
                 <span className="flex items-center gap-[6px]">
                   <Icon size={15} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} />
-                  {t.label}
+                  {t.key === 'links'
+                    ? m.regex_vendor_tab_links()
+                    : t.key === 'item'
+                      ? m.regex_vendor_tab_item()
+                      : m.regex_vendor_tab_gems()}
                 </span>
                 {count > 0 && (
                   <span style={{ transform: 'translateY(1px)' }}>

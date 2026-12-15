@@ -10,6 +10,7 @@ import { PlaceholderTile } from './PlaceholderTile'
 import { ThumbnailTile } from './ThumbnailTile'
 import { UrlPasteRow } from './UrlPasteRow'
 import { stripIpcErrorWrapper } from '@renderer/shared/utils'
+import { m } from '@shared/paraglide/messages.js'
 
 interface CategoryCardProps {
   category: CheatSheetCategory
@@ -41,12 +42,12 @@ export function CategoryCard({
   if (confirming) {
     return (
       <div className="bg-black/15 rounded p-[8px] flex items-center gap-2">
-        <span className="text-xs text-text-dim flex-1">Delete category &quot;{category.name}&quot;?</span>
+        <span className="text-xs text-text-dim flex-1">{m.cheatsheets_delete_category({ name: category.name })}</span>
         <button onClick={onRemove} className="text-[11px] px-3 py-1 bg-danger/20">
-          Confirm
+          {m.history_confirm()}
         </button>
         <button onClick={() => setConfirming(false)} className="text-[11px] px-3 py-1">
-          Cancel
+          {m.filter_picker_cancel()}
         </button>
       </div>
     )
@@ -79,7 +80,7 @@ export function CategoryCard({
       <div className="flex gap-[6px] items-center">
         <div
           className="category-grab cursor-grab text-text-dim hover:text-text shrink-0 flex items-center justify-center w-5 h-5"
-          title="Drag to reorder"
+          title={m.regex_remote_drag_title()}
         >
           <Drag size={14} theme="outline" fill="currentColor" />
         </div>

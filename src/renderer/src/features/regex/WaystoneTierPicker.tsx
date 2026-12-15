@@ -1,3 +1,5 @@
+import { m } from '@shared/paraglide/messages.js'
+
 export function WaystoneTierPicker({
   onPick,
   searching,
@@ -8,7 +10,7 @@ export function WaystoneTierPicker({
   return (
     <div className="px-3 py-[8px]" style={{ background: 'var(--bg-solid)' }}>
       <div className="text-[11px] uppercase tracking-wider font-bold text-text mb-2">
-        {searching ? 'Searching...' : 'Buy waystone - pick tier'}
+        {searching ? m.regex_searching_ellipsis() : m.regex_waystone_pick_tier()}
       </div>
       <div className="grid grid-cols-8 gap-1">
         {Array.from({ length: 16 }, (_, i) => i + 1).map((t) => (

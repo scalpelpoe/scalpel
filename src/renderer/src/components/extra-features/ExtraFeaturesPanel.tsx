@@ -9,6 +9,7 @@ import cheatSheetsArt from '../../assets/extra-features/cheat.png'
 import regexRemoteArt from '../../assets/extra-features/remote.png'
 import whiteboardArt from '../../assets/extra-features/whiteboard.png'
 import pluginsArt from '../../assets/extra-features/Plugin.png'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   settings: RuntimeSettings
@@ -49,7 +50,7 @@ export function ExtraFeaturesPanel({
   // game (mirrors MacrosTab's visibleAppMacros filter). -1 when none exists.
   const findMacroIndex = (action: AppMacroAction): number =>
     (settings.appMacros ?? []).findIndex(
-      (m) => m.action === action && scopeAppliesTo(appMacroEffectiveScope(m), currentGame),
+      (mac) => mac.action === action && scopeAppliesTo(appMacroEffectiveScope(mac), currentGame),
     )
 
   // Read the current hotkey for an app-macro feature.
@@ -74,13 +75,13 @@ export function ExtraFeaturesPanel({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="section-title">Additional Tools & Plugins</h2>
+        <h2 className="section-title">{m.extras_heading()}</h2>
       </div>
 
       <FeatureCard
         icon={<img src={cheatSheetsArt} alt="" className="w-full h-full object-cover rounded" />}
-        title="Cheat Sheets"
-        blurb="Overlay level zone maps or your own reference images while you play."
+        title={m.extras_cheat_sheets_title()}
+        blurb={m.extras_cheat_sheets_blurb()}
         bgArt={cheatSheetsArt}
         bgArtOpacity={0.2}
         bgMaskImage="linear-gradient(to right, black 0%, black 33%, transparent 65%)"
@@ -92,13 +93,13 @@ export function ExtraFeaturesPanel({
             void updateProfile('cheatSheets', { ...cheatSheets, globalHotkey: hotkey })
           }}
         />
-        <CardLink label="Set up sheets in Settings" onClick={() => onOpenSettingsTab('cheatsheets')} />
+        <CardLink label={m.extras_cheat_sheets_link()} onClick={() => onOpenSettingsTab('cheatsheets')} />
       </FeatureCard>
 
       <FeatureCard
         icon={<img src={regexRemoteArt} alt="" className="w-full h-full object-cover rounded" />}
-        title="Regex Remote"
-        blurb="Pop a floating regex box next to a vendor or stash to copy your regex strings."
+        title={m.extras_regex_remote_title()}
+        blurb={m.extras_regex_remote_blurb()}
         bgArt={regexRemoteArt}
       >
         <HotkeyField
@@ -109,14 +110,14 @@ export function ExtraFeaturesPanel({
           onClick={() => resetRegexRemotePositions()}
           className="btn-ghost text-[11px] text-text-dim hover:text-text self-start px-3 py-1.5"
         >
-          Reset pad positions
+          {m.extras_reset_pads()}
         </button>
       </FeatureCard>
 
       <FeatureCard
         icon={<img src={whiteboardArt} alt="" className="w-full h-full object-cover rounded" />}
-        title="Whiteboard"
-        blurb="Measure skill radius, make notes, or just draw a pretty picture on top of the game."
+        title={m.extras_whiteboard_title()}
+        blurb={m.extras_whiteboard_blurb()}
         bgArt={whiteboardArt}
       >
         <HotkeyField value={macroHotkey('toggleWhiteboard')} onChange={(h) => setMacroHotkey('toggleWhiteboard', h)} />
@@ -124,18 +125,18 @@ export function ExtraFeaturesPanel({
 
       <FeatureCard
         icon={<img src={pluginsArt} alt="" className="w-full h-full object-cover rounded" />}
-        title="Plugins"
-        blurb="Install community add-ons that extend Scalpel with extra tools."
+        title={m.extras_plugins_title()}
+        blurb={m.extras_plugins_blurb()}
         bgArt={pluginsArt}
       >
-        <CardLink label="Browse & install in Settings" onClick={() => onOpenSettingsTab('plugins')} />
+        <CardLink label={m.extras_plugins_link()} onClick={() => onOpenSettingsTab('plugins')} />
       </FeatureCard>
 
       <div className="bg-white/[0.04] rounded px-3 py-2 flex items-center justify-start gap-2">
         <button onClick={onHideTab} className="text-[11px] text-text-dim px-3 py-1.5">
-          Hide this tab
+          {m.extras_hide_tab()}
         </button>
-        <span className="text-[10px] text-text-dim opacity-70">You can re-enable this from Settings &gt; View.</span>
+        <span className="text-[10px] text-text-dim opacity-70">{m.extras_hide_tab_hint()}</span>
       </div>
     </div>
   )

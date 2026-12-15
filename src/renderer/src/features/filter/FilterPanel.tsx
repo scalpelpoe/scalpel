@@ -14,6 +14,7 @@ import { UniquesForBase } from './filter-panel/UniquesForBase'
 import { ZoneToggle } from './filter-panel/ZoneToggle'
 import type { FilterPanelProps, PendingThreshold } from './filter-panel/types'
 import { useBreakpointHoming } from './filter-panel/useBreakpointHoming'
+import { m } from '@shared/paraglide/messages.js'
 
 export function FilterPanel({
   data,
@@ -93,11 +94,11 @@ export function FilterPanel({
   // -- downstream callers fall back to single-block behavior in that case.
   const activeChain = ((): typeof data.matches | undefined => {
     if (!displayMatch) return undefined
-    const idx = data.matches.findIndex((m) => m.blockIndex === displayMatch.blockIndex)
+    const idx = data.matches.findIndex((entry) => entry.blockIndex === displayMatch.blockIndex)
     if (idx < 0) return undefined
     return data.matches.slice(0, idx + 1)
   })()
-  const continuePreamble = activeChain?.slice(0, -1).map((m) => m.block) ?? []
+  const continuePreamble = activeChain?.slice(0, -1).map((entry) => entry.block) ?? []
 
   // Where this item lands once the active tier stops naming it. Resolved in the
   // main process: the renderer's match list stops at the active block, so it has
@@ -207,16 +208,16 @@ export function FilterPanel({
                 {displayMatch?.block.tierTag
                   ? (() => {
                       const t = displayMatch.block.tierTag!.tier
-                      const m = t.match(/^t(\d+)(.*)/)
-                      return m
-                        ? `T${m[1]}${m[2] ? ` ${m[2]}` : ''}`
+                      const tierMatch = t.match(/^t(\d+)(.*)/)
+                      return tierMatch
+                        ? `T${tierMatch[1]}${tierMatch[2] ? ` ${tierMatch[2]}` : ''}`
                         : t === 'exhide'
-                          ? 'Hidden'
+                          ? m.filter_tier_hidden()
                           : t === 'restex'
-                            ? 'Rest'
+                            ? m.filter_tier_rest()
                             : t
                     })()
-                  : `Block #${displayMatch?.blockIndex ?? '?'}`}
+                  : m.filter_block_number({ index: displayMatch?.blockIndex ?? '?' })}
               </span>
               {displayMatch?.block.tierTag?.typePath && (
                 <span className="text-[10px]">{displayMatch.block.tierTag.typePath.replace(/->/g, ' > ')}</span>
@@ -235,7 +236,7 @@ export function FilterPanel({
 
           {hasBreakpoints && (
             <BreakpointEditor
-              label="Stack Size Thresholds"
+              label={m.filter_thresholds_stack()}
               thresholdType="stack"
               startValue={1}
               minBoundary={2}
@@ -248,7 +249,7 @@ export function FilterPanel({
 
           {hasQualityBreakpoints && (
             <BreakpointEditor
-              label="Quality Thresholds"
+              label={m.filter_thresholds_quality()}
               thresholdType="quality"
               suffix="%"
               startValue={0}
@@ -262,7 +263,7 @@ export function FilterPanel({
 
           {hasStrandBreakpoints && (
             <BreakpointEditor
-              label="Strand Thresholds"
+              label={m.filter_thresholds_strand()}
               thresholdType="strand"
               startValue={0}
               minBoundary={1}
@@ -294,7 +295,7 @@ export function FilterPanel({
             </div>
           ) : (
             <div className="p-3 bg-bg-card rounded text-text-dim text-center text-[12px]">
-              No filter blocks match this item - it uses default visibility.
+              {m.filter_no_matching_blocks()}
             </div>
           )}
         </div>

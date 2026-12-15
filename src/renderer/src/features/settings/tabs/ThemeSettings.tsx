@@ -6,6 +6,40 @@ import { resolveActivePalette } from '@shared/theme/active'
 import { applyPalette, applyVars } from '@renderer/shared/apply-theme'
 import { CollapsibleSection } from '@renderer/shared/CollapsibleSection'
 import { ThemePresetGrid, applyThemePreset } from '@renderer/shared/ThemePresetGrid'
+import { m } from '@shared/paraglide/messages.js'
+
+function getThemeFieldLabel(key: keyof ThemePalette): string {
+  switch (key) {
+    case 'bgSolid':
+      return m.theme_field_bg_solid()
+    case 'bgCard':
+      return m.theme_field_bg_card()
+    case 'accent':
+      return m.theme_field_accent()
+    case 'match':
+      return m.theme_field_match()
+    case 'secondaryMatch':
+      return m.theme_field_secondary_match()
+    case 'text':
+      return m.theme_field_text()
+    case 'textDim':
+      return m.theme_field_text_dim()
+    case 'border':
+      return m.theme_field_border()
+    case 'danger':
+      return m.theme_field_danger()
+    case 'warn':
+      return m.theme_field_warn()
+    case 'dangerBg':
+      return m.theme_field_danger_bg()
+    case 'hideColor':
+      return m.theme_field_filter_hide()
+    case 'showColor':
+      return m.theme_field_filter_show()
+    case 'minimalColor':
+      return m.theme_field_filter_minimal()
+  }
+}
 
 interface EyeDropperResult {
   sRGBHex: string
@@ -113,32 +147,32 @@ export function ThemeSettings({ settings, update, updateMany }: Props): JSX.Elem
   const presetList: ThemePreset[] = useMemo(
     () =>
       settings.customThemePalette
-        ? [...PRESETS, { id: CUSTOM_THEME_ID, name: 'Custom', palette: settings.customThemePalette }]
+        ? [...PRESETS, { id: CUSTOM_THEME_ID, name: m.common_custom(), palette: settings.customThemePalette }]
         : PRESETS,
     [settings.customThemePalette],
   )
 
   return (
     <>
-      <div className="settings-section-title mt-3">Theme</div>
+      <div className="settings-section-title mt-3">{m.theme_heading()}</div>
 
       <section>
-        <label>Presets</label>
+        <label>{m.theme_presets()}</label>
         <ThemePresetGrid presets={presetList} selectedId={dirty ? '' : settings.themeId} onSelect={selectPreset} />
       </section>
 
       <section>
-        <CollapsibleSection title={<label className="cursor-pointer">Customize</label>}>
+        <CollapsibleSection title={<label className="cursor-pointer">{m.theme_customize()}</label>}>
           <>
             <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 mt-[6px]">
               {FIELDS.map((f) => (
                 <label key={f.key} className="flex items-center justify-between gap-2 text-[11px] text-text-dim">
-                  <span>{f.label}</span>
+                  <span>{getThemeFieldLabel(f.key) || f.label}</span>
                   <span className="flex items-center gap-1.5">
                     {EyeDropperApi && (
                       <button
                         type="button"
-                        title="Pick color from screen"
+                        title={m.theme_pick_screen()}
                         onClick={(e) => {
                           e.preventDefault()
                           void pickFromScreen(f.key)
@@ -164,14 +198,14 @@ export function ThemeSettings({ settings, update, updateMany }: Props): JSX.Elem
                 disabled={!dirty}
                 className={`text-[11px] px-3 py-1.5 ${dirty ? 'bg-accent text-bg-solid' : 'text-text-dim opacity-50'}`}
               >
-                Save custom theme
+                {m.theme_save_custom()}
               </button>
               <button
                 onClick={reset}
                 disabled={!dirty}
                 className={`text-[11px] px-3 py-1.5 text-text-dim ${dirty ? '' : 'opacity-50'}`}
               >
-                Reset
+                {m.price_check_reset()}
               </button>
             </div>
           </>

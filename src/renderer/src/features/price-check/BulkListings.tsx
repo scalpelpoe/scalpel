@@ -3,6 +3,7 @@ import { zebraRowBg } from '../../shared/utils'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { formatPriceTooltip } from '../../shared/currency-short-labels'
 import { HoverTooltip } from '../../shared/HoverTooltip'
+import { m } from '@shared/paraglide/messages.js'
 
 export function BulkListings({
   bulkListings,
@@ -29,7 +30,9 @@ export function BulkListings({
             </HoverTooltip>
 
             {/* Stock */}
-            <span className="text-[10px] text-text-dim shrink-0">{l.stock} in stock</span>
+            <span className="text-[10px] text-text-dim shrink-0">
+              {m.price_check_bulk_in_stock({ stock: l.stock })}
+            </span>
 
             {/* Seller */}
             <div className="flex-1 overflow-hidden">
@@ -44,9 +47,10 @@ export function BulkListings({
                   try {
                     await navigator.clipboard.writeText(l.whisper!)
                     const btn = e.currentTarget
-                    btn.textContent = 'Copied!'
+                    const resetLabel = m.price_check_whisper()
+                    btn.textContent = m.price_check_copied()
                     setTimeout(() => {
-                      btn.textContent = 'Whisper'
+                      btn.textContent = resetLabel
                     }, 1500)
                   } catch {}
                 }}
@@ -60,7 +64,7 @@ export function BulkListings({
                   e.currentTarget.style.color = 'var(--text-dim)'
                 }}
               >
-                Whisper
+                {m.price_check_whisper()}
               </button>
             )}
           </div>
@@ -68,7 +72,7 @@ export function BulkListings({
       })}
       {total != null && total > bulkListings.length && (
         <div className="px-[10px] py-1 text-[9px] text-text-dim text-center">
-          Showing {bulkListings.length} of {total} sellers
+          {m.price_check_bulk_showing({ shown: bulkListings.length, total })}
         </div>
       )}
     </div>

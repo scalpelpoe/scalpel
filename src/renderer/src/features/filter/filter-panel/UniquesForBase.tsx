@@ -3,6 +3,7 @@ import { iconFor, RARITY_COLORS } from '@renderer/shared/constants'
 import { ItemRowContent } from '@renderer/shared/ItemRowContent'
 import { Skeleton } from '@renderer/shared/Skeleton'
 import { createMomentumScrollHandler } from '@renderer/shared/momentumScroll'
+import { m } from '@shared/paraglide/messages.js'
 
 type PriceMap = Record<string, { chaosValue: number; divineValue?: number } | null>
 
@@ -93,7 +94,7 @@ export function UniquesForBase({ baseType, itemClass }: { baseType: string; item
             <button
               key={name}
               onClick={() => window.api.lookupBaseType(baseType, itemClass, 'Unique', name)}
-              title={`Switch to ${name}`}
+              title={m.overlay_switch_to({ name })}
               className="unique-card flex flex-col items-center justify-between gap-1 w-[120px] shrink-0 px-2 py-2 rounded cursor-pointer bg-bg-card hover:bg-bg-hover transition-colors"
             >
               <ItemRowContent

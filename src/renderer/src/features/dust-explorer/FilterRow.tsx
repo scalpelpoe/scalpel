@@ -5,6 +5,22 @@ import { RemoveButton } from '../../components/RemoveButton'
 import type { ActiveFilter, FilterType } from './types'
 import { ALL_FILTER_TYPES, FILTER_LABELS } from './constants'
 import { scaleRange, formatDust, formatRatio } from './utils'
+import { m } from '@shared/paraglide/messages.js'
+
+function getDustFilterLabel(type: FilterType): string {
+  switch (type) {
+    case 'name':
+      return m.dust_filter_name()
+    case 'chaosValue':
+      return m.dust_filter_price()
+    case 'dustIlvl84':
+      return m.dust_filter_value()
+    case 'dustPerChaos':
+      return m.dust_filter_dpc()
+    case 'dustPerChaosPerSlot':
+      return m.dust_filter_dpcs()
+  }
+}
 
 interface FilterRowProps {
   filter: ActiveFilter
@@ -55,7 +71,7 @@ export function FilterRow({
       >
         {availableTypes.map((t) => (
           <option key={t} value={t}>
-            {FILTER_LABELS[t]}
+            {getDustFilterLabel(t) || FILTER_LABELS[t]}
           </option>
         ))}
       </select>
@@ -63,7 +79,7 @@ export function FilterRow({
       {f.type === 'name' ? (
         <input
           type="text"
-          placeholder="Filter uniques by name"
+          placeholder={m.dust_filter_by_name()}
           value={f.value}
           onChange={(e) => onUpdate(idx, { value: e.target.value })}
           className="flex-1 bg-black/25 border border-[rgba(80,80,110,0.3)] rounded-full px-[10px] text-[11px] text-text outline-none h-[25px] box-border bg-black/30"
@@ -193,16 +209,16 @@ export function EmptyFilterRow({ onAdd }: EmptyFilterRowProps): JSX.Element {
         style={{ padding: '0 24px 0 8px' }}
       >
         <option value="" disabled hidden>
-          Add Filter
+          {m.dust_add_filter()}
         </option>
         {ALL_FILTER_TYPES.map((t) => (
           <option key={t} value={t}>
-            {FILTER_LABELS[t]}
+            {getDustFilterLabel(t) || FILTER_LABELS[t]}
           </option>
         ))}
       </select>
       <div className="flex-1 bg-black/[0.15] border border-border rounded-full px-[10px] text-[11px] text-text-dim opacity-40 h-[25px] flex items-center box-border">
-        Select a filter to begin...
+        {m.dust_select_filter_hint()}
       </div>
     </div>
   )

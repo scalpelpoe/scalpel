@@ -1,4 +1,6 @@
 import { waystoneRegex, type WaystoneRegex } from './vendor/waystones/Waystone.Gen'
+import type { RegexLanguage } from './regex-language'
+import { WAYSTONE_MODS_TR } from './tr/waystone-mods-tr'
 
 /** PoE2 waystone affix type. Used for display grouping in the picker (Prefixes /
  *  Suffixes sections) -- either affix can be placed in the Want or Avoid column.
@@ -24,6 +26,10 @@ export interface WaystoneMod {
   /** poe2.re affix tags (e.g. "map_key_high", "default"). Carried through for future
    *  grouping; not used by the engine. */
   tags: string[]
+  /** Localized search keywords (used in TR mode so untranslated mods stay searchable). */
+  searchText?: string
+  /** Whether `text`/`regex` comes from an official localized client string. */
+  translated?: boolean
 }
 
 /** Format the raw vendor text for display: the generated source uses `##%`/`##`
@@ -46,3 +52,18 @@ function tokensToMods(data: WaystoneRegex[]): WaystoneMod[] {
 }
 
 export const WAYSTONE_MODS: WaystoneMod[] = tokensToMods(waystoneRegex)
+
+export function getWaystoneMods(lang: RegexLanguage = 'en'): WaystoneMod[] {
+  if (lang === 'en') return WAYSTONE_MODS
+  return WAYSTONE_MODS.map((m) => {
+    const tr = WAYSTONE_MODS_TR[m.id]
+    if (!tr) return m
+    return {
+      ...m,
+      text: tr.text,
+      regex: tr.regex,
+      searchText: tr.searchText,
+      translated: tr.translated,
+    }
+  })
+}

@@ -1,4 +1,5 @@
 import { Down, Right } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
 import { InfoChip } from '../../shared/InfoChip'
 import { formatModText, RegexCheckbox, ROW_LABEL_CLASS } from './mapmods-helpers'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
@@ -7,8 +8,9 @@ import { zebraRowBg } from '../../shared/utils'
 export interface ModListMod {
   id: string | number
   text: string
-  /** Secondary line for map reward percentages. */
+  /** Secondary line for map reward percentages or localized subtitle. */
   detail?: string
+  detailTitle?: string
   /** Short labels rendered on the right, in order (e.g. "NM" for nightmare, "P"/"S"
    *  for a map mod's affix). `title` is the hover text spelling out the label. */
   badges?: ModListBadge[]
@@ -103,20 +105,20 @@ export function ModList({
               )}
             </div>
             {!isCollapsed &&
-              mods.map((m, mi) => {
-                const isSelected = selected.has(m.id)
-                const valueHint = rangeHint?.(m.id)
+              mods.map((mod, mi) => {
+                const isSelected = selected.has(mod.id)
+                const valueHint = rangeHint?.(mod.id)
                 return (
                   <div
-                    key={m.id}
-                    onClick={() => toggle(m.id)}
+                    key={mod.id}
+                    onClick={() => toggle(mod.id)}
                     role={onValueChange ? undefined : 'checkbox'}
                     aria-checked={onValueChange ? undefined : isSelected}
                     tabIndex={onValueChange ? undefined : 0}
                     onKeyDown={(event) => {
                       if (!onValueChange && (event.key === ' ' || event.key === 'Enter')) {
                         event.preventDefault()
-                        toggle(m.id)
+                        toggle(mod.id)
                       }
                     }}
                     className="flex items-center gap-2 px-3 py-[4px] cursor-pointer select-none transition-colors"
@@ -126,13 +128,13 @@ export function ModList({
                   >
                     <RegexCheckbox checked={isSelected} color={tabColor} />
                     <span className={`${ROW_LABEL_CLASS} flex-1`}>
-                      {formatModText(m.text)}
-                      {m.detail && (
+                      {formatModText(mod.text)}
+                      {mod.detail && (
                         <span
                           className="block text-[12px] leading-snug text-text-dim tabular-nums"
-                          title="Base map bonuses"
+                          title={mod.detailTitle ?? m.regex_maps_base_bonuses_title()}
                         >
-                          {m.detail}
+                          {mod.detail}
                         </span>
                       )}
                     </span>
@@ -145,13 +147,13 @@ export function ModList({
                         onMouseDown={(e) => e.stopPropagation()}
                       >
                         <ScrubInput
-                          value={values?.[m.id] ?? null}
+                          value={values?.[mod.id] ?? null}
                           placeholder={valueHint}
-                          onChange={(v) => onValueChange(m.id, v)}
+                          onChange={(v) => onValueChange(mod.id, v)}
                         />
                       </span>
                     )}
-                    {m.badges?.map((b) => (
+                    {mod.badges?.map((b) => (
                       // Same dark pill as InfoChip; the fixed min width keeps one-letter
                       // badges (P/S) stacked in a straight column down the list.
                       <span

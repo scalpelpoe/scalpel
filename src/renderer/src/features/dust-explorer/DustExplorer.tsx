@@ -17,6 +17,7 @@ import { scaleRange } from './utils'
 import { SortHeader } from './SortHeader'
 import { FilterRow, EmptyFilterRow } from './FilterRow'
 import { DustEntryRow } from './DustEntryRow'
+import { m } from '@shared/paraglide/messages.js'
 
 export function DustExplorer({
   onSelectItem,
@@ -219,8 +220,10 @@ export function DustExplorer({
       {/* Header */}
       <div className="bg-bg-card px-3 py-[10px] flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="section-title">Dust Explorer</span>
-          <span className="text-[10px] text-text-dim">{loading ? 'Fetching prices...' : `${sorted.length} items`}</span>
+          <span className="section-title">{m.dust_title()}</span>
+          <span className="text-[10px] text-text-dim">
+            {loading ? m.dust_fetching_prices() : m.dust_items_count({ count: sorted.length })}
+          </span>
         </div>
 
         {/* Filter rows */}
@@ -247,7 +250,7 @@ export function DustExplorer({
         {/* Add another filter button */}
         {filters.length > 0 && filters.length < ALL_FILTER_TYPES.length && (
           <button onClick={addFilterRow} className="self-start px-3 py-1 text-[11px]">
-            + Add another filter
+            {m.dust_add_another_filter()}
           </button>
         )}
       </div>
@@ -255,7 +258,14 @@ export function DustExplorer({
       {/* Column headers */}
       <div className="flex items-center gap-[6px] px-3 py-1 bg-bg-card border-b border-border">
         <div className="w-[22px] shrink-0" />
-        <SortHeader label="Unique" sortKey="name" active={sortKey} dir={sortDir} onSort={handleSort} flex />
+        <SortHeader
+          label={m.dust_unique_col()}
+          sortKey="name"
+          active={sortKey}
+          dir={sortDir}
+          onSort={handleSort}
+          flex
+        />
         <SortHeader
           label={<CurrencyIcon name="chaos" className="w-[10px] h-[10px]" />}
           sortKey="chaosValue"

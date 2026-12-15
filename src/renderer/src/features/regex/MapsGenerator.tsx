@@ -50,8 +50,86 @@ import { InfoChip } from '../../shared/InfoChip'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 import { zebraRowBg } from '../../shared/utils'
+import { matchesLocalizedSearch } from '@shared/data/regex/regex-language'
+import { m } from '@shared/paraglide/messages.js'
 
 const DANGER_ORDER: Danger[] = ['lethal', 'dangerous', 'annoying', 'mild', 'harmless', 'beneficial']
+
+function localizeDangerLabel(danger: string): string {
+  switch (danger) {
+    case 'lethal':
+      return m.regex_maps_danger_lethal()
+    case 'dangerous':
+      return m.regex_maps_danger_dangerous()
+    case 'annoying':
+      return m.regex_maps_danger_annoying()
+    case 'mild':
+      return m.regex_maps_danger_mild()
+    case 'harmless':
+      return m.regex_maps_danger_harmless()
+    case 'beneficial':
+      return m.regex_maps_danger_beneficial()
+    case 'nightmare':
+      return m.regex_maps_nightmare()
+    default:
+      return danger
+  }
+}
+
+function localizeQualifierGroupLabel(label: string): string {
+  if (label === 'General') return m.regex_maps_qual_group_general()
+  if (label === 'Quality') return m.regex_maps_qual_group_quality()
+  return label
+}
+
+function localizeQualifierLabel(id: string, fallback: string): string {
+  switch (id) {
+    case 'quantity':
+      return m.regex_maps_qual_quantity()
+    case 'packsize':
+      return m.regex_maps_qual_packsize()
+    case 'morecurrency':
+      return m.regex_maps_qual_morecurrency()
+    case 'morescarabs':
+      return m.regex_maps_qual_morescarabs()
+    case 'moredivcards':
+      return m.regex_maps_qual_moredivcards()
+    case 'moremaps':
+      return m.regex_maps_qual_moremaps()
+    case 'rarity':
+      return m.regex_maps_qual_rarity()
+    case 'quality':
+      return m.regex_maps_qual_quality()
+    case 'quality_packsize':
+      return m.regex_maps_qual_quality_packsize()
+    case 'quality_rarity':
+      return m.regex_maps_qual_quality_rarity()
+    case 'quality_currency':
+      return m.regex_maps_qual_quality_currency()
+    case 'quality_divination':
+      return m.regex_maps_qual_quality_divination()
+    case 'quality_scarab':
+      return m.regex_maps_qual_quality_scarab()
+    default:
+      return fallback
+  }
+}
+
+function localizeMapGroupLabel(key: string, fallback: string, withByReward: boolean): string {
+  let base = fallback
+  if (key === 'all') base = m.regex_maps_group_all()
+  else if (key === 'prefix') base = m.regex_maps_group_prefixes()
+  else if (key === 'suffix') base = m.regex_maps_group_suffixes()
+  else if (key === 'contributors') base = m.regex_maps_group_sorted_rewards()
+  else if (key === 'other') base = m.regex_maps_group_other()
+  else if (key === 'nightmare') base = m.regex_maps_nightmare()
+  else if (key.startsWith('prefix:'))
+    base = m.regex_maps_group_danger_prefixes({ danger: localizeDangerLabel(key.slice(7)) })
+  else if (key.startsWith('suffix:'))
+    base = m.regex_maps_group_danger_suffixes({ danger: localizeDangerLabel(key.slice(7)) })
+  else if (key in DANGER_LABELS) base = localizeDangerLabel(key)
+  return withByReward ? m.regex_maps_group_by_reward({ label: base }) : base
+}
 
 type Tab = 'qualifiers' | 'avoid' | 'want'
 type WantMode = 'any' | 'all'
@@ -354,7 +432,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
           <FilterChip
             label={
               <>
-                <Search size={12} theme="outline" fill="currentColor" /> Search
+                <Search size={12} theme="outline" fill="currentColor" /> {m.regex_search_chip()}
               </>
             }
             active={searchOpen}
@@ -367,7 +445,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
           {sharedSaveChip}
           {sharedLoadChip}
           <FilterChip
-            label="Import"
+            label={m.regex_import_chip()}
             icon={poereIconTight}
             active={showImport}
             solidInactive
@@ -376,7 +454,8 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
           <FilterChip
             label={
               <>
-                <Buy size={12} theme="outline" fill="currentColor" /> {trade.searching ? 'Searching...' : 'Trade'}
+                <Buy size={12} theme="outline" fill="currentColor" />{' '}
+                {trade.searching ? m.regex_searching_ellipsis() : m.regex_trade_chip()}
               </>
             }
             active={showTierPicker || showTradeResults}
@@ -406,7 +485,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
           <div className="relative">
             <input
               type="text"
-              placeholder="Search mods..."
+              placeholder={m.regex_search_mods_placeholder()}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
@@ -605,7 +684,11 @@ function MapsGeneratorBody({
                 {t === 'want' && (
                   <CheckOne size={18} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} />
                 )}
-                {t === 'qualifiers' ? 'Qualifiers' : t === 'avoid' ? 'Avoid' : 'Want'}
+                {t === 'qualifiers'
+                  ? m.regex_subtab_qualifiers()
+                  : t === 'avoid'
+                    ? m.regex_subtab_avoid()
+                    : m.regex_subtab_want()}
               </span>
               {count > 0 && (
                 <span style={{ transform: 'translateY(1px)' }}>
@@ -627,13 +710,13 @@ function MapsGeneratorBody({
           style={{ background: 'var(--bg-solid)' }}
         >
           <FilterChip
-            label="Exact"
+            label={m.regex_maps_exact()}
             active={!optimizeNumbers}
             onClick={() => setOptimizeNumbers(false)}
             color={TAB_COLORS.qualifiers}
           />
           <FilterChip
-            label="Round down to 10s"
+            label={m.regex_maps_round10()}
             active={optimizeNumbers}
             onClick={() => {
               setOptimizeNumbers(true)
@@ -668,7 +751,9 @@ function MapsGeneratorBody({
         <div className="flex-1 overflow-y-auto bg-bg-card">
           {QUALIFIER_GROUPS.map((group) => {
             const filteredQuals = search
-              ? group.qualifiers.filter((q) => q.label.toLowerCase().includes(search.toLowerCase()))
+              ? group.qualifiers.filter((q) =>
+                  matchesLocalizedSearch(search, localizeQualifierLabel(q.id, q.label), q.label),
+                )
               : group.qualifiers
             if (filteredQuals.length === 0) return null
             const isGroupCollapsed = qualCollapsed.has(group.label)
@@ -705,7 +790,9 @@ function MapsGeneratorBody({
                       style={{ marginTop: 1, marginLeft: -2 }}
                     />
                   )}
-                  <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">{group.label}</span>
+                  <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">
+                    {localizeQualifierGroupLabel(group.label)}
+                  </span>
                   {activeInGroup > 0 && (
                     <InfoChip color={TAB_COLORS.qualifiers}>
                       <span className="font-bold">{activeInGroup}</span>
@@ -737,7 +824,7 @@ function MapsGeneratorBody({
                           qualifiers[q.id] != null && qualifiers[q.id]! > 0 ? 'rgba(129,199,132,0.08)' : zebraRowBg(qi),
                       }}
                     >
-                      <span className={`${ROW_LABEL_CLASS} flex-1`}>{q.label}</span>
+                      <span className={`${ROW_LABEL_CLASS} flex-1`}>{localizeQualifierLabel(q.id, q.label)}</span>
                       <ScrubInput
                         value={qualifiers[q.id] ?? null}
                         placeholder="--"
@@ -767,16 +854,18 @@ function MapsGeneratorBody({
       {!showTradeResults && (tab === 'avoid' || tab === 'want') && (
         <ModList
           grouped={grouped.map(({ mods, label, color, key }) => ({
-            label,
+            label: localizeMapGroupLabel(key, label, sortByReward && (grouping.danger || grouping.affix)),
             color,
             key,
-            mods: mods.map((m) => ({
-              id: m.id,
-              text: m.text,
-              detail: formatRewards(m.rewards),
+            mods: mods.map((mod) => ({
+              id: mod.id,
+              text: mod.text,
+              detail: formatRewards(mod.rewards),
               badges: [
-                ...(m.nightmare ? [{ label: 'NM', color: TAB_COLORS.nightmare, title: 'Nightmare mod' }] : []),
-                AFFIX_BADGES[m.affix],
+                ...(mod.nightmare
+                  ? [{ label: 'NM', color: TAB_COLORS.nightmare, title: m.regex_maps_nightmare_mod_title() }]
+                  : []),
+                AFFIX_BADGES[mod.affix],
               ],
             })),
           }))}
@@ -826,7 +915,9 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
           })
         }
       >
-        <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">Map State</span>
+        <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">
+          {m.regex_maps_state_heading()}
+        </span>
         {activeCount > 0 && (
           <InfoChip color={TAB_COLORS.qualifiers}>
             <span className="font-bold">{activeCount}</span>
@@ -842,7 +933,7 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
         <>
           <MapStateFilterRow
             index={0}
-            label="Filter corrupted"
+            label={m.regex_maps_filter_corrupted()}
             active={mapState.corrupted !== 'off'}
             onToggle={() =>
               setMapState((prev) => ({ ...prev, corrupted: prev.corrupted === 'off' ? 'include' : 'off' }))
@@ -854,32 +945,32 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
           />
           <ToggleRow
             index={1}
-            label="Normal Maps"
+            label={m.regex_maps_normal_maps()}
             checked={mapState.rarityNormal}
             onChange={() => setMapState((prev) => ({ ...prev, rarityNormal: !prev.rarityNormal }))}
           />
           <ToggleRow
             index={2}
-            label="Magic Maps"
+            label={m.regex_maps_magic_maps()}
             checked={mapState.rarityMagic}
             onChange={() => setMapState((prev) => ({ ...prev, rarityMagic: !prev.rarityMagic }))}
           />
           <ToggleRow
             index={3}
-            label="Rare Maps"
+            label={m.regex_maps_rare_maps()}
             checked={mapState.rarityRare}
             onChange={() => setMapState((prev) => ({ ...prev, rarityRare: !prev.rarityRare }))}
           />
           <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(4) }}>
-            <span className={`${ROW_LABEL_CLASS} flex-1`}>Rarity match</span>
+            <span className={`${ROW_LABEL_CLASS} flex-1`}>{m.regex_maps_rarity_match()}</span>
             <FilterChip
-              label="Include"
+              label={m.regex_maps_include()}
               active={mapState.rarityInclude}
               onClick={() => setMapState((prev) => ({ ...prev, rarityInclude: true }))}
               color={TAB_COLORS.qualifiers}
             />
             <FilterChip
-              label="Exclude"
+              label={m.regex_maps_exclude()}
               active={!mapState.rarityInclude}
               onClick={() => setMapState((prev) => ({ ...prev, rarityInclude: false }))}
               color={TAB_COLORS.qualifiers}
@@ -887,7 +978,7 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
           </div>
           <MapStateFilterRow
             index={5}
-            label="Filter unidentified"
+            label={m.regex_maps_filter_unidentified()}
             active={mapState.unidentified !== 'off'}
             onToggle={() =>
               setMapState((prev) => ({ ...prev, unidentified: prev.unidentified === 'off' ? 'exclude' : 'off' }))
@@ -951,8 +1042,18 @@ function MapStateFilterRow({
         <RegexCheckbox checked={active} color={TAB_COLORS.qualifiers} />
         <span className={ROW_LABEL_CLASS}>{label}</span>
       </div>
-      <FilterChip label="Include" active={includeActive} onClick={onInclude} color={TAB_COLORS.qualifiers} />
-      <FilterChip label="Exclude" active={excludeActive} onClick={onExclude} color={TAB_COLORS.qualifiers} />
+      <FilterChip
+        label={m.regex_maps_include()}
+        active={includeActive}
+        onClick={onInclude}
+        color={TAB_COLORS.qualifiers}
+      />
+      <FilterChip
+        label={m.regex_maps_exclude()}
+        active={excludeActive}
+        onClick={onExclude}
+        color={TAB_COLORS.qualifiers}
+      />
     </div>
   )
 }
@@ -992,54 +1093,62 @@ function ModListToolbar({
       className="flex flex-wrap items-center gap-x-3 gap-y-[6px] px-3 py-[6px] border-b border-border"
       style={{ background: 'var(--bg-solid)' }}
     >
-      <div role="group" aria-label="Group by" className="flex items-center gap-[6px] whitespace-nowrap">
+      <div
+        role="group"
+        aria-label={m.regex_maps_group_by_aria()}
+        className="flex items-center gap-[6px] whitespace-nowrap"
+      >
         <span aria-hidden="true" className={label}>
-          Group
+          {m.regex_maps_group_label()}
         </span>
         <FilterChip
-          label="Danger"
+          label={m.regex_maps_danger()}
           active={grouping.danger}
           onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'danger'))}
-          title="Group mods by how dangerous they are"
+          title={m.regex_maps_danger_title()}
         />
         <FilterChip
-          label="P/S"
+          label={m.regex_maps_ps()}
           active={grouping.affix}
           onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'affix'))}
-          title="Split mods into prefixes and suffixes"
+          title={m.regex_maps_ps_title()}
         />
       </div>
       <FilterChip
-        label="Sort by reward"
+        label={m.regex_maps_sort_reward()}
         active={sortByReward}
         onClick={() => setSortByReward((v) => !v)}
-        title="Order each group by the map bonus its mods add (toward your Qualifier minimums, when set)"
+        title={m.regex_maps_sort_reward_title()}
       />
       <FilterChip
-        label="Nightmare"
+        label={m.regex_maps_nightmare()}
         active={showNightmare}
         onClick={() => setShowNightmare((v) => !v)}
         color={TAB_COLORS.nightmare}
-        title="List Nightmare mods (checked ones always show)"
+        title={m.regex_maps_nightmare_title()}
       />
       {wantMode && (
-        <div role="group" aria-label="Match" className="ml-auto flex items-center gap-[6px] whitespace-nowrap">
+        <div
+          role="group"
+          aria-label={m.regex_match_label()}
+          className="ml-auto flex items-center gap-[6px] whitespace-nowrap"
+        >
           <span aria-hidden="true" className={label}>
-            Match
+            {m.regex_match_label()}
           </span>
           <FilterChip
-            label="Any"
+            label={m.regex_match_any()}
             active={wantMode === 'any'}
             onClick={() => setWantMode('any')}
             color={TAB_COLORS.want}
-            title="Highlight maps with at least one wanted mod"
+            title={m.regex_maps_want_any_title()}
           />
           <FilterChip
-            label="All"
+            label={m.regex_match_all()}
             active={wantMode === 'all'}
             onClick={() => setWantMode('all')}
             color={TAB_COLORS.want}
-            title="Highlight maps with every wanted mod"
+            title={m.regex_maps_want_all_title()}
           />
         </div>
       )}

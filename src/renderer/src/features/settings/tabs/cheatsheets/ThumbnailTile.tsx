@@ -1,4 +1,5 @@
 import { CloseSmall, Drag } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Single image tile in a category's thumbnail strip. Hover reveals the
  *  reorder grip (top-left, drives the .sheet-grab handle for ReactSortable)
@@ -22,14 +23,14 @@ export function ThumbnailTile({
       <img src={src} alt="" draggable={false} className="w-full h-full object-cover" />
       <div
         className="sheet-grab cursor-grab absolute top-0.5 left-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 rounded-full p-0.5 text-text-dim hover:text-text"
-        title="Drag to reorder"
+        title={m.regex_remote_drag_title()}
       >
         <Drag size={10} theme="outline" fill="currentColor" />
       </div>
       <button
         onClick={onRemove}
         className="absolute top-0.5 right-0.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 rounded-full p-0.5"
-        title="Remove image"
+        title={m.cheatsheets_remove_image()}
       >
         <CloseSmall size={10} theme="outline" fill="currentColor" />
       </button>

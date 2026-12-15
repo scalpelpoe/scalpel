@@ -10,18 +10,16 @@ import {
 } from './mapmods-helpers'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { ModList } from './ModList'
-import { RELIC_MODS } from '@shared/data/regex/relic-mods'
+import { RELIC_MODS, getRelicMods } from '@shared/data/regex/relic-mods'
+import { matchesLocalizedSearch } from '@shared/data/regex/regex-language'
+import { m } from '@shared/paraglide/messages.js'
 import { buildRelicRegex, type RelicMatchType, type RelicSelections } from './relic-engine'
 import { generateRelicPresetTags } from './relic-preset-tags'
 import { buildRangeHints } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 
-const PREFIX_MODS = RELIC_MODS.filter((m) => m.affix === 'PREFIX')
-const SUFFIX_MODS = RELIC_MODS.filter((m) => m.affix === 'SUFFIX')
-
-const RANGE_HINTS = buildRangeHints(RELIC_MODS)
-const relicRangeHint = (id: string | number): string | undefined => RANGE_HINTS.get(Number(id))
+const ENGLISH_TEXT_BY_ID = new Map(RELIC_MODS.map((m) => [m.id, formatModText(m.text)]))
 
 export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function RelicGenerator(
   {
@@ -33,10 +31,16 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen,
+    regexLang = 'en',
   },
   ref,
 ) {
   const key = useRegexKey()
+  const activeMods = useMemo(() => getRelicMods(regexLang), [regexLang])
+  const prefixMods = useMemo(() => activeMods.filter((m) => m.affix === 'PREFIX'), [activeMods])
+  const suffixMods = useMemo(() => activeMods.filter((m) => m.affix === 'SUFFIX'), [activeMods])
+  const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
+  const relicRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
   // ---- Persisted state ------------------------------------------------------
   const [want, setWant] = usePersistedSet<number>(key('relic-want'))
@@ -50,7 +54,7 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
 
   // ---- Derived regex --------------------------------------------------------
   const selections: RelicSelections = { want, wantValues, matchType }
-  const regex = buildRelicRegex({ mods: RELIC_MODS, selections })
+  const regex = buildRelicRegex({ mods: activeMods, selections })
 
   useEffect(() => {
     onRegexChange(regex)
@@ -105,23 +109,30 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
   )
 
   // ---- Mod row helpers ------------------------------------------------------
-  const visible = (m: { id: number; text: string }): boolean =>
-    !search || formatModText(m.text).toLowerCase().includes(search.toLowerCase())
-  const filteredPrefixes = PREFIX_MODS.filter(visible)
-  const filteredSuffixes = SUFFIX_MODS.filter(visible)
+  const visible = (m: (typeof activeMods)[number]): boolean =>
+    matchesLocalizedSearch(search, formatModText(m.text), m.searchText, ENGLISH_TEXT_BY_ID.get(m.id))
+  const filteredPrefixes = prefixMods.filter(visible)
+  const filteredSuffixes = suffixMods.filter(visible)
+  const toModItem = (m: (typeof activeMods)[number]) => ({
+    id: m.id,
+    text: m.text,
+    ...(regexLang === 'tr' && m.translated === false && m.searchText
+      ? { detail: m.searchText, detailTitle: 'Türkçe arama / açıklama' }
+      : {}),
+  })
 
   const modGroups = [
     {
-      label: 'Prefixes',
+      label: m.regex_group_prefixes(),
       key: 'prefixes',
       color: TAB_COLORS.want,
-      mods: filteredPrefixes.map((m) => ({ id: m.id, text: m.text })),
+      mods: filteredPrefixes.map(toModItem),
     },
     {
-      label: 'Suffixes',
+      label: m.regex_group_suffixes(),
       key: 'suffixes',
       color: TAB_COLORS.want,
-      mods: filteredSuffixes.map((m) => ({ id: m.id, text: m.text })),
+      mods: filteredSuffixes.map(toModItem),
     },
   ].filter((g) => g.mods.length > 0)
 
@@ -163,7 +174,7 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
           <FilterChip
             label={
               <>
-                <Search size={12} theme="outline" fill="currentColor" /> Search
+                <Search size={12} theme="outline" fill="currentColor" /> {m.regex_search_chip()}
               </>
             }
             active={searchOpen}
@@ -195,7 +206,7 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
           <div className="relative">
             <input
               type="text"
-              placeholder="Search mods..."
+              placeholder={m.regex_search_mods_placeholder()}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
@@ -221,15 +232,15 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
         className="flex items-center gap-[6px] px-3 py-[6px] border-b border-border"
         style={{ background: 'var(--bg-solid)' }}
       >
-        <span className="text-[11px] flex-1 text-text-dim">Match</span>
+        <span className="text-[11px] flex-1 text-text-dim">{m.regex_match_label()}</span>
         <FilterChip
-          label="Any"
+          label={m.regex_match_any()}
           active={matchType === 'any'}
           onClick={() => setMatchType('any')}
           color={TAB_COLORS.want}
         />
         <FilterChip
-          label="Both"
+          label={m.regex_match_both()}
           active={matchType === 'both'}
           onClick={() => setMatchType('both')}
           color={TAB_COLORS.want}
