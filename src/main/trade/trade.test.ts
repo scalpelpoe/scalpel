@@ -4071,6 +4071,35 @@ describe('sendListingAction (Travel to Hideout / Direct Whisper)', () => {
     expect(await sendListingAction('h3')).toEqual({ status: 'failed', message: 'Resource not found' })
   })
 
+  it('hands a stale or foreign token to the fallback and forgets it', async () => {
+    await fetchListings(listing('h5', { fee: 5, hideout_token: 'token-h5' }))
+    mockWhisperBodies = ['{"error":{"code":8,"message":"Unauthorized"}}']
+    expect(await sendListingAction('h5')).toBeNull()
+    _resetRateLimitsForTests()
+    // Forgotten: the next click goes straight to the fallback without another POST.
+    expect(await sendListingAction('h5')).toBeNull()
+    expect(whisperPosts()).toHaveLength(1)
+  })
+
+  it('drops a continue token when a refetch brings a new action token', async () => {
+    await fetchListings(listing('h6', { fee: 5, hideout_token: 'token-old' }))
+    mockWhisperBodies = ['{"continue":"continue-old"}']
+    expect(await sendListingAction('h6')).toEqual({ status: 'in-demand' })
+    _resetRateLimitsForTests()
+    await fetchListings(listing('h6', { fee: 5, hideout_token: 'token-new' }))
+    expect(await sendListingAction('h6')).toEqual({ status: 'success' })
+    expect(JSON.parse(whisperPosts()[0].body ?? '')).toEqual({ token: 'token-new' })
+  })
+
+  it('turns a non-JSON answer into a readable failure', async () => {
+    await fetchListings(listing('h7', { fee: 5, hideout_token: 'token-h7' }))
+    mockWhisperBodies = ['<html>Just a moment...</html>']
+    expect(await sendListingAction('h7')).toEqual({
+      status: 'failed',
+      message: 'The trade site sent an unexpected answer',
+    })
+  })
+
   it('leaves listings without a token, or a dropped login, to the fallback', async () => {
     await fetchListings(listing('p1', { fee: 5 }), listing('h4', { fee: 5, hideout_token: 'token-h4' }))
     expect(await sendListingAction('p1')).toBeNull()

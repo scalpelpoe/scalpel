@@ -1,5 +1,4 @@
 import { Down, Up } from '@icon-park/react'
-import { useState } from 'react'
 import type { TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { ExpandedListing } from './ExpandedListing'
@@ -13,8 +12,9 @@ import { CurrencyIcon } from '../CurrencyIcon'
 import { formatPriceTooltip } from '../currency-short-labels'
 import { HoverTooltip } from '../HoverTooltip'
 
-/** A trade action button's state: in flight, or the last outcome for that listing. */
-export type TradeActionStatus = 'pending' | TradeActionResult['status']
+/** A trade action button's state: in flight, or the last outcome for that listing
+ *  (with GGG's message when it failed, so the tooltip survives a remount). */
+export type TradeActionStatus = { status: 'pending' } | TradeActionResult
 
 export function TradeListings({
   listings,
@@ -53,8 +53,6 @@ export function TradeListings({
   loadingMore?: boolean
   resultsView?: ResultsView
 }): JSX.Element {
-  // Why the last trade action on a listing failed, shown on the button's tooltip.
-  const [actionErrors, setActionErrors] = useState<Record<string, string>>({})
   const poeVersion = usePoeVersion()
   const openAll = resultsView === 'open-all'
   const compact = resultsView === 'shrinkydink'
@@ -240,7 +238,8 @@ export function TradeListings({
                 {/* Trade actions - only show when logged in */}
                 {loggedIn &&
                   (() => {
-                    const status = actionStatus[l.id]
+                    const action = actionStatus[l.id]
+                    const status = action?.status
                     const isActing = status === 'pending'
                     const hasOutcome = status === 'success' || status === 'failed' || status === 'in-demand'
                     const idleLabel = l.instantBuyout ? 'Travel to Hideout' : 'Whisper'
@@ -258,8 +257,8 @@ export function TradeListings({
                             ? 'In demand: click again'
                             : idleLabel
                     const tooltip =
-                      status === 'failed'
-                        ? (actionErrors[l.id] ?? 'The trade site turned the request down')
+                      action?.status === 'failed'
+                        ? action.message
                         : status === 'in-demand'
                           ? 'This listing is in demand. Click again to confirm, as on the trade site.'
                           : l.instantBuyout
@@ -270,7 +269,7 @@ export function TradeListings({
                         onClick={async (e) => {
                           e.stopPropagation()
                           if (isActing || !queryId) return
-                          setActionStatus((prev) => ({ ...prev, [l.id]: 'pending' }))
+                          setActionStatus((prev) => ({ ...prev, [l.id]: { status: 'pending' } }))
                           let result: TradeActionResult
                           try {
                             result = l.instantBuyout
@@ -279,12 +278,7 @@ export function TradeListings({
                           } catch {
                             result = { status: 'failed', message: "Scalpel couldn't send the request" }
                           }
-                          const message = result.status === 'failed' ? result.message : undefined
-                          setActionErrors((prev) => {
-                            const { [l.id]: _old, ...rest } = prev
-                            return message ? { ...rest, [l.id]: message } : rest
-                          })
-                          setActionStatus((prev) => ({ ...prev, [l.id]: result.status }))
+                          setActionStatus((prev) => ({ ...prev, [l.id]: result }))
                         }}
                         disabled={isActing}
                         title={tooltip}

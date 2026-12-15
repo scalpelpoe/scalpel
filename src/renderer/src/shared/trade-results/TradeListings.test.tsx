@@ -20,22 +20,29 @@ function renderListing(listing: Listing, answers: TradeActionResult[]) {
   Object.assign(window, { api: { visitHideout, whisperSeller } })
   function Host(): JSX.Element {
     const [actionStatus, setActionStatus] = useState<Record<string, TradeActionStatus>>({})
+    const [mountKey, setMountKey] = useState(0)
     return (
-      <TradeListings
-        listings={[listing]}
-        total={1}
-        itemClass="Rings"
-        itemName="Test Ring"
-        itemRarity="Rare"
-        expandedListing={null}
-        setExpandedListing={() => {}}
-        priceChipMinWidth={64}
-        loggedIn
-        actionStatus={actionStatus}
-        setActionStatus={setActionStatus}
-        queryId="query-1"
-        league="Standard"
-      />
+      <>
+        <button type="button" onClick={() => setMountKey((k) => k + 1)}>
+          remount
+        </button>
+        <TradeListings
+          key={mountKey}
+          listings={[listing]}
+          total={1}
+          itemClass="Rings"
+          itemName="Test Ring"
+          itemRarity="Rare"
+          expandedListing={null}
+          setExpandedListing={() => {}}
+          priceChipMinWidth={64}
+          loggedIn
+          actionStatus={actionStatus}
+          setActionStatus={setActionStatus}
+          queryId="query-1"
+          league="Standard"
+        />
+      </>
     )
   }
   render(<Host />)
@@ -60,6 +67,14 @@ describe('TradeListings trade action button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Travel to Hideout' }))
     const failed = await screen.findByRole('button', { name: 'Failed' })
     expect(failed.getAttribute('title')).toBe('Resource not found')
+  })
+
+  it('keeps the failure reason when the list remounts', async () => {
+    renderListing(LISTING, [{ status: 'failed', message: 'Resource not found' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Travel to Hideout' }))
+    await screen.findByRole('button', { name: 'Failed' })
+    fireEvent.click(screen.getByRole('button', { name: 'remount' }))
+    expect(screen.getByRole('button', { name: 'Failed' }).getAttribute('title')).toBe('Resource not found')
   })
 
   it('whispers in-person listings', async () => {

@@ -514,6 +514,10 @@ function setTradeHeaders(request: Electron.ClientRequest): void {
 // user sees a short "timed out" after two misses instead of an endless spinner.
 const REQUEST_TIMEOUT_MS = 15000
 
+/** The final timeout of a fetchJson call. Its own type so a POST caller can tell "no
+ *  answer" (the request may have been acted on) from a refusal. */
+class TradeRequestTimeoutError extends Error {}
+
 async function fetchJson(
   url: string,
   options?: { method?: string; body?: string; headers?: Record<string, string> },
@@ -707,7 +711,9 @@ async function fetchJson(
         continue
       }
       if (e && typeof e === 'object' && 'timedOut' in e) {
-        throw new Error(`GGG's trade API timed out after ${REQUEST_TIMEOUT_MS / 1000}s -- retry when you're ready`)
+        throw new TradeRequestTimeoutError(
+          `GGG's trade API timed out after ${REQUEST_TIMEOUT_MS / 1000}s -- retry when you're ready`,
+        )
       }
       throw e
     }
@@ -2076,22 +2082,40 @@ const MAX_REMEMBERED_LISTINGS = 2000
 const listingActionTokens = new Map<string, string>()
 const listingContinueTokens = new Map<string, string>()
 
+function forgetListingAction(listingId: string): void {
+  listingActionTokens.delete(listingId)
+  listingContinueTokens.delete(listingId)
+}
+
 function rememberActionTokens(
   entries: Array<{ id: string; listing: { hideout_token?: string; whisper_token?: string } }>,
 ): void {
-  if (listingActionTokens.size > MAX_REMEMBERED_LISTINGS) {
-    listingActionTokens.clear()
-    listingContinueTokens.clear()
-  }
   for (const e of entries) {
     const token = e.listing.hideout_token ?? e.listing.whisper_token
-    if (token) listingActionTokens.set(e.id, token)
+    if (!token) continue
+    // A continue token belongs to the action token it answered; a refetch mints a new one.
+    if (listingActionTokens.get(e.id) !== token) listingContinueTokens.delete(e.id)
+    // Re-insert so the Map's order tracks recency and eviction drops the oldest listings,
+    // never the ones just fetched for the results on screen.
+    listingActionTokens.delete(e.id)
+    listingActionTokens.set(e.id, token)
+  }
+  for (const oldest of listingActionTokens.keys()) {
+    if (listingActionTokens.size <= MAX_REMEMBERED_LISTINGS) break
+    forgetListingAction(oldest)
   }
 }
 
+/** GGG error codes on a /whisper answer that mean the token or the login behind it
+ *  is no good (2 invalid query, 6 forbidden, 8 unauthorized): an expired token, or
+ *  one minted for another account. The hidden trade page loads fresh tokens, so
+ *  these fall back to it instead of failing on every click. */
+const STALE_TOKEN_ERROR_CODES = new Set([2, 6, 8])
+
 /** Travel to Hideout or Direct Whisper for a fetched listing, the request the trade
  *  site's button makes. Null when this listing has no token (fetched while logged
- *  out) or the login cookie has since been dropped; the caller then falls back. */
+ *  out), the login cookie has since been dropped, or GGG rejected the token as stale;
+ *  the caller then falls back. */
 export async function sendListingAction(listingId: string): Promise<TradeActionResult | null> {
   const token = listingActionTokens.get(listingId)
   if (!token || !tradeAuthCookie) return null
@@ -2109,9 +2133,22 @@ export async function sendListingAction(listingId: string): Promise<TradeActionR
       0,
     )
   } catch (e) {
+    listingContinueTokens.delete(listingId)
+    if (e instanceof TradeRequestTimeoutError) {
+      // The POST went out and may have been acted on; don't invite a blind second click.
+      return {
+        status: 'failed',
+        message: "The trade site didn't answer in time. It may still have gone through: check in game first",
+      }
+    }
+    if (e instanceof SyntaxError) return { status: 'failed', message: 'The trade site sent an unexpected answer' }
     return { status: 'failed', message: e instanceof Error ? e.message : "The trade site didn't answer" }
   }
-  const r = response as { success?: boolean; continue?: string; error?: { message?: string } } | null
+  const r = response as {
+    success?: boolean
+    continue?: string
+    error?: { code?: number; message?: string }
+  } | null
   if (r?.success) {
     listingContinueTokens.delete(listingId)
     return { status: 'success' }
@@ -2119,6 +2156,11 @@ export async function sendListingAction(listingId: string): Promise<TradeActionR
   if (typeof r?.continue === 'string' && r.continue) {
     listingContinueTokens.set(listingId, r.continue)
     return { status: 'in-demand' }
+  }
+  if (typeof r?.error?.code === 'number' && STALE_TOKEN_ERROR_CODES.has(r.error.code)) {
+    recordMainBreadcrumb(`trade action token rejected (code ${r.error.code}); falling back to the trade page`)
+    forgetListingAction(listingId)
+    return null
   }
   listingContinueTokens.delete(listingId)
   return { status: 'failed', message: r?.error?.message || 'The trade site turned the request down' }

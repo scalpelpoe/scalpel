@@ -112,15 +112,39 @@ describe('poe-check-auth', () => {
   it('keeps a confirmed login when the profile endpoint gives no answer', async () => {
     profileAnswers = [LOGGED_IN]
     await call('poe-check-auth')
-    profileAnswers = [{ status: 403, body: '<html>Just a moment...</html>' }, 'network-error']
+    profileAnswers = [{ status: 403, body: '<html>Just a moment...</html>' }]
     expect(await call('poe-check-auth')).toEqual({ loggedIn: true, accountName: 'Account#1234' })
     expect(trade.setTradeAuthCookie).toHaveBeenLastCalledWith('session-1')
   })
 
-  it('retries once before deciding', async () => {
-    profileAnswers = [{ status: 429 }, LOGGED_IN]
+  it('retries once when the request got no answer', async () => {
+    profileAnswers = ['network-error', LOGGED_IN]
     expect(await call('poe-check-auth')).toEqual({ loggedIn: true, accountName: 'Account#1234' })
     expect(profileRequests).toBe(2)
+  })
+
+  it('does not retry straight into a rate limit or a Cloudflare page', async () => {
+    profileAnswers = [{ status: 429 }, LOGGED_IN]
+    expect(await call('poe-check-auth')).toEqual({ loggedIn: false })
+    expect(profileRequests).toBe(1)
+  })
+
+  it('stops keeping a login that has gone unconfirmed for 30 minutes', async () => {
+    const now = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
+    try {
+      profileAnswers = [LOGGED_IN]
+      await call('poe-check-auth')
+      clock.mockReturnValue(now + 29 * 60 * 1000)
+      profileAnswers = [{ status: 503 }]
+      expect(await call('poe-check-auth')).toEqual({ loggedIn: true, accountName: 'Account#1234' })
+      clock.mockReturnValue(now + 31 * 60 * 1000)
+      profileAnswers = [{ status: 503 }]
+      expect(await call('poe-check-auth')).toEqual({ loggedIn: false })
+      expect(trade.setTradeAuthCookie).toHaveBeenLastCalledWith(null)
+    } finally {
+      clock.mockRestore()
+    }
   })
 
   it('logs out on the 401 GGG sends a logged-out session', async () => {
