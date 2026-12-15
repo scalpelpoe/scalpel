@@ -1,7 +1,14 @@
-import type { BrowserWindow, BrowserWindowConstructorOptions, NativeImage, Point, Rectangle } from 'electron'
+import type {
+  BrowserWindow,
+  BrowserWindowConstructorOptions,
+  NativeImage,
+  Point,
+  Rectangle,
+  WebPreferences,
+} from 'electron'
 
 /** The desktop integration selected for this process. */
-export type BackendId = 'windows' | 'macos' | 'x11' | 'hyprland'
+export type BackendId = 'windows' | 'macos' | 'x11' | 'hyprland' | 'wayland'
 
 /** Process facts backend selection depends on. */
 export interface PlatformEnv {
@@ -16,6 +23,8 @@ export interface Traits {
    *  through compositor requests, and pointer hit tests read
    *  `cursor.trackerPoint()` because hook coordinates are unreliable. */
   readonly compositorFocus: boolean
+  /** Wait for the game window to hold keyboard focus before sending Ctrl+C. */
+  readonly awaitFocusBeforeCopy?: boolean
 }
 
 export interface InputKeyEvent {
@@ -141,6 +150,8 @@ export interface GameCapture {
 export interface Cursor {
   /** Pointer position in Electron DIP, or null when it cannot be read. */
   screenPoint(): Point | null
+  /** Refreshes and returns the pointer position when supported asynchronously. */
+  refreshPoint?(): Promise<Point | null>
   /** Pointer position in the tracker's coordinate space for backends with
    *  `traits.compositorFocus`; null elsewhere, where hook events carry it. */
   trackerPoint(): Point | null
@@ -209,6 +220,15 @@ export interface WindowTracker {
   adoptOverlay(win: BrowserWindow): void
   /** Called right before an overlay window is shown over the game. */
   beforeOverlayShow(win: BrowserWindow, gameTitle: string): void
+  /** Whether the game window itself has keyboard focus (when distinct from targetHasFocus). */
+  hasKeyboardFocus?: () => boolean
+  /** Adjusts webPreferences for an overlay window on this backend. */
+  overlayWebPreferences?: (prefs: WebPreferences) => WebPreferences
+  /** Sets interactive hit-test rectangles on an overlay window (layer-shell). */
+  setOverlayInputRects?: (
+    win: BrowserWindow,
+    rects: ReadonlyArray<{ left: number; top: number; width: number; height: number }>,
+  ) => void
 }
 
 export interface Platform {
@@ -225,4 +245,5 @@ export interface Platform {
 }
 
 /** The parts of a platform that differ between backends. */
-export type Backend = Pick<Platform, 'traits' | 'capture' | 'cursor' | 'windowTracker'>
+export type Backend = Pick<Platform, 'traits' | 'capture' | 'cursor' | 'windowTracker'> &
+  Partial<Pick<Platform, 'input' | 'shortcuts' | 'clipboard'>>

@@ -266,7 +266,7 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
       </section>
 
       {/* Close on click outside */}
-      {settings.platform !== 'linux' && (
+      {(settings.platform !== 'linux' || settings.wayland) && (
         <SettingToggleBox
           label={m.settings_close_on_click_outside()}
           checked={settings.closeOnClickOutside}
