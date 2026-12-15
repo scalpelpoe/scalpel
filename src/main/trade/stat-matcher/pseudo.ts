@@ -160,13 +160,16 @@ function buildPseudoMap(): void {
     // PoE2-only: attribute totals, matching trade2's pseudo_total_<attribute> and
     // pseudo_total_attributes. Checked against live listings: "+# to all Attributes"
     // counts once toward each attribute and three times toward Total Attributes, and
-    // a hybrid counts toward both of its attributes. Opt-in rows on top of the real
-    // attribute rows (keepSourceRow, disabledByDefault). Total Attributes shows for
-    // any attribute roll, since even one is a broader search than its own row; a
-    // single attribute's total only when two or more mods feed it, as one mod alone
-    // would just repeat its row.
+    // a hybrid counts toward both of its attributes.
+    //
+    // Handled like the resistance totals. Total Strength / Dexterity / Intelligence
+    // mirror Total Elemental / Total Chaos Resistance: on by default, and they replace
+    // the attribute rows that feed them, so "+# to all Attributes" becomes three
+    // per-attribute totals the same way all-res becomes Total Elemental. Total
+    // Attributes mirrors Total Resistance: an opt-in row on top, since Str vs Int
+    // matters for requirements and one summed number would lose that.
+    const ONE_ATTRIBUTE_OPTS = {}
     const TOTAL_ATTRIBUTES_OPTS = { keepSourceRow: true, disabledByDefault: true }
-    const ONE_ATTRIBUTE_OPTS = { ...TOTAL_ATTRIBUTES_OPTS, minCount: 2 }
     const attributeSources: Array<[RegExp, string[]]> = [
       [/^\+?# to Strength$/i, ['Strength']],
       [/^\+?# to Dexterity$/i, ['Dexterity']],
