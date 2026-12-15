@@ -4,8 +4,16 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
     notes: [
       'Updated the regex tool with the latest from poe.re and poe2.re.',
       'Added colored link, Divination Card and Buckler options to the regex tool.',
+      'Added an "All" option to the PoE2 buyout currency chip.',
+      'PoE2 listings priced in divines or exalts now show their chaos equivalent.',
+      'Added Total Attributes, Total Strength/Dexterity/Intelligence and Total Resistance rows to PoE2 price checks.',
+      'Open in Trade now uses pathofexile2.com for PoE2, so Live search works.',
+      'Travel to Hideout now shows when it fails, and "In demand: click again" when the seller is busy.',
       'Fixed the PoE2 vendor regex physical damage option highlighting every physical weapon.',
       'Fixed Regex Remote pads running off the screen when you have a lot of them.',
+      'Fixed Travel to Hideout and Whisper often doing nothing while showing "Success".',
+      'Fixed Travel to Hideout and Whisper buttons sometimes not showing up while logged in.',
+      'Fixed hotkeys on non-US keyboard layouts (AZERTY and the like) firing on the wrong key.',
     ],
   },
   {
