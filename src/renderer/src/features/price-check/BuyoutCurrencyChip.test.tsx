@@ -23,7 +23,7 @@ function labels(version: 1 | 2, defaultValue: PriceOption, clicks: number, start
 
 describe('BuyoutCurrencyChip', () => {
   it('cycles the PoE2 currencies and wraps', () => {
-    expect(labels(2, 'exalted_divine', 4)).toEqual(['Ex/Div', 'Ex', 'Chaos', 'Div', 'Ex/Div'])
+    expect(labels(2, 'exalted_divine', 5)).toEqual(['Ex/Div', 'All', 'Ex', 'Chaos', 'Div', 'Ex/Div'])
   })
 
   it('cycles the PoE1 currencies and wraps', () => {

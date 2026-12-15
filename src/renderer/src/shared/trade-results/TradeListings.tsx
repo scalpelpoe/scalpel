@@ -8,8 +8,8 @@ import { usePoeVersion } from '../poe-version-context'
 import type { ResultsView } from '../trade-settings'
 import { zebraRowBg } from '../utils'
 import { CurrencyIcon } from '../CurrencyIcon'
-import { formatPriceTooltip } from '../currency-short-labels'
 import { HoverTooltip } from '../HoverTooltip'
+import { type ChaosRates, priceTooltip } from './chaos-equivalent'
 
 export function TradeListings({
   listings,
@@ -28,6 +28,7 @@ export function TradeListings({
   onLoadMore,
   loadingMore,
   resultsView = 'default',
+  chaosRates,
 }: {
   listings: Listing[]
   total: number | null
@@ -47,6 +48,8 @@ export function TradeListings({
   onLoadMore?: () => void
   loadingMore?: boolean
   resultsView?: ResultsView
+  /** PoE2 rates for the "≈ N chaos" part of each price tooltip; omitted, none. */
+  chaosRates?: ChaosRates
 }): JSX.Element {
   const poeVersion = usePoeVersion()
   const openAll = resultsView === 'open-all'
@@ -148,7 +151,7 @@ export function TradeListings({
 
                 {/* Price */}
                 {l.price ? (
-                  <HoverTooltip text={formatPriceTooltip(l.price.amount, l.price.currency)} className="shrink-0">
+                  <HoverTooltip text={priceTooltip(l.price.amount, l.price.currency, chaosRates)} className="shrink-0">
                     <span
                       className="flex items-center justify-center gap-1 font-bold text-sm font-[inherit] bg-black/30 rounded-full px-[10px] py-[3px]"
                       style={{ minWidth: priceChipMinWidth }}

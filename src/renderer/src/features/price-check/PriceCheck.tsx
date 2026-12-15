@@ -1197,6 +1197,9 @@ export function PriceCheck({
             onLoadMore={remainingIds.length > 0 ? loadMore : undefined}
             loadingMore={loadingMore}
             resultsView={resultsView}
+            chaosRates={
+              poeVersion === 2 ? { exaltedPerDivine: chaosPerDivine, chaosPerDivine: poe2ChaosPerDivine } : undefined
+            }
           />
         )}
 
