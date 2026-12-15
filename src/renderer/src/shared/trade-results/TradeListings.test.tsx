@@ -1,0 +1,87 @@
+// @vitest-environment jsdom
+import { useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { TradeActionResult } from '@shared/types'
+import type { Listing } from '../trade-types'
+import { type TradeActionStatus, TradeListings } from './TradeListings'
+
+const LISTING: Listing = {
+  id: 'listing-1',
+  price: { amount: 3, currency: 'divine' },
+  account: 'Seller#1',
+  online: true,
+  instantBuyout: true,
+}
+
+function renderListing(listing: Listing, answers: TradeActionResult[]) {
+  const visitHideout = vi.fn(async () => answers.shift() ?? { status: 'success' })
+  const whisperSeller = vi.fn(async () => answers.shift() ?? { status: 'success' })
+  Object.assign(window, { api: { visitHideout, whisperSeller } })
+  function Host(): JSX.Element {
+    const [actionStatus, setActionStatus] = useState<Record<string, TradeActionStatus>>({})
+    const [mountKey, setMountKey] = useState(0)
+    return (
+      <>
+        <button type="button" onClick={() => setMountKey((k) => k + 1)}>
+          remount
+        </button>
+        <TradeListings
+          key={mountKey}
+          listings={[listing]}
+          total={1}
+          itemClass="Rings"
+          itemName="Test Ring"
+          itemRarity="Rare"
+          expandedListing={null}
+          setExpandedListing={() => {}}
+          priceChipMinWidth={64}
+          loggedIn
+          actionStatus={actionStatus}
+          setActionStatus={setActionStatus}
+          queryId="query-1"
+          league="Standard"
+        />
+      </>
+    )
+  }
+  render(<Host />)
+  return { visitHideout, whisperSeller }
+}
+
+describe('TradeListings trade action button', () => {
+  afterEach(cleanup)
+
+  it('asks for a second click when the listing is in demand, then shows success', async () => {
+    const { visitHideout } = renderListing(LISTING, [{ status: 'in-demand' }, { status: 'success' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Travel to Hideout' }))
+    const again = await screen.findByRole('button', { name: 'In demand: click again' })
+    fireEvent.click(again)
+    await screen.findByRole('button', { name: 'Success' })
+    expect(visitHideout).toHaveBeenCalledTimes(2)
+    expect(visitHideout).toHaveBeenCalledWith('query-1', 'listing-1', 'Standard')
+  })
+
+  it('shows why it failed on the tooltip', async () => {
+    renderListing(LISTING, [{ status: 'failed', message: 'Resource not found' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Travel to Hideout' }))
+    const failed = await screen.findByRole('button', { name: 'Failed' })
+    expect(failed.getAttribute('title')).toBe('Resource not found')
+  })
+
+  it('keeps the failure reason when the list remounts', async () => {
+    renderListing(LISTING, [{ status: 'failed', message: 'Resource not found' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Travel to Hideout' }))
+    await screen.findByRole('button', { name: 'Failed' })
+    fireEvent.click(screen.getByRole('button', { name: 'remount' }))
+    expect(screen.getByRole('button', { name: 'Failed' }).getAttribute('title')).toBe('Resource not found')
+  })
+
+  it('whispers in-person listings', async () => {
+    const { whisperSeller, visitHideout } = renderListing({ ...LISTING, instantBuyout: false }, [])
+    fireEvent.click(screen.getByRole('button', { name: 'Whisper' }))
+    await screen.findByRole('button', { name: 'Whisper Sent' })
+    await waitFor(() => expect(whisperSeller).toHaveBeenCalledTimes(1))
+    expect(visitHideout).not.toHaveBeenCalled()
+  })
+})

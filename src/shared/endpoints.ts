@@ -9,6 +9,8 @@ export function getTradeUrls(version: 1 | 2): {
   search: (league: string) => string
   exchange: (league: string) => string
   fetch: (ids: string, queryId: string) => string
+  /** Travel to Hideout / Direct Whisper: POST a listing's token. */
+  whisper: string
   stats: string
   leagues: string
   webSearch: (league: string, queryId: string) => string
@@ -23,6 +25,7 @@ export function getTradeUrls(version: 1 | 2): {
     search: (l) => `${apiBase}/search/${enc(l)}`,
     exchange: (l) => `${apiBase}/exchange/${enc(l)}`,
     fetch: (ids, qid) => `${apiBase}/fetch/${ids}?query=${qid}`,
+    whisper: `${apiBase}/whisper`,
     stats: `${apiBase}/data/stats`,
     leagues: `${apiBase}/data/leagues`,
     webSearch: (l, id) => `${webBase}/search/${webRealm}${enc(l)}/${id}`,

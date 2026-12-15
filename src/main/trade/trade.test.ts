@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // electron's `net` at module scope, so the mock has to be installed before `./trade`
 // is loaded. Tests that don't care about captured requests (e.g. buildGemTypeField)
 // still work -- they just never call into a path that invokes net.request.
-const capturedRequests: Array<{ url: string; method: string; body?: string }> = []
+const capturedRequests: Array<{ url: string; method: string; body?: string; headers?: Record<string, string> }> = []
 
 // Per-test override for the body the mocked net returns on a `/fetch/` request.
 // Default (null) keeps the empty-result body so request-asserting tests are
@@ -13,6 +13,9 @@ let mockFetchBody: string | null = null
 
 // Same, for `/search/` requests -- error-body tests set this to a GGG rejection.
 let mockSearchBody: string | null = null
+
+// Bodies the mocked net returns on `/whisper` posts, in order; empty = `{"success":true}`.
+let mockWhisperBodies: string[] = []
 
 interface CapturedTradeFilterGroup {
   filters: Record<string, { min?: number; option?: string }>
@@ -65,6 +68,7 @@ vi.mock('electron', () => ({
         url: string
         method: string
         body?: string
+        headers?: Record<string, string>
       }
       capturedRequests.push(entry)
       let responseCb: ((resp: unknown) => void) | null = null
@@ -72,7 +76,9 @@ vi.mock('electron', () => ({
         on: (event: string, cb: unknown) => {
           if (event === 'response') responseCb = cb as typeof responseCb
         },
-        setHeader: vi.fn(),
+        setHeader: vi.fn((name: string, value: string) => {
+          entry.headers = { ...entry.headers, [name]: value }
+        }),
         write: vi.fn((body: string) => {
           entry.body = body
         }),
@@ -89,8 +95,9 @@ vi.mock('electron', () => ({
                 if (event === 'end') endCb = cb as typeof endCb
               },
             })
-            const body =
-              mockSearchBody != null && entry.url.includes('/search/')
+            const body = entry.url.endsWith('/whisper')
+              ? (mockWhisperBodies.shift() ?? '{"success":true}')
+              : mockSearchBody != null && entry.url.includes('/search/')
                 ? mockSearchBody
                 : mockFetchBody != null && entry.url.includes('/fetch/')
                   ? mockFetchBody
@@ -126,6 +133,9 @@ import {
   searchNeedsLogin,
   stripTradeTokens,
   _resetRateLimitsForTests,
+  _resetListingActionsForTests,
+  sendListingAction,
+  setTradeAuthCookie,
   type FetchEntry,
   type StatFilter,
 } from './trade'
@@ -3996,5 +4006,106 @@ describe('searchTrade plain originator map NOT Elder influence (#556)', () => {
     const req = capturedRequests.find((r) => r.url.includes('/search/'))
     const body = parseCapturedBody(req)
     expect(body.query.stats.find((g) => g.type === 'not')).toBeUndefined()
+  })
+})
+
+describe('sendListingAction (Travel to Hideout / Direct Whisper)', () => {
+  beforeEach(() => {
+    capturedRequests.length = 0
+    mockFetchBody = null
+    mockWhisperBodies = []
+    _resetRateLimitsForTests()
+    _resetListingActionsForTests()
+    setTradeAuthCookie('logged-in-session')
+  })
+  afterEach(() => setTradeAuthCookie(null))
+
+  function listing(id: string, extra: Record<string, unknown>) {
+    return { id, listing: { account: { name: 'A' }, price: { amount: 1, currency: 'divine' }, ...extra } }
+  }
+
+  async function fetchListings(...entries: ReturnType<typeof listing>[]): Promise<void> {
+    mockFetchBody = JSON.stringify({ result: entries })
+    await fetchMoreListings(
+      'query-id',
+      entries.map((e) => e.id),
+    )
+    capturedRequests.length = 0
+  }
+
+  const whisperPosts = () => capturedRequests.filter((r) => r.url.endsWith('/whisper'))
+
+  it("posts an instant listing's hideout token the way the trade site does", async () => {
+    await fetchListings(listing('h1', { fee: 5, hideout_token: 'token-h1' }))
+    expect(await sendListingAction('h1')).toEqual({ status: 'success' })
+    expect(whisperPosts()).toHaveLength(1)
+    const [post] = whisperPosts()
+    expect(post.method).toBe('POST')
+    expect(JSON.parse(post.body ?? '')).toEqual({ token: 'token-h1' })
+    expect(post.headers?.['X-Requested-With']).toBe('XMLHttpRequest')
+    expect(post.headers?.Cookie).toBe('POESESSID=logged-in-session')
+  })
+
+  it("posts an in-person listing's whisper token", async () => {
+    await fetchListings(listing('w1', { whisper: '@A hi', whisper_token: 'token-w1' }))
+    expect(await sendListingAction('w1')).toEqual({ status: 'success' })
+    expect(JSON.parse(whisperPosts()[0].body ?? '')).toEqual({ token: 'token-w1' })
+  })
+
+  it('asks for a second click on an in-demand listing and sends the continue token with it', async () => {
+    await fetchListings(listing('h2', { fee: 5, hideout_token: 'token-h2' }))
+    mockWhisperBodies = ['{"continue":"continue-1"}', '{"success":true}']
+    expect(await sendListingAction('h2')).toEqual({ status: 'in-demand' })
+    // The second click comes later; don't sit out the seed bucket's 5s window here.
+    _resetRateLimitsForTests()
+    expect(await sendListingAction('h2')).toEqual({ status: 'success' })
+    expect(whisperPosts().map((r) => JSON.parse(r.body ?? ''))).toEqual([
+      { token: 'token-h2' },
+      { token: 'token-h2', continue: 'continue-1' },
+    ])
+  })
+
+  it("passes GGG's error message through", async () => {
+    await fetchListings(listing('h3', { fee: 5, hideout_token: 'token-h3' }))
+    mockWhisperBodies = ['{"error":{"code":1,"message":"Resource not found"}}']
+    expect(await sendListingAction('h3')).toEqual({ status: 'failed', message: 'Resource not found' })
+  })
+
+  it('hands a stale or foreign token to the fallback and forgets it', async () => {
+    await fetchListings(listing('h5', { fee: 5, hideout_token: 'token-h5' }))
+    mockWhisperBodies = ['{"error":{"code":8,"message":"Unauthorized"}}']
+    expect(await sendListingAction('h5')).toBeNull()
+    _resetRateLimitsForTests()
+    // Forgotten: the next click goes straight to the fallback without another POST.
+    expect(await sendListingAction('h5')).toBeNull()
+    expect(whisperPosts()).toHaveLength(1)
+  })
+
+  it('drops a continue token when a refetch brings a new action token', async () => {
+    await fetchListings(listing('h6', { fee: 5, hideout_token: 'token-old' }))
+    mockWhisperBodies = ['{"continue":"continue-old"}']
+    expect(await sendListingAction('h6')).toEqual({ status: 'in-demand' })
+    _resetRateLimitsForTests()
+    await fetchListings(listing('h6', { fee: 5, hideout_token: 'token-new' }))
+    expect(await sendListingAction('h6')).toEqual({ status: 'success' })
+    expect(JSON.parse(whisperPosts()[0].body ?? '')).toEqual({ token: 'token-new' })
+  })
+
+  it('turns a non-JSON answer into a readable failure', async () => {
+    await fetchListings(listing('h7', { fee: 5, hideout_token: 'token-h7' }))
+    mockWhisperBodies = ['<html>Just a moment...</html>']
+    expect(await sendListingAction('h7')).toEqual({
+      status: 'failed',
+      message: 'The trade site sent an unexpected answer',
+    })
+  })
+
+  it('leaves listings without a token, or a dropped login, to the fallback', async () => {
+    await fetchListings(listing('p1', { fee: 5 }), listing('h4', { fee: 5, hideout_token: 'token-h4' }))
+    expect(await sendListingAction('p1')).toBeNull()
+    expect(await sendListingAction('never-fetched')).toBeNull()
+    setTradeAuthCookie(null)
+    expect(await sendListingAction('h4')).toBeNull()
+    expect(whisperPosts()).toHaveLength(0)
   })
 })

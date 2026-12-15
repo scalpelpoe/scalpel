@@ -1,7 +1,8 @@
 import { app, BrowserWindow, ipcMain, net, session, shell } from 'electron'
 import type Store from 'electron-store'
 import { getTradeUrls, POE_WEBSITE } from '@shared/endpoints'
-import type { AppSettings, AuthResult } from '@shared/types'
+import type { AppSettings, AuthResult, TradeActionResult } from '@shared/types'
+import { recordMainBreadcrumb } from '../diagnostics'
 import { getPoeVersion } from '../game-state'
 import { normalizePriceOption } from '@shared/trade-price-options'
 import { getProfileBackedSetting } from '../profiles/profile-settings'
@@ -16,6 +17,7 @@ import {
   searchTabletsByRegex,
   searchTrade,
   searchWaystonesByRegex,
+  sendListingAction,
   setTradeAuthCookie,
 } from '../trade/trade'
 
@@ -128,8 +130,47 @@ async function clickTradeButton(
   return clicked
 }
 
-function fetchPoeProfile(): Promise<AuthResult> {
-  return new Promise<AuthResult>((resolve) => {
+const CLICK_FAILURES: Record<string, string> = {
+  'listing-not-found': "The listing isn't on the trade page any more (sold, or further down the results)",
+  'no-button-found': 'The trade page shows no button for this listing',
+  timeout: "The trade page didn't load in time",
+}
+
+/** Travel to Hideout / Whisper from the overlay: the trade site's own request when the
+ *  listing came with a token, else the older route of clicking the button on a hidden
+ *  trade page. Outcomes go to scalpel.log (never the token) so failures can be traced. */
+async function runTradeAction(
+  queryId: string,
+  listingId: string,
+  league: string,
+  buttonType: 'direct' | 'whisper',
+): Promise<TradeActionResult> {
+  const direct = await sendListingAction(listingId)
+  if (direct) {
+    recordMainBreadcrumb(
+      `trade action ${buttonType}: ${direct.status}${direct.status === 'failed' ? ` (${direct.message})` : ''}`,
+    )
+    return direct
+  }
+  const clicked = await clickTradeButton(queryId, listingId, league, buttonType)
+  recordMainBreadcrumb(`trade action ${buttonType} via trade page: ${clicked}`)
+  return clicked.startsWith('clicked-')
+    ? { status: 'success' }
+    : { status: 'failed', message: CLICK_FAILURES[clicked] ?? "Couldn't reach the trade page" }
+}
+
+/** GGG answers a logged-out session with a 401 JSON error and a logged-in one with a
+ *  200 profile carrying `name`; only those two decide the login state.
+ *  `no-answer`: timeout or network error, worth one quick retry.
+ *  `unknown`: an answer that decides nothing (Cloudflare, rate limit, 5xx, a body that
+ *  isn't JSON); retrying straight away would only hit the same wall. */
+type ProfileCheck = AuthResult | 'no-answer' | 'unknown'
+
+const PROFILE_TIMEOUT_MS = 5000
+const PROFILE_RETRY_TIMEOUT_MS = 3000
+
+function fetchPoeProfile(timeoutMs = PROFILE_TIMEOUT_MS): Promise<ProfileCheck> {
+  return new Promise<ProfileCheck>((resolve) => {
     const request = net.request({
       url: `${POE_WEBSITE}/api/profile`,
       method: 'GET',
@@ -144,8 +185,8 @@ function fetchPoeProfile(): Promise<AuthResult> {
       settled = true
       request.abort()
       console.error('[auth] profile check timed out')
-      resolve({ loggedIn: false })
-    }, 5000)
+      resolve('no-answer')
+    }, timeoutMs)
 
     let data = ''
     request.on('response', (response) => {
@@ -153,7 +194,7 @@ function fetchPoeProfile(): Promise<AuthResult> {
         if (settled) return
         settled = true
         clearTimeout(timeout)
-        resolve({ loggedIn: false })
+        resolve(response.statusCode === 401 ? { loggedIn: false } : 'unknown')
         return
       }
       response.on('data', (chunk: Buffer) => {
@@ -173,7 +214,7 @@ function fetchPoeProfile(): Promise<AuthResult> {
           }
         } catch (e) {
           console.error('[auth] profile JSON parse failed:', e, 'raw:', data)
-          resolve({ loggedIn: false })
+          resolve('unknown')
         }
       })
     })
@@ -181,7 +222,7 @@ function fetchPoeProfile(): Promise<AuthResult> {
       if (settled) return
       settled = true
       clearTimeout(timeout)
-      resolve({ loggedIn: false })
+      resolve('no-answer')
     })
     request.end()
   })
@@ -198,6 +239,12 @@ function setAuthCache(loggedIn: boolean): void {
   authCache = { loggedIn, at: Date.now() }
 }
 
+// The last login the profile endpoint confirmed, with the session cookie it was for
+// and when. Reused only for a while: past that, an endpoint that still won't answer
+// may be hiding an ended session, and showing logged in forever would be wrong.
+let lastConfirmedLogin: { cookie: string; result: AuthResult; at: number } | null = null
+const KEPT_LOGIN_MAX_AGE_MS = 30 * 60 * 1000
+
 // Fresh login check (uncached): no POESESSID cookie means logged out; otherwise
 // the profile endpoint decides. Shared by the cached gate and the poe-check-auth
 // IPC so the cookie + profile sequence lives in one place.
@@ -205,13 +252,28 @@ async function checkAuthFresh(): Promise<AuthResult> {
   try {
     const cookies = await session.defaultSession.cookies.get({ domain: 'pathofexile.com', name: 'POESESSID' })
     if (cookies.length === 0) {
+      lastConfirmedLogin = null
       setTradeAuthCookie(null)
       return { loggedIn: false }
     }
-    const result = await fetchPoeProfile()
+    const cookie = cookies[0].value
+    let result = await fetchPoeProfile()
+    if (result === 'no-answer') result = await fetchPoeProfile(PROFILE_RETRY_TIMEOUT_MS)
+    if (result === 'no-answer' || result === 'unknown') {
+      // No deciding answer. Treating that as logged out hid the trade buttons and took
+      // the login off trade requests on every blip, so keep the last confirmed login
+      // while the session cookie is still the one it was confirmed for, and recently.
+      const kept = lastConfirmedLogin?.cookie === cookie && Date.now() - lastConfirmedLogin.at < KEPT_LOGIN_MAX_AGE_MS
+      recordMainBreadcrumb(
+        `auth profile check got no answer; ${kept ? 'keeping last login' : 'treating as logged out'}`,
+      )
+      setTradeAuthCookie(kept ? cookie : null)
+      return kept && lastConfirmedLogin ? lastConfirmedLogin.result : { loggedIn: false }
+    }
+    lastConfirmedLogin = result.loggedIn ? { cookie, result, at: Date.now() } : null
     // Only a confirmed login may attach POESESSID to trade requests -- an
     // anonymous POESESSID is exactly what Cloudflare challenges (#429).
-    setTradeAuthCookie(result.loggedIn ? cookies[0].value : null)
+    setTradeAuthCookie(result.loggedIn ? cookie : null)
     return result
   } catch {
     setTradeAuthCookie(null)
@@ -293,11 +355,11 @@ export function register(store: Store<AppSettings>): void {
   )
 
   ipcMain.handle('visit-hideout', async (_event, queryId: string, listingId: string, league: string) => {
-    return clickTradeButton(queryId, listingId, league, 'direct')
+    return runTradeAction(queryId, listingId, league, 'direct')
   })
 
   ipcMain.handle('whisper-seller', async (_event, queryId: string, listingId: string, league: string) => {
-    return clickTradeButton(queryId, listingId, league, 'whisper')
+    return runTradeAction(queryId, listingId, league, 'whisper')
   })
 
   ipcMain.handle('poe-login', () => {
@@ -348,6 +410,7 @@ export function register(store: Store<AppSettings>): void {
 
   ipcMain.handle('poe-logout', async () => {
     await session.defaultSession.cookies.remove(POE_WEBSITE, 'POESESSID')
+    lastConfirmedLogin = null
     setTradeAuthCookie(null)
     setAuthCache(false)
   })

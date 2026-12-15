@@ -1,4 +1,5 @@
 import { Down, Up } from '@icon-park/react'
+import type { TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { ExpandedListing } from './ExpandedListing'
 import { formatTimeAgo } from './constants'
@@ -10,6 +11,10 @@ import { zebraRowBg } from '../utils'
 import { CurrencyIcon } from '../CurrencyIcon'
 import { HoverTooltip } from '../HoverTooltip'
 import { type ChaosRates, priceTooltip } from './chaos-equivalent'
+
+/** A trade action button's state: in flight, or the last outcome for that listing
+ *  (with GGG's message when it failed, so the tooltip survives a remount). */
+export type TradeActionStatus = { status: 'pending' } | TradeActionResult
 
 export function TradeListings({
   listings,
@@ -41,8 +46,8 @@ export function TradeListings({
   /** Trade actions (Travel to Hideout / Whisper) render only when the caller wires
    *  these up. The regex tool deliberately omits them, so all three are optional. */
   loggedIn?: boolean
-  actionStatus?: Record<string, 'pending' | 'success' | 'failed'>
-  setActionStatus?: React.Dispatch<React.SetStateAction<Record<string, 'pending' | 'success' | 'failed'>>>
+  actionStatus?: Record<string, TradeActionStatus>
+  setActionStatus?: React.Dispatch<React.SetStateAction<Record<string, TradeActionStatus>>>
   queryId: string | null
   league: string
   onLoadMore?: () => void
@@ -236,43 +241,50 @@ export function TradeListings({
                 {/* Trade actions - only show when logged in */}
                 {loggedIn &&
                   (() => {
-                    const status = actionStatus[l.id]
+                    const action = actionStatus[l.id]
+                    const status = action?.status
                     const isActing = status === 'pending'
-                    const isDone = status === 'success' || status === 'failed'
-                    const label = l.instantBuyout
-                      ? isActing
+                    const hasOutcome = status === 'success' || status === 'failed' || status === 'in-demand'
+                    const idleLabel = l.instantBuyout ? 'Travel to Hideout' : 'Whisper'
+                    const label = isActing
+                      ? l.instantBuyout
                         ? 'Traveling...'
-                        : isDone
-                          ? status === 'success'
-                            ? 'Success'
-                            : 'Failed'
-                          : 'Travel to Hideout'
-                      : isActing
-                        ? 'Whispering...'
-                        : isDone
-                          ? status === 'success'
-                            ? 'Whisper Sent'
-                            : 'Failed'
-                          : 'Whisper'
+                        : 'Whispering...'
+                      : status === 'success'
+                        ? l.instantBuyout
+                          ? 'Success'
+                          : 'Whisper Sent'
+                        : status === 'failed'
+                          ? 'Failed'
+                          : status === 'in-demand'
+                            ? 'In demand: click again'
+                            : idleLabel
+                    const tooltip =
+                      action?.status === 'failed'
+                        ? action.message
+                        : status === 'in-demand'
+                          ? 'This listing is in demand. Click again to confirm, as on the trade site.'
+                          : l.instantBuyout
+                            ? 'Visit hideout via trade site'
+                            : 'Send whisper via trade site'
                     return (
                       <button
                         onClick={async (e) => {
                           e.stopPropagation()
                           if (isActing || !queryId) return
-                          setActionStatus((prev) => ({ ...prev, [l.id]: 'pending' }))
+                          setActionStatus((prev) => ({ ...prev, [l.id]: { status: 'pending' } }))
+                          let result: TradeActionResult
                           try {
-                            if (l.instantBuyout) {
-                              await window.api.visitHideout(queryId, l.id, league)
-                            } else {
-                              await window.api.whisperSeller(queryId, l.id, league)
-                            }
-                            setActionStatus((prev) => ({ ...prev, [l.id]: 'success' }))
+                            result = l.instantBuyout
+                              ? await window.api.visitHideout(queryId, l.id, league)
+                              : await window.api.whisperSeller(queryId, l.id, league)
                           } catch {
-                            setActionStatus((prev) => ({ ...prev, [l.id]: 'failed' }))
+                            result = { status: 'failed', message: "Scalpel couldn't send the request" }
                           }
+                          setActionStatus((prev) => ({ ...prev, [l.id]: result }))
                         }}
                         disabled={isActing}
-                        title={l.instantBuyout ? 'Visit hideout via trade site' : 'Send whisper via trade site'}
+                        title={tooltip}
                         className="px-2 py-[3px] text-[9px] font-semibold border-none rounded-[3px] shrink-0 whitespace-nowrap"
                         style={{
                           background:
@@ -280,19 +292,21 @@ export function TradeListings({
                               ? 'rgba(40,80,40,0.4)'
                               : status === 'failed'
                                 ? 'rgba(100,35,35,0.4)'
-                                : 'rgba(255,255,255,0.06)',
-                          color: status === 'success' ? '#fff' : status === 'failed' ? '#fff' : 'var(--text-dim)',
+                                : status === 'in-demand'
+                                  ? 'rgba(110,80,20,0.45)'
+                                  : 'rgba(255,255,255,0.06)',
+                          color: hasOutcome ? '#fff' : 'var(--text-dim)',
                           cursor: isActing ? 'default' : 'pointer',
                           opacity: isActing ? 0.6 : 1,
                         }}
                         onMouseEnter={(e) => {
-                          if (!isActing && !isDone) {
+                          if (!isActing && !hasOutcome) {
                             e.currentTarget.style.background = 'rgba(255,255,255,0.12)'
                             e.currentTarget.style.color = 'var(--text)'
                           }
                         }}
                         onMouseLeave={(e) => {
-                          if (!isActing && !isDone) {
+                          if (!isActing && !hasOutcome) {
                             e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
                             e.currentTarget.style.color = 'var(--text-dim)'
                           }
