@@ -78,6 +78,7 @@ const POE1 = [
 
 const POE2 = [
   { value: 'exalted_divine', label: 'Exalted or Divine' },
+  { value: 'exalted_divine_chaos', label: 'Ex, Div or Chaos' },
   { value: 'exalted_equivalent', label: 'Exalted Equivalent' },
   { value: 'exalted', label: 'Exalted Orb' },
   { value: 'divine', label: 'Divine Orb' },
@@ -94,6 +95,20 @@ const POE2 = [
 export const TRADE_PRICE_OPTIONS: Record<GameVariant, readonly TradePriceOptionEntry[]> = {
   1: POE1,
   2: POE2,
+}
+
+/** Options GGG has no id for that are narrowed client-side instead. The search
+ *  goes out without a price filter (like the "equivalent" mode) and only
+ *  listings priced in one of these currencies are kept. GGG offers no single
+ *  option covering Exalted, Divine and Chaos together, hence this. */
+const CLIENT_FILTERED: Partial<Record<string, readonly string[]>> = {
+  exalted_divine_chaos: ['exalted', 'divine', 'chaos'],
+}
+
+/** Currencies a client-filtered option keeps, or undefined for options GGG
+ *  handles itself. */
+export function allowedListingCurrencies(option: unknown): readonly string[] | undefined {
+  return typeof option === 'string' ? CLIENT_FILTERED[option] : undefined
 }
 
 /** Every option value either game accepts. Persisted profiles are typed against

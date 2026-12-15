@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   TRADE_PRICE_OPTIONS,
+  allowedListingCurrencies,
   defaultPriceOption,
   isValidPriceOption,
   normalizePriceOption,
@@ -61,7 +62,9 @@ describe('TRADE_PRICE_OPTIONS', () => {
         'vaal',
       ]),
     )
-    expect(new Set(TRADE_PRICE_OPTIONS[2].map((o) => o.value))).toEqual(
+    expect(
+      new Set(TRADE_PRICE_OPTIONS[2].filter((o) => !allowedListingCurrencies(o.value)).map((o) => o.value)),
+    ).toEqual(
       new Set([
         'exalted_equivalent',
         'exalted_divine',
@@ -77,6 +80,18 @@ describe('TRADE_PRICE_OPTIONS', () => {
         'mirror',
       ]),
     )
+  })
+})
+
+describe('allowedListingCurrencies', () => {
+  it('narrows Ex, Div or Chaos to those three currencies', () => {
+    expect(allowedListingCurrencies('exalted_divine_chaos')).toEqual(['exalted', 'divine', 'chaos'])
+  })
+
+  it('leaves options GGG handles itself alone', () => {
+    expect(allowedListingCurrencies('exalted_divine')).toBeUndefined()
+    expect(allowedListingCurrencies('exalted_equivalent')).toBeUndefined()
+    expect(allowedListingCurrencies(undefined)).toBeUndefined()
   })
 })
 
