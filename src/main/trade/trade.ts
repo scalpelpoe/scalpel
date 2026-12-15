@@ -10,6 +10,7 @@ import tabletModMap from '@shared/data/trade/tablet-mods.json'
 import { TRANSFIGURED_GEM_DISC } from '@shared/data/trade/transfigured-gems'
 import { vaalGemType } from '@shared/data/trade/vaal-gems'
 import { getTradeUrls } from '@shared/endpoints'
+import type { TradeActionResult } from '@shared/types'
 import { stripTradeTokens } from '@shared/game-text'
 import { hasGeneratedName, isClusterJewel, isSkillGem, splitRuneTier } from '@shared/poe-item'
 import { recordMainBreadcrumb } from '../diagnostics'
@@ -426,12 +427,13 @@ function parseAndBroadcastRateLimit(state: string, rules: string): void {
 
 /** Endpoint categories that GGG serves on separate policies. Picked per
  *  `net.request` so /search doesn't share a bucket with /fetch. */
-export type RateLimitCategory = 'search' | 'fetch' | 'exchange'
+export type RateLimitCategory = 'search' | 'fetch' | 'exchange' | 'whisper'
 
 const RATE_LIMIT_RULES: Record<RateLimitCategory, Set<RateLimiter>> = {
   search: new Set<RateLimiter>([new RateLimiter(1, 5)]),
   fetch: new Set<RateLimiter>([new RateLimiter(1, 5)]),
   exchange: new Set<RateLimiter>([new RateLimiter(1, 5)]),
+  whisper: new Set<RateLimiter>([new RateLimiter(1, 5)]),
 }
 
 /** Test hook: clear every bucket so back-to-back test cases don't inherit
@@ -453,6 +455,7 @@ function formatWaitSec(waitMs: number): string {
 function categoryFor(url: string): RateLimitCategory {
   if (url.includes('/fetch/')) return 'fetch'
   if (url.includes('/exchange/')) return 'exchange'
+  if (url.endsWith('/whisper')) return 'whisper'
   return 'search'
 }
 
@@ -511,7 +514,11 @@ function setTradeHeaders(request: Electron.ClientRequest): void {
 // user sees a short "timed out" after two misses instead of an endless spinner.
 const REQUEST_TIMEOUT_MS = 15000
 
-async function fetchJson(url: string, options?: { method?: string; body?: string }, retries = 2): Promise<unknown> {
+async function fetchJson(
+  url: string,
+  options?: { method?: string; body?: string; headers?: Record<string, string> },
+  retries = 2,
+): Promise<unknown> {
   const category = categoryFor(url)
   // Proactive wait: block until every bucket the server has advertised for
   // this endpoint category has a free slot. This is what keeps 429s from
@@ -528,6 +535,7 @@ async function fetchJson(url: string, options?: { method?: string; body?: string
       const result = await new Promise((resolve, reject) => {
         const request = net.request(commonRequestOpts(url, options?.method ?? 'GET'))
         setTradeHeaders(request)
+        for (const [name, value] of Object.entries(options?.headers ?? {})) request.setHeader(name, value)
 
         // Abort+reject on no-response-within-timeout. Single-shot so retries
         // from the rate-limit path stay in charge of when to try again.
@@ -1516,6 +1524,7 @@ export async function searchTrade(
   // listing was deleted between our search call and our fetch call -- guard
   // both consumers below so we don't NPE inside the map callback.
   const fetchedEntries = (fetchResult.result ?? []).filter((r): r is FetchEntry => r != null)
+  rememberActionTokens(fetchedEntries)
 
   broadcastNewIcons(
     harvestIcons(
@@ -1553,6 +1562,9 @@ export interface FetchEntry {
     method?: string
     fee?: number
     offers?: unknown[]
+    /** Present on a logged-in fetch: what Travel to Hideout / Direct Whisper POST. */
+    hideout_token?: string
+    whisper_token?: string
   }
   item?: {
     icon?: string
@@ -2050,6 +2062,74 @@ export async function searchBulkExchange(
   return { total: result.total ?? 0, listings, queryId: result.id ?? '' }
 }
 
+// ─── Trade actions (Travel to Hideout / Direct Whisper) ──────────────────────
+//
+// A logged-in /fetch returns a signed token per listing: `hideout_token` on
+// instant-buyout listings, `whisper_token` on in-person ones. The trade site's
+// "Travel to Hideout" and "Direct Whisper" buttons POST that token to /whisper
+// (read from the trade2 bundle: body `{ token, continue? }`, header
+// `X-Requested-With: XMLHttpRequest`). For an instant listing that is in demand
+// GGG answers `{ continue }` instead of `{ success }`, and the site sends it back
+// on the user's next click. Tokens stay in the main process, keyed by listing id;
+// bounded like the other per-listing maps.
+const MAX_REMEMBERED_LISTINGS = 2000
+const listingActionTokens = new Map<string, string>()
+const listingContinueTokens = new Map<string, string>()
+
+function rememberActionTokens(
+  entries: Array<{ id: string; listing: { hideout_token?: string; whisper_token?: string } }>,
+): void {
+  if (listingActionTokens.size > MAX_REMEMBERED_LISTINGS) {
+    listingActionTokens.clear()
+    listingContinueTokens.clear()
+  }
+  for (const e of entries) {
+    const token = e.listing.hideout_token ?? e.listing.whisper_token
+    if (token) listingActionTokens.set(e.id, token)
+  }
+}
+
+/** Travel to Hideout or Direct Whisper for a fetched listing, the request the trade
+ *  site's button makes. Null when this listing has no token (fetched while logged
+ *  out) or the login cookie has since been dropped; the caller then falls back. */
+export async function sendListingAction(listingId: string): Promise<TradeActionResult | null> {
+  const token = listingActionTokens.get(listingId)
+  if (!token || !tradeAuthCookie) return null
+  const continueToken = listingContinueTokens.get(listingId)
+  let response: unknown
+  try {
+    response = await fetchJson(
+      getTradeUrls(getPoeVersion()).whisper,
+      {
+        method: 'POST',
+        body: JSON.stringify({ token, ...(continueToken ? { continue: continueToken } : {}) }),
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      },
+      // Never resend on our own: a retried POST could act twice.
+      0,
+    )
+  } catch (e) {
+    return { status: 'failed', message: e instanceof Error ? e.message : "The trade site didn't answer" }
+  }
+  const r = response as { success?: boolean; continue?: string; error?: { message?: string } } | null
+  if (r?.success) {
+    listingContinueTokens.delete(listingId)
+    return { status: 'success' }
+  }
+  if (typeof r?.continue === 'string' && r.continue) {
+    listingContinueTokens.set(listingId, r.continue)
+    return { status: 'in-demand' }
+  }
+  listingContinueTokens.delete(listingId)
+  return { status: 'failed', message: r?.error?.message || 'The trade site turned the request down' }
+}
+
+/** Test hook: forget every remembered listing token. */
+export function _resetListingActionsForTests(): void {
+  listingActionTokens.clear()
+  listingContinueTokens.clear()
+}
+
 // ─── Shared listing fetch helper ─────────────────────────────────────────────
 
 async function fetchAndMapListings(ids: string[], queryId: string): Promise<TradeListing[]> {
@@ -2064,6 +2144,8 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
         method?: string
         fee?: number
         offers?: unknown[]
+        hideout_token?: string
+        whisper_token?: string
       }
       item?: {
         name?: string
@@ -2086,6 +2168,7 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
   // Same null-entry guard as searchTrade: the fetch endpoint occasionally
   // returns null for listings deleted mid-flight.
   const fetchedEntries = (fetchResult.result ?? []).filter((r): r is NonNullable<typeof r> => r != null)
+  rememberActionTokens(fetchedEntries)
 
   broadcastNewIcons(
     harvestIcons(

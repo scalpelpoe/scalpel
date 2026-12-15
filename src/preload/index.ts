@@ -4,6 +4,7 @@ import type { BugReportResult, RendererDiagnosticPayload } from '@shared/diagnos
 import type {
   AppSettings,
   AuthResult,
+  TradeActionResult,
   FilterBlock,
   FilterChange,
   FilterListEntry,
@@ -739,9 +740,9 @@ export const api = {
     }>
     remainingIds: string[]
   }> => ipcRenderer.invoke('fetch-more-listings', queryId, ids),
-  visitHideout: (queryId: string, listingId: string, league: string): Promise<void> =>
+  visitHideout: (queryId: string, listingId: string, league: string): Promise<TradeActionResult> =>
     ipcRenderer.invoke('visit-hideout', queryId, listingId, league),
-  whisperSeller: (queryId: string, listingId: string, league: string): Promise<void> =>
+  whisperSeller: (queryId: string, listingId: string, league: string): Promise<TradeActionResult> =>
     ipcRenderer.invoke('whisper-seller', queryId, listingId, league),
   poeLogin: (): Promise<void> => ipcRenderer.invoke('poe-login'),
   poeCheckAuth: (): Promise<AuthResult> => ipcRenderer.invoke('poe-check-auth'),

@@ -9,6 +9,7 @@
 import type { ExchangeDetails } from '@shared/contracts/exchange'
 import type { PoeItem } from '@shared/contracts/items'
 import type { PriceInfo } from '@shared/contracts/prices'
+import type { TradeActionResult } from '@shared/contracts/trade-actions'
 
 // ── Price lookups ─────────────────────────────────────────────────────────────
 
@@ -191,11 +192,11 @@ export function fetchMoreListings(
   return window.api.fetchMoreListings(queryId, ids)
 }
 
-export function visitHideout(queryId: string, listingId: string, league: string): Promise<void> {
+export function visitHideout(queryId: string, listingId: string, league: string): Promise<TradeActionResult> {
   return window.api.visitHideout(queryId, listingId, league)
 }
 
-export function whisperSeller(queryId: string, listingId: string, league: string): Promise<void> {
+export function whisperSeller(queryId: string, listingId: string, league: string): Promise<TradeActionResult> {
   return window.api.whisperSeller(queryId, listingId, league)
 }
 

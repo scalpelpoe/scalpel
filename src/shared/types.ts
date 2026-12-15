@@ -54,6 +54,8 @@ export type { LegacyAppSettings, AppSettings, RuntimeSettings } from './contract
 
 export type { InstallManifest, Manifest, AuthResult } from './contracts/updates'
 
+export type { TradeActionResult } from './contracts/trade-actions'
+
 export type { HistoryEntry, FilterChange, FilterVersion } from './contracts/history'
 
 export type {
