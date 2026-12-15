@@ -10,6 +10,7 @@ import { zebraRowBg } from '../utils'
 import { CurrencyIcon } from '../CurrencyIcon'
 import { formatPriceTooltip } from '../currency-short-labels'
 import { HoverTooltip } from '../HoverTooltip'
+import { type ChaosRates, formatChaos, toChaosEquivalent } from './chaos-equivalent'
 
 export function TradeListings({
   listings,
@@ -28,6 +29,7 @@ export function TradeListings({
   onLoadMore,
   loadingMore,
   resultsView = 'default',
+  chaosRates,
 }: {
   listings: Listing[]
   total: number | null
@@ -47,6 +49,8 @@ export function TradeListings({
   onLoadMore?: () => void
   loadingMore?: boolean
   resultsView?: ResultsView
+  /** PoE2 rates for the "~N chaos" line under each price; omitted, no line. */
+  chaosRates?: ChaosRates
 }): JSX.Element {
   const poeVersion = usePoeVersion()
   const openAll = resultsView === 'open-all'
@@ -148,15 +152,33 @@ export function TradeListings({
 
                 {/* Price */}
                 {l.price ? (
-                  <HoverTooltip text={formatPriceTooltip(l.price.amount, l.price.currency)} className="shrink-0">
-                    <span
-                      className="flex items-center justify-center gap-1 font-bold text-sm font-[inherit] bg-black/30 rounded-full px-[10px] py-[3px]"
-                      style={{ minWidth: priceChipMinWidth }}
-                    >
-                      {l.price.amount}
-                      <CurrencyIcon name={l.price.currency} className="w-[18px] h-[18px]" />
-                    </span>
-                  </HoverTooltip>
+                  (() => {
+                    const price = l.price
+                    const chaosEq = toChaosEquivalent(price.amount, price.currency, chaosRates)
+                    const tooltip =
+                      formatPriceTooltip(price.amount, price.currency) +
+                      (chaosEq != null ? ` \u2248 ${formatPriceTooltip(formatChaos(chaosEq), 'chaos')}` : '')
+                    return (
+                      <HoverTooltip text={tooltip} className="shrink-0">
+                        <span className="flex flex-col items-center" style={{ minWidth: priceChipMinWidth }}>
+                          <span
+                            className="flex items-center justify-center gap-1 font-bold text-sm font-[inherit] bg-black/30 rounded-full px-[10px] py-[3px]"
+                            style={{ minWidth: priceChipMinWidth }}
+                          >
+                            {price.amount}
+                            <CurrencyIcon name={price.currency} className="w-[18px] h-[18px]" />
+                          </span>
+                          {chaosEq != null && !compact && (
+                            <span className="flex items-center gap-[2px] mt-[2px] text-[10px] leading-none text-text-dim whitespace-nowrap">
+                              {'\u2248'}
+                              {formatChaos(chaosEq)}
+                              <CurrencyIcon name="chaos" className="w-3 h-3" />
+                            </span>
+                          )}
+                        </span>
+                      </HoverTooltip>
+                    )
+                  })()
                 ) : (
                   <span
                     className="flex items-center justify-center shrink-0 text-text-dim text-[11px] bg-black/30 rounded-full px-[10px] py-[3px]"
