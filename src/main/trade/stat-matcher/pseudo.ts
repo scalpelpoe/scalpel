@@ -156,6 +156,41 @@ function buildPseudoMap(): void {
       const re = new RegExp(`^Gain #% of Damage as Extra ${color} Damage$`, 'i')
       for (const p of pseudos) pseudoMappings.push([re, p.id, p.label, 1, EXTRA_OPTS])
     }
+
+    // PoE2-only: attribute totals, matching trade2's pseudo_total_<attribute> and
+    // pseudo_total_attributes. Checked against live listings: "+# to all Attributes"
+    // counts once toward each attribute and three times toward Total Attributes, and
+    // a hybrid counts toward both of its attributes.
+    //
+    // Handled like the resistance totals. Total Strength / Dexterity / Intelligence
+    // mirror Total Elemental / Total Chaos Resistance: on by default, and they replace
+    // the attribute rows that feed them, so "+# to all Attributes" becomes three
+    // per-attribute totals the same way all-res becomes Total Elemental. Total
+    // Attributes mirrors Total Resistance: an opt-in row on top, since Str vs Int
+    // matters for requirements and one summed number would lose that.
+    const ONE_ATTRIBUTE_OPTS = {}
+    const TOTAL_ATTRIBUTES_OPTS = { keepSourceRow: true, disabledByDefault: true }
+    const attributeSources: Array<[RegExp, string[]]> = [
+      [/^\+?# to Strength$/i, ['Strength']],
+      [/^\+?# to Dexterity$/i, ['Dexterity']],
+      [/^\+?# to Intelligence$/i, ['Intelligence']],
+      [/^\+?# to Strength and Dexterity$/i, ['Strength', 'Dexterity']],
+      [/^\+?# to Strength and Intelligence$/i, ['Strength', 'Intelligence']],
+      [/^\+?# to Dexterity and Intelligence$/i, ['Dexterity', 'Intelligence']],
+      [/^\+?# to all Attributes$/i, ['Strength', 'Dexterity', 'Intelligence']],
+    ]
+    for (const [re, attributes] of attributeSources) {
+      pseudoMappings.push([
+        re,
+        'pseudo.pseudo_total_attributes',
+        'Total Attributes',
+        attributes.length,
+        TOTAL_ATTRIBUTES_OPTS,
+      ])
+      for (const a of attributes) {
+        pseudoMappings.push([re, `pseudo.pseudo_total_${a.toLowerCase()}`, `Total ${a}`, 1, ONE_ATTRIBUTE_OPTS])
+      }
+    }
   }
 
   const statEntries = getStatEntries()
@@ -262,6 +297,40 @@ export function accumulatePseudo(
     acc[c.pseudoId].total += value * c.multiplier
     acc[c.pseudoId].count += 1
   }
+}
+
+// PoE2 pseudos that are the sum of two totals the accumulator already holds.
+// trade2's pseudo_total_resistance is Total Elemental + Total Chaos Resistance
+// (checked against live listings), so it is offered, unchecked, only when the item
+// has both; with one of them it would just repeat that row.
+const POE2_COMBINED_PSEUDOS: Array<{ pseudoId: string; pseudoLabel: string; parts: string[] }> = [
+  {
+    pseudoId: 'pseudo.pseudo_total_resistance',
+    pseudoLabel: 'Total Resistance',
+    parts: ['pseudo.pseudo_total_elemental_resistance', 'pseudo.pseudo_total_chaos_resistance'],
+  },
+]
+
+/** The accumulator plus the PoE2 combined pseudos whose parts all reached their
+ *  quorum. Returns a new object; the input is left as it is. */
+export function withCombinedPseudos(
+  acc: Record<string, PseudoAccumulatorEntry>,
+): Record<string, PseudoAccumulatorEntry> {
+  if (getPoeVersion() !== 2) return acc
+  const out = { ...acc }
+  for (const c of POE2_COMBINED_PSEUDOS) {
+    const parts = c.parts.map((id) => acc[id])
+    if (parts.some((p) => !p || p.count < p.minCount)) continue
+    out[c.pseudoId] = {
+      pseudoId: c.pseudoId,
+      pseudoLabel: c.pseudoLabel,
+      total: parts.reduce((sum, p) => sum + (p?.total ?? 0), 0),
+      count: parts.reduce((sum, p) => sum + (p?.count ?? 0), 0),
+      minCount: 1,
+      disabledByDefault: true,
+    }
+  }
+  return out
 }
 
 /** Lazy-init the pseudo map if it hasn't been built yet and stat entries are
