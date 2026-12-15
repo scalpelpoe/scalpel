@@ -13,6 +13,7 @@ import { TierActionCard } from './TierActionCard'
 import { TierIconStrip } from './TierIconStrip'
 import { useAuditPricePreview } from './useAuditPricePreview'
 import type { FilterBlockEditorProps } from './types'
+import { m } from '@shared/paraglide/messages.js'
 
 export function FilterBlockEditor({
   match,
@@ -35,7 +36,7 @@ export function FilterBlockEditor({
   const chainMatches = useMemo(() => chain ?? [match], [chain, match])
   const originals = useMemo(() => {
     const by: Record<number, FilterBlock> = {}
-    for (const m of chainMatches) by[m.blockIndex] = m.block
+    for (const cm of chainMatches) by[cm.blockIndex] = cm.block
     return by
   }, [chainMatches])
 
@@ -79,7 +80,7 @@ export function FilterBlockEditor({
     for (const [idxStr, b] of dirtyEntries) {
       const result = await window.api.saveBlockEdit(Number(idxStr), b, itemJson)
       if (!result.ok) {
-        failure = result.error ?? 'Unknown error'
+        failure = result.error ?? m.filter_unknown_error()
         break
       }
     }
@@ -165,7 +166,7 @@ export function FilterBlockEditor({
        *  "settings for THIS tier", separate from the item-scoped Switch Tier control above. */}
       <div className="px-3 pt-3 pb-2 flex items-center gap-2 flex-wrap">
         <SettingConfig size={14} {...IP} className="text-accent" />
-        <span className="section-title">Edit Tier: {tierHeading}</span>
+        <span className="section-title">{m.filter_edit_tier({ tier: tierHeading })}</span>
         {itemClass && (
           <InfoChip size="sm" className="ml-auto">
             <span className="text-text-dim">{itemClass}</span>
@@ -199,12 +200,12 @@ export function FilterBlockEditor({
               {hasItemsCards && (
                 <div className="bg-black/20 rounded p-[6px_8px] mb-3 flex flex-col gap-[8px]">
                   <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.5px]">
-                    Items in this Tier
+                    {m.filter_items_in_tier()}
                   </div>
                   <div className="flex gap-2 items-stretch">
                     {showExpandCard && (
                       <TierActionCard
-                        buttonLabel={tierSisterOpen ? 'Collapse' : 'Expand'}
+                        buttonLabel={tierSisterOpen ? m.common_collapse() : m.common_expand()}
                         leadingIcon={
                           // Default icon arrow points right (sister opens to the right);
                           // flip horizontally when the sister is on the left.
@@ -224,16 +225,14 @@ export function FilterBlockEditor({
                     )}
                     {showAuditButton && (
                       <TierActionCard
-                        buttonLabel={auditHasNoPrices ? 'Audit Unavailable' : 'Run Economy Audit'}
+                        buttonLabel={auditHasNoPrices ? m.filter_audit_unavailable() : m.filter_audit_run()}
                         leadingIcon={<ChartHistogram size={18} {...IP} />}
                         onClick={onOpenAudit}
                         disabled={auditHasNoPrices === true}
                         primary={!auditHasNoPrices}
                       >
                         <div className="text-[10px] text-text-dim leading-[1.3]">
-                          {auditHasNoPrices
-                            ? 'No bulk retiering in this category yet.'
-                            : 'Make bulk changes to this tier based on the current economy.'}
+                          {auditHasNoPrices ? m.filter_audit_unavailable_desc() : m.filter_audit_run_desc()}
                         </div>
                       </TierActionCard>
                     )}
@@ -246,10 +245,19 @@ export function FilterBlockEditor({
                *  "Tier" so it reads as "Hide Tier"/"Show Tier", making the
                *  tier-wide scope unmistakable. */}
               <div className="bg-black/20 rounded p-[6px_8px] mb-3 flex flex-col gap-[8px]">
-                <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.5px]">Tier Visibility</div>
+                <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.5px]">
+                  {m.filter_tier_visibility()}
+                </div>
                 <div className="flex gap-1">
                   {(['Show', 'Hide'] as const).map((v) => {
                     const active = editing.visibility === v
+                    const labelText = active
+                      ? v === 'Show'
+                        ? m.filter_vis_show()
+                        : m.filter_vis_hide()
+                      : v === 'Show'
+                        ? m.filter_vis_show_tier()
+                        : m.filter_vis_hide_tier()
                     return (
                       <div
                         key={v}
@@ -267,7 +275,7 @@ export function FilterBlockEditor({
                           boxShadow: active ? '0 1px 4px rgba(0,0,0,0.4)' : '0 1px 3px rgba(0,0,0,0.2)',
                         }}
                       >
-                        {active ? v : `${v} Tier`}
+                        {labelText}
                       </div>
                     )
                   })}
@@ -277,7 +285,7 @@ export function FilterBlockEditor({
               {otherConds.length > 0 && (
                 <div className="bg-black/20 rounded p-[6px_8px] mb-3 flex flex-col gap-[6px]">
                   <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.5px]">
-                    Additional Tier Details
+                    {m.filter_additional_details()}
                   </div>
                   <div className="font-mono text-[11px] flex flex-col gap-[2px]">
                     {otherConds.map((cond, i) => (
@@ -363,7 +371,7 @@ export function FilterBlockEditor({
           // decorators upstream plus overrides from the primary block. Font size
           // falls back to the primary's SetFontSize when the chain doesn't set
           // one because that's what the slider edits.
-          const composed = composeLabelStyle(chainMatches.map((m) => blockAt(m.blockIndex)))
+          const composed = composeLabelStyle(chainMatches.map((cm) => blockAt(cm.blockIndex)))
           const textColorCss = composed.textColor
           const bgColorCss = composed.bgColor
           const borderColorCss = composed.borderColor !== 'transparent' ? composed.borderColor : undefined
@@ -375,7 +383,7 @@ export function FilterBlockEditor({
               {(colorSlots.length > 0 || fontSizeAction) && (
                 <div className="bg-black/25 rounded overflow-hidden">
                   <div className="text-[10px] font-bold text-text-dim uppercase tracking-[0.5px] px-3 pt-[8px] pb-[2px]">
-                    Tier Label
+                    {m.filter_tier_label()}
                   </div>
                   {/* Label preview header */}
                   <div className="flex items-center px-3 py-[10px] h-[42px]">
@@ -397,7 +405,7 @@ export function FilterBlockEditor({
                             color: textColorCss ?? 'var(--text)',
                           }}
                         >
-                          {item?.baseType ?? 'Sample Label'}
+                          {item?.baseType ?? m.filter_sample_label()}
                         </span>
                       </div>
                     </div>
@@ -458,7 +466,7 @@ export function FilterBlockEditor({
 
               {/* Other actions */}
               {otherActions.length > 0 && (
-                <ActionBox title="Other">
+                <ActionBox title={m.filter_other_actions()}>
                   <div className="flex flex-col gap-[6px]">
                     {otherActions.map(({ action, index }) => (
                       <ActionEditor key={index} action={action} onChange={(updated) => updateAction(index, updated)} />

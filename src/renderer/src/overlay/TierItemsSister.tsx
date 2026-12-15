@@ -4,6 +4,7 @@ import { ItemRowContent } from '../shared/ItemRowContent'
 import { SisterShell } from './SisterShell'
 import { SisterRow } from './SisterRow'
 import type { ItemRarity } from '@shared/types'
+import { m } from '@shared/paraglide/messages.js'
 
 type PriceMap = Record<string, { chaosValue: number; divineValue?: number } | null>
 
@@ -112,7 +113,7 @@ export const TierItemsSister = forwardRef<HTMLDivElement, TierItemsSisterProps>(
                 onDrillDown?.()
                 window.api.lookupBaseType(name, itemClass, synthRarity)
               }}
-              title={isCurrent ? name : `Switch to ${name}`}
+              title={isCurrent ? name : m.overlay_switch_to({ name })}
             >
               <ItemRowContent name={name} iconUrl={iconUrl} price={price} nameColor={titleColor} />
             </SisterRow>

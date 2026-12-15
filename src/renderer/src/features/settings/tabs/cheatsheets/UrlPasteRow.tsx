@@ -1,4 +1,5 @@
 import { CloseSmall } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Full-width URL paste row that appears under the thumbnails when the user
  *  clicks the link half of the placeholder tile. Mirrors the HotkeyField
@@ -22,7 +23,7 @@ export function UrlPasteRow({
       <input
         autoFocus
         type="text"
-        placeholder="Paste image URL"
+        placeholder={m.cheatsheets_paste_url()}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
@@ -34,13 +35,13 @@ export function UrlPasteRow({
       <div className="flex items-center gap-2 shrink-0">
         <button
           onClick={onCancel}
-          title="Cancel"
+          title={m.filter_picker_cancel()}
           className="flex items-center justify-center w-5 h-5 shrink-0 rounded bg-white/[0.06] border-none cursor-pointer text-text-dim p-0 hover:bg-[rgba(239,83,80,0.2)] hover:text-white"
         >
           <CloseSmall size={14} theme="outline" fill="currentColor" className="flex" />
         </button>
         <button onClick={onSubmit} className="primary">
-          Add
+          {m.cheatsheets_add()}
         </button>
       </div>
     </div>

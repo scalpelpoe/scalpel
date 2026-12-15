@@ -3,6 +3,7 @@ import type { FilterBlock } from '@shared/types'
 import { type AuditItem, formatDust, formatTierLabel, retierSelectStyle } from './constants'
 import { usePoeVersion } from '../../shared/poe-version-context'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
+import { m } from '@shared/paraglide/messages.js'
 
 interface TierSibling {
   tier: string
@@ -146,7 +147,9 @@ export function ThresholdBars({
               <div className="flex flex-col items-center -mt-[6px]">
                 <div className="w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-b-[6px] border-b-[rgba(30,75,30,0.85)] mb-0 -mt-[6px]" />
                 <div className="flex items-center gap-[6px] text-[10px] font-semibold bg-black/35 rounded-b-[6px] px-3 py-[5px]">
-                  <span className="text-[#ccc] whitespace-nowrap">Move the {aboveThreshold.length} items above to</span>
+                  <span className="text-[#ccc] whitespace-nowrap">
+                    {m.audit_move_above({ count: aboveThreshold.length })}
+                  </span>
                   <select
                     value={effectiveAboveTarget ?? ''}
                     onChange={(e) => setAboveTarget(Number(e.target.value))}
@@ -156,7 +159,7 @@ export function ThresholdBars({
                     {tiersAbove.map((s) => (
                       <option key={s.blockIndex} value={s.blockIndex}>
                         {formatTierLabel(s.tier)}
-                        {s.visibility === 'Hide' ? ' [HIDDEN]' : ''}
+                        {s.visibility === 'Hide' ? ` ${m.search_items_hidden_badge()}` : ''}
                       </option>
                     ))}
                   </select>
@@ -166,7 +169,7 @@ export function ThresholdBars({
                     className="px-[10px] py-[3px] text-[10px] font-semibold bg-accent text-[#171821] whitespace-nowrap rounded-full"
                     style={{ opacity: moving ? 0.5 : 1 }}
                   >
-                    Retier Items
+                    {m.audit_retier_items()}
                   </button>
                 </div>
               </div>
@@ -203,7 +206,9 @@ export function ThresholdBars({
               {isBothMode && <div className={`${pillCls} absolute left-2`}>{priceChipContent('<')}</div>}
               <div className="flex flex-col items-center -mb-[6px]">
                 <div className="flex items-center gap-[6px] text-[10px] font-semibold bg-black/35 rounded-t-[6px] px-3 py-[5px]">
-                  <span className="text-[#ccc] whitespace-nowrap">Move the {belowThreshold.length} items below to</span>
+                  <span className="text-[#ccc] whitespace-nowrap">
+                    {m.audit_move_below({ count: belowThreshold.length })}
+                  </span>
                   <select
                     value={effectiveBelowTarget ?? ''}
                     onChange={(e) => setBelowTarget(Number(e.target.value))}
@@ -213,7 +218,7 @@ export function ThresholdBars({
                     {tiersBelow.map((s) => (
                       <option key={s.blockIndex} value={s.blockIndex}>
                         {formatTierLabel(s.tier)}
-                        {s.visibility === 'Hide' ? ' [HIDDEN]' : ''}
+                        {s.visibility === 'Hide' ? ` ${m.search_items_hidden_badge()}` : ''}
                       </option>
                     ))}
                   </select>
@@ -223,7 +228,7 @@ export function ThresholdBars({
                     className="px-[10px] py-[3px] text-[10px] font-semibold bg-accent text-[#171821] whitespace-nowrap rounded-full"
                     style={{ opacity: moving ? 0.5 : 1 }}
                   >
-                    Retier Items
+                    {m.audit_retier_items()}
                   </button>
                 </div>
                 <div className="w-0 h-0 border-l-[12px] border-l-transparent border-r-[12px] border-r-transparent border-t-[6px] border-t-[rgba(75,30,30,0.85)] mt-0 -mb-[6px]" />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CloseSmall, Info } from '@icon-park/react'
 import type { FilterListEntry, GameVariant, RuntimeSettings } from '@shared/types'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   settings: RuntimeSettings
@@ -229,7 +230,7 @@ export function FilterPicker({
       {/* Directory selector */}
       {showFolder && (
         <div className="setting-box" onClick={pickDir}>
-          <span className={`value ${dirName ? '' : 'dim'}`}>{dirName ?? '(no folder selected)'}</span>
+          <span className={`value ${dirName ? '' : 'dim'}`}>{dirName ?? m.filter_picker_no_folder()}</span>
           <button
             className="primary"
             onClick={(e) => {
@@ -237,7 +238,7 @@ export function FilterPicker({
               pickDir()
             }}
           >
-            {dirName ? 'Change' : 'Browse...'}
+            {dirName ? m.common_change() : m.filter_picker_browse()}
           </button>
         </div>
       )}
@@ -264,7 +265,7 @@ export function FilterPicker({
           {onlineFilters.length > 0 && (
             <>
               <div className="text-[10px] text-text-dim uppercase tracking-[0.5px] px-2 pt-1.5 pb-0.5">
-                Online Filters
+                {m.filter_picker_online_heading()}
               </div>
               {onlineFilters.map((f) => (
                 <FilterRow
@@ -284,40 +285,37 @@ export function FilterPicker({
       {showList && fDir && !scanning && filters.length > 0 && (
         <p className="text-[10px] text-text-dim flex items-center gap-1 m-0 ml-1 mt-0.5">
           <Info size={12} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} className="flex shrink-0" />
-          To add a new online filter, load it in-game first and it will appear here next time you open settings.
+          {m.filter_picker_online_tip()}
         </p>
       )}
 
       {showList && fDir && !scanning && filters.length === 0 && (
-        <p className="text-[11px] text-text-dim m-0">No filter files found in this folder.</p>
+        <p className="text-[11px] text-text-dim m-0">{m.filter_picker_none_found()}</p>
       )}
 
-      {showList && scanning && <p className="text-[11px] text-text-dim m-0">Scanning...</p>}
+      {showList && scanning && <p className="text-[11px] text-text-dim m-0">{m.filter_picker_scanning()}</p>}
 
       {showList && conflictEntry && !merging && (
         <div className="p-3 rounded flex flex-col gap-2 bg-[rgba(200,169,110,0.08)]">
           <p className="text-xs text-text m-0">
-            <strong>{conflictEntry.name}</strong> has an update available.
+            <strong>{conflictEntry.name}</strong> {m.filter_picker_update_available()}
           </p>
           <div className="flex gap-2">
             <button className="primary px-3 py-1.5 text-[11px]" onClick={() => mergeOnlineFilter(conflictEntry)}>
-              Update
+              {m.common_update()}
             </button>
             <button onClick={confirmOverwrite} className="px-3 py-1.5 text-[11px]">
-              Overwrite
+              {m.filter_picker_overwrite()}
             </button>
             <button onClick={() => setConflictEntry(null)} className="px-3 py-1.5 text-[11px]">
-              Cancel
+              {m.filter_picker_cancel()}
             </button>
           </div>
-          <p className="text-[10px] text-text-dim m-0">
-            Update applies the new filter version while preserving your Scalpel changes. Overwrite replaces your local
-            copy entirely.
-          </p>
+          <p className="text-[10px] text-text-dim m-0">{m.filter_picker_conflict_help()}</p>
         </div>
       )}
 
-      {showList && merging && <p className="text-[11px] text-accent m-0">Merging filters...</p>}
+      {showList && merging && <p className="text-[11px] text-accent m-0">{m.filter_picker_merging()}</p>}
 
       {showList && mergeResult && (
         <div className="p-3 rounded flex flex-col gap-[6px] relative bg-[rgba(76,175,80,0.08)]">
@@ -327,7 +325,7 @@ export function FilterPicker({
           >
             <CloseSmall size={12} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} className="flex" />
           </button>
-          <p className="text-xs text-text m-0 font-semibold">Update complete</p>
+          <p className="text-xs text-text m-0 font-semibold">{m.filter_picker_update_complete()}</p>
           <div className="text-[11px] text-text-dim">
             {(() => {
               const s = mergeResult.stats as Record<string, number>
@@ -335,9 +333,9 @@ export function FilterPicker({
               const skipped = s.skipped ?? 0
               return (
                 <>
-                  {applied > 0 && <div>{applied} Scalpel changes reapplied</div>}
-                  {skipped > 0 && <div>{skipped} changes skipped</div>}
-                  {applied === 0 && skipped === 0 && <div>Filter updated to latest version</div>}
+                  {applied > 0 && <div>{m.filter_picker_reapplied({ count: applied })}</div>}
+                  {skipped > 0 && <div>{m.filter_picker_skipped({ count: skipped })}</div>}
+                  {applied === 0 && skipped === 0 && <div>{m.filter_picker_up_to_date()}</div>}
                 </>
               )
             })()}
@@ -386,7 +384,7 @@ function FilterRow({
         {!entry.online && entry.name.endsWith('-local') ? (
           <>
             <span className="font-normal" style={{ color: active ? 'var(--accent)' : 'var(--text-dim)' }}>
-              (Local)
+              {m.filter_picker_local_tag()}
             </span>{' '}
             {entry.name.slice(0, -'-local'.length)}
           </>
@@ -394,12 +392,14 @@ function FilterRow({
           entry.name
         )}
       </span>
-      {hasUpdate && <span className="text-[10px] text-accent shrink-0 font-semibold">Update Detected</span>}
-      {entry.online && !active && !switching && !hasUpdate && (
-        <span className="text-[10px] text-text-dim shrink-0">Online</span>
+      {hasUpdate && (
+        <span className="text-[10px] text-accent shrink-0 font-semibold">{m.filter_picker_update_detected()}</span>
       )}
-      {active && switching && <span className="text-[10px] text-text-dim shrink-0">Reloading Filters...</span>}
-      {active && !switching && <span className="text-[10px] text-accent shrink-0">Active</span>}
+      {entry.online && !active && !switching && !hasUpdate && (
+        <span className="text-[10px] text-text-dim shrink-0">{m.filter_picker_online()}</span>
+      )}
+      {active && switching && <span className="text-[10px] text-text-dim shrink-0">{m.filter_picker_reloading()}</span>}
+      {active && !switching && <span className="text-[10px] text-accent shrink-0">{m.filter_picker_active()}</span>}
     </div>
   )
 }

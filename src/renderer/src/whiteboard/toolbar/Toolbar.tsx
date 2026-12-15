@@ -28,6 +28,7 @@ import {
 } from './icons'
 import { CAMERA_CONSTANTS } from '../canvas/poe-projection'
 import type { BoardSnapshot, BoardState } from '@shared/whiteboard-types'
+import { m } from '@shared/paraglide/messages.js'
 
 interface ToolbarProps {
   version: 1 | 2
@@ -57,9 +58,13 @@ function InkSubToolPicker({
   color: string
 }): JSX.Element {
   const items: Array<{ id: PenFamilyTool; label: string; icon: JSX.Element }> = [
-    { id: 'pen', label: 'Marker', icon: <ToolMarker size={INK_PICKER_ICON_SIZE} color={color} /> },
-    { id: 'highlighter', label: 'Highlighter', icon: <ToolHighlighter size={INK_PICKER_ICON_SIZE} color={color} /> },
-    { id: 'eraser', label: 'Eraser', icon: <ToolEraser size={INK_PICKER_ICON_SIZE} /> },
+    { id: 'pen', label: m.wb_tool_marker(), icon: <ToolMarker size={INK_PICKER_ICON_SIZE} color={color} /> },
+    {
+      id: 'highlighter',
+      label: m.wb_tool_highlighter(),
+      icon: <ToolHighlighter size={INK_PICKER_ICON_SIZE} color={color} />,
+    },
+    { id: 'eraser', label: m.wb_tool_eraser(), icon: <ToolEraser size={INK_PICKER_ICON_SIZE} /> },
   ]
   return (
     <div className="flex items-center gap-1 px-1">
@@ -570,7 +575,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
           >
             <ToolButton
               icon={<IconCursor />}
-              title="Select"
+              title={m.wb_tool_select()}
               active={tool === 'select'}
               onClick={() => pickTool('select')}
               dismissAnchor
@@ -578,7 +583,13 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             <ToolButton
               ref={penAnchorRef}
               icon={PenSlotIcon}
-              title={tool === 'highlighter' ? 'Highlighter' : tool === 'eraser' ? 'Eraser' : 'Marker'}
+              title={
+                tool === 'highlighter'
+                  ? m.wb_tool_highlighter()
+                  : tool === 'eraser'
+                    ? m.wb_tool_eraser()
+                    : m.wb_tool_marker()
+              }
               /* Drop to the inactive (lower) position when a popover is open.
                * The contextual ink pill is hidden in that state, so visually the
                * marker should match. It re-mounts up when the popover closes. */
@@ -590,7 +601,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             <ToolButton
               ref={shapeAnchorRef}
               icon={<IconShape variant={tool === 'shape' ? shapeVariant : 'rect'} />}
-              title="Shape"
+              title={m.wb_tool_shape()}
               active={tool === 'shape'}
               onClick={() => pickTool('shape')}
               dismissAnchor
@@ -598,7 +609,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             <ToolButton
               ref={textAnchorRef}
               icon={<IconText />}
-              title="Text"
+              title={m.wb_tool_text()}
               active={tool === 'text'}
               onClick={() => pickTool('text')}
               dismissAnchor
@@ -606,7 +617,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             <ToolButton
               ref={distanceAnchorRef}
               icon={<IconRuler />}
-              title={distanceSupported ? 'Distance (ruler / radius)' : 'Distance - PoE2 support coming'}
+              title={distanceSupported ? m.wb_tool_distance() : m.wb_tool_distance_poe2()}
               active={tool === 'ruler' || tool === 'radiusRing'}
               disabled={!distanceSupported}
               onClick={onDistanceSlotClick}
@@ -614,13 +625,13 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             />
             <ToolButton
               icon={<IconMirror />}
-              title="Live mirror - capture a region and show it live"
+              title={m.wb_tool_live_mirror()}
               active={tool === 'liveMirror'}
               onClick={() => pickTool('liveMirror')}
             />
             <div className="w-px bg-border mx-1 self-stretch" />
-            <ToolButton icon={<IconUndo />} title="Undo" disabled={!canUndoNow} onClick={undo} />
-            <ToolButton icon={<IconRedo />} title="Redo" disabled={!canRedoNow} onClick={redo} />
+            <ToolButton icon={<IconUndo />} title={m.wb_tool_undo()} disabled={!canUndoNow} onClick={undo} />
+            <ToolButton icon={<IconRedo />} title={m.wb_tool_redo()} disabled={!canRedoNow} onClick={redo} />
             <button
               type="button"
               className={[
@@ -632,7 +643,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
                     ? '!bg-danger !text-white cursor-pointer'
                     : 'text-text-dim hover:text-text cursor-pointer',
               ].join(' ')}
-              title={confirmingClear ? 'Click again to confirm' : 'Clear all'}
+              title={confirmingClear ? m.wb_tool_clear_confirm() : m.wb_tool_clear_all()}
               disabled={elementCount === 0}
               onClick={onClearAll}
             >
@@ -643,7 +654,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             <ToolButton
               ref={snapshotsAnchorRef}
               icon={<IconLayers />}
-              title="Snapshots"
+              title={m.wb_tool_snapshots()}
               active={libOpen || pending !== null}
               onClick={onToggleLibrary}
               dismissAnchor
@@ -651,7 +662,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             <ToolButton
               ref={opacityAnchorRef}
               icon={<IconOpacity />}
-              title="Opacity"
+              title={m.wb_tool_opacity()}
               active={opacityOpen}
               onClick={onToggleOpacity}
               dismissAnchor

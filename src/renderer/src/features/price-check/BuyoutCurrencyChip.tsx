@@ -1,5 +1,6 @@
 import { FilterChip } from '@renderer/components/primitives/FilterChip'
 import { type PriceOption, getPriceOptions } from './search-settings'
+import { m } from '@shared/paraglide/messages.js'
 
 const CYCLE: Record<1 | 2, readonly PriceOption[]> = {
   1: ['chaos_divine', 'chaos', 'divine'],
@@ -55,7 +56,7 @@ export function BuyoutCurrencyChip({
       }
       active
       onClick={() => onChange(next)}
-      title={`Buyout currency: ${fullLabel(value)}. Click to change.`}
+      title={m.price_check_buyout_title({ currency: fullLabel(value) })}
     />
   )
 }

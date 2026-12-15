@@ -1,5 +1,6 @@
 import { CloseSmall, Caution } from '@icon-park/react'
 import { IP } from '../shared/constants'
+import { m } from '@shared/paraglide/messages.js'
 
 export interface BrokenPlugin {
   id: string
@@ -19,12 +20,12 @@ export function PluginErrorBanner({ broken, onDismiss }: Props): JSX.Element | n
         <div key={b.id} className="flex items-center gap-2 text-xs text-red-400">
           <Caution size={14} {...IP} />
           <span className="flex-1 truncate">
-            Plugin <strong>{b.id}</strong> crashed: {b.message}
+            {m.plugin_crashed_prefix()} <strong>{b.id}</strong> {m.plugin_crashed_mid()} {b.message}
           </span>
           <button
             onClick={() => onDismiss(b.id)}
             className="btn-bounce w-[20px] h-[20px] flex items-center justify-center opacity-70 hover:opacity-100"
-            title="Dismiss"
+            title={m.plugin_dismiss()}
           >
             <CloseSmall size={12} {...IP} />
           </button>

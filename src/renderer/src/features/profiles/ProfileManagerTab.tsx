@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { GameVariant, PoeProfileSummary, RuntimeSettings } from '@shared/types'
 import { DismissibleTip } from '../../shared/DismissibleTip'
+import { m } from '@shared/paraglide/messages.js'
 
 function filterName(profile: PoeProfileSummary): string {
-  return profile.filterPath ? profile.filterPath.replace(/^.*[\\/]/, '') : 'No filter selected'
+  return profile.filterPath ? profile.filterPath.replace(/^.*[\\/]/, '') : m.profiles_none_filter()
 }
 
 function inGameFilterName(profile: PoeProfileSummary): string | null {
@@ -12,7 +13,7 @@ function inGameFilterName(profile: PoeProfileSummary): string | null {
 }
 
 function defaultProfileName(variant: GameVariant): string {
-  return variant === 2 ? 'PoE2 profile' : 'PoE1 profile'
+  return variant === 2 ? m.profiles_default_poe2() : m.profiles_default_poe1()
 }
 
 export function ProfileManagerTab({
@@ -46,13 +47,11 @@ export function ProfileManagerTab({
     setError(null)
     const result = await window.api.setActiveProfile(profile.id)
     if (!result.ok && 'requiresRestart' in result) {
-      const confirmed = window.confirm(
-        `Switching to a PoE${result.targetGame} profile requires restarting Scalpel so the overlay can attach to the correct game. Restart now?`,
-      )
+      const confirmed = window.confirm(m.profiles_confirm_restart({ game: result.targetGame }))
       if (!confirmed) return
       const restartResult = await window.api.setActiveProfile(profile.id, true)
       if (!restartResult.ok) {
-        setError('Could not switch profile.')
+        setError(m.profiles_switch_error())
         return
       }
       if ('settings' in restartResult) {
@@ -61,7 +60,7 @@ export function ProfileManagerTab({
         await reloadProfiles()
       }
       if ('devRestartRequired' in restartResult) {
-        setError('Profile selected. Restart the dev app to attach to the selected game.')
+        setError(m.profiles_dev_restart())
       }
       return
     }
@@ -79,7 +78,7 @@ export function ProfileManagerTab({
     if (!draft) return
     const name = draft.name.trim()
     if (!name) {
-      setError('Profile name is required.')
+      setError(m.profiles_name_required())
       return
     }
     setError(null)
@@ -94,7 +93,7 @@ export function ProfileManagerTab({
       setDraft(null)
       await reloadProfiles()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save profile.')
+      setError(err instanceof Error ? err.message : m.profiles_save_error())
     }
   }
 
@@ -104,12 +103,12 @@ export function ProfileManagerTab({
   }
 
   const duplicate = async (profile: PoeProfileSummary): Promise<void> => {
-    setDraft({ kind: 'duplicate', sourceId: profile.id, name: `${profile.name} copy` })
+    setDraft({ kind: 'duplicate', sourceId: profile.id, name: m.profiles_copy_suffix({ name: profile.name }) })
     setError(null)
   }
 
   const remove = async (profile: PoeProfileSummary): Promise<void> => {
-    if (!window.confirm(`Delete "${profile.name}"?`)) return
+    if (!window.confirm(m.profiles_confirm_delete({ name: profile.name }))) return
     setError(null)
     await window.api.deleteProfile(profile.id)
     onSettingsChange(await window.api.getSettings())
@@ -123,16 +122,15 @@ export function ProfileManagerTab({
 
   return (
     <>
-      <div className="settings-section-title mt-3">Profiles</div>
-      <p className="text-[11px] text-text-dim m-0 -mt-2">
-        Create a named setup for each league, character, or filter context you want to switch back to later.
-      </p>
+      <div className="settings-section-title mt-3">{m.profiles_heading()}</div>
+      <p className="text-[11px] text-text-dim m-0 -mt-2">{m.profiles_subtitle()}</p>
 
       <div className="flex flex-col gap-5">
         {switchedFilterName && (
           <DismissibleTip id="profile-manager.itemfilter-command">
-            Update Path of Exile after switching profiles: type{' '}
-            <code className="font-mono text-[11px] text-text">/itemfilter {switchedFilterName}</code> in chat.
+            {m.profiles_update_poe_prefix()}{' '}
+            <code className="font-mono text-[11px] text-text">/itemfilter {switchedFilterName}</code>{' '}
+            {m.profiles_update_poe_suffix()}
           </DismissibleTip>
         )}
 
@@ -142,10 +140,10 @@ export function ProfileManagerTab({
           <section className="rounded border border-border bg-black/20 px-3 py-3 flex flex-col gap-3">
             <label className="text-[11px] text-text-dim">
               {draft.kind === 'create'
-                ? 'New profile name'
+                ? m.profiles_new_name()
                 : draft.kind === 'duplicate'
-                  ? 'Duplicate profile name'
-                  : 'Rename profile'}
+                  ? m.profiles_duplicate_name()
+                  : m.profiles_rename()}
             </label>
             <input
               value={draft.name}
@@ -160,10 +158,10 @@ export function ProfileManagerTab({
             {error && <p className="text-[11px] text-red-300 m-0">{error}</p>}
             <div className="flex gap-2 justify-end">
               <button className="text-[11px] px-3 py-1.5" onClick={() => setDraft(null)}>
-                Cancel
+                {m.filter_picker_cancel()}
               </button>
               <button className="primary text-[11px] px-3 py-1.5" onClick={() => void submitDraft()}>
-                Save
+                {m.history_save()}
               </button>
             </div>
           </section>
@@ -182,11 +180,11 @@ export function ProfileManagerTab({
                     setError(null)
                   }}
                 >
-                  New
+                  {m.profiles_new_btn()}
                 </button>
               </div>
               {matching.length === 0 ? (
-                <p className="text-[11px] text-text-dim m-0">No profiles yet.</p>
+                <p className="text-[11px] text-text-dim m-0">{m.profiles_empty()}</p>
               ) : (
                 matching.map((profile) => {
                   return (
@@ -198,30 +196,32 @@ export function ProfileManagerTab({
                         <div className="flex-1 min-w-0">
                           <div className="text-[13px] font-semibold text-text truncate">{profile.name}</div>
                           <div className="text-[11px] text-text-dim truncate">
-                            {profile.league || 'No league'} - {filterName(profile)}
+                            {profile.league || m.profiles_no_league()} - {filterName(profile)}
                           </div>
                         </div>
                         {profile.id === settings.activeProfileId && (
-                          <span className="text-[10px] text-accent font-semibold shrink-0">Active</span>
+                          <span className="text-[10px] text-accent font-semibold shrink-0">
+                            {m.filter_picker_active()}
+                          </span>
                         )}
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {profile.id !== settings.activeProfileId && (
                           <button className="primary text-[11px] px-3 py-1.5" onClick={() => void activate(profile)}>
-                            Switch
+                            {m.profiles_switch()}
                           </button>
                         )}
                         <button className="text-[11px] px-3 py-1.5" onClick={() => onEditProfile(profile)}>
-                          Edit
+                          {m.profiles_edit()}
                         </button>
                         <button className="text-[11px] px-3 py-1.5" onClick={() => void duplicate(profile)}>
-                          Duplicate
+                          {m.profiles_duplicate()}
                         </button>
                         <button className="text-[11px] px-3 py-1.5" onClick={() => void rename(profile)}>
-                          Rename
+                          {m.profiles_rename_btn()}
                         </button>
                         <button className="text-[11px] px-3 py-1.5 text-text-dim" onClick={() => void remove(profile)}>
-                          Delete
+                          {m.profiles_delete()}
                         </button>
                       </div>
                     </div>

@@ -15,7 +15,9 @@ import { FilterChip } from '../../components/primitives/FilterChip'
 import { ModList } from './ModList'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { InfoChip } from '../../shared/InfoChip'
-import { WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
+import { WAYSTONE_MODS, getWaystoneMods } from '@shared/data/regex/waystone-mods'
+import { matchesLocalizedSearch } from '@shared/data/regex/regex-language'
+import { m } from '@shared/paraglide/messages.js'
 import {
   buildWaystoneRegex,
   type WaystoneCorruption,
@@ -37,11 +39,7 @@ type Tab = 'qualifiers' | 'avoid' | 'want'
 type WantMode = 'any' | 'all'
 type TradePanel = 'picker' | 'results' | null
 
-const PREFIX_MODS = WAYSTONE_MODS.filter((m) => m.affix === 'PREFIX')
-const SUFFIX_MODS = WAYSTONE_MODS.filter((m) => m.affix === 'SUFFIX')
-
-const RANGE_HINTS = buildRangeHints(WAYSTONE_MODS)
-const waystoneRangeHint = (id: string | number): string | undefined => RANGE_HINTS.get(Number(id))
+const ENGLISH_TEXT_BY_ID = new Map(WAYSTONE_MODS.map((m) => [m.id, formatModText(m.text)]))
 
 export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function WaystonesGenerator(
   {
@@ -53,10 +51,16 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen,
+    regexLang = 'en',
   },
   ref,
 ) {
   const key = useRegexKey()
+  const activeMods = useMemo(() => getWaystoneMods(regexLang), [regexLang])
+  const prefixMods = useMemo(() => activeMods.filter((m) => m.affix === 'PREFIX'), [activeMods])
+  const suffixMods = useMemo(() => activeMods.filter((m) => m.affix === 'SUFFIX'), [activeMods])
+  const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
+  const waystoneRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
   // ---- Persisted state ------------------------------------------------------
   const [avoid, setAvoid] = usePersistedSet<number>(key('waystone-avoid'))
@@ -132,7 +136,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
     dropChance: dropChance || null,
   }
   const regex = buildWaystoneRegex({
-    mods: WAYSTONE_MODS,
+    mods: activeMods,
     tier,
     corruption,
     rarity,
@@ -142,6 +146,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
     selections: { want, avoid, wantMode, wantValues, avoidValues },
     round10,
     over100,
+    lang: regexLang,
   })
 
   useEffect(() => {
@@ -317,22 +322,30 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
   // on one side it drops out of the other side's list. `tab === 'qualifiers'` falls
   // through to hiding `want`, but that branch never renders a ModList so it's moot.
   const oppositeSet = tab === 'avoid' ? want : avoid
-  const visible = (m: { id: number; text: string }): boolean =>
-    !oppositeSet.has(m.id) && (!search || formatModText(m.text).toLowerCase().includes(search.toLowerCase()))
-  const filteredPrefixes = PREFIX_MODS.filter(visible)
-  const filteredSuffixes = SUFFIX_MODS.filter(visible)
+  const visible = (m: (typeof activeMods)[number]): boolean =>
+    !oppositeSet.has(m.id) &&
+    matchesLocalizedSearch(search, formatModText(m.text), m.searchText, ENGLISH_TEXT_BY_ID.get(m.id))
+  const filteredPrefixes = prefixMods.filter(visible)
+  const filteredSuffixes = suffixMods.filter(visible)
 
   const tabColor = tab === 'avoid' ? TAB_COLORS.avoid : TAB_COLORS.want
+  const toModItem = (m: (typeof activeMods)[number]) => ({
+    id: m.id,
+    text: m.text,
+    ...(regexLang === 'tr' && m.translated === false && m.searchText
+      ? { detail: m.searchText, detailTitle: 'Türkçe arama / açıklama' }
+      : {}),
+  })
   const prefixesGroup = {
-    label: 'Prefixes',
+    label: m.regex_group_prefixes(),
     key: 'prefixes',
-    mods: filteredPrefixes.map((m) => ({ id: m.id, text: m.text })),
+    mods: filteredPrefixes.map(toModItem),
     color: tabColor,
   }
   const suffixesGroup = {
-    label: 'Suffixes',
+    label: m.regex_group_suffixes(),
     key: 'suffixes',
-    mods: filteredSuffixes.map((m) => ({ id: m.id, text: m.text })),
+    mods: filteredSuffixes.map(toModItem),
     color: tabColor,
   }
   const modGroups = [prefixesGroup, suffixesGroup].filter((g) => g.mods.length > 0)
@@ -393,11 +406,11 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 
   // "Quantity & yield" rows: label + current value + setter. 0 = no constraint.
   const quantityRows: Array<[string, number, (n: number) => void]> = [
-    ['Pack Size', packSize, setPackSize],
-    ['Monster Effectiveness', monsterEffectiveness, setMonsterEffectiveness],
-    ['Monster Rarity', monsterRarity, setMonsterRarity],
-    ['Waystone IIR', itemRarity, setItemRarity],
-    ['Waystone Drop Chance', dropChance, setDropChance],
+    [m.regex_waystone_pack_size(), packSize, setPackSize],
+    [m.regex_waystone_monster_eff(), monsterEffectiveness, setMonsterEffectiveness],
+    [m.regex_waystone_monster_rarity(), monsterRarity, setMonsterRarity],
+    [m.regex_waystone_iir(), itemRarity, setItemRarity],
+    [m.regex_waystone_drop_chance(), dropChance, setDropChance],
   ]
 
   return (
@@ -409,7 +422,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
           <FilterChip
             label={
               <>
-                <Search size={12} theme="outline" fill="currentColor" /> Search
+                <Search size={12} theme="outline" fill="currentColor" /> {m.regex_search_chip()}
               </>
             }
             active={searchOpen}
@@ -431,11 +444,11 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
             label={
               showTradeResults ? (
                 <>
-                  <Left size={12} theme="outline" fill="currentColor" /> Go Back
+                  <Left size={12} theme="outline" fill="currentColor" /> {m.regex_go_back()}
                 </>
               ) : (
                 <>
-                  <Buy size={12} theme="outline" fill="currentColor" /> Trade
+                  <Buy size={12} theme="outline" fill="currentColor" /> {m.regex_trade_chip()}
                 </>
               )
             }
@@ -471,7 +484,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
           <div className="relative">
             <input
               type="text"
-              placeholder="Search mods..."
+              placeholder={m.regex_search_mods_placeholder()}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
@@ -554,7 +567,11 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                     {t === 'want' && (
                       <CheckOne size={18} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} />
                     )}
-                    {t === 'qualifiers' ? 'Qualifiers' : t === 'avoid' ? 'Avoid' : 'Want'}
+                    {t === 'qualifiers'
+                      ? m.regex_subtab_qualifiers()
+                      : t === 'avoid'
+                        ? m.regex_subtab_avoid()
+                        : m.regex_subtab_want()}
                   </span>
                   {count > 0 && (
                     <span style={{ transform: 'translateY(1px)' }}>
@@ -576,13 +593,13 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
               <div className="flex-1" />
               <div className="flex justify-end gap-[6px]">
                 <FilterChip
-                  label="Any"
+                  label={m.regex_match_any()}
                   active={wantMode === 'any'}
                   onClick={() => setWantMode('any')}
                   color={TAB_COLORS.want}
                 />
                 <FilterChip
-                  label="All"
+                  label={m.regex_match_all()}
                   active={wantMode === 'all'}
                   onClick={() => setWantMode('all')}
                   color={TAB_COLORS.want}
@@ -593,7 +610,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 
           {tab === 'qualifiers' && (
             <div className="flex-1 overflow-y-auto bg-bg-card">
-              <QualifierSection label="QUANTITY & YIELD (Regex only: broken on trade currently)">
+              <QualifierSection label={m.regex_waystone_sec_quantity()}>
                 {quantityRows.map(([label, value, setValue], i) => (
                   <div
                     key={label}
@@ -612,9 +629,9 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                 ))}
               </QualifierSection>
 
-              <QualifierSection label="TIER">
+              <QualifierSection label={m.regex_waystone_sec_tier()}>
                 <div className="flex items-center gap-2 px-3 py-[6px]">
-                  <span className="text-[11px] flex-1 text-text">Min tier</span>
+                  <span className="text-[11px] flex-1 text-text">{m.regex_waystone_min_tier()}</span>
                   <ScrubInput
                     value={tierMin}
                     placeholder="1"
@@ -623,7 +640,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                   />
                 </div>
                 <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: 'rgba(255,255,255,0.02)' }}>
-                  <span className="text-[11px] flex-1 text-text">Max tier</span>
+                  <span className="text-[11px] flex-1 text-text">{m.regex_waystone_max_tier()}</span>
                   <ScrubInput
                     value={tierMax}
                     placeholder="16"
@@ -633,15 +650,15 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                 </div>
               </QualifierSection>
 
-              <QualifierSection label="RARITY">
-                <ToggleRow label="Normal" checked={rarityNormal} onChange={setRarityNormal} />
-                <ToggleRow label="Magic" checked={rarityMagic} onChange={setRarityMagic} alt />
-                <ToggleRow label="Rare" checked={rarityRare} onChange={setRarityRare} />
+              <QualifierSection label={m.regex_sec_rarity()}>
+                <ToggleRow label={m.regex_rarity_normal()} checked={rarityNormal} onChange={setRarityNormal} />
+                <ToggleRow label={m.regex_rarity_magic()} checked={rarityMagic} onChange={setRarityMagic} alt />
+                <ToggleRow label={m.regex_rarity_rare()} checked={rarityRare} onChange={setRarityRare} />
               </QualifierSection>
 
-              <QualifierSection label="REVIVES">
+              <QualifierSection label={m.regex_waystone_sec_revives()}>
                 <div className="flex items-center gap-2 px-3 py-[6px]">
-                  <span className="text-[11px] flex-1 text-text">Min revives</span>
+                  <span className="text-[11px] flex-1 text-text">{m.regex_waystone_min_revives()}</span>
                   <ScrubInput
                     value={revivesMin}
                     placeholder="0"
@@ -650,7 +667,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                   />
                 </div>
                 <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: 'rgba(255,255,255,0.02)' }}>
-                  <span className="text-[11px] flex-1 text-text">Max revives</span>
+                  <span className="text-[11px] flex-1 text-text">{m.regex_waystone_max_revives()}</span>
                   <ScrubInput
                     value={revivesMax}
                     placeholder="6"
@@ -658,39 +675,22 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                     onChange={(v) => setRevivesMax(v == null ? 6 : Math.max(0, Math.min(6, v)))}
                   />
                 </div>
-                <p className="text-[10px] text-text-dim px-3 py-[6px] m-0">
-                  Setting min and max revives to 0 finds 6+ modifier waystones. There is no way to search for exactly 8
-                  mods.
-                </p>
+                <p className="text-[10px] text-text-dim px-3 py-[6px] m-0">{m.regex_waystone_revives_hint()}</p>
               </QualifierSection>
 
-              <QualifierSection label="CORRUPTION">
-                <ToggleRow label="Corrupted" checked={corrupted} onChange={setCorrupted} />
-                <ToggleRow label="Uncorrupted" checked={uncorrupted} onChange={setUncorrupted} alt />
+              <QualifierSection label={m.regex_waystone_sec_corruption()}>
+                <ToggleRow label={m.regex_corrupted()} checked={corrupted} onChange={setCorrupted} />
+                <ToggleRow label={m.regex_uncorrupted()} checked={uncorrupted} onChange={setUncorrupted} alt />
               </QualifierSection>
 
-              <QualifierSection label="EXTRA">
-                <ToggleRow label="Players in area are #% delirious" checked={delirious} onChange={setDelirious} />
-                <ToggleRow
-                  label="Area contains # of any additional packs"
-                  checked={anyPack}
-                  onChange={setAnyPack}
-                  alt
-                />
+              <QualifierSection label={m.regex_waystone_sec_extra()}>
+                <ToggleRow label={m.regex_waystone_delirious()} checked={delirious} onChange={setDelirious} />
+                <ToggleRow label={m.regex_waystone_any_pack()} checked={anyPack} onChange={setAnyPack} alt />
               </QualifierSection>
 
-              <QualifierSection label="OUTPUT">
-                <ToggleRow
-                  label="Round down to nearest 10 (saves a lot of space)"
-                  checked={round10}
-                  onChange={setRound10}
-                />
-                <ToggleRow
-                  label="Match numbers over 100% (takes more space)"
-                  checked={over100}
-                  onChange={setOver100}
-                  alt
-                />
+              <QualifierSection label={m.regex_sec_output()}>
+                <ToggleRow label={m.regex_waystone_round10()} checked={round10} onChange={setRound10} />
+                <ToggleRow label={m.regex_waystone_over100()} checked={over100} onChange={setOver100} alt />
               </QualifierSection>
             </div>
           )}

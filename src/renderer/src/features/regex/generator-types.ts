@@ -1,4 +1,5 @@
 import type { RegexPreset, RegexPresetTag } from '@shared/types'
+import type { RegexLanguage } from '@shared/data/regex/regex-language'
 
 /** Imperative handle every regex generator exposes via forwardRef. The container uses
  *  this to dispatch save/load operations without needing to own the generator's state.
@@ -49,6 +50,8 @@ export interface GeneratorProps {
    *  trade) so the container closes its Save/Load panels -- enforcing one-open-at-
    *  a-time across the whole chip row. */
   onPanelOpen?: () => void
+  /** Output language for PoE2 in-game regex generation ('en' or 'tr'). */
+  regexLang?: RegexLanguage
 }
 
 /** Registry entry describing a generator. Add a new one here and create a matching

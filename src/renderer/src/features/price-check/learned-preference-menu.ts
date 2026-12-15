@@ -1,4 +1,5 @@
 import { isLearnable } from '@shared/learning'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Mid-session pin/unpin actions. The session-start `learnedDecisions` map is
  *  static, so local actions must shadow it for menu-entry derivation. */
@@ -27,9 +28,9 @@ export function learnedMenuEntries(
   sessionPrefs: Record<string, SessionPref>,
 ): LearnedMenuEntry[] {
   if (!isLearnable(f)) return []
-  const entries: LearnedMenuEntry[] = [{ kind: 'set', label: 'Set as Learned Preference' }]
+  const entries: LearnedMenuEntry[] = [{ kind: 'set', label: m.price_check_learned_set() }]
   if (hasLearnedPreference(f.id, decisions, sessionPrefs)) {
-    entries.push({ kind: 'unset', label: 'Unset Learned Preference' })
+    entries.push({ kind: 'unset', label: m.price_check_learned_unset() })
   }
   return entries
 }

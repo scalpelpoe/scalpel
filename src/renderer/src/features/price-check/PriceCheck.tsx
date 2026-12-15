@@ -52,13 +52,14 @@ import { shouldAutoBulkSearch, shouldShowExchangePanel } from './exchange-view'
 import { BuyoutCurrencyChip } from './BuyoutCurrencyChip'
 import type { ListedTime, PriceOption, ResultsView, StatusOption } from './search-settings'
 import {
-  LISTED_TIME_OPTIONS,
+  getListedTimeOptions,
   getPriceOptions,
   defaultPriceOption,
   normalizePriceOption,
   primaryCurrencySwap,
-  STATUS_OPTIONS,
+  getStatusOptions,
 } from './search-settings'
+import { m } from '@shared/paraglide/messages.js'
 import { SearchSettingDropdown } from './SearchSettingDropdown'
 import { zebraRowBg, stripIpcErrorWrapper } from '../../shared/utils'
 import { useAuth } from '../../shared/use-auth'
@@ -472,7 +473,7 @@ export function PriceCheck({
       setQueryId(result.queryId)
       queryIdRef.current = result.queryId
     } catch (e) {
-      setError(stripIpcErrorWrapper(e instanceof Error ? e.message : 'Search failed'))
+      setError(stripIpcErrorWrapper(e instanceof Error ? e.message : m.price_check_search_failed()))
     }
     setSearching(false)
   }
@@ -565,7 +566,7 @@ export function PriceCheck({
         }
       }
     } catch (e) {
-      setError(stripIpcErrorWrapper(e instanceof Error ? e.message : 'Search failed'))
+      setError(stripIpcErrorWrapper(e instanceof Error ? e.message : m.price_check_search_failed()))
     }
     setSearching(false)
   }
@@ -754,7 +755,7 @@ export function PriceCheck({
                 )
                 return (
                   <FilterChip
-                    label="Exact Values"
+                    label={m.price_check_exact_values()}
                     active={isFullValues}
                     onClick={() =>
                       setFilters((prev) =>
@@ -804,7 +805,7 @@ export function PriceCheck({
 
                 return (
                   <FilterChip
-                    label="Base"
+                    label={m.price_check_base()}
                     active={isBaseMode}
                     onClick={() => {
                       applyBaseMode()
@@ -826,7 +827,7 @@ export function PriceCheck({
                   const active = isCraftingReadyState(filters, includeImplicits)
                   return (
                     <FilterChip
-                      label="Crafting Ready"
+                      label={m.price_check_crafting_ready()}
                       active={active}
                       onClick={() => {
                         applyCraftingReady()
@@ -910,19 +911,19 @@ export function PriceCheck({
               />
               {/* Per-search Settings chip -- toggles a dropdown row above the search button */}
               {!isBulk && (
-                <FilterChip label="Settings" active={showSettings} onClick={() => setShowSettings((v) => !v)} />
+                <FilterChip
+                  label={m.price_check_settings()}
+                  active={showSettings}
+                  onClick={() => setShowSettings((v) => !v)}
+                />
               )}
               {!isBulk && differsFromDefaults && (
                 <FilterChip
-                  label="Reset"
+                  label={m.price_check_reset()}
                   active={false}
                   solidInactive
                   onClick={resetToDefaults}
-                  title={
-                    restored
-                      ? 'Restored from your last check of this item. Click to go back to the default filters.'
-                      : 'Go back to the default filters'
-                  }
+                  title={restored ? m.price_check_reset_restored_title() : m.price_check_reset_default_title()}
                 />
               )}
             </div>
@@ -980,9 +981,9 @@ export function PriceCheck({
                               login().then(() => doSearch())
                             }}
                           >
-                            Log in
+                            {m.price_check_login()}
                           </span>{' '}
-                          to add this pseudo to your search
+                          {m.price_check_pseudo_login_suffix()}
                         </DismissibleTip>
                       </div>
                     )}
@@ -992,14 +993,14 @@ export function PriceCheck({
                     {loginRequiredMercenaryIds[0] === f.id && (
                       <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
                         <DismissibleTip id="mercenary-support-login" dismissible={false}>
-                          This trade is too complicated for the API unless you are logged in. Blame Greg.{' '}
+                          {m.price_check_mercenary_login_prefix()}{' '}
                           <span
                             className="font-bold underline cursor-pointer"
                             onClick={() => {
                               login().then(() => doSearch())
                             }}
                           >
-                            Log in.
+                            {m.price_check_login_dot()}
                           </span>
                         </DismissibleTip>
                       </div>
@@ -1018,7 +1019,9 @@ export function PriceCheck({
                   >
                     <span className="text-[10px] text-text-dim">&#9654;</span>
                     <span className="text-[11px] text-text-dim">
-                      {hiddenCount} more filter{hiddenCount !== 1 ? 's' : ''}
+                      {hiddenCount === 1
+                        ? m.price_check_more_filters_one({ count: hiddenCount })
+                        : m.price_check_more_filters_many({ count: hiddenCount })}
                     </span>
                   </div>
                 )}
@@ -1035,7 +1038,7 @@ export function PriceCheck({
                     className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
                   >
                     <span className="text-[10px] text-text-dim">&#9650;</span>
-                    <span className="text-[11px] text-text-dim">Hide unused filters</span>
+                    <span className="text-[11px] text-text-dim">{m.price_check_hide_unused_filters()}</span>
                   </div>
                 )}
               </div>
@@ -1045,13 +1048,13 @@ export function PriceCheck({
         {/* Per-search settings row (Listed / Buyout currency / Trade listings) */}
         {showSettings && !isBulk && (
           <div className="grid grid-cols-3 gap-[6px]">
-            <SearchSettingDropdown value={listedTime} options={LISTED_TIME_OPTIONS} onChange={setListedTime} />
+            <SearchSettingDropdown value={listedTime} options={getListedTimeOptions()} onChange={setListedTime} />
             <SearchSettingDropdown
               value={priceOption}
               options={getPriceOptions(poeVersion)}
               onChange={setPriceOption}
             />
-            <SearchSettingDropdown value={statusOption} options={STATUS_OPTIONS} onChange={setStatusOption} />
+            <SearchSettingDropdown value={statusOption} options={getStatusOptions()} onChange={setStatusOption} />
           </div>
         )}
 
@@ -1075,7 +1078,11 @@ export function PriceCheck({
                 boxShadow: searchDirty ? '0 0 4px 0 var(--accent)' : undefined,
               }}
             >
-              {searching ? 'Searching...' : searched ? 'Search Again' : 'Search Trade'}
+              {searching
+                ? m.price_check_searching()
+                : searched
+                  ? m.price_check_search_again()
+                  : m.price_check_search_trade()}
             </button>
             {searched && !searching && queryId !== null && (
               <button
@@ -1086,7 +1093,7 @@ export function PriceCheck({
                 }
                 className="px-3 py-2 text-[11px] font-semibold bg-white/[0.08] text-text border-none rounded cursor-pointer whitespace-nowrap"
               >
-                Open in Trade
+                {m.price_check_open_in_trade()}
               </button>
             )}
           </div>
@@ -1155,7 +1162,11 @@ export function PriceCheck({
                   }}
                   className="px-3 py-[6px] text-[11px] text-text-dim bg-white/[0.04] border-none rounded cursor-pointer whitespace-nowrap"
                 >
-                  {listingsOpen ? <>&#8635; Retry trade listings</> : <>&#9660; Trade listings</>}
+                  {listingsOpen ? (
+                    <>&#8635; {m.price_check_retry_trade_listings()}</>
+                  ) : (
+                    <>&#9660; {m.price_check_trade_listings()}</>
+                  )}
                 </button>
               )}
               {showOpenInTrade && (
@@ -1163,7 +1174,7 @@ export function PriceCheck({
                   onClick={() => window.api.openExternal(tradeUrls.webExchange(league, queryId))}
                   className="px-3 py-[6px] text-[11px] font-semibold bg-white/[0.08] text-text border-none rounded cursor-pointer whitespace-nowrap"
                 >
-                  Open in Trade
+                  {m.price_check_open_in_trade()}
                 </button>
               )}
             </div>
@@ -1175,7 +1186,7 @@ export function PriceCheck({
         )}
 
         {isBulk && searched && !searching && bulkListings.length === 0 && !error && (
-          <div className="text-[11px] text-text-dim text-center p-2">No sellers found</div>
+          <div className="text-[11px] text-text-dim text-center p-2">{m.price_check_no_sellers()}</div>
         )}
 
         {/* Regular Trade Results */}
@@ -1204,7 +1215,7 @@ export function PriceCheck({
         )}
 
         {!isBulk && searched && !searching && listings.length === 0 && !error && (
-          <div className="text-[11px] text-text-dim text-center p-2">No listings found</div>
+          <div className="text-[11px] text-text-dim text-center p-2">{m.price_check_no_listings()}</div>
         )}
       </div>
       {searched && !searching && <RateLimitBar rateLimitTiers={rateLimitTiers} />}

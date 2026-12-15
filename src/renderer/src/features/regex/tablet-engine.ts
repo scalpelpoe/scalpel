@@ -1,4 +1,6 @@
 import type { TabletMod } from '@shared/data/regex/tablet-mods'
+import type { RegexLanguage } from '@shared/data/regex/regex-language'
+import { TABLET_TYPE_TOKENS_TR, TABLET_USES_SUFFIX_TR } from '@shared/data/regex/tr/poe2-tokens-tr'
 import { generateBoundedValueRegex } from './waystone-number-regex'
 import { selectedOptionRegex } from './selected-option-regex'
 import { generateRarityRegex } from './rarity-regex'
@@ -35,15 +37,17 @@ export interface TabletBuildArgs {
   selections: TabletSelections
   round10: boolean
   customText?: string
+  lang?: RegexLanguage
 }
 
 /** Faithful port of poe2.re's generateTabletRegex (src/pages/tablet/TabletResult.ts).
  *  Mirrors output bug-for-bug; see tablet-engine.test.ts for the parity check. */
 export function buildTabletRegex(args: TabletBuildArgs): string {
+  const lang = args.lang ?? 'en'
   const result = [
-    generateRarityRegex(args.rarity),
-    typeRegex(args.type),
-    args.uses.enabled ? usesRemainingRegex(args.uses.value) : null,
+    generateRarityRegex(args.rarity, lang),
+    typeRegex(args.type, lang),
+    args.uses.enabled ? usesRemainingRegex(args.uses.value, lang) : null,
     ...modifierRegex(args.mods, args.selections, args.round10),
     args.customText || null,
   ].filter((e): e is string => e !== null && e !== '')
@@ -65,7 +69,7 @@ function modifierRegex(mods: TabletMod[], selections: TabletSelections, round10:
   return [`"${affixes.join('|')}"`]
 }
 
-function typeRegex(type: TabletType): string | null {
+function typeRegex(type: TabletType, lang: RegexLanguage): string | null {
   const all =
     type.irradiated &&
     type.ritual &&
@@ -85,15 +89,28 @@ function typeRegex(type: TabletType): string | null {
     !type.overseer &&
     !type.expedition
   if (all || none) return null
+  const t =
+    lang === 'tr'
+      ? TABLET_TYPE_TOKENS_TR
+      : {
+          irradiated: 'rra',
+          ritual: 'tual',
+          delirium: 'liri',
+          breach: 'eac',
+          abyss: 'byss',
+          temple: 'empl',
+          overseer: 'eer',
+          expedition: 'xped',
+        }
   const result = [
-    type.irradiated ? 'rra' : '',
-    type.ritual ? 'tual' : '',
-    type.delirium ? 'liri' : '',
-    type.breach ? 'eac' : '',
-    type.abyss ? 'byss' : '',
-    type.temple ? 'empl' : '',
-    type.overseer ? 'eer' : '',
-    type.expedition ? 'xped' : '',
+    type.irradiated ? t.irradiated : '',
+    type.ritual ? t.ritual : '',
+    type.delirium ? t.delirium : '',
+    type.breach ? t.breach : '',
+    type.abyss ? t.abyss : '',
+    type.temple ? t.temple : '',
+    type.overseer ? t.overseer : '',
+    type.expedition ? t.expedition : '',
   ]
     .filter((e) => e.length > 0)
     .join('|')
@@ -102,8 +119,9 @@ function typeRegex(type: TabletType): string | null {
   return `"(${result})"`
 }
 
-function usesRemainingRegex(n: number): string | null {
+function usesRemainingRegex(n: number, lang: RegexLanguage): string | null {
   if (n < 1 || n > 18) return null
   const numberRegex = n < 10 ? `(${n === 9 ? '9' : `[${n}-9]`}|1[0-8])` : `(1[${n % 10}-8])`
-  return `"${numberRegex} us"`
+  const suffix = lang === 'tr' ? TABLET_USES_SUFFIX_TR : ' us'
+  return `"${numberRegex}${suffix}"`
 }

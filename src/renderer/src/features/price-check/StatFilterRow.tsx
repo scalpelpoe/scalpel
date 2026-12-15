@@ -4,7 +4,8 @@ import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { scrubAccumulate, snapToStep } from '../../components/primitives/scrub-math'
 import { LearnedIcon } from './LearnedIcon'
 import { divCardArtMap, RARITY_COLORS } from '../../shared/constants'
-import { MOD_SOURCE_ICONS, MOD_SOURCE_LABELS } from '../../shared/item-display'
+import { MOD_SOURCE_ICONS, getModSourceLabel } from '../../shared/item-display'
+import { m } from '@shared/paraglide/messages.js'
 import { getModColor, MOD_BOLD_TYPES, uniqueToBase } from './constants'
 import type { StatFilter } from './types'
 import { zebraRowBg } from '../../shared/utils'
@@ -252,7 +253,7 @@ export function StatFilterRow({
         {f.type === 'temple-key' && <Star size={12} theme="filled" fill="#ffd700" />}
         {f.learned && (
           <span
-            title="Learned Preference"
+            title={m.price_check_learned_tooltip()}
             className="inline-flex items-center shrink-0"
             style={{ color: 'var(--accent)' }}
           >
@@ -264,7 +265,7 @@ export function StatFilterRow({
           <img
             src={MOD_SOURCE_ICONS[f.modSource]}
             alt=""
-            title={MOD_SOURCE_LABELS[f.modSource]}
+            title={getModSourceLabel(f.modSource)}
             width={18}
             height={18}
             className="inline-block shrink-0 ml-[3px] object-contain"
@@ -273,7 +274,7 @@ export function StatFilterRow({
         {showChip && (
           <span
             onMouseDown={ladder ? startTierScrub : undefined}
-            title={ladder ? 'Drag to scrub tier' : undefined}
+            title={ladder ? m.price_check_scrub_tier_title() : undefined}
             className="inline-flex items-center gap-[4px] px-[5px] py-[2px] rounded text-[11px] leading-none bg-black/35 text-text-dim whitespace-nowrap shrink-0 ml-[3px]"
             style={{ cursor: ladder ? 'ew-resize' : 'default' }}
           >
@@ -311,7 +312,7 @@ export function StatFilterRow({
         <>
           <ScrubInput
             value={f.min}
-            placeholder="min"
+            placeholder={m.price_check_min()}
             min={-MAX_VALUE}
             max={MAX_VALUE}
             defaultValue={f.max != null ? Math.floor(f.max * 0.8) || f.max : f.value}
@@ -321,7 +322,7 @@ export function StatFilterRow({
           />
           <ScrubInput
             value={f.max}
-            placeholder="max"
+            placeholder={m.price_check_max()}
             min={-MAX_VALUE}
             max={MAX_VALUE}
             defaultValue={f.min != null ? Math.ceil(f.min * 1.2) || f.min : f.value}

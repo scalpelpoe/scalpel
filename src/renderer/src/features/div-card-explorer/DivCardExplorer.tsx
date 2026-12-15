@@ -10,6 +10,8 @@ import { ScryingOrbPriceChip } from './ScryingOrbPriceChip'
 import { zebraRowBg } from '../../shared/utils'
 import { scryingAreaForMap } from '@shared/data/trade/scrying-orbs'
 import { WRAECLAST_CARDS_URL } from '@shared/endpoints'
+import { matchesLocalizedSearch } from '@shared/data/regex/regex-language'
+import { m } from '@shared/paraglide/messages.js'
 
 export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
   const [prices, setPrices] = useState<Record<string, number>>({})
@@ -90,7 +92,7 @@ export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
         // retry loop: a failure here only leaves the rows without the column.
         try {
           const scry = await window.api.batchLookupScryingOrbPrices(
-            regularMaps.map((m) => scryingAreaForMap(m.name)),
+            regularMaps.map((mp) => scryingAreaForMap(mp.name)),
             settings.activeProfile?.league ?? '',
           )
           const next: Record<string, number> = {}
@@ -175,11 +177,11 @@ export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
   }, [outlierCards, manualFlags])
 
   const mapEntries = useMemo(() => {
-    return regularMaps.map((m) => {
+    return regularMaps.map((mp) => {
       const mapCards: MapCardEntry[] = []
       for (const card of pricedCards) {
         if (card.price <= 0) continue
-        const dropsHere = card.drop.all_areas || card.drop.areas.some((a) => m.ids.includes(a))
+        const dropsHere = card.drop.all_areas || card.drop.areas.some((a) => mp.ids.includes(a))
         if (!dropsHere) continue
         const weight = card.weight ?? 0
         const isFlagged = flaggedCards.has(card.name)
@@ -189,16 +191,17 @@ export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
       }
       mapCards.sort((a, b) => b.cardEv - a.cardEv)
       const totalEv = mapCards.reduce((sum, c) => sum + c.cardEv, 0)
-      return { map: m, cards: mapCards, totalEv }
+      return { map: mp, cards: mapCards, totalEv }
     })
   }, [pricedCards, flaggedCards])
 
   const sorted = useMemo(() => {
     let filtered = mapEntries.filter((e) => e.totalEv >= minEv && e.cards.length > 0)
     if (search) {
-      const q = search.toLowerCase()
       filtered = filtered.filter(
-        (e) => e.map.name.toLowerCase().includes(q) || e.cards.some((c) => c.card.name.toLowerCase().includes(q)),
+        (e) =>
+          matchesLocalizedSearch(search, e.map.name) ||
+          e.cards.some((c) => matchesLocalizedSearch(search, c.card.name)),
       )
     }
     const result = [...filtered]
@@ -231,11 +234,11 @@ export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
       {/* Header */}
       <div className="bg-bg-card px-3 py-[10px] flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="section-title">Div Card Explorer</span>
+          <span className="section-title">{m.divcard_title()}</span>
           <div className="flex items-center gap-[8px] text-[10px] text-text-dim">
-            {loading && <span>Fetching prices...</span>}
+            {loading && <span>{m.dust_fetching_prices()}</span>}
             <span>
-              Weights{' '}
+              {m.divcard_weights()}{' '}
               <span
                 onClick={() => window.api.openExternal(WRAECLAST_CARDS_URL)}
                 className="cursor-pointer hover:underline text-accent"
@@ -249,7 +252,7 @@ export function DivCardExplorer({ onSelectItem }: Props): JSX.Element {
         <div className="flex items-center gap-[6px]">
           <input
             type="text"
-            placeholder="Filter by Card Name or Map"
+            placeholder={m.divcard_search_placeholder()}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="flex-1 px-[10px] py-0 text-[11px] h-[25px] box-border bg-[rgba(0,0,0,0.25)] border border-[rgba(80,80,110,0.3)] rounded-full text-text outline-none bg-black/30"

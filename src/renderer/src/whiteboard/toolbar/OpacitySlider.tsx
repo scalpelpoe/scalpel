@@ -1,4 +1,5 @@
 import { useWhiteboardStore } from '../state/store'
+import { m } from '@shared/paraglide/messages.js'
 
 export function OpacitySlider(): JSX.Element {
   const opacity = useWhiteboardStore((s) => s.drawingsOpacity)
@@ -13,7 +14,7 @@ export function OpacitySlider(): JSX.Element {
       value={pct}
       onChange={(e) => setOpacity(Number(e.currentTarget.value) / 100)}
       className="accent-accent w-32"
-      aria-label={`Opacity ${pct}%`}
+      aria-label={m.wb_opacity_aria({ pct })}
       title={`${pct}%`}
     />
   )

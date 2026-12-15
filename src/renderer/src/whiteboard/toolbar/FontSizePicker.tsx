@@ -1,4 +1,5 @@
 import { useWhiteboardStore } from '../state/store'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Label font size scales with the picker value so the chip itself previews
  *  the size you're picking. Capped so XL still fits comfortably in the 36px
@@ -27,7 +28,7 @@ export function FontSizePicker(): JSX.Element {
             ].join(' ')}
             style={{ fontSize: s.px }}
             onClick={() => setFontSize(s.value)}
-            title={`Font size ${s.label}`}
+            title={m.wb_font_size({ size: s.label })}
             aria-pressed={active}
           >
             {s.label}

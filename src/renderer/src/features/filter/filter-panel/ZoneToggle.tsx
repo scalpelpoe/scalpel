@@ -2,6 +2,7 @@ import type { Zone } from '@shared/types'
 import { isTownOrHideout } from '@shared/is-town-or-hideout'
 import { usePoeVersion } from '@renderer/shared/poe-version-context'
 import { Toggle } from '@renderer/components/Toggle'
+import { m } from '@shared/paraglide/messages.js'
 
 interface ZoneToggleProps {
   currentZone: Zone | null
@@ -33,10 +34,10 @@ export function ZoneToggle({ currentZone, enabled, onChange }: ZoneToggleProps):
       <div
         onClick={() => onChange(!enabled)}
         className="inline-flex items-center gap-[6px] bg-black/30 rounded-full px-2 py-[3px] text-[11px] cursor-pointer select-none"
-        title={`Override item area level with the current zone (${currentZone.areaCode})`}
+        title={m.filter_use_zone_title({ code: currentZone.areaCode })}
       >
         <Toggle checked={enabled} onChange={() => {}} />
-        <span className="text-text-dim">Use Zone Level</span>
+        <span className="text-text-dim">{m.filter_use_zone_level()}</span>
         <span className="text-text font-semibold">{currentZone.areaLevel}</span>
       </div>
     </div>

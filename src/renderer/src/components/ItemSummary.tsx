@@ -22,6 +22,7 @@ import { ItemChip } from './ItemChip'
 import { IconGlow } from '../shared/IconGlow'
 import { VestigialChip } from '../shared/VestigialChip'
 import mapFrameIcon from '../assets/other/map-frame.png'
+import { m } from '@shared/paraglide/messages.js'
 const divCardInfoMap = new Map(
   (divCardsData as Array<{ name: string; reward: string; stack: number }>).map((c) => [
     c.name,
@@ -96,7 +97,7 @@ const divCardDropMap = new Map(
 )
 import mapsData from '@shared/data/economy/div-maps.json'
 const mapNameLookup = new Map(
-  (mapsData as Array<{ ids: string[]; name: string }>).flatMap((m) => m.ids.map((id) => [id, m.name])),
+  (mapsData as Array<{ ids: string[]; name: string }>).flatMap((mp) => mp.ids.map((id) => [id, mp.name])),
 )
 
 export function ItemSummary({
@@ -232,7 +233,9 @@ export function ItemSummary({
               {dustInfo != null && (
                 <InfoChip icon={dustIcon} className={onDustExplore ? '!pr-[3px]' : undefined}>
                   <span className="text-white font-semibold">
-                    {dustInfo.upTo ? `Up to: ${dustInfo.value.toLocaleString()}` : dustInfo.value.toLocaleString()}
+                    {dustInfo.upTo
+                      ? m.item_summary_up_to({ value: dustInfo.value.toLocaleString() })
+                      : dustInfo.value.toLocaleString()}
                   </span>
                   {onDustExplore && (
                     <button
@@ -245,7 +248,7 @@ export function ItemSummary({
                         e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
                       }}
                     >
-                      Explore
+                      {m.item_summary_explore()}
                     </button>
                   )}
                 </InfoChip>
@@ -253,19 +256,23 @@ export function ItemSummary({
               {(onOpenWiki || onOpenPoeDb || onOpenNinja) && (
                 <InfoChip className="!px-[3px]">
                   {onOpenWiki && (
-                    <ExternalLinkButton label="Wiki" title="Open the wiki page in your browser" onClick={onOpenWiki} />
+                    <ExternalLinkButton
+                      label={m.price_check_link_wiki()}
+                      title={m.price_check_link_wiki_title()}
+                      onClick={onOpenWiki}
+                    />
                   )}
                   {onOpenPoeDb && (
                     <ExternalLinkButton
-                      label="PoEDB"
-                      title="Open the PoEDB page in your browser"
+                      label={m.price_check_link_poedb()}
+                      title={m.price_check_link_poedb_title()}
                       onClick={onOpenPoeDb}
                     />
                   )}
                   {onOpenNinja && (
                     <ExternalLinkButton
-                      label="Ninja"
-                      title="Open the poe.ninja page for this item in your browser"
+                      label={m.price_check_link_ninja()}
+                      title={m.price_check_link_ninja_title()}
                       onClick={onOpenNinja}
                     />
                   )}
@@ -283,7 +290,7 @@ export function ItemSummary({
             if (mapNames.length === 0) return null
             return (
               <div className="flex gap-[6px] flex-wrap mt-0.5 items-center">
-                <InfoChip label="Drops in" className={onDivExplore ? '!pr-[3px]' : undefined}>
+                <InfoChip label={m.item_summary_drops_in()} className={onDivExplore ? '!pr-[3px]' : undefined}>
                   {mapNames.slice(0, 2).map((name) => (
                     <span key={name} className="text-white font-semibold inline-flex items-center gap-[3px]">
                       <span className="relative inline-block w-[10px] h-[10px] shrink-0">
@@ -294,7 +301,9 @@ export function ItemSummary({
                     </span>
                   ))}
                   {mapNames.length > 2 && (
-                    <span className="text-text-dim text-[9px] ml-0.5">+{mapNames.length - 2} more</span>
+                    <span className="text-text-dim text-[9px] ml-0.5">
+                      {m.item_summary_more_maps({ count: mapNames.length - 2 })}
+                    </span>
                   )}
                   {onDivExplore && (
                     <button
@@ -307,7 +316,7 @@ export function ItemSummary({
                         e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
                       }}
                     >
-                      Explore
+                      {m.item_summary_explore()}
                     </button>
                   )}
                 </InfoChip>
@@ -322,54 +331,54 @@ export function ItemSummary({
             item.itemClass !== 'Map Fragments' &&
             item.itemClass !== 'Misc Map Items' &&
             item.itemClass !== 'Divination Cards' && (
-              <InfoChip label="iLvl">
+              <InfoChip label={m.item_summary_ilvl()}>
                 <span className="text-text font-semibold">{item.itemLevel}</span>
               </InfoChip>
             )}
           {item.quality > 0 && (
-            <InfoChip label="Quality">
+            <InfoChip label={m.item_summary_quality()}>
               <span className="text-text font-semibold">{item.quality}%</span>
             </InfoChip>
           )}
           {hideSockets && item.reqStr > 0 && (
-            <InfoChip icon={socketRed} label="Str:">
+            <InfoChip icon={socketRed} label={m.item_summary_str()}>
               <span className="text-text font-semibold">{item.reqStr}</span>
             </InfoChip>
           )}
           {hideSockets && item.reqDex > 0 && (
-            <InfoChip icon={socketGreen} label="Dex:">
+            <InfoChip icon={socketGreen} label={m.item_summary_dex()}>
               <span className="text-text font-semibold">{item.reqDex}</span>
             </InfoChip>
           )}
           {hideSockets && item.reqInt > 0 && (
-            <InfoChip icon={socketBlue} label="Int:">
+            <InfoChip icon={socketBlue} label={m.item_summary_int()}>
               <span className="text-text font-semibold">{item.reqInt}</span>
             </InfoChip>
           )}
           {item.sockets && !hideSockets && <SocketDisplay sockets={item.sockets} onRecolor={onRecolor} />}
           {item.corrupted && item.itemClass !== 'Divination Cards' && (
             <InfoChip color="#ef5350">
-              <span className="font-semibold">Corrupted</span>
+              <span className="font-semibold">{m.trade_corrupted()}</span>
             </InfoChip>
           )}
           {item.mirrored && (
             <InfoChip color="#88ccff">
-              <span className="font-semibold">Mirrored</span>
+              <span className="font-semibold">{m.trade_mirrored()}</span>
             </InfoChip>
           )}
           {item.sanctified && (
             <InfoChip color="#e7b356">
-              <span className="font-semibold">Sanctified</span>
+              <span className="font-semibold">{m.trade_sanctified()}</span>
             </InfoChip>
           )}
           {item.fractured && (
             <InfoChip color="#a29162">
-              <span className="font-semibold">Fractured</span>
+              <span className="font-semibold">{m.item_summary_fractured()}</span>
             </InfoChip>
           )}
           {item.synthesised && (
             <InfoChip color="#8888ff">
-              <span className="font-semibold">Synthesised</span>
+              <span className="font-semibold">{m.item_summary_synthesised()}</span>
             </InfoChip>
           )}
           <VestigialChip item={item} />
@@ -489,7 +498,7 @@ function SocketDisplay({ sockets, onRecolor }: { sockets: string; onRecolor?: ()
             e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
           }}
         >
-          Recolor
+          {m.item_summary_recolor()}
         </button>
       )}
     </div>

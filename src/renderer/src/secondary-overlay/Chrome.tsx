@@ -1,6 +1,7 @@
 import { CloseSmall, FullScreen, Minus, Pin } from '@icon-park/react'
 import { useEffect, useState } from 'react'
 import appIcon from '../../../../resources/icon.png'
+import { m } from '@shared/paraglide/messages.js'
 
 interface ChromeProps {
   /** Static window title rendered next to the logo, inside the drag region.
@@ -71,7 +72,7 @@ function PinToggle(): JSX.Element | null {
   return (
     <button
       onClick={toggle}
-      title={pinned ? 'Unpin (Esc closes this window again)' : 'Pin: keep open when pressing Esc'}
+      title={pinned ? m.chrome_unpin() : m.chrome_pin()}
       className={`btn-ghost shrink-0 w-6 h-6 flex items-center justify-center ${pinned ? '' : 'text-text-dim hover:text-text'}`}
       style={
         {
@@ -143,7 +144,7 @@ export function Chrome({
           {onMinimize && (
             <button
               onClick={onMinimize}
-              title={minimized ? 'Restore' : 'Minimize'}
+              title={minimized ? m.history_restore() : m.chrome_minimize()}
               className="btn-ghost text-text-dim hover:text-text shrink-0 w-6 h-6 flex items-center justify-center"
               style={{ ...noDrag, lineHeight: 0 }}
             >

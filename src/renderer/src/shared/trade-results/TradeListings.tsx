@@ -11,6 +11,7 @@ import { zebraRowBg } from '../utils'
 import { CurrencyIcon } from '../CurrencyIcon'
 import { HoverTooltip } from '../HoverTooltip'
 import { type ChaosRates, priceTooltip } from './chaos-equivalent'
+import { m } from '@shared/paraglide/messages.js'
 
 /** A trade action button's state: in flight, or the last outcome for that listing
  *  (with GGG's message when it failed, so the tooltip survives a remount). */
@@ -67,7 +68,7 @@ export function TradeListings({
         // area), so it stays put on scroll. `-top` lifts it above the list top.
         <div className="absolute right-3 -top-[3px] z-10 pointer-events-none">
           <span className="rounded-full bg-black/50 px-[8px] py-[2px] text-[9px] font-semibold text-text-dim">
-            {matchCount} {matchCount === 1 ? 'Match' : 'Matches'}
+            {matchCount === 1 ? m.trade_match_one({ count: matchCount }) : m.trade_match_many({ count: matchCount })}
           </span>
         </div>
       )}
@@ -170,14 +171,14 @@ export function TradeListings({
                     className="flex items-center justify-center shrink-0 text-text-dim text-[11px] bg-black/30 rounded-full px-[10px] py-[3px]"
                     style={{ minWidth: priceChipMinWidth }}
                   >
-                    No price
+                    {m.trade_no_price()}
                   </span>
                 )}
 
                 {l.itemData?.memoryStrands != null && (
                   <span className="shrink-0 rounded-full bg-black/30 px-[8px] py-[2px] text-[10px] font-semibold text-[#00e0be]">
                     {l.itemData.memoryStrands}
-                    {compact ? '' : ' Strands'}
+                    {compact ? '' : m.trade_strands_suffix()}
                   </span>
                 )}
 
@@ -245,28 +246,28 @@ export function TradeListings({
                     const status = action?.status
                     const isActing = status === 'pending'
                     const hasOutcome = status === 'success' || status === 'failed' || status === 'in-demand'
-                    const idleLabel = l.instantBuyout ? 'Travel to Hideout' : 'Whisper'
+                    const idleLabel = l.instantBuyout ? m.trade_travel_to_hideout() : m.price_check_whisper()
                     const label = isActing
                       ? l.instantBuyout
-                        ? 'Traveling...'
-                        : 'Whispering...'
+                        ? m.trade_traveling()
+                        : m.trade_whispering()
                       : status === 'success'
                         ? l.instantBuyout
-                          ? 'Success'
-                          : 'Whisper Sent'
+                          ? m.trade_success()
+                          : m.trade_whisper_sent()
                         : status === 'failed'
-                          ? 'Failed'
+                          ? m.trade_failed()
                           : status === 'in-demand'
-                            ? 'In demand: click again'
+                            ? m.trade_in_demand()
                             : idleLabel
                     const tooltip =
                       action?.status === 'failed'
                         ? action.message
                         : status === 'in-demand'
-                          ? 'This listing is in demand. Click again to confirm, as on the trade site.'
+                          ? m.trade_in_demand_title()
                           : l.instantBuyout
-                            ? 'Visit hideout via trade site'
-                            : 'Send whisper via trade site'
+                            ? m.trade_visit_hideout_title()
+                            : m.trade_send_whisper_title()
                     return (
                       <button
                         onClick={async (e) => {
@@ -279,7 +280,7 @@ export function TradeListings({
                               ? await window.api.visitHideout(queryId, l.id, league)
                               : await window.api.whisperSeller(queryId, l.id, league)
                           } catch {
-                            result = { status: 'failed', message: "Scalpel couldn't send the request" }
+                            result = { status: 'failed', message: m.trade_request_failed_fallback() }
                           }
                           setActionStatus((prev) => ({ ...prev, [l.id]: result }))
                         }}
@@ -341,7 +342,7 @@ export function TradeListings({
         })}
         {total != null && total > listings.length && (
           <div className="px-[10px] py-1 text-[9px] text-text-dim text-center">
-            Showing {listings.length} of {total} results
+            {m.trade_showing_results({ shown: listings.length, total })}
             {onLoadMore && (
               <button
                 style={{ marginLeft: 6 }}
@@ -355,7 +356,7 @@ export function TradeListings({
                   e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
                 }}
               >
-                {loadingMore ? 'Loading...' : 'Load more'}
+                {loadingMore ? m.trade_loading() : m.trade_load_more()}
               </button>
             )}
           </div>

@@ -13,6 +13,7 @@ import {
 import { Toggle } from '@renderer/components/Toggle'
 import { CollapsibleSection } from '@renderer/shared/CollapsibleSection'
 import { alertSoundUrl } from './alert-sound-url'
+import { m } from '@shared/paraglide/messages.js'
 
 export function ActionBox({ title, children }: { title: string; children: React.ReactNode }): JSX.Element {
   return (
@@ -31,12 +32,12 @@ export function ActionEditor({
   onChange: (a: FilterAction) => void
 }): JSX.Element {
   const friendlyNames: Record<string, string> = {
-    CustomAlertSound: 'Custom Sound',
-    CustomAlertSoundOptional: 'Custom Sound',
-    DisableDropSound: 'Disable Drop Sound',
-    EnableDropSound: 'Enable Drop Sound',
-    DisableDropSoundIfAlertSound: 'Disable Drop Sound (if alert)',
-    EnableDropSoundIfAlertSound: 'Enable Drop Sound (if alert)',
+    CustomAlertSound: m.filter_action_custom_sound(),
+    CustomAlertSoundOptional: m.filter_action_custom_sound(),
+    DisableDropSound: m.filter_action_disable_drop_sound(),
+    EnableDropSound: m.filter_action_enable_drop_sound(),
+    DisableDropSoundIfAlertSound: m.filter_action_disable_drop_sound_alert(),
+    EnableDropSoundIfAlertSound: m.filter_action_enable_drop_sound_alert(),
   }
 
   return (
@@ -116,8 +117,8 @@ function AlertSoundEditor({
   return (
     <div className="flex gap-2 items-center">
       <select value={currentValue} onChange={(e) => handleChange(e.target.value)} className="flex-1">
-        <option value="__none__">None</option>
-        <optgroup label="Built-in">
+        <option value="__none__">{m.filter_effects_none()}</option>
+        <optgroup label={m.filter_effects_builtin()}>
           {ALERT_SOUNDS.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
@@ -125,7 +126,7 @@ function AlertSoundEditor({
           ))}
         </optgroup>
         {soundFiles.length > 0 && (
-          <optgroup label="Custom Sounds">
+          <optgroup label={m.filter_effects_custom_sounds()}>
             {soundFiles.map((f) => (
               <option key={f} value={`custom:${f}`}>
                 {f}
@@ -134,13 +135,13 @@ function AlertSoundEditor({
           </optgroup>
         )}
         {isCustom && action.values[0] && !soundFiles.includes(action.values[0]) && (
-          <option value={currentValue}>{action.values[0]} (missing)</option>
+          <option value={currentValue}>{m.filter_effects_missing({ name: action.values[0] })}</option>
         )}
       </select>
       {!isNone && (
         <button
           onClick={playPreview}
-          title="Preview sound"
+          title={m.filter_effects_preview_sound()}
           className="w-[30px] h-[30px] shrink-0 text-[10px] cursor-pointer bg-bg-hover border-none rounded text-text flex items-center justify-center"
         >
           &#9654;
@@ -167,14 +168,14 @@ function PlayEffectEditor({
         {/* None option */}
         <div
           onClick={() => onChange({ ...action, values: [] })}
-          title="None"
+          title={m.filter_effects_none()}
           className="flex-1 h-6 rounded-[3px] bg-white/5 cursor-pointer flex items-center justify-center transition-[opacity,border-color] duration-100"
           style={{
             border: isNone ? '2px solid var(--text)' : '2px solid transparent',
             opacity: isNone ? 1 : 0.5,
           }}
         >
-          <span className="text-[8px] text-text-dim uppercase tracking-[0.5px]">None</span>
+          <span className="text-[8px] text-text-dim uppercase tracking-[0.5px]">{m.filter_effects_none()}</span>
         </div>
         {BEAM_COLORS.map((c) => (
           <div
@@ -196,7 +197,7 @@ function PlayEffectEditor({
           disabled={isNone}
           onChange={(val) => onChange({ ...action, values: val ? [color || 'Red', 'Temp'] : [color || 'Red'] })}
         />
-        <span className="text-[10px] text-text-dim">Temp</span>
+        <span className="text-[10px] text-text-dim">{m.filter_effects_temp()}</span>
       </div>
     </div>
   )
@@ -240,7 +241,7 @@ function MinimapIconEditor({
               background: isNone ? 'var(--text)' : 'rgba(255,255,255,0.08)',
             }}
           >
-            None
+            {m.filter_effects_none()}
           </button>
           {MINIMAP_SIZES.map((s) => (
             <button
@@ -331,11 +332,11 @@ export function EffectsGroup({
 
   return (
     <CollapsibleSection
-      title={<span className="text-[11px] text-text-dim">Effects (Minimap, Beam, Sound)</span>}
+      title={<span className="text-[11px] text-text-dim">{m.filter_effects_title()}</span>}
       headerClassName="px-[10px] py-1"
     >
       <div className="flex flex-col gap-2 px-[10px] pt-[6px] pb-[10px]">
-        <ActionBox title="Minimap Icon">
+        <ActionBox title={m.filter_effects_minimap_icon()}>
           <MinimapIconEditor
             action={iconAction?.action ?? { type: 'MinimapIcon', values: [] }}
             onChange={(updated) => {
@@ -347,7 +348,7 @@ export function EffectsGroup({
             }}
           />
         </ActionBox>
-        <ActionBox title="Beam Effect">
+        <ActionBox title={m.filter_effects_beam_effect()}>
           <PlayEffectEditor
             action={effectAction?.action ?? { type: 'PlayEffect', values: [] }}
             onChange={(updated) => {
@@ -359,7 +360,7 @@ export function EffectsGroup({
             }}
           />
         </ActionBox>
-        <ActionBox title="Alert Sound">
+        <ActionBox title={m.filter_effects_alert_sound()}>
           <AlertSoundEditor
             action={soundAction?.action ?? { type: 'PlayAlertSound', values: [] }}
             onChange={(updated) => {

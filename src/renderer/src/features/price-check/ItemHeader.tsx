@@ -8,6 +8,7 @@ import { ExternalLinkButton } from '../../shared/ExternalLinkButton'
 import { NinjaPriceChip } from '../../shared/NinjaPriceChip'
 import dustIcon from '../../assets/currency/thaumaturgic-dust.png'
 import { ExchangeRateChip, type ExchangeRate } from './ExchangeRateChip'
+import { m } from '@shared/paraglide/messages.js'
 
 export function ItemHeader({
   heroIcon,
@@ -84,12 +85,12 @@ export function ItemHeader({
           <div className="text-text-dim text-[10px] flex gap-2 mt-[2px] flex-wrap">
             {areaLevel && (
               <span>
-                Area Level: <span className="text-text font-semibold">{areaLevel}</span>
+                {m.price_check_area_level()} <span className="text-text font-semibold">{areaLevel}</span>
               </span>
             )}
             {heistJobs?.map((job) => (
               <span key={job.skill}>
-                {job.skill}: <span className="text-text font-semibold">Lv{job.level}</span>
+                {job.skill}: <span className="text-text font-semibold">{m.price_check_lv({ level: job.level })}</span>
               </span>
             ))}
           </div>
@@ -137,22 +138,30 @@ export function ItemHeader({
           {(onOpenWiki || onOpenPoeDb || onOpenNinja || craftUrl) && (
             <InfoChip className="!px-[3px]">
               {onOpenWiki && (
-                <ExternalLinkButton label="Wiki" title="Open the wiki page in your browser" onClick={onOpenWiki} />
+                <ExternalLinkButton
+                  label={m.price_check_link_wiki()}
+                  title={m.price_check_link_wiki_title()}
+                  onClick={onOpenWiki}
+                />
               )}
               {onOpenPoeDb && (
-                <ExternalLinkButton label="PoEDB" title="Open the PoEDB page in your browser" onClick={onOpenPoeDb} />
+                <ExternalLinkButton
+                  label={m.price_check_link_poedb()}
+                  title={m.price_check_link_poedb_title()}
+                  onClick={onOpenPoeDb}
+                />
               )}
               {onOpenNinja && (
                 <ExternalLinkButton
-                  label="Ninja"
-                  title="Open the poe.ninja page for this item in your browser"
+                  label={m.price_check_link_ninja()}
+                  title={m.price_check_link_ninja_title()}
                   onClick={onOpenNinja}
                 />
               )}
               {craftUrl && (
                 <ExternalLinkButton
-                  label="Craft"
-                  title="Import this item into Craft of Exile"
+                  label={m.price_check_link_craft()}
+                  title={m.price_check_link_craft_title()}
                   onClick={() => window.api.openExternal(craftUrl)}
                 />
               )}

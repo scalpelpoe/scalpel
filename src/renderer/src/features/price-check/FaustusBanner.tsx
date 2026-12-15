@@ -4,17 +4,18 @@ import { isVendorExchangeItem } from '@shared/data/trade/bulk-exchange-eligibili
 import { faustusPortrait } from '../../shared/icons'
 import { PriceChip } from '../../shared/PriceChip'
 import { NinjaPriceChip } from '../../shared/NinjaPriceChip'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Extra flavor appended to the Faustus subtitle. One is picked per item view */
-const FAUSTUS_JOKES: string[] = [
-  'Plus he might give you an update on the Marylene.',
-  'The pirate math nerd knows a lot.',
-  '',
-  'Look at this tricorn hat wearing dork lmao.',
-  'The ninja price is probably close enough.',
-  "Don't let the price fixers win.",
-  'Yeah, you might have to leave your map.',
-  'You have to sell it there anyways.',
+const FAUSTUS_JOKES: Array<() => string> = [
+  () => m.price_check_faustus_joke_1(),
+  () => m.price_check_faustus_joke_2(),
+  () => '',
+  () => m.price_check_faustus_joke_3(),
+  () => m.price_check_exchange_joke_ninja(),
+  () => m.price_check_exchange_joke_fixers(),
+  () => m.price_check_exchange_joke_map(),
+  () => m.price_check_exchange_joke_sell(),
 ]
 
 interface FaustusBannerProps {
@@ -33,7 +34,7 @@ export function FaustusBanner({
   divineGraph,
 }: FaustusBannerProps): JSX.Element | null {
   const joke = useMemo(
-    () => FAUSTUS_JOKES[Math.floor(Math.random() * FAUSTUS_JOKES.length)],
+    () => FAUSTUS_JOKES[Math.floor(Math.random() * FAUSTUS_JOKES.length)](),
     [item.name, item.baseType],
   )
 
@@ -49,9 +50,9 @@ export function FaustusBanner({
         />
       </div>
       <div className="flex-1 py-3 flex flex-col justify-center">
-        <div className="text-[11px] text-[#ffc83c] font-semibold">You should check Faustus to price this item</div>
+        <div className="text-[11px] text-[#ffc83c] font-semibold">{m.price_check_banner_faustus_title()}</div>
         <div className="text-[10px] text-text-dim">
-          The in-game Currency Exchange has more accurate pricing than bulk trade. {joke}
+          {m.price_check_banner_exchange_subtitle()} {joke}
         </div>
       </div>
       {priceInfo && priceInfo.chaosValue > 0 && (

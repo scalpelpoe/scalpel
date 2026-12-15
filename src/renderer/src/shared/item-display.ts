@@ -1,6 +1,7 @@
 import { baseToClass, classSizes } from './constants'
 import baseToUniques from '@shared/data/items/unique-info.json'
 import type { ModSource } from '@shared/data/tiers/mod-sources'
+import { m } from '@shared/paraglide/messages.js'
 import elderIcon from '../assets/mod-sources/Elder-item-symbol.png'
 import shaperIcon from '../assets/mod-sources/Shaper-item-symbol.png'
 import crusaderIcon from '../assets/mod-sources/Crusader-item-symbol.png'
@@ -51,6 +52,31 @@ export const MOD_SOURCE_LABELS: Record<ModSource, string> = {
   'eater-of-worlds': 'Eater of Worlds implicit',
   delve: 'Delve-only mod',
   temple: 'Temple mod',
+}
+
+export function getModSourceLabel(source: ModSource): string {
+  switch (source) {
+    case 'shaper':
+      return m.mod_source_shaper()
+    case 'elder':
+      return m.mod_source_elder()
+    case 'crusader':
+      return m.mod_source_crusader()
+    case 'hunter':
+      return m.mod_source_hunter()
+    case 'redeemer':
+      return m.mod_source_redeemer()
+    case 'warlord':
+      return m.mod_source_warlord()
+    case 'searing-exarch':
+      return m.mod_source_searing_exarch()
+    case 'eater-of-worlds':
+      return m.mod_source_eater_of_worlds()
+    case 'delve':
+      return m.mod_source_delve()
+    case 'temple':
+      return m.mod_source_temple()
+  }
 }
 
 const _baseToUniques = baseToUniques as Record<string, string[]>

@@ -3,6 +3,7 @@ import { type AuditItem, calcMaxDust, divCardArtMap, formatDust } from './consta
 import { IconGlow } from '../../shared/IconGlow'
 import { CurrencyChip } from '../../shared/CurrencyChip'
 import { usePoeVersion } from '../../shared/poe-version-context'
+import { m } from '@shared/paraglide/messages.js'
 
 interface AuditRowProps {
   item: AuditItem
@@ -104,7 +105,7 @@ export function AuditRow({
         })()
       ) : (
         <span className="text-[10px] text-text-dim shrink-0 w-[58px] box-border text-right relative z-[2]">
-          No price
+          {m.trade_no_price()}
         </span>
       )}
 

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   currencies: string[]
@@ -49,7 +50,7 @@ export function PairSwitch({ currencies, active, onChange }: Props): JSX.Element
           }}
           type="button"
           data-testid="exchange-pair-pill"
-          aria-label={`Show rate in ${currency}`}
+          aria-label={m.price_check_show_rate_in({ currency })}
           aria-pressed={i === active}
           onClick={() => onChange(i)}
           className="relative z-[1] flex items-center justify-center px-[7px] py-[2px] rounded-full border-none cursor-pointer"

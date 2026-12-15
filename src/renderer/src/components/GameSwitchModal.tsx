@@ -1,3 +1,5 @@
+import { m } from '@shared/paraglide/messages.js'
+
 interface Props {
   target: 1 | 2
   onRestart: () => void
@@ -12,16 +14,14 @@ export function GameSwitchModal({ target, onRestart, onCancel }: Props): JSX.Ele
         className="bg-bg-card border border-border rounded p-6 flex flex-col gap-4"
         style={{ maxWidth: 420, width: '90%' }}
       >
-        <h3 className="text-accent text-sm font-bold m-0">Switch to {targetName}?</h3>
-        <p className="text-xs text-text m-0 leading-normal">
-          Scalpel works with both games, but it needs to restart when you move between them.
-        </p>
+        <h3 className="text-accent text-sm font-bold m-0">{m.game_switch_title({ game: targetName })}</h3>
+        <p className="text-xs text-text m-0 leading-normal">{m.game_switch_body()}</p>
         <div className="flex justify-end gap-2">
           <button onClick={onCancel} style={{ padding: '8px 20px' }}>
-            Cancel
+            {m.filter_picker_cancel()}
           </button>
           <button className="primary" onClick={onRestart} style={{ padding: '8px 20px' }}>
-            Restart
+            {m.common_restart()}
           </button>
         </div>
       </div>

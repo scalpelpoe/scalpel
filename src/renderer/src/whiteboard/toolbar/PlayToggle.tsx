@@ -1,5 +1,6 @@
 import { useWhiteboardStore } from '../state/store'
 import { IconPlay, IconPen } from './icons'
+import { m } from '@shared/paraglide/messages.js'
 
 export function PlayToggle(): JSX.Element {
   const mode = useWhiteboardStore((s) => s.mode)
@@ -13,10 +14,10 @@ export function PlayToggle(): JSX.Element {
         playing ? 'bg-match' : 'bg-accent',
       ].join(' ')}
       onClick={() => setMode(playing ? 'edit' : 'play')}
-      title={playing ? 'Click to edit (mouse drawing instead of passing through)' : 'Click to pass clicks to game'}
+      title={playing ? m.wb_play_edit_title() : m.wb_play_pass_title()}
     >
       {playing ? <IconPlay size={14} /> : <IconPen size={14} />}
-      {playing ? 'Passthrough Mode' : 'Edit Mode'}
+      {playing ? m.wb_mode_passthrough() : m.wb_mode_edit()}
     </button>
   )
 }

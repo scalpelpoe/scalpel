@@ -3,6 +3,7 @@ import type { FilterChange, FilterVersion, HistoryEntry, PoeItem } from '@shared
 import { Save, Pin } from '@icon-park/react'
 import { CollapsibleSection } from '../shared/CollapsibleSection'
 import { IP, iconMap } from '../shared/constants'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   item?: PoeItem
@@ -51,7 +52,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
     if (result.ok) {
       refresh()
     } else {
-      setError(result.error ?? 'Failed to undo')
+      setError(result.error ?? m.history_undo_failed())
     }
   }
 
@@ -62,7 +63,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
       setConfirmReset(false)
       refresh()
     } else {
-      setError(result.error ?? 'Failed to reset filter')
+      setError(result.error ?? m.history_reset_failed())
     }
   }
 
@@ -74,7 +75,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
       setShowCheckpointInput(false)
       refresh()
     } else {
-      setError(result.error ?? 'Failed to create checkpoint')
+      setError(result.error ?? m.history_checkpoint_failed())
     }
   }
 
@@ -87,7 +88,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
     if (result.ok) {
       refresh()
     } else {
-      setError(result.error ?? 'Failed to restore')
+      setError(result.error ?? m.history_restore_failed())
     }
   }
 
@@ -102,8 +103,8 @@ export function HistoryPanel({ item }: Props): JSX.Element {
     const diffMs = now.getTime() - ts
     const diffMin = Math.floor(diffMs / 60000)
 
-    if (diffMin < 1) return 'just now'
-    if (diffMin < 60) return `${diffMin}m ago`
+    if (diffMin < 1) return m.trade_time_just_now()
+    if (diffMin < 60) return m.trade_time_min_ago({ count: diffMin })
 
     if (d.toDateString() === now.toDateString()) {
       return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -115,13 +116,13 @@ export function HistoryPanel({ item }: Props): JSX.Element {
     <div className="flex flex-col gap-3 mt-3">
       {/* Session undo history */}
       <div>
-        <div className="settings-section-title mb-3">Session Edits</div>
+        <div className="settings-section-title mb-3">{m.history_session_edits()}</div>
 
         {error && <div className="text-[11px] text-danger mb-2 px-0.5">{error}</div>}
 
         {entries.length === 0 ? (
           <div className="p-4 text-center text-text-dim">
-            <div className="text-xs">No edits yet this session.</div>
+            <div className="text-xs">{m.history_no_edits()}</div>
           </div>
         ) : (
           <div className="flex flex-col gap-0.5 max-h-[360px] overflow-y-auto">
@@ -170,14 +171,14 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                     <button
                       onClick={() => handleUndo(entry.id)}
                       disabled={!canUndo}
-                      title="Undo this change"
+                      title={m.history_undo_title()}
                       className="shrink-0 text-[10px] font-semibold px-2 py-[3px] text-[#171821] bg-accent"
                       style={{
                         opacity: isUndoing ? 0.5 : 1,
                         cursor: canUndo ? 'pointer' : 'default',
                       }}
                     >
-                      {isUndoing ? '...' : '↩ Undo'}
+                      {isUndoing ? '...' : m.history_undo_button()}
                     </button>
                   ) : (
                     <span className="shrink-0 text-[9px] text-text-dim text-center w-[52px] opacity-40">-</span>
@@ -192,7 +193,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
       {/* Filter versions */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <div className="settings-section-title">Filter Versions</div>
+          <div className="settings-section-title">{m.history_filter_versions()}</div>
           <div className="flex gap-1.5 items-center">
             {canReset &&
               !showCheckpointInput &&
@@ -202,7 +203,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                     onClick={handleReset}
                     className="text-[10px] font-semibold text-white px-2 py-[3px] bg-danger"
                   >
-                    You sure?
+                    {m.history_confirm_reset()}
                   </button>
                   <button onClick={() => setConfirmReset(false)} className="px-1.5 py-[3px] text-[10px]">
                     ✕
@@ -211,17 +212,17 @@ export function HistoryPanel({ item }: Props): JSX.Element {
               ) : (
                 <button
                   onClick={() => setConfirmReset(true)}
-                  title="Discard local edits and restore the online filter"
+                  title={m.history_reset_title()}
                   className="text-[10px] text-text-dim px-2 py-[3px]"
                 >
-                  Reset Filter
+                  {m.history_reset_button()}
                 </button>
               ))}
             {showCheckpointInput ? (
               <div className="flex gap-1 items-center">
                 <input
                   type="text"
-                  placeholder="Label (optional)"
+                  placeholder={m.history_label_placeholder()}
                   value={checkpointLabel}
                   onChange={(e) => setCheckpointLabel(e.target.value)}
                   onKeyDown={(e) => {
@@ -235,7 +236,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                   onClick={handleCreateCheckpoint}
                   className="text-[10px] font-semibold px-2 py-[3px] text-[#171821] bg-accent"
                 >
-                  Save
+                  {m.history_save()}
                 </button>
                 <button onClick={() => setShowCheckpointInput(false)} className="px-1.5 py-[3px] text-[10px]">
                   ✕
@@ -246,16 +247,14 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                 onClick={() => setShowCheckpointInput(true)}
                 className="text-[10px] font-semibold px-[10px] py-[3px] text-[#171821] bg-accent"
               >
-                Create Checkpoint
+                {m.history_create_checkpoint()}
               </button>
             )}
           </div>
         </div>
 
         {versions.length === 0 ? (
-          <div className="p-4 text-center text-text-dim text-xs">
-            No versions saved yet. Versions are created automatically on launch.
-          </div>
+          <div className="p-4 text-center text-text-dim text-xs">{m.history_no_versions()}</div>
         ) : (
           <div className="flex flex-col gap-0.5 max-h-[360px] overflow-y-auto">
             {versions.map((v) => {
@@ -285,7 +284,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                         color: v.isCheckpoint ? 'var(--text)' : 'var(--text-dim)',
                       }}
                     >
-                      {v.label || (v.isCheckpoint ? 'Checkpoint' : 'Auto-save')}
+                      {v.label || (v.isCheckpoint ? m.history_checkpoint() : m.history_auto_save())}
                       {v.filterName ? ` (${v.filterName})` : ''}
                     </div>
                     <div className="text-[9px] text-text-dim mt-px">{formatTime(v.timestamp)}</div>
@@ -301,7 +300,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                           opacity: isRestoring ? 0.5 : 1,
                         }}
                       >
-                        {isRestoring ? '...' : 'Confirm'}
+                        {isRestoring ? '...' : m.history_confirm()}
                       </button>
                       <button onClick={() => setConfirmRestore(null)} className="px-1.5 py-[3px] text-[10px]">
                         ✕
@@ -311,15 +310,15 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                     <div className="flex gap-1 shrink-0">
                       <button
                         onClick={() => setConfirmRestore(v.filename)}
-                        title="Restore this version"
+                        title={m.history_restore_title()}
                         className="px-2 py-[3px] text-[10px]"
                       >
-                        Restore
+                        {m.history_restore()}
                       </button>
                       {v.isCheckpoint && (
                         <button
                           onClick={() => handleDelete(v.filename)}
-                          title="Delete this checkpoint"
+                          title={m.history_delete_checkpoint_title()}
                           className="text-text-dim px-1.5 py-[3px] text-[10px]"
                         >
                           ✕
@@ -334,9 +333,11 @@ export function HistoryPanel({ item }: Props): JSX.Element {
         )}
       </div>
 
-      <CollapsibleSection title={<span className="text-xs text-text-dim">Filter Changes ({changes.length})</span>}>
+      <CollapsibleSection
+        title={<span className="text-xs text-text-dim">{m.history_filter_changes({ count: changes.length })}</span>}
+      >
         {changes.length === 0 ? (
-          <div className="mt-2 p-4 text-center text-text-dim text-xs">No changes recorded.</div>
+          <div className="mt-2 p-4 text-center text-text-dim text-xs">{m.history_no_changes()}</div>
         ) : (
           <div className="mt-2 flex flex-col gap-0.5 max-h-[360px] overflow-y-auto">
             {changes.map((change) => {

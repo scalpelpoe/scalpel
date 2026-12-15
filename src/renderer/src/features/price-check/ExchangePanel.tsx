@@ -6,6 +6,7 @@ import { RateChart } from '../../shared/RateChart'
 import { angePortrait, faustusPortrait } from '../../shared/icons'
 import { formatRate } from '../../shared/utils'
 import { PairSwitch } from './PairSwitch'
+import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   details: ExchangeDetails
@@ -63,7 +64,7 @@ export function ExchangePanel({ details, vendor, stackSize, onOpenNinja }: Props
              *  ellipsises instead of pushing the chart down -- at 16px an
              *  unwrapped title grew the strip from 78px to 126px at 260px wide. */}
             <div className="min-w-0 truncate text-[16px] font-semibold text-[#ffc83c] leading-tight">
-              {vendor} Exchange Pricing
+              {m.price_check_exchange_pricing({ vendor })}
             </div>
 
             {/* Prices sit in chips a step darker than the strip (bg-black/30 over
@@ -106,8 +107,8 @@ export function ExchangePanel({ details, vendor, stackSize, onOpenNinja }: Props
             )}
             {onOpenNinja && (
               <ExternalLinkButton
-                label="View on Ninja"
-                title="Open the poe.ninja page for this item in your browser"
+                label={m.price_check_view_on_ninja()}
+                title={m.price_check_link_ninja_title()}
                 onClick={onOpenNinja}
               />
             )}
@@ -123,7 +124,9 @@ export function ExchangePanel({ details, vendor, stackSize, onOpenNinja }: Props
         // readout either, since that lives inside RateChart itself. Live data
         // always carries history, so this is a low-probability fallback, not
         // the common case.
-        <div className="h-[110px] flex items-center justify-center text-[11px] text-text-dim">No price history yet</div>
+        <div className="h-[110px] flex items-center justify-center text-[11px] text-text-dim">
+          {m.price_check_no_price_history()}
+        </div>
       ) : (
         <RateChart points={pair.history} currency={pair.currency} height={110} />
       )}

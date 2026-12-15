@@ -3,6 +3,7 @@ import { TradeListings } from '../../shared/trade-results/TradeListings'
 import { RateLimitBar } from '../../components/primitives/RateLimitBar'
 import type { Listing } from '../../shared/trade-types'
 import { getTradeUrls } from '@shared/endpoints'
+import { m } from '@shared/paraglide/messages.js'
 
 interface TradeResultsProps {
   tradeTotal: number | null
@@ -53,7 +54,11 @@ export function TradeResults({
     <div className="flex-1 flex flex-col min-h-0 overflow-hidden bg-bg">
       <div className="flex items-center gap-2 px-[14px] py-[6px]">
         <span className="text-[11px] flex-1" style={{ color: 'var(--text-dim)' }}>
-          {tradeTotal != null ? `${tradeTotal} result${tradeTotal !== 1 ? 's' : ''}` : ''}
+          {tradeTotal != null
+            ? tradeTotal === 1
+              ? m.regex_trade_result_single({ count: tradeTotal })
+              : m.regex_trade_result_plural({ count: tradeTotal })
+            : ''}
         </span>
         {/* Primary action for this panel: with the in-Scalpel Travel/Whisper buttons
             gone, the trade site is the only way to act on a listing, so this reads as
@@ -69,13 +74,13 @@ export function TradeResults({
               e.currentTarget.style.background = 'rgba(255,255,255,0.10)'
             }}
           >
-            Open in Trade to buy these
+            {m.regex_trade_open_button()}
           </button>
         )}
       </div>
       {tradeError && <div className="text-[10px] text-[#ef5350] px-3 py-2">{tradeError}</div>}
       {!tradeError && tradeListings.length === 0 && (
-        <div className="text-[11px] text-text-dim text-center p-4">No listings found</div>
+        <div className="text-[11px] text-text-dim text-center p-4">{m.regex_trade_no_listings()}</div>
       )}
       {tradeListings.length > 0 && (
         <div className="flex-1 min-h-0 px-[14px] pb-[10px] flex flex-col">

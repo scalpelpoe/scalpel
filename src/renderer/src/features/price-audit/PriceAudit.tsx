@@ -2,6 +2,7 @@ import { AuditRow } from './AuditRow'
 import { FilterModeToggle, PriceSlider, DustSlider } from './SliderControls'
 import { ThresholdBars } from './ThresholdBars'
 import type { AuditState } from './useAuditState'
+import { m } from '@shared/paraglide/messages.js'
 
 interface AuditTierControlsProps {
   state: AuditState
@@ -37,11 +38,9 @@ export function AuditTierControls({ state }: AuditTierControlsProps): JSX.Elemen
 
   return (
     <div className="flex flex-col gap-2 border-t border-border" style={{ padding: '10px 12px' }}>
-      <span className="section-title">Audit Tier</span>
+      <span className="section-title">{m.audit_title()}</span>
       <span className="text-[10px] text-text-dim leading-[1.4] -mt-1">
-        {isUniqueTier
-          ? "Easily retier uniques based on the potential price and dust value of the base. First, select if you'd like to filter by price, dust value or both, then move the slider(s) and you see the option to move the items below to a lower tier or vice versa."
-          : 'Easily retier multiple items at once based on the current economy. Select a price on the slider and you will have the option to move the items below to a lower tier or vice versa.'}
+        {isUniqueTier ? m.audit_desc_unique() : m.audit_desc_normal()}
       </span>
       <div className="flex items-center gap-[6px]">
         <FilterModeToggle
@@ -124,22 +123,20 @@ export function PriceAudit({ state, itemClass, onSelectItem }: PriceAuditProps):
     <div className="bg-bg-card rounded overflow-hidden flex flex-col flex-1 min-h-0">
       {!isEmpty && loading && (
         <div className="px-3 py-4 text-center text-[11px] text-text-dim">
-          Fetching prices for {baseTypes.length} items...
+          {m.audit_fetching_prices({ count: baseTypes.length })}
         </div>
       )}
 
       {isEmpty && (
         <div className="flex-1 flex items-center justify-center p-6 text-text-dim text-[12px]">
-          Nothing currently in this tier
+          {m.audit_empty_tier()}
         </div>
       )}
 
       {!isEmpty && !loading && items.length > 0 && pricedItems.length === 0 && (
         <div className="flex-1 flex flex-col items-center justify-center gap-1 p-6 text-center">
-          <div className="text-[12px] text-text">Auditing currently unavailable for this tier</div>
-          <div className="text-[10px] text-text-dim leading-[1.4] max-w-[260px]">
-            Scalpel relies on poe.ninja prices for auditing, which is not currently available for this item category.
-          </div>
+          <div className="text-[12px] text-text">{m.audit_unavailable_title()}</div>
+          <div className="text-[10px] text-text-dim leading-[1.4] max-w-[260px]">{m.audit_unavailable_desc()}</div>
         </div>
       )}
 
@@ -211,7 +208,7 @@ export function PriceAudit({ state, itemClass, onSelectItem }: PriceAuditProps):
             {unpriced.length > 0 && (
               <div style={{ order: pricedItems.length * 4 + 1 }}>
                 <div className="text-[10px] text-text-dim px-3 pt-[6px] pb-[2px] uppercase tracking-[0.5px]">
-                  No Price Data
+                  {m.audit_no_price_data()}
                 </div>
                 {unpriced.map((it, i) => (
                   <div key={it.name} style={{ background: i % 2 === 0 ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.15)' }}>

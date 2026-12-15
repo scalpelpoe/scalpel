@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CloseSmall, Copy } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorKey } from './generator-types'
 import { prettyHotkey } from '../../components/primitives/hotkey-utils'
@@ -84,7 +85,7 @@ export function SavedPresetsGrid({
   return (
     <div className="border-b border-border bg-bg-card py-2">
       <span className="text-[9px] text-text-dim font-semibold uppercase tracking-wider ml-3 mb-1 block">
-        Saved Regex
+        {m.regex_saved_grid_heading()}
       </span>
       <div
         ref={scrollRef}
@@ -128,8 +129,8 @@ export function SavedPresetsGrid({
                   duplicatePreset(p)
                 }}
                 tabIndex={-1}
-                aria-label="Duplicate preset"
-                title="Duplicate"
+                aria-label={m.regex_preset_duplicate_aria()}
+                title={m.regex_preset_duplicate_title()}
               >
                 <Copy size={10} theme="outline" fill="currentColor" />
               </button>
@@ -142,7 +143,7 @@ export function SavedPresetsGrid({
                   deletePreset(p.id)
                 }}
                 tabIndex={-1}
-                aria-label="Delete preset"
+                aria-label={m.regex_preset_delete_aria()}
               >
                 <CloseSmall size={12} theme="outline" fill="currentColor" />
               </button>

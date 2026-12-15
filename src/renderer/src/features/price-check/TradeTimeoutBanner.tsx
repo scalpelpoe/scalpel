@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import gregPortrait from '../../assets/other/greg.png'
+import { m } from '@shared/paraglide/messages.js'
 
 /** Fraction-lerped color between two hex strings; lightweight enough to live
  *  inline. Used to fade the countdown ring from red (just-timed-out) through
@@ -34,9 +35,9 @@ function ringColor(remaining: number): string {
 
 function formatMMSS(ms: number): string {
   const totalSec = Math.max(0, Math.ceil(ms / 1000))
-  const m = Math.floor(totalSec / 60)
+  const mins = Math.floor(totalSec / 60)
   const s = totalSec % 60
-  return `${m}:${s.toString().padStart(2, '0')}`
+  return `${mins}:${s.toString().padStart(2, '0')}`
 }
 
 /** Surfaced when the trade API has rate-limited the user for a notable span.
@@ -97,19 +98,17 @@ export function TradeTimeoutBanner({
         {expired ? (
           <>
             <div className="text-[11px] font-semibold" style={{ color: expiredColor }}>
-              Your trade timeout has expired (probably...)
+              {m.price_check_timeout_expired_title()}
             </div>
-            <div className="text-[10px] text-text-dim">Try price checking again. Assuming GGG servers work.</div>
+            <div className="text-[10px] text-text-dim">{m.price_check_timeout_expired_subtitle()}</div>
           </>
         ) : (
           <>
             <div className="text-[11px] text-[#ef5350] font-semibold">
-              Looks like the trade API has given you a {formatMMSS(remainingMs)} timeout.
+              {m.price_check_timeout_active_title({ duration: formatMMSS(remainingMs) })}
             </div>
             <div className="text-[10px] text-text-dim">
-              {showLogin
-                ? 'Blame Greg. Probably a Cloudflare issue. Logging in to the Trade Site might fix it.'
-                : 'Blame Greg.'}
+              {showLogin ? m.price_check_timeout_active_login_hint() : m.price_check_timeout_blame_greg()}
             </div>
           </>
         )}
@@ -119,7 +118,7 @@ export function TradeTimeoutBanner({
             onClick={onLogin}
             className="mt-1 self-start px-2 py-[3px] text-[10px] font-semibold bg-white/[0.08] text-text border-none rounded cursor-pointer whitespace-nowrap hover:bg-white/[0.14]"
           >
-            Log in to the trade site
+            {m.price_check_timeout_login_button()}
           </button>
         )}
       </div>

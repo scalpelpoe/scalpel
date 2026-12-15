@@ -19,6 +19,7 @@ import {
   reorderRegexPresets,
 } from '../shared/platform/api/regex'
 import { applyGroupOrder, generatorOf } from './preset-order'
+import { m } from '@shared/paraglide/messages.js'
 
 export function RegexRemote({ generator }: { generator: string }): JSX.Element {
   const [version, setVersion] = useState<1 | 2>(1)
@@ -66,7 +67,21 @@ export function RegexRemote({ generator }: { generator: string }): JSX.Element {
     return () => document.removeEventListener('mouseleave', handBack)
   }, [])
 
-  const label = REGEX_REMOTE_GENERATORS[version].find((g) => g.key === generator)?.label ?? generator
+  const generatorLabels: Record<string, () => string> = {
+    maps: () => m.regex_tab_maps(),
+    vendor: () => m.regex_tab_vendor(),
+    flasks: () => m.regex_tab_flasks(),
+    items: () => m.regex_tab_items(),
+    beasts: () => m.regex_tab_beasts(),
+    waystones: () => m.regex_tab_waystones(),
+    tablet: () => m.regex_tab_tablet(),
+    relic: () => m.regex_tab_relic(),
+    custom: () => m.regex_tab_custom(),
+  }
+  const label =
+    generatorLabels[generator]?.() ??
+    REGEX_REMOTE_GENERATORS[version].find((g) => g.key === generator)?.label ??
+    generator
   const items = presets.filter((p) => generatorOf(p) === generator)
 
   // Report the pad's NATURAL height (header + list + body padding/border), not
@@ -125,9 +140,7 @@ export function RegexRemote({ generator }: { generator: string }): JSX.Element {
       <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto no-scrollbar p-2">
         <div ref={contentRef}>
           {items.length === 0 ? (
-            <div className="p-1 text-text-dim text-[11px] leading-snug">
-              Save regex presets in the Regex tab to use them here.
-            </div>
+            <div className="p-1 text-text-dim text-[11px] leading-snug">{m.regex_remote_empty()}</div>
           ) : (
             <ReactSortable
               // Shallow copies: ReactSortable tags the items it is handed
@@ -160,7 +173,7 @@ export function RegexRemote({ generator }: { generator: string }): JSX.Element {
                         grip on hover doesn't shift the label. */}
                     <span
                       className="regex-remote-grab cursor-grab shrink-0 w-[14px] flex items-center justify-center self-stretch opacity-0 group-hover:opacity-100 transition-opacity"
-                      title="Drag to reorder"
+                      title={m.regex_remote_drag_title()}
                       data-testid={`grab-${p.id}`}
                     >
                       <Drag size={10} theme="outline" fill="currentColor" />
@@ -176,7 +189,7 @@ export function RegexRemote({ generator }: { generator: string }): JSX.Element {
                       // button.bg-accent:hover exists over there).
                       style={{ background: 'transparent' }}
                     >
-                      <span className="truncate">{p.name || 'Untitled'}</span>
+                      <span className="truncate">{p.name || m.regex_remote_untitled()}</span>
                       {hk && <span className="text-[9px] opacity-70 shrink-0">{hk}</span>}
                     </button>
                   </div>

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Down } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
 import { PRESET_COLORS } from '../../shared/regex-preset-colors'
 
 /** Compact color field for the save panel: a dropdown-styled trigger showing
@@ -34,7 +35,7 @@ export function PresetColorPicker({
       <button
         ref={triggerRef}
         onClick={() => setOpen((v) => !v)}
-        title="Preset color"
+        title={m.regex_color_picker_title()}
         className="setting-box shrink-0 cursor-pointer h-[34px] box-border flex items-center gap-[6px] px-2"
         style={{ width: 56 }}
       >
@@ -79,17 +80,17 @@ export function PresetColorPicker({
                   className="flex items-center gap-2 text-[10px] text-text-dim hover:text-text cursor-pointer px-1 py-[3px] rounded hover:bg-white/5 bg-transparent border-none"
                 >
                   <span className="w-[14px] h-[14px] rounded-full border border-white/30 shrink-0" />
-                  None
+                  {m.regex_color_none()}
                 </button>
                 <label className="flex items-center gap-2 text-[10px] text-text-dim px-1 py-[3px]">
                   <input
                     type="color"
-                    aria-label="Custom color"
+                    aria-label={m.regex_color_custom_aria()}
                     value={value && /^#[0-9a-f]{6}$/i.test(value) ? value : '#ffffff'}
                     onChange={(e) => onChange(e.target.value)}
                     className="w-[18px] h-[18px] p-0 border-none bg-transparent cursor-pointer"
                   />
-                  Custom
+                  {m.common_custom()}
                 </label>
               </div>
             </>,

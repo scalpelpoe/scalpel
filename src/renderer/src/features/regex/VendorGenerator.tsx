@@ -1,5 +1,7 @@
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Search, CloseSmall, Magic, ListView, Level, Plus } from '@icon-park/react'
+import { m } from '@shared/paraglide/messages.js'
+import { matchesLocalizedSearch } from '@shared/data/regex/regex-language'
 import { TAB_COLORS, TabSeparator, useRegexKey, usePersistedJSON, QualifierSection, ToggleRow } from './mapmods-helpers'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
@@ -29,28 +31,119 @@ const TAB_ICONS: Record<VendorTabKey, typeof Magic> = {
   class: Level,
 }
 
+const VENDOR_TAB_LABELS: Record<VendorTabKey, () => string> = {
+  mods: () => m.regex_vendor_tab_mods(),
+  item: () => m.regex_vendor_tab_item(),
+  class: () => m.regex_vendor_tab_class(),
+}
+
+const VENDOR_SECTION_LABELS: Record<string, () => string> = {
+  Damage: () => m.regex_vendor_sec_damage(),
+  'Defences & Utility': () => m.regex_vendor_sec_defences(),
+  'Skill levels': () => m.regex_vendor_sec_skill_levels(),
+  Speed: () => m.regex_vendor_sec_speed(),
+  'Movement speed': () => m.regex_vendor_sec_movement(),
+  Attributes: () => m.regex_vendor_sec_attributes(),
+  Resistances: () => m.regex_vendor_sec_resistances(),
+  'Item property': () => m.regex_vendor_sec_item_property(),
+  'Item rarity': () => m.regex_vendor_sec_item_rarity(),
+  Jewellery: () => m.regex_vendor_sec_jewellery(),
+  '1H weapons': () => m.regex_vendor_sec_1h_weapons(),
+  '2H weapons': () => m.regex_vendor_sec_2h_weapons(),
+  Equipment: () => m.regex_vendor_sec_equipment(),
+  Offhand: () => m.regex_vendor_sec_offhand(),
+}
+
+const VENDOR_TOGGLE_LABELS: Record<string, () => string> = {
+  'itemMods.physical': () => m.regex_vendor_mod_physical(),
+  'itemMods.spellDamage': () => m.regex_vendor_mod_spell_damage(),
+  'itemMods.elemental': () => m.regex_vendor_mod_elemental(),
+  'itemMods.coldDamage': () => m.regex_vendor_mod_cold_damage(),
+  'itemMods.fireDamage': () => m.regex_vendor_mod_fire_damage(),
+  'itemMods.lightningDamage': () => m.regex_vendor_mod_lightning_damage(),
+  'itemMods.chaosDamage': () => m.regex_vendor_mod_chaos_damage(),
+  'itemMods.maxLife': () => m.regex_vendor_mod_max_life(),
+  'itemMods.maxMana': () => m.regex_vendor_mod_max_mana(),
+  'itemMods.spirit': () => m.regex_vendor_mod_spirit(),
+  'itemMods.rarity': () => m.regex_vendor_mod_rarity(),
+  'itemMods.skillLevel': () => m.regex_vendor_mod_skill_level(),
+  'itemMods.skillLevelMinion': () => m.regex_vendor_mod_skill_minion(),
+  'itemMods.skillLevelMelee': () => m.regex_vendor_mod_skill_melee(),
+  'itemMods.skillLevelSpell': () => m.regex_vendor_mod_skill_spell(),
+  'itemMods.skillLevelFire': () => m.regex_vendor_mod_skill_fire(),
+  'itemMods.skillLevelCold': () => m.regex_vendor_mod_skill_cold(),
+  'itemMods.skillLevelLightning': () => m.regex_vendor_mod_skill_lightning(),
+  'itemMods.skillLevelChaos': () => m.regex_vendor_mod_skill_chaos(),
+  'itemMods.skillLevelPhysical': () => m.regex_vendor_mod_skill_physical(),
+  'itemMods.skillLevelProjectile': () => m.regex_vendor_mod_skill_projectile(),
+  'itemMods.attackSpeed': () => m.regex_vendor_mod_attack_speed(),
+  'itemMods.castSpeed': () => m.regex_vendor_mod_cast_speed(),
+  'movementSpeed.move30': () => m.regex_vendor_move_pct({ pct: 30 }),
+  'movementSpeed.move25': () => m.regex_vendor_move_pct({ pct: 25 }),
+  'movementSpeed.move20': () => m.regex_vendor_move_pct({ pct: 20 }),
+  'movementSpeed.move15': () => m.regex_vendor_move_pct({ pct: 15 }),
+  'movementSpeed.move10': () => m.regex_vendor_move_pct({ pct: 10 }),
+  'itemMods.strength': () => m.regex_vendor_attr_str(),
+  'itemMods.dexterity': () => m.regex_vendor_attr_dex(),
+  'itemMods.intelligence': () => m.regex_vendor_attr_int(),
+  'resistances.fire': () => m.regex_vendor_res_fire(),
+  'resistances.cold': () => m.regex_vendor_res_cold(),
+  'resistances.lightning': () => m.regex_vendor_res_lightning(),
+  'resistances.chaos': () => m.regex_vendor_res_chaos(),
+  'itemProperty.quality': () => m.regex_vendor_prop_quality(),
+  'itemProperty.sockets': () => m.regex_vendor_prop_sockets(),
+  'itemType.rare': () => m.regex_rarity_rare(),
+  'itemType.magic': () => m.regex_rarity_magic(),
+  'itemType.normal': () => m.regex_rarity_normal(),
+  'itemClass.amulets': () => m.regex_vendor_cls_amulets(),
+  'itemClass.rings': () => m.regex_vendor_cls_rings(),
+  'itemClass.belts': () => m.regex_vendor_cls_belts(),
+  'itemClass.wands': () => m.regex_vendor_cls_wands(),
+  'itemClass.oneHandMaces': () => m.regex_vendor_cls_1h_maces(),
+  'itemClass.sceptres': () => m.regex_vendor_cls_sceptres(),
+  'itemClass.bows': () => m.regex_vendor_cls_bows(),
+  'itemClass.staves': () => m.regex_vendor_cls_staves(),
+  'itemClass.twoHandMaces': () => m.regex_vendor_cls_2h_maces(),
+  'itemClass.quarterstaves': () => m.regex_vendor_cls_quarterstaves(),
+  'itemClass.spears': () => m.regex_vendor_cls_spears(),
+  'itemClass.crossbows': () => m.regex_vendor_cls_crossbows(),
+  'itemClass.talisman': () => m.regex_vendor_cls_talisman(),
+  'itemClass.gloves': () => m.regex_vendor_cls_gloves(),
+  'itemClass.boots': () => m.regex_vendor_cls_boots(),
+  'itemClass.bodyArmours': () => m.regex_vendor_cls_body_armours(),
+  'itemClass.helmets': () => m.regex_vendor_cls_helmets(),
+  'itemClass.quivers': () => m.regex_vendor_cls_quivers(),
+  'itemClass.foci': () => m.regex_vendor_cls_foci(),
+  'itemClass.shields': () => m.regex_vendor_cls_shields(),
+  'itemClass.bucklers': () => m.regex_vendor_cls_bucklers(),
+}
+
+function vendorToggleLabel(group: string, field: string, fallback: string): string {
+  return VENDOR_TOGGLE_LABELS[`${group}.${field}`]?.() ?? fallback
+}
+
 /** The two numeric level ranges on the Item tab. Declared as data so the search
  *  filter can match individual rows by their real labels (same as the toggle
  *  sections) instead of a coarse section-name guard. */
 const LEVEL_SECTIONS: Array<{
-  label: string
+  label: () => string
   group: 'itemLevel' | 'characterLevel'
-  rows: Array<{ label: string; bound: 'min' | 'max' }>
+  rows: Array<{ label: () => string; enLabel: string; bound: 'min' | 'max' }>
 }> = [
   {
-    label: 'ITEM LEVEL',
+    label: () => m.regex_vendor_item_level_sec(),
     group: 'itemLevel',
     rows: [
-      { label: 'Min item level', bound: 'min' },
-      { label: 'Max item level', bound: 'max' },
+      { label: () => m.regex_vendor_min_ilvl(), enLabel: 'Min item level', bound: 'min' },
+      { label: () => m.regex_vendor_max_ilvl(), enLabel: 'Max item level', bound: 'max' },
     ],
   },
   {
-    label: 'CHARACTER LEVEL',
+    label: () => m.regex_vendor_char_level_sec(),
     group: 'characterLevel',
     rows: [
-      { label: 'Min character level', bound: 'min' },
-      { label: 'Max character level', bound: 'max' },
+      { label: () => m.regex_vendor_min_clvl(), enLabel: 'Min character level', bound: 'min' },
+      { label: () => m.regex_vendor_max_clvl(), enLabel: 'Max character level', bound: 'max' },
     ],
   },
 ]
@@ -82,9 +175,27 @@ function vendorGroupSummary(group: VendorSettings): string[] {
   if (group.characterLevel.min !== 0 || group.characterLevel.max !== 0) counts.item++
 
   const parts: string[] = []
-  if (counts.mods) parts.push(`${counts.mods} ${counts.mods === 1 ? 'mod' : 'mods'}`)
-  if (counts.item) parts.push(`${counts.item} ${counts.item === 1 ? 'item' : 'items'}`)
-  if (counts.class) parts.push(`${counts.class} ${counts.class === 1 ? 'class' : 'classes'}`)
+  if (counts.mods) {
+    parts.push(
+      counts.mods === 1
+        ? m.regex_vendor_count_mod_one({ count: counts.mods })
+        : m.regex_vendor_count_mod_many({ count: counts.mods }),
+    )
+  }
+  if (counts.item) {
+    parts.push(
+      counts.item === 1
+        ? m.regex_vendor_count_item_one({ count: counts.item })
+        : m.regex_vendor_count_item_many({ count: counts.item }),
+    )
+  }
+  if (counts.class) {
+    parts.push(
+      counts.class === 1
+        ? m.regex_vendor_count_class_one({ count: counts.class })
+        : m.regex_vendor_count_class_many({ count: counts.class }),
+    )
+  }
   return parts
 }
 
@@ -98,6 +209,7 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen,
+    regexLang = 'en',
   },
   ref,
 ) {
@@ -120,7 +232,7 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
   const selectedGroupId = Math.min(Math.max(0, state.selectedGroupId), state.groups.length - 1)
   const selectedGroup = state.groups[selectedGroupId]
 
-  const regex = buildVendorGroupsRegex(state.groups)
+  const regex = buildVendorGroupsRegex(state.groups, regexLang)
   useEffect(() => {
     onRegexChange(regex)
   }, [regex, onRegexChange])
@@ -211,7 +323,7 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
     })
 
   const activeTab = VENDOR_TABS.find((t) => t.key === tab) ?? VENDOR_TABS[0]
-  const matchesSearch = (label: string): boolean => !search || label.toLowerCase().includes(search.toLowerCase())
+  const matchesSearch = (label: string, fallback?: string): boolean => matchesLocalizedSearch(search, label, fallback)
 
   // Per-category-tab count for the badges, over the selected group.
   const tabCount = (tabKey: VendorTabKey): number => {
@@ -241,7 +353,7 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
           <FilterChip
             label={
               <>
-                <Search size={12} theme="outline" fill="currentColor" /> Search
+                <Search size={12} theme="outline" fill="currentColor" /> {m.regex_search_chip()}
               </>
             }
             active={searchOpen}
@@ -272,7 +384,7 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
           <div className="relative">
             <input
               type="text"
-              placeholder="Search options..."
+              placeholder={m.regex_search_options_placeholder()}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
@@ -302,7 +414,9 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
               const summary = vendorGroupSummary(g)
               return (
                 <Fragment key={`group-${i}`}>
-                  {i > 0 && <span className="text-[9px] font-bold text-text-dim px-[2px] shrink-0">AND</span>}
+                  {i > 0 && (
+                    <span className="text-[9px] font-bold text-text-dim px-[2px] shrink-0">{m.regex_vendor_and()}</span>
+                  )}
                   <button
                     onClick={() => selectGroup(i)}
                     className="flex items-center gap-1 px-2 py-[4px] rounded text-[11px] font-semibold border-none cursor-pointer shrink-0"
@@ -313,11 +427,11 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
                   >
                     <span className="flex items-center gap-1.5">
                       {summary.length === 0 ? (
-                        <span style={{ fontWeight: 500 }}>empty</span>
+                        <span style={{ fontWeight: 500 }}>{m.regex_status_empty()}</span>
                       ) : (
                         summary.map((p, idx) => (
                           <Fragment key={p}>
-                            {idx > 0 && <span className="font-bold">OR</span>}
+                            {idx > 0 && <span className="font-bold">{m.regex_vendor_or()}</span>}
                             <span style={{ fontWeight: 500 }}>{p}</span>
                           </Fragment>
                         ))
@@ -352,12 +466,10 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
                 e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
               }}
             >
-              <Plus size={12} theme="outline" fill="currentColor" /> Group
+              <Plus size={12} theme="outline" fill="currentColor" /> {m.regex_vendor_group_btn()}
             </button>
           </div>
-          <DismissibleTip id="vendor.groups">
-            Conditions in a group match with OR; separate groups must all match (AND).
-          </DismissibleTip>
+          <DismissibleTip id="vendor.groups">{m.regex_vendor_group_tip()}</DismissibleTip>
         </div>
       )}
 
@@ -393,7 +505,7 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
               >
                 <span className="flex items-center gap-[6px]">
                   <Icon size={15} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} />
-                  {t.label}
+                  {VENDOR_TAB_LABELS[t.key]()}
                 </span>
                 {count > 0 && (
                   <span style={{ transform: 'translateY(1px)' }}>
@@ -410,14 +522,16 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
 
       <div className="flex-1 overflow-y-auto bg-bg-card">
         {activeTab.sections.map((section) => {
-          const visible = section.toggles.filter((t) => matchesSearch(t.label))
+          const visible = section.toggles.filter((t) =>
+            matchesSearch(vendorToggleLabel(t.group, t.field, t.label), t.label),
+          )
           if (visible.length === 0) return null
           return (
-            <QualifierSection key={section.label} label={section.label}>
+            <QualifierSection key={section.label} label={VENDOR_SECTION_LABELS[section.label]?.() ?? section.label}>
               {visible.map((t, i) => (
                 <ToggleRow
                   key={t.field}
-                  label={t.label}
+                  label={vendorToggleLabel(t.group, t.field, t.label)}
                   checked={(selectedGroup[t.group] as Record<string, boolean>)[t.field]}
                   onChange={() => toggleField(t.group, t.field)}
                   alt={i % 2 === 1}
@@ -431,14 +545,14 @@ export const VendorGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
             per-row by the search the same way the toggle sections are. */}
         {tab === 'item' &&
           LEVEL_SECTIONS.map((section) => {
-            const visible = section.rows.filter((r) => matchesSearch(r.label))
+            const visible = section.rows.filter((r) => matchesSearch(r.label(), r.enLabel))
             if (visible.length === 0) return null
             return (
-              <QualifierSection key={section.label} label={section.label}>
+              <QualifierSection key={section.group} label={section.label()}>
                 {visible.map((r, i) => (
                   <LevelRow
                     key={r.bound}
-                    label={r.label}
+                    label={r.label()}
                     value={selectedGroup[section.group][r.bound]}
                     onChange={(v) => setLevel(section.group, r.bound, v)}
                     alt={i % 2 === 1}

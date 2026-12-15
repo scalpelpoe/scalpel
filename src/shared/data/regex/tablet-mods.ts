@@ -1,4 +1,6 @@
 import { tabletRegex, type TabletRegex } from './vendor/tablets/Tablet.Gen'
+import type { RegexLanguage } from './regex-language'
+import { TABLET_MODS_TR } from './tr/tablet-mods-tr'
 
 /** PoE2 tablet affix slot. Tablets have no avoid axis -- all affixes are wantable. */
 export type TabletAffix = 'PREFIX' | 'SUFFIX'
@@ -15,6 +17,8 @@ export interface TabletMod {
   tags: string[]
   ranges: number[][]
   values: number[]
+  searchText?: string
+  translated?: boolean
 }
 
 /** Collapse the generator's `##`/`##%` roll placeholders to the single-`#` form the
@@ -36,3 +40,18 @@ function tokensToMods(data: TabletRegex[]): TabletMod[] {
 }
 
 export const TABLET_MODS: TabletMod[] = tokensToMods(tabletRegex)
+
+export function getTabletMods(lang: RegexLanguage = 'en'): TabletMod[] {
+  if (lang === 'en') return TABLET_MODS
+  return TABLET_MODS.map((m) => {
+    const tr = TABLET_MODS_TR[m.id]
+    if (!tr) return m
+    return {
+      ...m,
+      text: tr.text,
+      regex: tr.regex,
+      searchText: tr.searchText,
+      translated: tr.translated,
+    }
+  })
+}
