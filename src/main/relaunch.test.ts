@@ -69,6 +69,19 @@ describe.runIf(process.platform === 'linux')('relaunchApp in a packaged Linux bu
     await simulateExit()
     expect(readFileSync(executable.output, 'utf8')).toBe('--ozone-platform=x11\n')
   })
+
+  it('falls back to the Electron relaunch when bash cannot start', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubEnv('APPIMAGE', '/opt/Scalpel.AppImage')
+    vi.stubEnv('PATH', dir)
+    relaunchApp(['--flag'])
+    expect(electron.app.relaunch).toHaveBeenCalledWith({ execPath: '/opt/Scalpel.AppImage', args: ['--flag'] })
+
+    // Node reports the failure on a later tick; it must not go unhandled.
+    const child = vi.mocked(spawn).mock.results[0].value as ChildProcess
+    await once(child, 'error')
+    expect(warn).toHaveBeenCalledWith('[relaunch] restart helper failed:', expect.stringContaining('ENOENT'))
+  })
 })
 
 describe('relaunchApp elsewhere', () => {

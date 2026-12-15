@@ -28,8 +28,21 @@ export function relaunchApp(args = process.argv.slice(1)): void {
   // The executable inside an AppImage lives on a temporary FUSE mount. Restart
   // the outer AppImage so the new process gets its own mount and ICU/resources.
   const execPath = process.env.APPIMAGE || process.execPath
-  spawn('bash', ['-c', EXEC_AFTER_PARENT_EXIT, execPath, ...args], {
+  // stdout/stderr stay inherited so a terminal launch keeps its logs across the
+  // Wayland relaunch at startup, as with `app.relaunch()`.
+  const helper = spawn('bash', ['-c', EXEC_AFTER_PARENT_EXIT, execPath, ...args], {
     detached: true,
-    stdio: ['pipe', 'ignore', 'ignore'],
-  }).unref()
+    stdio: ['pipe', 'inherit', 'inherit'],
+  })
+  // Without a listener a spawn failure is an uncaught exception in main.
+  helper.on('error', (err) => console.warn('[relaunch] restart helper failed:', String(err)))
+  // A helper that could not start (no bash on PATH) has no pid, and Node reports
+  // the error only on a later tick, after callers using app.exit() are gone.
+  // Fall back to Electron's relaunch: it may not mount the AppImage under
+  // no_new_privs, but it is better than not restarting at all.
+  if (helper.pid === undefined) {
+    app.relaunch({ execPath, args })
+    return
+  }
+  helper.unref()
 }
