@@ -738,6 +738,48 @@ describe('parseItemText', () => {
       expect(item.vaalGem).toBeFalsy()
     })
 
+    it('parses a PoE2 Skills-panel meta gem copy that has no Item Class line', () => {
+      const text = [
+        'Rarity: Gem',
+        'Cast on Elemental Ailment',
+        '--------',
+        'Buff, Persistent, Trigger, Lightning, Cold, Fire, Meta',
+        'Level: 18',
+        'Quality: +20% (augmented)',
+        'Reservation: 100 Spirit',
+        '--------',
+        'Requires: Level 78, 137 (unmet) Int',
+        '--------',
+        'Sockets: G G G G G ',
+        '--------',
+        'While active, gains Energy when you Freeze, Shock, or Ignite enemies, and triggers socketed spells on reaching maximum Energy.',
+        '--------',
+        '66% increased Energy gained',
+        'Triggers all Socketed Spells and loses all Energy on reaching maximum Energy',
+        '--------',
+        'Support',
+        '--------',
+        'Has 10 maximum Energy per 0.1 seconds of base cast time of Socketed Spells',
+      ].join('\n')
+      const item = parseItemText(text)!
+      expect(item.itemClass).toBe('Skill Gems')
+      expect(item.name).toBe('Cast on Elemental Ailment')
+      expect(item.baseType).toBe('Cast on Elemental Ailment')
+      expect(item.gemLevel).toBe(18)
+      expect(item.quality).toBe(20)
+    })
+
+    it('infers Support Gems for a class-less gem copy tagged Support', () => {
+      const text = ['Rarity: Gem', 'Martial Tempo', '--------', 'Support, Attack', 'Level: 1'].join('\n')
+      expect(parseItemText(text)!.itemClass).toBe('Support Gems')
+    })
+
+    it('still rejects a class-less copy that is not a gem', () => {
+      expect(
+        parseItemText(['Rarity: Rare', 'Doom Shell', 'Astral Plate', '--------', 'Item Level: 86'].join('\n')),
+      ).toBeNull()
+    })
+
     it('parses a Map with tier', () => {
       const text = [
         'Item Class: Maps',
