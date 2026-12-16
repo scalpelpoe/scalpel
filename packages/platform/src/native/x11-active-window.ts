@@ -39,12 +39,14 @@ export function activeWindowHandoff(): ActiveWindowHandoff {
       if (!replaced) return
       const { overlay, game } = replaced
       const settled = withXcb((session) => {
-        const clients = rootWindows(session, session.atom('_NET_CLIENT_LIST'))
         const property = session.atom('_NET_ACTIVE_WINDOW')
         const active = rootWindows(session, property)
-        if (!clients || !active) return false
+        if (!active) return false
         if (active[0] !== overlay) return true
-        return session.write(session.root, property, XCB_ATOM_WINDOW, [clients.includes(game) ? game : 0])
+        // Reading a destroyed window fails. `_NET_CLIENT_LIST` cannot tell,
+        // because xwayland-satellite does not publish it.
+        const exists = session.read(game, session.atom('_NET_WM_NAME'), session.atom('UTF8_STRING')) !== null
+        return session.write(session.root, property, XCB_ATOM_WINDOW, [exists ? game : 0])
       })
       if (settled) replaced = null
     },

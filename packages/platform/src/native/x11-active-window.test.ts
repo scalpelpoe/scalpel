@@ -1,10 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { XcbSession } from './xcb'
 
-const ATOMS = ['_NET_ACTIVE_WINDOW', '_NET_CLIENT_LIST', '_NET_WM_NAME', 'UTF8_STRING']
+const ATOMS = ['_NET_ACTIVE_WINDOW', '_NET_WM_NAME', 'UTF8_STRING']
 const server = vi.hoisted(() => ({
   active: 0,
-  clients: [] as number[],
   titles: new Map<number, string>(),
   writes: 0,
   failReads: false,
@@ -23,8 +22,12 @@ vi.mock('./xcb', () => ({
       atom: (name) => ATOMS.indexOf(name),
       read: (window, property) => {
         if (server.failReads) return null
-        if (ATOMS[property] === '_NET_WM_NAME') return Buffer.from(server.titles.get(window) ?? '')
-        return windowList(ATOMS[property] === '_NET_CLIENT_LIST' ? server.clients : [server.active])
+        if (ATOMS[property] === '_NET_WM_NAME') {
+          const title = server.titles.get(window)
+          return title === undefined ? null : Buffer.from(title)
+        }
+        // Other root properties are unset: xwayland-satellite has no `_NET_CLIENT_LIST`.
+        return windowList(ATOMS[property] === '_NET_ACTIVE_WINDOW' ? [server.active] : [])
       },
       write: (_window, _property, _type, [window]) => {
         if (server.failWrites) return false
@@ -43,7 +46,6 @@ const TITLES = ['Path of Exile']
 
 beforeEach(() => {
   server.active = GAME
-  server.clients = [GAME, BROWSER]
   server.titles = new Map([
     [GAME, 'Path of Exile'],
     [BROWSER, 'Firefox'],
@@ -86,7 +88,7 @@ it('keeps a window the window manager activated after the overlay', () => {
 it('clears the active window instead of naming a game that exited', () => {
   const handoff = activeWindowHandoff()
   handoff.toOverlay(OVERLAY, TITLES)
-  server.clients = [BROWSER]
+  server.titles.delete(GAME)
   handoff.toGame()
   expect(server.active).toBe(0)
 })
