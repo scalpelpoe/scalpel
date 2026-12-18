@@ -1,5 +1,7 @@
 import { afterEach, describe, it, expect } from 'vitest'
 import { getPoeVersion, setPoeVersion } from '@main/game-state'
+import { parseItemText } from '../../clipboard'
+import { itemInfoFromPoeItem } from '../../item-info'
 import { buildMiscFilters } from './misc'
 
 const baseInfo = {
@@ -88,6 +90,27 @@ describe('buildMiscFilters level requirement row (#570)', () => {
     setPoeVersion(1)
     expect(reqLevelRow({ requiredLevel: 48 })).toBeDefined()
     expect(reqLevelRow({ requiredLevel: 49 })).toBeUndefined()
+  })
+
+  it.each([
+    'Requires: Level 24, 20 Str',
+    'Requires: Level 24 (unmet), 20 (unmet) Str',
+  ])('caps PoE2 rare searches at the copied requirement (%s)', (requirement) => {
+    setPoeVersion(2)
+    const item = parseItemText(
+      [
+        'Item Class: Shields',
+        'Rarity: Rare',
+        'Miracle Bastion',
+        'Crescent Targe',
+        '--------',
+        requirement,
+        '--------',
+        'Item Level: 32',
+      ].join('\n'),
+    )!
+    const filters = buildMiscFilters(itemInfoFromPoeItem(item), undefined, [])
+    expect(filters.find((f) => f.id === 'misc.req_level')).toMatchObject({ enabled: true, min: null, max: 24 })
   })
 
   it('PoE2 caps lower than PoE1', () => {
