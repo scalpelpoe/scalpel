@@ -55,6 +55,17 @@ const WAYSTONE_ENDGAME_FILTERS: readonly WaystoneEndgameFilter[] = [
   { field: 'mapRareMonsters', id: 'map.map_rare_monsters', label: 'Monster Rarity', enabledByDefault: true },
 ]
 
+/** PoE1 boss invitations (Incandescent/Polaric/Writhing/Screaming). A rare one rolls
+ *  map-style monster mods and prints the same Atlas Drops / Item Rarity block a map
+ *  does, which trade indexes on the same map_bonus / map_iir keys. Live-probed on
+ *  Covens: both discriminate on invitations; map_packsize and map_iiq match nothing,
+ *  and invitations never print those lines, so the value guards below skip them. */
+export const isBossInvitation = (itemClass: string | undefined): boolean => itemClass === 'Misc Map Items'
+
+/** Affix count a fully rolled rare carries, where the Modifiers chip defaults on:
+ *  4 prefixes + 4 suffixes on maps and waystones, 3 + 3 on invitations. */
+const FULL_AFFIX_COUNT = (itemClass: string | undefined): number => (isBossInvitation(itemClass) ? 6 : 8)
+
 // Map property chips (Item Quantity, Rarity, Pack Size, More X) and modifier-count scrubber
 export function buildMapFilters(
   itemInfo: MapItemInfo | undefined,
@@ -63,7 +74,11 @@ export function buildMapFilters(
 ): StatFilter[] {
   const out: StatFilter[] = []
 
-  if (itemInfo && itemInfo.itemClass === 'Maps' && itemInfo.rarity === 'Rare') {
+  if (
+    itemInfo &&
+    (itemInfo.itemClass === 'Maps' || isBossInvitation(itemInfo.itemClass)) &&
+    itemInfo.rarity === 'Rare'
+  ) {
     // 3.30 moved what map mods add from Item Quantity to Atlas Drops (map_bonus,
     // the key PoE2 waystones already use). A map that prints an Atlas Drops line
     // keeps an Item Quantity line too, but it is the quality bonus alone, so it
@@ -205,7 +220,7 @@ export function buildMapFilters(
   // waystones was probe-confirmed (no remote-allowlist gating needed).
   if (
     itemInfo &&
-    (itemInfo.itemClass === 'Maps' || itemInfo.itemClass === 'Waystones') &&
+    (itemInfo.itemClass === 'Maps' || itemInfo.itemClass === 'Waystones' || isBossInvitation(itemInfo.itemClass)) &&
     itemInfo.rarity === 'Rare' &&
     advancedMods &&
     advancedMods.length > 0
@@ -219,7 +234,7 @@ export function buildMapFilters(
         value: modCount,
         min: modCount,
         max: null,
-        enabled: modCount >= 8,
+        enabled: modCount >= FULL_AFFIX_COUNT(itemInfo.itemClass),
         // type 'map' (not 'misc') so the price-check panel renders this as a
         // scrubbable StatFilterRow rather than a toggle-only FilterChip. The
         // trade query still includes it via miscPseudoIds (keyed on the id), so

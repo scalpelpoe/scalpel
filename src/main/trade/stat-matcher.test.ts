@@ -1397,6 +1397,66 @@ describe('matchItemMods', () => {
       expect(quantityChip.enabled).toBe(false)
     })
 
+    // A rare boss invitation prints the same Atlas Drops / Item Rarity block as a map
+    // and trade indexes it on map_bonus / map_iir (live-probed on Covens), so it
+    // prices on those chips, with its monster mods default-off like a map's.
+    it('prices a rare boss invitation on Atlas Drops and Rarity', async () => {
+      const { parseItemText } = await import('./clipboard')
+      _setStatEntriesForTests([
+        { id: 'explicit.stat_1890519597', text: '#% increased Monster Damage', type: 'explicit' },
+      ])
+      const item = parseItemText(`Item Class: Misc Map Items
+Rarity: Rare
+Transcendental Instigation
+Incandescent Invitation
+--------
+Atlas Drops: +96% (augmented)
+Item Rarity: +56% (augmented)
+--------
+Item Level: 83
+--------
+{ Prefix Modifier "Savage" (Tier: 1) — Damage }
+25(22-25)% increased Monster Damage
+{ Prefix Modifier "Overlord's" (Tier: 1) — Attack, Caster, Speed }
+Unique Boss deals 25% increased Damage
+Unique Boss has 30% increased Attack and Cast Speed
+{ Prefix Modifier "Splitting" (Tier: 1) }
+Monsters fire 2 additional Projectiles
+{ Suffix Modifier "of Exposure" (Tier: 1) — Elemental, Resistance }
+Players have -12(-12--9)% to all maximum Resistances
+{ Suffix Modifier "of Vulnerability" (Tier: 1) — Caster, Curse }
+Players are Cursed with Vulnerability
+{ Suffix Modifier "of Insulation" (Tier: 1) — Elemental, Fire, Cold, Lightning, Ailment }
+Monsters have 70% chance to Avoid Elemental Ailments
+--------
+Open portals to Absence of Patience and Wisdom by using this item in a personal Map Device.
+--------
+Corrupted`)
+      expect(item).not.toBeNull()
+      const filters = matchItemMods(item!.explicits, item!.implicits, undefined, item!, item!.advancedMods)
+
+      expect(filters.find((f) => f.id === 'map.map_bonus')).toMatchObject({
+        text: 'Atlas Drops: +96%',
+        value: 96,
+        min: 86, // floor(96 * 0.9)
+        enabled: true,
+        type: 'map',
+      })
+      expect(filters.find((f) => f.id === 'map.map_iir')).toMatchObject({
+        text: 'Rarity: +56%',
+        value: 56,
+        enabled: true,
+      })
+      // 3 prefixes + 3 suffixes is a full invitation roll, so the chip defaults on.
+      expect(filters.find((f) => f.id === 'pseudo.pseudo_number_of_affix_mods')).toMatchObject({
+        value: 6,
+        min: 6,
+        enabled: true,
+      })
+      expect(filters.find((f) => f.id === 'misc.corrupted')).toMatchObject({ chipState: 'yes' })
+      expect(filters.find((f) => f.id === 'explicit.stat_1890519597')).toMatchObject({ value: 25, enabled: false })
+    })
+
     it('generates map reward chip', () => {
       const filters = matchItemMods(
         [],

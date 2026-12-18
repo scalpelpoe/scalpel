@@ -1,4 +1,5 @@
 import { getPoeVersion } from '@main/game-state'
+import { isBossInvitation } from './maps'
 import { isPremiumMod } from './premium'
 import { attachTierLadder } from './tier-attach'
 import { BENEFICIAL_NEGATIVE_KEYWORDS } from '@shared/data/trade/beneficial-negatives'
@@ -522,7 +523,10 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
         // drivers -- default them off like PoE1 maps. The yield chips (tier, pack size,
         // rarity, magic/rare monsters) come from buildMapFilters (type 'map'), so they
         // are unaffected and keep their own enabled-by-default state.
-        itemInfo?.itemClass === 'Waystones'
+        itemInfo?.itemClass === 'Waystones' ||
+        // Boss invitations roll the same monster-difficulty mods as a map; what they
+        // sell on is the Atlas Drops / Rarity block, which buildMapFilters supplies.
+        isBossInvitation(itemInfo?.itemClass)
       const forcedOn = isFractured || isFoulborn
       // A detrimental negative roll (value < 0 and not a beneficial negative like
       // "reduced mana cost") is a downside, not a reason to buy. Default it off,

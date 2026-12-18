@@ -3,6 +3,7 @@ import { SKILL_GEM_CLASSES } from '@shared/poe-item'
 import type { AdvancedMod } from '@shared/types'
 import type { StatFilter } from '../../trade'
 import { ITEM_CLASS_TO_CATEGORY } from '../item-classes'
+import { isBossInvitation } from './maps'
 
 type MiscItemInfo = {
   itemClass: string
@@ -59,7 +60,9 @@ export function buildMiscFilters(
   const out: StatFilter[] = []
   const isGem = SKILL_GEM_CLASSES.has(itemInfo.itemClass)
   const isEquipment = !!ITEM_CLASS_TO_CATEGORY[itemInfo.itemClass]
-  const isMap = itemInfo.itemClass === 'Maps'
+  // Boss invitations count as maps for the tri-state Corrupted chip: a corrupted
+  // invitation sells apart from one that can still be Vaal'd.
+  const isMap = itemInfo.itemClass === 'Maps' || isBossInvitation(itemInfo.itemClass)
   const isBaseItem = itemInfo.rarity === 'Normal' || itemInfo.rarity === 'Magic'
   const isOverqualitied = itemInfo.quality > 20
 
