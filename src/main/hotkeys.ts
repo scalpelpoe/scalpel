@@ -23,7 +23,7 @@ import {
 } from './wheel-click'
 export { setWheelClickEnabled, setWheelClickToggleKey }
 
-const { clipboard, input, shortcuts, traits, windowTracker } = platform()
+const { clipboard, cursor, input, shortcuts, traits, windowTracker } = platform()
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -57,6 +57,28 @@ let onTrigger: (() => void) | null = null
 let onPriceCheck: (() => void) | null = null
 let onEscape: (() => void) | null = null
 let hookStarted = false
+
+// A modifier+wheel burst fires dozens of events a second, and on a compositor
+// backend each pointer read is a blocking hyprctl spawn on the main thread.
+// One reading serves a burst: the pointer barely moves while scrolling.
+const WHEEL_POINTER_TTL_MS = 100
+let wheelPointer: { x: number; y: number } | null = null
+let wheelPointerAt = Number.NEGATIVE_INFINITY
+
+/** Where a wheel event happened, in tracker coordinates. libuiohook's X11
+ *  coordinates are relative to the first CRTC, which XWayland can move off the
+ *  origin when a monitor is re-enabled (#639), so compositor backends read the
+ *  compositor pointer -- and return null rather than trust shifted hook
+ *  coordinates when it can't be read. */
+function wheelPoint(e: { x: number; y: number }): { x: number; y: number } | null {
+  if (!traits.compositorFocus) return e
+  const now = Date.now()
+  if (now - wheelPointerAt >= WHEEL_POINTER_TTL_MS) {
+    wheelPointer = cursor.trackerPoint()
+    wheelPointerAt = now
+  }
+  return wheelPointer
+}
 let hookSuspended = false
 let injecting = false
 let stashScrollEnabled = false
@@ -318,8 +340,11 @@ export function startHotkeyListener(handler: () => void): void {
       const tb = windowTracker.targetBounds
       if (!tb?.width) return
       // Only act when cursor is inside the PoE window but outside the stash grid area
-      if (e.x < tb.x || e.x > tb.x + tb.width || e.y < tb.y || e.y > tb.y + tb.height) return
-      if (isStashGridArea(e.x, e.y, tb)) return
+      const point = wheelPoint(e)
+      if (!point) return
+      const { x, y } = point
+      if (x < tb.x || x > tb.x + tb.width || y < tb.y || y > tb.y + tb.height) return
+      if (isStashGridArea(x, y, tb)) return
       if (e.rotation > 0) {
         input.keyTap(Key.ArrowRight)
       } else if (e.rotation < 0) {

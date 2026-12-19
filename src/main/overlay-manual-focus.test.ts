@@ -9,7 +9,7 @@ const mock = vi.hoisted(() => ({
   unmap: vi.fn(),
   allowed: true,
   panelFocus: vi.fn(),
-  pointer: { x: 150, y: 150 },
+  pointer: { x: 150, y: 150 } as { x: number; y: number } | null,
   secondary: null as any,
   dismiss: vi.fn(() => true),
   compositorFocus: true,
@@ -56,7 +56,7 @@ vi.mock('@scalpel/platform', () => {
         mock.mouse[name] = cb
       },
     },
-    cursor: { trackerPoint: () => mock.pointer },
+    cursor: { trackerPoint: () => (mock.compositorFocus ? mock.pointer : null) },
     windowTracker: {
       targetHasFocus: true,
       targetBounds,
@@ -102,6 +102,7 @@ describe('Hyprland manual dialog focus', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     mock.allowed = true
+    mock.pointer = { x: 150, y: 150 }
     window = createOverlayWindow(2)
     setCloseOnClickOutside(false)
     showOverlay()
@@ -120,13 +121,13 @@ describe('Hyprland manual dialog focus', () => {
 
   it('dismisses temporary annotations on a game click, but not outside the game context', () => {
     hideOverlay()
-    mock.pointer = { x: 900, y: 700 }
-    mock.mouse.mousedown(mock.pointer)
+    const outside = { x: 900, y: 700 }
+    mock.pointer = outside
+    mock.mouse.mousedown(outside)
     expect(mock.dismiss).toHaveBeenCalledOnce()
     mock.allowed = false
-    mock.mouse.mousedown(mock.pointer)
+    mock.mouse.mousedown(outside)
     expect(mock.dismiss).toHaveBeenCalledOnce()
-    mock.pointer = { x: 150, y: 150 }
   })
   it('does not release focus when moving outside or dragging past stale panel bounds', async () => {
     mock.mouse.mousemove({ x: 150, y: 150 })
@@ -136,7 +137,27 @@ describe('Hyprland manual dialog focus', () => {
     expect(mock.focus).not.toHaveBeenCalled()
     expect(mock.ignore).toHaveBeenLastCalledWith(false)
   })
+  it('keeps the panel open on an inside click when hook coordinates are shifted (#639)', () => {
+    mock.mouse.mousedown({ x: 150 - 3440, y: 150 })
+    expect(mock.unmap).not.toHaveBeenCalled()
+    expect(mock.focus).not.toHaveBeenCalled()
+  })
+  it('dismisses on an outside click whose shifted hook coordinates land in the panel (#639)', () => {
+    mock.pointer = { x: 900, y: 700 }
+    mock.mouse.mousedown({ x: 150, y: 150 })
+    expect(mock.unmap).toHaveBeenCalledOnce()
+  })
+  it('leaves the panel open when the compositor pointer is unavailable', () => {
+    // Hook coordinates may be shifted (#639), so an unreadable pointer must not
+    // turn an inside click into a dismissal.
+    mock.pointer = null
+    mock.mouse.mousedown({ x: 150 - 3440, y: 150 })
+    mock.mouse.mousedown({ x: 900, y: 700 })
+    expect(mock.unmap).not.toHaveBeenCalled()
+    expect(mock.focus).not.toHaveBeenCalled()
+  })
   it('dismisses on outside click even when the legacy preference is disabled', () => {
+    mock.pointer = { x: 900, y: 700 }
     mock.mouse.mousedown({ x: 900, y: 700 })
     expect(mock.focus).toHaveBeenCalledOnce()
     expect(mock.focus.mock.invocationCallOrder[0]).toBeLessThan(mock.ignore.mock.invocationCallOrder.at(-1)!)
