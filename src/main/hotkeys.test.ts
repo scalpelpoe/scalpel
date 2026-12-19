@@ -72,6 +72,8 @@ const platformMockState = {
   inputAllowed: true,
   trackerPoint: null as { x: number; y: number } | null,
 }
+// Like the real backends: only a compositor-focus backend has a tracker point.
+const trackerPointMock = vi.fn(() => (platformMockState.compositorFocus ? platformMockState.trackerPoint : null))
 
 vi.mock('electron', () => ({
   ipcMain: { on: vi.fn(), handle: vi.fn() },
@@ -94,7 +96,7 @@ vi.mock('@scalpel/platform', () => ({
         return platformMockState.compositorFocus
       },
     },
-    cursor: { trackerPoint: () => platformMockState.trackerPoint },
+    cursor: { trackerPoint: () => trackerPointMock() },
     windowTracker: {
       get targetHasFocus() {
         return overlayControllerState.targetHasFocus
@@ -155,6 +157,7 @@ async function loadHotkeys(onEscape: () => void) {
   platformMockState.compositorFocus = false
   platformMockState.inputAllowed = true
   platformMockState.trackerPoint = null
+  trackerPointMock.mockClear()
 
   const hotkeys = await import('./hotkeys')
   hotkeys.startHotkeyListener(() => {})
@@ -200,34 +203,71 @@ describe('stash tab scrolling', () => {
   const outsideGrid = { x: 1500, y: 700 }
   const insideGrid = { x: 300, y: 500 }
 
+  async function setUpScroll(compositor: boolean, tracker: { x: number; y: number } | null) {
+    const hotkeys = await loadHotkeys(() => {})
+    hotkeys.setStashScrollEnabled(true)
+    overlayControllerState.targetHasFocus = true
+    overlayControllerState.targetBounds = { x: 0, y: 0, width: 1920, height: 1080 }
+    platformMockState.compositorFocus = compositor
+    platformMockState.trackerPoint = tracker
+    inputMock.keyTap.mockClear()
+  }
+
+  function scroll(hook: { x: number; y: number }) {
+    for (const listener of uiohookState.listeners.wheel ?? [])
+      listener({ ...hook, rotation: 1, ctrlKey: true, shiftKey: false, altKey: false })
+  }
+
+  afterEach(() => {
+    overlayControllerState.targetBounds = null
+    vi.useRealTimers()
+  })
+
   it.each([
-    { name: 'uses hook coordinates without a compositor pointer', tracker: null, hook: outsideGrid, taps: 1 },
-    { name: 'does not tap over the stash grid', tracker: null, hook: insideGrid, taps: 0 },
+    {
+      name: 'uses hook coordinates off a compositor backend',
+      compositor: false,
+      tracker: null,
+      hook: outsideGrid,
+      taps: 1,
+    },
+    { name: 'does not tap over the stash grid', compositor: false, tracker: null, hook: insideGrid, taps: 0 },
     {
       name: 'taps beside the grid when hook coordinates are shifted (#639)',
+      compositor: true,
       tracker: outsideGrid,
       hook: { x: -1940, y: 700 },
       taps: 1,
     },
     {
       name: 'does not tap when only the hook coordinates are beside the grid',
+      compositor: true,
       tracker: insideGrid,
       hook: outsideGrid,
       taps: 0,
     },
-  ])('$name', async ({ tracker, hook, taps }) => {
-    const hotkeys = await loadHotkeys(() => {})
-    hotkeys.setStashScrollEnabled(true)
-    overlayControllerState.targetHasFocus = true
-    overlayControllerState.targetBounds = { x: 0, y: 0, width: 1920, height: 1080 }
-    platformMockState.trackerPoint = tracker
-    inputMock.keyTap.mockClear()
-
-    for (const listener of uiohookState.listeners.wheel ?? [])
-      listener({ ...hook, rotation: 1, ctrlKey: true, shiftKey: false, altKey: false })
-
-    overlayControllerState.targetBounds = null
+    {
+      name: 'does not trust hook coordinates when the compositor pointer cannot be read',
+      compositor: true,
+      tracker: null,
+      hook: outsideGrid,
+      taps: 0,
+    },
+  ])('$name', async ({ compositor, tracker, hook, taps }) => {
+    await setUpScroll(compositor, tracker)
+    scroll(hook)
     expect(inputMock.keyTap).toHaveBeenCalledTimes(taps)
+  })
+
+  it('reads the compositor pointer once per scroll burst', async () => {
+    vi.useFakeTimers()
+    await setUpScroll(true, outsideGrid)
+    for (let i = 0; i < 5; i++) scroll(outsideGrid)
+    expect(inputMock.keyTap).toHaveBeenCalledTimes(5)
+    expect(trackerPointMock).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(100)
+    scroll(outsideGrid)
+    expect(trackerPointMock).toHaveBeenCalledTimes(2)
   })
 })
 

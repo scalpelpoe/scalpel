@@ -147,12 +147,14 @@ describe('Hyprland manual dialog focus', () => {
     mock.mouse.mousedown({ x: 150, y: 150 })
     expect(mock.unmap).toHaveBeenCalledOnce()
   })
-  it('falls back to hook coordinates when the compositor pointer is unavailable', () => {
+  it('leaves the panel open when the compositor pointer is unavailable', () => {
+    // Hook coordinates may be shifted (#639), so an unreadable pointer must not
+    // turn an inside click into a dismissal.
     mock.pointer = null
-    mock.mouse.mousedown({ x: 150, y: 150 })
-    expect(mock.unmap).not.toHaveBeenCalled()
+    mock.mouse.mousedown({ x: 150 - 3440, y: 150 })
     mock.mouse.mousedown({ x: 900, y: 700 })
-    expect(mock.unmap).toHaveBeenCalledOnce()
+    expect(mock.unmap).not.toHaveBeenCalled()
+    expect(mock.focus).not.toHaveBeenCalled()
   })
   it('dismisses on outside click even when the legacy preference is disabled', () => {
     mock.pointer = { x: 900, y: 700 }

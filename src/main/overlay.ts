@@ -343,8 +343,12 @@ input.on(
     // Only process clicks if the overlay window is actually visible on screen
     if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) return
     // libuiohook's X11 coordinates are relative to the first CRTC, which XWayland
-    // can move off the origin when a monitor is re-enabled (#639).
-    const point = cursor.trackerPoint() ?? e
+    // can move off the origin when a monitor is re-enabled (#639). Compositor
+    // backends hit-test the compositor pointer instead, and leave the panel open
+    // when it can't be read rather than trust shifted hook coordinates -- the same
+    // fail-closed rule as the game-click check above.
+    const point = traits.compositorFocus ? cursor.trackerPoint() : e
+    if (!point) return
     if (!isInsidePanel(point.x, point.y)) {
       // A click on any visible Scalpel secondary overlay (cheat sheets etc.) is
       // an interaction with our app, not a "click outside" - don't hide.
