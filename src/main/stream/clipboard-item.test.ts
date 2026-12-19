@@ -113,9 +113,7 @@ describe('snapshotItemFromClipboard', () => {
     const item = snapshotItemFromClipboard(parsed, deps)
     expect(SnapshotItemSchema.safeParse(item).success).toBe(true)
     expect(item).toMatchObject({ name: 'Blood Band', baseType: 'Gold Ring', rarity: 'rare', icon, ilvl: 83 })
-    // parseItemText reads PoE1's "Requirements:" block but not PoE2's one-line
-    // "Requires: Level 62", so patched PoE2 items carry no requirements.
-    expect(Array.isArray(item?.requirements)).toBe(true)
+    expect(item?.requirements).toContainEqual({ name: 'Level', value: '62' })
     const explicit = item?.sections.find((s) => s.kind === 'explicit')?.lines ?? []
     expect(explicit.map((l) => l.tier?.label)).toEqual(['P1', 'S2'])
     expect(explicit[0].range).toEqual({ min: 70, max: 84 })
