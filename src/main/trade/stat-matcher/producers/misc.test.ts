@@ -84,18 +84,15 @@ describe('buildMiscFilters level requirement row (#570)', () => {
     })
   })
 
-  it('PoE1 includes the cap level and excludes one above it', () => {
-    setPoeVersion(1)
+  it.each([1, 2])('PoE%i includes the cap level (48) and excludes one above it', (version) => {
+    setPoeVersion(version as 1 | 2)
     expect(reqLevelRow({ requiredLevel: 48 })).toBeDefined()
     expect(reqLevelRow({ requiredLevel: 49 })).toBeUndefined()
   })
 
-  it('PoE2 caps lower than PoE1', () => {
+  it('PoE2 shows the row on mid-campaign gear (req 45)', () => {
     setPoeVersion(2)
-    expect(reqLevelRow({ requiredLevel: 36 })).toBeDefined()
-    expect(reqLevelRow({ requiredLevel: 37 })).toBeUndefined()
-    // A level PoE1 would still count as leveling gear is endgame in PoE2
-    expect(reqLevelRow({ requiredLevel: 44 })).toBeUndefined()
+    expect(reqLevelRow({ requiredLevel: 45 })).toMatchObject({ max: 45, enabled: true })
   })
 
   it('is rares only', () => {
