@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import type { StatFilter } from '../../features/price-check/types'
+import { buildModSearch, listingMods } from './listing-mods'
+
+function stat(id: string, text: string, value: number, overrides?: Partial<StatFilter>): StatFilter {
+  return { id, type: id.split('.')[0], text, value, enabled: true, min: null, max: null, ...overrides }
+}
+
+const fire = stat('explicit.stat_fire', '+44% to Fire Resistance', 44, { min: 40 })
+const life = stat('explicit.stat_life', '+100 to maximum Life', 100, { enabled: false })
+const total = stat('pseudo.pseudo_total_elemental_resistance', 'Total Elemental Resistance: 75', 75, {
+  weightFilters: [{ id: 'explicit.stat_fire' }, { id: 'implicit.stat_cold' }, { id: 'rune.stat_lightning' }],
+})
+
+describe('listing modifier comparisons', () => {
+  it('separates flat and percent rolls, ignores the edited minimum, and highlights only extras', () => {
+    const search = buildModSearch([
+      stat('explicit.stat_ev', '+390 to Evasion Rating', 390),
+      stat('explicit.stat_pct', '108% increased Evasion Rating', 108),
+      fire,
+      life,
+    ])
+    const { explicit } = listingMods(
+      {
+        explicitMods: [
+          '+42% to Fire Resistance',
+          '+120 to maximum Life',
+          '110% increased Evasion Rating',
+          '+390 to Evasion Rating',
+        ],
+      },
+      search,
+    )
+    expect(explicit.map((line) => line.comparison)).toEqual([
+      { direction: 'down', original: 44 },
+      'extra',
+      { direction: 'up', original: 108 },
+      'matched',
+    ])
+  })
+
+  it('prefers ids over wording, keeps implicit and explicit lines separate, and sorts the marks with the tiers', () => {
+    const search = buildModSearch([fire, stat('fractured.stat_dex', '+30 to Dexterity (Fractured)', 30)])
+    const data = {
+      explicitMods: ['+45% to Fire Resistance', '+30 to Dexterity', '+49% to Fire Resistance'],
+      fracturedMods: ['+30 to Dexterity'],
+      implicitMods: ['+45% to Fire Resistance'],
+      modStatIds: {
+        explicit: { '+45% to Fire Resistance': fire.id, '+49% to Fire Resistance': 'explicit.stat_other' },
+        fractured: { '+30 to Dexterity': 'explicit.stat_dex' },
+      },
+      modTiers: { '+45% to Fire Resistance': { tier: 'S2', name: '', ranges: '' } },
+    }
+    const { explicit, implicit } = listingMods(data, search)
+    expect(explicit.map((line) => [line.text, line.comparison])).toEqual([
+      ['+30 to Dexterity', 'matched'],
+      ['+45% to Fire Resistance', { direction: 'up', original: 44 }],
+      ['+49% to Fire Resistance', 'extra'],
+    ])
+    expect(implicit[0].comparison).toBe('extra')
+  })
+
+  it('recognizes different contributors to a total without comparing a single roll to the sum', () => {
+    const search = buildModSearch([total, { ...fire, enabled: false }])
+    const mods = listingMods(
+      {
+        explicitMods: ['+41% to Fire Resistance', '+100 to maximum Life'],
+        implicitMods: ['+20% to Cold Resistance'],
+        runeMods: ['+14% to Lightning Resistance'],
+        modStatIds: {
+          implicit: { '+20% to Cold Resistance': 'implicit.stat_cold' },
+          rune: { '+14% to Lightning Resistance': 'rune.stat_lightning' },
+        },
+      },
+      search,
+    )
+    expect(mods.explicit.map((line) => line.comparison)).toEqual(['matched', 'extra'])
+    expect(mods.implicit[0].comparison).toBe('matched')
+    expect(mods.rune[0].comparison).toBe('matched')
+  })
+
+  it('leaves unrelated, base-only, unidentified and dropped searches unmarked', () => {
+    expect(buildModSearch([life, stat('misc.ilvl', 'Item Level', 85)])).toBeUndefined()
+    expect(buildModSearch([fire, stat('misc.identified', 'Unidentified', 0)])).toBeUndefined()
+    expect(buildModSearch([total], [total.id])).toBeUndefined()
+    const item = { explicitMods: ['+20 to Dexterity'] }
+    expect(listingMods(item, buildModSearch([fire])).explicit[0].comparison).toBeUndefined()
+    expect(listingMods(item).explicit[0].comparison).toBeUndefined()
+  })
+
+  it('keeps ambiguous, fixed and aggregated stats neutral, and handles signed fractional values', () => {
+    const search = buildModSearch([
+      stat('explicit.damage', 'Adds 10 to 20 Cold Damage', 15, { aggregated: true }),
+      stat('explicit.cost', '15% increased Mana Cost of Skills', 15),
+      { ...fire, fixedRoll: true },
+      stat('explicit.speed', '10.5% increased Attack Speed', 10.5),
+      stat('explicit.cold', '-25% to Cold Resistance', -25),
+    ])
+    const { explicit } = listingMods(
+      {
+        explicitMods: [
+          'Adds 8 to 24 Cold Damage',
+          '25% increased Mana Cost of Skills',
+          '+48% to Fire Resistance',
+          '10.2% increased Attack Speed',
+          '-21% to Cold Resistance',
+        ],
+      },
+      search,
+    )
+    expect(explicit.map((line) => line.comparison)).toEqual([
+      'matched',
+      'matched',
+      'matched',
+      { direction: 'down', original: 10.5 },
+      { direction: 'up', original: -25 },
+    ])
+  })
+})

@@ -222,6 +222,7 @@ interface TradeListing {
     storedExperience?: number
     memoryStrands?: number
     intangibility?: number
+    modStatIds?: Record<string, Record<string, string>>
     modTiers?: Record<string, { tier: string; name: string; ranges: string }>
     rarity?: string
     mapProperties?: Array<{ name: string; value: string }>
@@ -1629,6 +1630,25 @@ export interface FetchEntry {
   }
 }
 
+/** Index the displayed lines before folding or sorting them. A hybrid's magnitude
+ *  hashes can describe other stats, so use the line's own hash. Older responses
+ *  keep it at the same index in extended.hashes, independent of tier data. */
+function listingModStatIds(item: NonNullable<FetchEntry['item']>): Record<string, Record<string, string>> {
+  const ids: Record<string, Record<string, string>> = {}
+  for (const group of ['explicit', 'implicit', 'enchant', 'rune', ...MOD_CATEGORY_FLAGS] as const) {
+    const entries = item[`${group}Mods`]
+    entries?.forEach((entry, index) => {
+      const inline = typeof entry === 'string' ? undefined : entry.hash
+      const hash = inline ?? item.extended?.hashes?.[group]?.[index]?.[0]
+      if (typeof hash !== 'string' || !hash.includes('.')) return
+      const domain = modEntryCategory(entry) ?? group
+      const lines = (ids[domain] ??= {})
+      lines[stripTradeTokens(modEntryText(entry))] = hash.replace(/^stat\./, '')
+    })
+  }
+  return ids
+}
+
 /** Map raw `/fetch` result entries into the renderer-facing TradeListing model.
  *  Pure (no IPC / network) so it can be unit-tested against captured GGG JSON --
  *  this is the seam where GGG's recurring item-shape changes land. */
@@ -1697,6 +1717,7 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
             craftedMods: crafted,
             foulbornMods: foulborn,
             desecratedMods: desecrated,
+            modStatIds: listingModStatIds(r.item),
             // Each veiled entry's description is its slot ("Prefix02", "Suffix04").
             veiledSlots: r.item.veiledMods?.length
               ? r.item.veiledMods.map((e) => (/^suffix/i.test(modEntryText(e)) ? 'suffix' : 'prefix'))
@@ -2176,35 +2197,7 @@ export function _resetListingActionsForTests(): void {
 
 async function fetchAndMapListings(ids: string[], queryId: string): Promise<TradeListing[]> {
   const fetchResult = (await fetchJson(getTradeUrls(getPoeVersion()).fetch(ids.join(','), queryId))) as {
-    result: Array<{
-      id: string
-      listing: {
-        price?: { amount: number; currency: string }
-        account: { name: string; lastCharacterName?: string; online?: { status?: string } }
-        indexed?: string
-        whisper?: string
-        method?: string
-        fee?: number
-        offers?: unknown[]
-        hideout_token?: string
-        whisper_token?: string
-      }
-      item?: {
-        name?: string
-        baseType?: string
-        typeLine?: string
-        frameType?: number
-        icon?: string
-        ilvl?: number
-        implicitMods?: FetchItemMod[]
-        explicitMods?: FetchItemMod[]
-        properties?: Array<{ name: string; values: Array<[string, number]> }>
-        corrupted?: boolean
-        duplicated?: boolean
-        identified?: boolean
-        extended?: { text?: string }
-      }
-    }>
+    result: Array<FetchEntry | null>
   }
 
   // Same null-entry guard as searchTrade: the fetch endpoint occasionally
@@ -2243,6 +2236,9 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
           // receive the raw entry. Mirrors parseFetchedListings (#PoE2 fetch).
           explicitMods: (r.item.explicitMods ?? []).map((e) => stripTradeTokens(modEntryText(e))),
           implicitMods: r.item.implicitMods?.map((e) => stripTradeTokens(modEntryText(e))),
+          enchantMods: r.item.enchantMods?.map((e) => stripTradeTokens(modEntryText(e))),
+          runeMods: r.item.runeMods?.map((e) => stripTradeTokens(modEntryText(e))),
+          modStatIds: listingModStatIds(r.item),
           // The preview colours mods by these buckets; GGG folds them all into
           // explicitMods now, so split them back out here too (#512).
           fracturedMods: pickCategory(r.item.explicitMods, 'fractured'),

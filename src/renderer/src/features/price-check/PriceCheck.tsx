@@ -30,6 +30,7 @@ import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { StatFilterRow } from './StatFilterRow'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
+import { buildModSearch, type ModSearch } from '../../shared/trade-results/listing-mods'
 import { BulkListings } from './BulkListings'
 import { ListingRowsSkeleton } from './PriceCheckSkeleton'
 import { RateLimitBar } from '../../components/primitives/RateLimitBar'
@@ -188,6 +189,7 @@ export function PriceCheck({
   const [expandedListing, setExpandedListing] = useState<string | null>(null)
   const [actionStatus, setActionStatus] = useState<Record<string, TradeActionStatus>>({})
   const [listings, setListings] = useState<Listing[]>([])
+  const [modSearch, setModSearch] = useState<ModSearch>()
   const priceChipMinWidth = useMemo(() => {
     const maxDigits = listings.reduce((max, l) => Math.max(max, l.price ? String(l.price.amount).length : 0), 0)
     return 38 + maxDigits * 9
@@ -533,6 +535,7 @@ export function PriceCheck({
         { listedTime, priceOption, statusOption },
       )
       setListings(result.listings)
+      setModSearch(buildModSearch(active, result.loginRequiredPseudoIds))
       setTotal(result.total)
       setQueryId(result.queryId)
       queryIdRef.current = result.queryId
@@ -1193,6 +1196,7 @@ export function PriceCheck({
         {!isBulk && searched && !searching && listings.length > 0 && (
           <TradeListings
             listings={listings}
+            modSearch={modSearch}
             total={total}
             itemClass={item.itemClass}
             itemName={item.name}

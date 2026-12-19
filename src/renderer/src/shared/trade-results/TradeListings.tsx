@@ -2,6 +2,7 @@ import { Down, Up } from '@icon-park/react'
 import type { TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { ExpandedListing } from './ExpandedListing'
+import type { ModSearch } from './listing-mods'
 import { formatTimeAgo } from './constants'
 import { RuneSocketOverlayPoe2 } from '../../components/sockets/RuneSocketOverlay.poe2'
 import { SocketOverlayPoe1 } from '../../components/sockets/SocketOverlay.poe1'
@@ -19,6 +20,7 @@ export type TradeActionStatus = { status: 'pending' } | TradeActionResult
 
 export function TradeListings({
   listings,
+  modSearch,
   total,
   itemClass,
   itemName,
@@ -37,6 +39,7 @@ export function TradeListings({
   chaosRates,
 }: {
   listings: Listing[]
+  modSearch?: ModSearch
   total: number | null
   itemClass: string
   itemName: string
@@ -335,7 +338,13 @@ export function TradeListings({
 
               {/* Expanded item details (also shown for every row in Open All mode) */}
               {isExpanded && l.itemData && (
-                <ExpandedListing listing={l} itemClass={itemClass} itemName={itemName} itemRarity={itemRarity} />
+                <ExpandedListing
+                  listing={l}
+                  modSearch={modSearch}
+                  itemClass={itemClass}
+                  itemName={itemName}
+                  itemRarity={itemRarity}
+                />
               )}
             </div>
           )

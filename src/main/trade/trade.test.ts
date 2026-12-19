@@ -378,6 +378,7 @@ describe('parseFetchedListings', () => {
     expect(data.explicitMods).toContain('+34 to maximum Life')
     expect(data.explicitMods).toContain('10% increased Armour')
     expect(data.implicitMods).toEqual(['Has 1 Charm Slot'])
+    expect(data.modStatIds?.explicit['10% increased Armour']).toBe('explicit.stat_1062208444')
     // Tier/range data is read from the inline `mods` array, keyed by stripped text.
     expect(data.modTiers?.['+34 to maximum Life']).toEqual({ tier: 'P8', name: 'Sanguine', ranges: '30-39' })
     expect(data.modTiers?.['10% increased Armour']).toEqual({ tier: 'P6', name: "Oyster's", ranges: '8-12' })
@@ -421,6 +422,7 @@ describe('parseFetchedListings', () => {
     const [listing] = parseFetchedListings([entry])
     const data = listing.itemData!
     expect(data.explicitMods).toEqual(['+76 to maximum Life'])
+    expect(data.modStatIds?.explicit['+76 to maximum Life']).toBe('explicit.stat_3299347043')
     expect(data.modTiers?.['+76 to maximum Life']).toEqual({ tier: 'P2', name: 'Hale', ranges: '70-79' })
   })
 
@@ -708,7 +710,11 @@ describe('fetchMoreListings (pagination mapper)', () => {
             frameType: 1,
             implicitMods: ['Has 1 [Charm] Slot'],
             explicitMods: [
-              { description: '+34 to maximum [Life|Life]', hash: 'h', mods: [{ name: 'Sanguine', tier: 'P8' }] },
+              {
+                description: '+34 to maximum [Life|Life]',
+                hash: 'stat.explicit.stat_3299347043',
+                mods: [{ name: 'Sanguine', tier: 'P8' }],
+              },
             ],
           },
         },
@@ -718,6 +724,7 @@ describe('fetchMoreListings (pagination mapper)', () => {
     const { listings } = await fetchMoreListings('query-id', ['p1'])
     expect(listings).toHaveLength(1)
     expect(listings[0].itemData?.explicitMods).toEqual(['+34 to maximum Life'])
+    expect(listings[0].itemData?.modStatIds?.explicit['+34 to maximum Life']).toBe('explicit.stat_3299347043')
     expect(listings[0].itemData?.implicitMods).toEqual(['Has 1 Charm Slot'])
   })
 
@@ -734,7 +741,12 @@ describe('fetchMoreListings (pagination mapper)', () => {
             frameType: 1,
             explicitMods: [
               { description: '+34 to maximum Life', domain: 'explicit' },
-              { description: '+26% to Chaos Resistance', domain: 'fractured', flags: { fractured: true } },
+              {
+                description: '+26% to Chaos Resistance',
+                hash: 'stat.explicit.stat_chaos',
+                domain: 'fractured',
+                flags: { fractured: true },
+              },
             ],
           },
         },
@@ -744,6 +756,7 @@ describe('fetchMoreListings (pagination mapper)', () => {
     const { listings } = await fetchMoreListings('query-id', ['p2'])
     expect(listings).toHaveLength(1)
     expect(listings[0].itemData?.fracturedMods).toEqual(['+26% to Chaos Resistance'])
+    expect(listings[0].itemData?.modStatIds?.fractured['+26% to Chaos Resistance']).toBe('explicit.stat_chaos')
     expect(listings[0].itemData?.explicitMods).toEqual(['+34 to maximum Life', '+26% to Chaos Resistance'])
   })
 })

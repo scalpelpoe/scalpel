@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { type TradeActionStatus, TradeListings } from './TradeListings'
+import { buildModSearch } from './listing-mods'
 
 const LISTING: Listing = {
   id: 'listing-1',
@@ -48,6 +49,49 @@ function renderListing(listing: Listing, answers: TradeActionResult[]) {
   render(<Host />)
   return { visitHideout, whisperSeller }
 }
+
+describe('TradeListings modifier display', () => {
+  afterEach(cleanup)
+
+  it.each(['default', 'open-all'] as const)('shows the comparison and keeps the tier hover in %s', (resultsView) => {
+    const modSearch = buildModSearch([
+      {
+        id: 'explicit.fire',
+        type: 'explicit',
+        text: '+44% to Fire Resistance',
+        value: 44,
+        min: 40,
+        max: null,
+        enabled: true,
+      },
+    ])
+    const itemData = {
+      explicitMods: ['+47% to Fire Resistance', '+54 to maximum Life'],
+      modTiers: { '+54 to maximum Life': { tier: 'P5', name: 'Healthy', ranges: '50-59' } },
+    }
+    render(
+      <TradeListings
+        listings={[{ ...LISTING, itemData }]}
+        modSearch={modSearch}
+        resultsView={resultsView}
+        expandedListing={resultsView === 'default' ? LISTING.id : null}
+        setExpandedListing={() => {}}
+        total={1}
+        itemClass="Rings"
+        itemName="Test Ring"
+        itemRarity="Rare"
+        priceChipMinWidth={64}
+        queryId="query-1"
+        league="Standard"
+      />,
+    )
+    expect(screen.getByRole('img', { name: 'Better roll than your item (44)' })).toBeTruthy()
+    const extra = screen.getByTitle('Not included in this search')
+    expect(extra.textContent).toContain('+54 to maximum Life')
+    fireEvent.mouseEnter(extra)
+    expect(screen.getByText(/Prefix "Healthy"/).style.opacity).toBe('1')
+  })
+})
 
 describe('TradeListings trade action button', () => {
   afterEach(cleanup)

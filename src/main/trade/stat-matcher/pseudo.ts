@@ -258,6 +258,15 @@ function buildPseudoMap(): void {
       }
     }
   }
+
+  // Combined totals are native searches too. Keep their contributor ids for
+  // listing comparisons, including hybrids that contribute to both parts.
+  if (getPoeVersion() === 2) {
+    for (const { pseudoId, parts } of POE2_COMBINED_PSEUDOS) {
+      const ids = new Set(parts.flatMap((part) => (PSEUDO_WEIGHT_GROUPS[part] ?? []).map((stat) => stat.id)))
+      PSEUDO_WEIGHT_GROUPS[pseudoId] = Array.from(ids, (id) => ({ id }))
+    }
+  }
 }
 
 export type PseudoAccumulatorEntry = {

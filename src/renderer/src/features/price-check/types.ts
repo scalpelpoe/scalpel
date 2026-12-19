@@ -43,6 +43,8 @@ export interface StatFilter {
    *  single literal number. Such values have no meaningful decimal precision,
    *  so the price-check slider scrubs them as integers. */
   aggregated?: boolean
+  /** Real stats that contribute to this pseudo, supplied by the matcher. */
+  weightFilters?: Array<{ id: string }>
   /** Ternary chip state: 'yes' | 'no' | undefined (= any). Also used by
    *  minmax chips: 'min' | 'max' | undefined (= off). */
   chipState?: 'yes' | 'no' | 'min' | 'max'
