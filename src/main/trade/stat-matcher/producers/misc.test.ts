@@ -86,16 +86,16 @@ describe('buildMiscFilters level requirement row (#570)', () => {
     })
   })
 
-  it('PoE1 includes the cap level and excludes one above it', () => {
-    setPoeVersion(1)
+  it.each([1, 2])('PoE%i includes the cap level (48) and excludes one above it', (version) => {
+    setPoeVersion(version as 1 | 2)
     expect(reqLevelRow({ requiredLevel: 48 })).toBeDefined()
     expect(reqLevelRow({ requiredLevel: 49 })).toBeUndefined()
   })
 
   it.each([
-    'Requires: Level 24, 20 Str',
-    'Requires: Level 24 (unmet), 20 (unmet) Str',
-  ])('caps PoE2 rare searches at the copied requirement (%s)', (requirement) => {
+    ['Requires: Level 24, 20 Str', 24],
+    ['Requires: Level 45 (unmet), 20 (unmet) Str', 45],
+  ] as const)('caps PoE2 rare searches at the copied requirement (%s)', (requirement, max) => {
     setPoeVersion(2)
     const item = parseItemText(
       [
@@ -106,19 +106,16 @@ describe('buildMiscFilters level requirement row (#570)', () => {
         '--------',
         requirement,
         '--------',
-        'Item Level: 32',
+        'Item Level: 52',
       ].join('\n'),
     )!
     const filters = buildMiscFilters(itemInfoFromPoeItem(item), undefined, [])
-    expect(filters.find((f) => f.id === 'misc.req_level')).toMatchObject({ enabled: true, min: null, max: 24 })
+    expect(filters.find((f) => f.id === 'misc.req_level')).toMatchObject({ enabled: true, min: null, max })
   })
 
-  it('PoE2 caps lower than PoE1', () => {
+  it('PoE2 shows the row on mid-campaign gear (req 45)', () => {
     setPoeVersion(2)
-    expect(reqLevelRow({ requiredLevel: 36 })).toBeDefined()
-    expect(reqLevelRow({ requiredLevel: 37 })).toBeUndefined()
-    // A level PoE1 would still count as leveling gear is endgame in PoE2
-    expect(reqLevelRow({ requiredLevel: 44 })).toBeUndefined()
+    expect(reqLevelRow({ requiredLevel: 45 })).toMatchObject({ max: 45, enabled: true })
   })
 
   it('is rares only', () => {

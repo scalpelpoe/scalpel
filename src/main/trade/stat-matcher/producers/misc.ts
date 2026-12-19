@@ -3,6 +3,7 @@ import { SKILL_GEM_CLASSES } from '@shared/poe-item'
 import type { AdvancedMod } from '@shared/types'
 import type { StatFilter } from '../../trade'
 import { ITEM_CLASS_TO_CATEGORY } from '../item-classes'
+import { isBossInvitation } from './maps'
 
 type MiscItemInfo = {
   itemClass: string
@@ -26,10 +27,11 @@ type MiscItemInfo = {
 }
 
 /** Level requirement at or below which a rare is leveling stock rather than
- *  endgame gear, per game. Hard-coded rather than a setting: this is a property
- *  of each game's leveling bracket, not a taste knob, and a wrong value silently
- *  narrows every search it touches (#570). */
-const LEVELING_REQ_CAP: Record<number, number> = { 1: 48, 2: 36 }
+ *  endgame gear. Hard-coded rather than a setting: a wrong value silently narrows
+ *  every search it touches (#570). PoE2 started at 36, which hid the row on the
+ *  mid-campaign gear people price most (a req-45 piece had none), so both games
+ *  now share 48. */
+const LEVELING_REQ_CAP = 48
 
 /** Item kinds whose level requirement tracks a leveling curve worth searching on.
  *  Matched against the trade category, so it excludes jewels -- PoE1 rare jewels
@@ -59,7 +61,9 @@ export function buildMiscFilters(
   const out: StatFilter[] = []
   const isGem = SKILL_GEM_CLASSES.has(itemInfo.itemClass)
   const isEquipment = !!ITEM_CLASS_TO_CATEGORY[itemInfo.itemClass]
-  const isMap = itemInfo.itemClass === 'Maps'
+  // Boss invitations count as maps for the tri-state Corrupted chip: a corrupted
+  // invitation sells apart from one that can still be Vaal'd.
+  const isMap = itemInfo.itemClass === 'Maps' || isBossInvitation(itemInfo.itemClass)
   const isBaseItem = itemInfo.rarity === 'Normal' || itemInfo.rarity === 'Magic'
   const isOverqualitied = itemInfo.quality > 20
 
@@ -123,13 +127,11 @@ export function buildMiscFilters(
   // min/max pair, and lets Base mode pass the row through untouched so a base
   // search on a twink rare stays a low-req search. trade.ts routes the id to
   // req_filters.filters.lvl -- the same group in both games, unlike ilvl.
-  const reqLevelCap = LEVELING_REQ_CAP[getPoeVersion()]
   if (
     itemInfo.rarity === 'Rare' &&
     itemInfo.requiredLevel != null &&
     itemInfo.requiredLevel > 0 &&
-    reqLevelCap != null &&
-    itemInfo.requiredLevel <= reqLevelCap &&
+    itemInfo.requiredLevel <= LEVELING_REQ_CAP &&
     REQ_LEVEL_CATEGORIES.test(ITEM_CLASS_TO_CATEGORY[itemInfo.itemClass] ?? '')
   ) {
     out.push({
