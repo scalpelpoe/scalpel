@@ -23,7 +23,7 @@ import {
 } from './wheel-click'
 export { setWheelClickEnabled, setWheelClickToggleKey }
 
-const { clipboard, input, shortcuts, traits, windowTracker } = platform()
+const { clipboard, cursor, input, shortcuts, traits, windowTracker } = platform()
 
 // ─── State ────────────────────────────────────────────────────────────────────
 
@@ -318,8 +318,9 @@ export function startHotkeyListener(handler: () => void): void {
       const tb = windowTracker.targetBounds
       if (!tb?.width) return
       // Only act when cursor is inside the PoE window but outside the stash grid area
-      if (e.x < tb.x || e.x > tb.x + tb.width || e.y < tb.y || e.y > tb.y + tb.height) return
-      if (isStashGridArea(e.x, e.y, tb)) return
+      const { x, y } = cursor.trackerPoint() ?? e
+      if (x < tb.x || x > tb.x + tb.width || y < tb.y || y > tb.y + tb.height) return
+      if (isStashGridArea(x, y, tb)) return
       if (e.rotation > 0) {
         input.keyTap(Key.ArrowRight)
       } else if (e.rotation < 0) {

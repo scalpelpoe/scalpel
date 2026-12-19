@@ -67,7 +67,11 @@ const focusMockState: { scalpelBrowserWindowFocused: boolean } = {
 
 // Whether the compositor owns overlay focus, and whether it still allows input.
 // Mocked rather than derived from the environment so no test shells out to hyprctl.
-const platformMockState = { compositorFocus: false, inputAllowed: true }
+const platformMockState = {
+  compositorFocus: false,
+  inputAllowed: true,
+  trackerPoint: null as { x: number; y: number } | null,
+}
 
 vi.mock('electron', () => ({
   ipcMain: { on: vi.fn(), handle: vi.fn() },
@@ -90,6 +94,7 @@ vi.mock('@scalpel/platform', () => ({
         return platformMockState.compositorFocus
       },
     },
+    cursor: { trackerPoint: () => platformMockState.trackerPoint },
     windowTracker: {
       get targetHasFocus() {
         return overlayControllerState.targetHasFocus
@@ -149,6 +154,7 @@ async function loadHotkeys(onEscape: () => void) {
   focusMockState.scalpelBrowserWindowFocused = false
   platformMockState.compositorFocus = false
   platformMockState.inputAllowed = true
+  platformMockState.trackerPoint = null
 
   const hotkeys = await import('./hotkeys')
   hotkeys.startHotkeyListener(() => {})
@@ -186,6 +192,42 @@ describe('Hyprland dialog shortcut dismissal', () => {
     hotkeys.setHotkey('Ctrl+C')
     activeGlobalShortcuts.get('Ctrl+C')?.()
     expect(close).toHaveBeenCalledOnce()
+  })
+})
+
+describe('stash tab scrolling', () => {
+  // The stash grid covers the left side of this window; (1500, 700) is beside it.
+  const outsideGrid = { x: 1500, y: 700 }
+  const insideGrid = { x: 300, y: 500 }
+
+  it.each([
+    { name: 'uses hook coordinates without a compositor pointer', tracker: null, hook: outsideGrid, taps: 1 },
+    { name: 'does not tap over the stash grid', tracker: null, hook: insideGrid, taps: 0 },
+    {
+      name: 'taps beside the grid when hook coordinates are shifted (#639)',
+      tracker: outsideGrid,
+      hook: { x: -1940, y: 700 },
+      taps: 1,
+    },
+    {
+      name: 'does not tap when only the hook coordinates are beside the grid',
+      tracker: insideGrid,
+      hook: outsideGrid,
+      taps: 0,
+    },
+  ])('$name', async ({ tracker, hook, taps }) => {
+    const hotkeys = await loadHotkeys(() => {})
+    hotkeys.setStashScrollEnabled(true)
+    overlayControllerState.targetHasFocus = true
+    overlayControllerState.targetBounds = { x: 0, y: 0, width: 1920, height: 1080 }
+    platformMockState.trackerPoint = tracker
+    inputMock.keyTap.mockClear()
+
+    for (const listener of uiohookState.listeners.wheel ?? [])
+      listener({ ...hook, rotation: 1, ctrlKey: true, shiftKey: false, altKey: false })
+
+    overlayControllerState.targetBounds = null
+    expect(inputMock.keyTap).toHaveBeenCalledTimes(taps)
   })
 })
 
