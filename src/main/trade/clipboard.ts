@@ -523,17 +523,15 @@ export function parseItemText(rawText: string): PoeItem | null {
   const reqDex = extractNum(allLines, 'Dex:') ?? 0
   const reqInt = extractNum(allLines, 'Int:') ?? 0
 
-  // "Requires Level" from the requirements section. Scoped to that section rather
-  // than read off allLines because gems print a `Level:` line in their property
-  // block *before* the requirements section -- an unscoped extractNum takes the
-  // first match and would return the gem level (parsed separately above).
+  // Scope PoE1's Level: to Requirements: so a gem's own level cannot win.
+  // PoE2 puts the level first on one line, e.g. "Requires: Level 24 (unmet), 20 Str".
   const reqSection = sections.find((s) => s.includes('Requirements:'))
   const requiredLevel = reqSection
     ? (extractNum(
         reqSection.split('\n').map((l) => l.trim()),
         'Level:',
       ) ?? undefined)
-    : undefined
+    : (extractNum(allLines, 'Requires: Level ') ?? undefined)
 
   // Sockets
   const socketLine = allLines.find((l) => l.startsWith('Sockets:'))
