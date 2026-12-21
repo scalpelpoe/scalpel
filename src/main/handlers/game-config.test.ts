@@ -11,6 +11,7 @@ vi.mock('electron', () => ({
   },
 }))
 vi.mock('../game-state', () => ({ getPoeVersion: () => 2 }))
+vi.mock('../mac-game-dirs', () => ({ macGameDirs: () => null }))
 
 let watchCb: (() => void) | null = null
 const closeMock = vi.fn()

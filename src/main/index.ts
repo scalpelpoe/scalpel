@@ -726,6 +726,9 @@ app.on('will-quit', () => {
   // runtime unmounts their executables. app.exit() interrupts that teardown.
 })
 
+// macOS reopens the running app instead of starting a second instance.
+app.on('activate', () => showAppWindow())
+
 app.on('window-all-closed', () => {
   /* intentional - overlay is hidden, not destroyed */
 })

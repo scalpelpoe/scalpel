@@ -29,6 +29,8 @@ export interface GameFeatures {
   leagues: readonly string[]
   /** Path hint shown under an empty filter picker. */
   filterFolderHint: string
+  /** Same, for the native Mac client, inside its install folder. */
+  macFilterFolderHint: string
 }
 
 import type { GameVariant } from './types'
@@ -43,6 +45,7 @@ const FEATURES_BY_VERSION: Record<GameVariant, GameFeatures> = {
     bulkExchangeBanner: 'faustus',
     leagues: ['Covens', 'Hardcore Covens', 'Standard', 'Hardcore'],
     filterFolderHint: 'Documents\\My Games\\Path of Exile',
+    macFilterFolderHint: 'Path of Exile/Preferences/ItemFilters',
   },
   2: {
     dustExplorer: false,
@@ -53,6 +56,7 @@ const FEATURES_BY_VERSION: Record<GameVariant, GameFeatures> = {
     bulkExchangeBanner: 'ange',
     leagues: ['Conquerors of Wraeclast', 'HC Conquerors of Wraeclast', 'Standard', 'Hardcore'],
     filterFolderHint: 'Documents\\My Games\\Path of Exile 2',
+    macFilterFolderHint: 'Path of Exile 2/Preferences/ItemFilters',
   },
 }
 

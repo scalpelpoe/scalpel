@@ -5,6 +5,7 @@ import { NavButtons } from '../NavButtons'
 import { StepHeader } from '../StepHeader'
 import { m } from '@shared/paraglide/messages.js'
 import { gameLabel } from './shared'
+import { isMac } from '@renderer/shared/is-mac'
 
 export function FilterFolderStep({
   settings,
@@ -26,7 +27,7 @@ export function FilterFolderStep({
   onBackToSettings?: () => void
 }): JSX.Element {
   const prefix = gameLabel(game)
-  const folderHint = getGameFeatures(game ?? 1).filterFolderHint
+  const folderHint = getGameFeatures(game ?? 1)[isMac() ? 'macFilterFolderHint' : 'filterFolderHint']
   return (
     <div>
       <StepHeader

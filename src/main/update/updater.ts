@@ -445,8 +445,8 @@ ipcMain.handle('get-update-state', () => ({
 }))
 
 ipcMain.handle('download-update', async () => {
-  // Linux keeps release notifications, but updates through AppImage replacement or a package manager.
-  if (IS_DEV || process.platform === 'linux') return
+  // Linux and macOS keep release notifications, but the in-place swap is Windows-only.
+  if (IS_DEV || process.platform !== 'win32') return
   if (!pendingRemote) return
 
   const local = readLocalManifest()
@@ -489,7 +489,7 @@ function unpackedNeedsReplacing(destDir: string, pendingManifestPath: string): b
 }
 
 ipcMain.handle('install-update', () => {
-  if (IS_DEV || process.platform === 'linux') return
+  if (IS_DEV || process.platform !== 'win32') return
   const stagingDir = getStagingDir()
   const asarNew = join(stagingDir, 'app.asar.new')
   const electronZip = join(stagingDir, 'electron.zip')

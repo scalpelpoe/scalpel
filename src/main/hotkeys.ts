@@ -110,11 +110,11 @@ function comboKeycode(c: KeyCombo): number {
   return c.physical ? input.layoutKeycode(c.keycode) : c.keycode
 }
 
-function matchesCombo(
-  e: { keycode: number; ctrlKey: boolean; shiftKey: boolean; altKey: boolean },
-  c: KeyCombo,
-): boolean {
-  return e.ctrlKey === c.ctrl && e.shiftKey === c.shift && e.altKey === c.alt && e.keycode === comboKeycode(c)
+function matchesCombo(e: HookKeyEvent, c: KeyCombo): boolean {
+  // CommandOrControl is Command on macOS; a literal Control binding stays Control.
+  const ctrl = traits.commandKey ? c.literalCtrl !== undefined : c.ctrl
+  if (traits.commandKey && e.metaKey !== (c.ctrl && c.literalCtrl !== 'only')) return false
+  return e.ctrlKey === ctrl && e.shiftKey === c.shift && e.altKey === c.alt && e.keycode === comboKeycode(c)
 }
 
 /** PoE2 binds W/A/S/D to movement, so a hotkey that shares one of those keys
@@ -212,7 +212,7 @@ function syncEscapeShortcut(): void {
 // and price-check hotkeys already rely on. Electron-bindable accelerators keep
 // the globalShortcut-only path, so there is no double fire. Cleared on suspend
 // and rebuilt by resumeHotkeys via the set*() calls.
-type HookKeyEvent = { keycode: number; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }
+type HookKeyEvent = { keycode: number; ctrlKey: boolean; shiftKey: boolean; altKey: boolean; metaKey: boolean }
 
 interface ActionBinding {
   combo: KeyCombo
@@ -726,8 +726,10 @@ const FOCUS_POLL_MS = 10
  *  after SendInput returns - parsing a reloaded filter alone hitches it past
  *  several frames. Hand the clipboard back too early and the game pastes the
  *  user's own content instead, which the trailing Enter then broadcasts to
- *  chat. 250ms covers a reload hitch; the borrow watchdog covers the rest. */
-const CLIPBOARD_HOLD_MS = 250
+ *  chat. 250ms covers a reload hitch; the borrow watchdog covers the rest. The
+ *  macOS client reads it up to 95ms after Cmd+V when idle, and has taken more
+ *  than 150ms, so it gets a wider margin. */
+const clipboardHoldMs = (): number => (traits.commandKey ? 1000 : 250)
 /** Keys are out and the chat window has closed - let the next flow start. */
 const PASTE_SETTLE_MS = 50
 const CLIPBOARD_WRITE_TRIES = 3
@@ -767,6 +769,30 @@ async function writeChatText(text: string): Promise<void> {
     await wait(CLIPBOARD_WRITE_RETRY_MS)
   }
   throw new Error('clipboard write did not land - chat command not sent')
+}
+
+/** Paste into the focused text field. The macOS client pastes with Command, even
+ *  though its other shortcuts, item copy included, use Control. */
+function pressPaste(): void {
+  const modifier = traits.commandKey ? Key.Meta : Key.Ctrl
+  input.keyToggle(modifier, 'down')
+  input.keyTap(Key.V)
+  input.keyToggle(modifier, 'up')
+}
+
+/** Select whatever is already in the chat input. The macOS client has no
+ *  select-all shortcut: neither Ctrl+A nor Cmd+A does anything there. */
+function selectChatText(): void {
+  if (traits.commandKey) {
+    input.keyTap(Key.End)
+    input.keyToggle(Key.Shift, 'down')
+    input.keyTap(Key.Home)
+    input.keyToggle(Key.Shift, 'up')
+    return
+  }
+  input.keyToggle(Key.Ctrl, 'down')
+  input.keyTap(Key.A)
+  input.keyToggle(Key.Ctrl, 'up')
 }
 
 /**
@@ -820,9 +846,7 @@ async function pasteToPoEChat(text: string, submit: boolean): Promise<void> {
         input.keyTap(Key.Enter)
         // PoE auto-clears the input when the text starts with a chat-prefix char
         if (!AUTO_CLEAR.includes(text[0])) {
-          input.keyToggle(Key.Ctrl, 'down')
-          input.keyTap(Key.A)
-          input.keyToggle(Key.Ctrl, 'up')
+          selectChatText()
         }
       }
     }
@@ -834,9 +858,7 @@ async function pasteToPoEChat(text: string, submit: boolean): Promise<void> {
     // opens and closes in a single frame, preventing visible flash
     openChat()
 
-    input.keyToggle(Key.Ctrl, 'down')
-    input.keyTap(Key.V)
-    input.keyToggle(Key.Ctrl, 'up')
+    pressPaste()
 
     if (submit) {
       input.keyTap(Key.Enter)
@@ -853,7 +875,7 @@ async function pasteToPoEChat(text: string, submit: boolean): Promise<void> {
   // the command outlives a client hitch without holding up the caller (a filter
   // switch pastes twice). Overlapping borrows nest, so a flow that starts
   // inside the hold still restores correctly.
-  setTimeout(restoreClip, CLIPBOARD_HOLD_MS).unref?.()
+  setTimeout(restoreClip, clipboardHoldMs()).unref?.()
 
   // Re-register hotkeys once the keys are out
   await wait(PASTE_SETTLE_MS)
@@ -906,9 +928,7 @@ export async function pasteRegexToPoESearch(regex: string): Promise<void> {
     input.keyToggle(Key.Ctrl, 'down')
     input.keyTap(Key.F)
     input.keyToggle(Key.Ctrl, 'up')
-    input.keyToggle(Key.Ctrl, 'down')
-    input.keyTap(Key.V)
-    input.keyToggle(Key.Ctrl, 'up')
+    pressPaste()
   } catch (e) {
     restoreClip()
     regexPasteLocked = false
@@ -918,7 +938,7 @@ export async function pasteRegexToPoESearch(regex: string): Promise<void> {
     throw e
   }
 
-  setTimeout(restoreClip, CLIPBOARD_HOLD_MS).unref?.()
+  setTimeout(restoreClip, clipboardHoldMs()).unref?.()
   await wait(PASTE_SETTLE_MS)
   regexPasteLocked = false
   injecting = false
@@ -928,12 +948,19 @@ export async function pasteRegexToPoESearch(regex: string): Promise<void> {
 /** Track physically held modifier keys (ignores synthetic key events during injection where the hook sees them) */
 const heldModifiers = { ctrl: 0 as number, shift: 0 as number, alt: 0 as number }
 
+/** Whether `keycode` fills the `ctrl` slot above: Command on macOS, where
+ *  Scalpel's own hotkeys use it. */
+function isPrimaryKey(keycode: number): boolean {
+  if (traits.commandKey) return keycode === Key.Meta || keycode === Key.MetaRight
+  return keycode === Key.Ctrl || keycode === Key.CtrlRight
+}
+
 function initModifierTracking(): void {
   input.on(
     'keydown',
     guardNativeListener('keydown-modifiers', (e) => {
       if (injecting && input.seesInjectedKeys) return
-      if (e.keycode === Key.Ctrl || e.keycode === Key.CtrlRight) heldModifiers.ctrl = e.keycode
+      if (isPrimaryKey(e.keycode)) heldModifiers.ctrl = e.keycode
       if (e.keycode === Key.Shift || e.keycode === Key.ShiftRight) heldModifiers.shift = e.keycode
       if (e.keycode === Key.Alt || e.keycode === Key.AltRight) heldModifiers.alt = e.keycode
     }),
@@ -942,7 +969,7 @@ function initModifierTracking(): void {
     'keyup',
     guardNativeListener('keyup', (e) => {
       if (injecting && input.seesInjectedKeys) return
-      if (e.keycode === Key.Ctrl || e.keycode === Key.CtrlRight) heldModifiers.ctrl = 0
+      if (isPrimaryKey(e.keycode)) heldModifiers.ctrl = 0
       if (e.keycode === Key.Shift || e.keycode === Key.ShiftRight) heldModifiers.shift = 0
       if (e.keycode === Key.Alt || e.keycode === Key.AltRight) heldModifiers.alt = 0
     }),
@@ -954,6 +981,9 @@ type ModSnapshot = { ctrl: number; shift: number; alt: number }
 /** Re-press the exact modifier keys from a snapshot (using the correct
  *  left/right variant), skipping keys the user has since released. */
 function restoreModifiers(snapshot: ModSnapshot): void {
+  // An injected press on macOS stays part of every later injected key until an
+  // injected release, and the user's own release never sends one.
+  if (traits.commandKey) return
   const prevInjecting = injecting
   injecting = true
   for (const key of [snapshot.ctrl, snapshot.shift, snapshot.alt]) {
@@ -1113,8 +1143,9 @@ export async function sendCtrlCToPoE(opts?: { withAlt?: boolean }): Promise<void
 
   // Instead of releasing all user modifiers (racy to restore), piggyback on
   // whatever the user already holds and only add what's missing.
-  const needCtrl = !heldModifiers.ctrl
-  const needAlt = opts?.withAlt === true && !heldModifiers.alt
+  // macOS injected keys never include held modifiers, so there they are always added.
+  const needCtrl = traits.commandKey || !heldModifiers.ctrl
+  const needAlt = opts?.withAlt === true && (traits.commandKey || !heldModifiers.alt)
 
   try {
     // Temporarily release Shift if held. PoE2 ignores the copy when Shift is still
@@ -1147,7 +1178,8 @@ export async function sendCtrlCToPoE(opts?: { withAlt?: boolean }): Promise<void
         if (needAlt) input.keyToggle(Key.Alt, 'up')
         if (needCtrl) input.keyToggle(Key.Ctrl, 'up')
         // Re-press Shift immediately if it was held, and still is
-        if (heldShift && input.physicallyHeld(heldShift) !== false) input.keyToggle(heldShift, 'down')
+        if (heldShift && !traits.commandKey && input.physicallyHeld(heldShift) !== false)
+          input.keyToggle(heldShift, 'down')
       }, 10)
       setTimeout(() => {
         injecting = false

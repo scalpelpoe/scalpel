@@ -29,12 +29,18 @@ const clipboardMock = {
   }),
 }
 
-const KEY = { Ctrl: 2, A: 8, V: 7, Enter: 9, Home: 10, Delete: 11 }
+const KEY = { Ctrl: 2, A: 8, V: 7, Enter: 9, Home: 10, Delete: 11, End: 12 }
 
 /** Fake PoE client: an input queue drained `lagMs` after each injected key. */
 const game = {
   lagMs: 5,
+  /** The macOS client: pastes with Command and selects only with Shift+Home. */
+  mac: false,
+  /** Text already in the chat input when it opens. */
+  leftover: '',
   ctrlHeld: false,
+  metaHeld: false,
+  shiftHeld: false,
   chatOpen: false,
   input: '',
   selectAll: false,
@@ -49,7 +55,7 @@ function handleKey(code: number): void {
   if (code === KEY.Enter) {
     if (!game.chatOpen) {
       game.chatOpen = true
-      game.input = ''
+      game.input = game.leftover
       game.selectAll = false
     } else {
       game.sent.push(game.input)
@@ -59,8 +65,8 @@ function handleKey(code: number): void {
     return
   }
   if (!game.chatOpen) return
-  if (code === KEY.A && game.ctrlHeld) game.selectAll = true
-  if (code === KEY.V && game.ctrlHeld) {
+  if (game.mac ? code === KEY.Home && game.shiftHeld : code === KEY.A && game.ctrlHeld) game.selectAll = true
+  if (code === KEY.V && (game.mac ? game.metaHeld : game.ctrlHeld)) {
     if (game.selectAll) game.input = ''
     game.selectAll = false
     game.input += clipboardMock.readText()
@@ -81,6 +87,8 @@ const keyMock = {
   Enter: 9,
   Home: 10,
   Delete: 11,
+  End: 12,
+  Meta: 13,
 }
 const inputMock = {
   on: vi.fn(),
@@ -88,6 +96,8 @@ const inputMock = {
   stop: vi.fn(),
   keyToggle: vi.fn((code: number, dir: 'up' | 'down') => {
     if (code === keyMock.Ctrl) queue(() => (game.ctrlHeld = dir === 'down'))
+    if (code === keyMock.Meta) queue(() => (game.metaHeld = dir === 'down'))
+    if (code === keyMock.Shift) queue(() => (game.shiftHeld = dir === 'down'))
   }),
   keyTap: vi.fn((code: number) => queue(() => handleKey(code))),
   seesInjectedKeys: true,
@@ -107,7 +117,12 @@ vi.mock('@scalpel/platform', () => ({
     clipboard: clipboardMock,
     shortcuts: { register: vi.fn(() => true), unregister: vi.fn(), unregisterAll: vi.fn() },
     input: inputMock,
-    traits: { compositorFocus: false },
+    traits: {
+      compositorFocus: false,
+      get commandKey() {
+        return game.mac
+      },
+    },
     windowTracker: {
       get targetHasFocus() {
         return overlayControllerState.targetHasFocus
@@ -159,7 +174,11 @@ beforeEach(() => {
   overlayControllerState.targetHasFocus = false
   focusState.delayMs = 0
   game.lagMs = 5
+  game.mac = false
+  game.leftover = ''
   game.ctrlHeld = false
+  game.metaHeld = false
+  game.shiftHeld = false
   game.chatOpen = false
   game.input = ''
   game.selectAll = false
@@ -247,5 +266,26 @@ describe('chat paste', () => {
     await settle()
     expect(game.sent).toEqual(['/itemfilter MyFilter', '/itemfilter MyFilter-local'])
     expect(clip.text).toBe('USER-COPIED-TEXT')
+  })
+})
+
+describe('chat paste on macOS', () => {
+  it('sends the command, not the user clipboard, when the client is 400ms behind', async () => {
+    const { hk } = await freshHotkeys()
+    game.mac = true
+    game.lagMs = 400
+    await hk.sendChatCommand('/hideout')
+    await settle(1300)
+    expect(game.sent).toEqual(['/hideout'])
+    expect(clip.text).toBe('USER-COPIED-TEXT')
+  })
+
+  it('replaces text left in the chat input', async () => {
+    const { hk } = await freshHotkeys()
+    game.mac = true
+    game.leftover = 'half a sentence'
+    await hk.sendChatCommand('hello')
+    await settle()
+    expect(game.sent).toEqual(['hello'])
   })
 })

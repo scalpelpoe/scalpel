@@ -5,6 +5,7 @@ import { HistoryPanel } from '@renderer/components/HistoryPanel'
 import { HotkeyField } from '@renderer/components/primitives/HotkeyField'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { m } from '@shared/paraglide/messages.js'
+import { isMac } from '@renderer/shared/is-mac'
 
 interface Props {
   settings: RuntimeSettings
@@ -77,7 +78,8 @@ export function FilterTab({
         </div>
         {isOverlay && !filterPath && (
           <p className="text-[11px] text-text-dim mt-1">
-            {m.settings_filter_folder_typically()} <code>{features.filterFolderHint}</code>
+            {m.settings_filter_folder_typically()}{' '}
+            <code>{isMac() ? features.macFilterFolderHint : features.filterFolderHint}</code>
           </p>
         )}
       </section>

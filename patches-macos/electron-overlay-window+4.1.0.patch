@@ -1,0 +1,112 @@
+diff --git a/node_modules/electron-overlay-window/src/lib/mac.mm b/node_modules/electron-overlay-window/src/lib/mac.mm
+index 907d460..05ac8b8 100644
+--- a/node_modules/electron-overlay-window/src/lib/mac.mm
++++ b/node_modules/electron-overlay-window/src/lib/mac.mm
+@@ -6,6 +6,7 @@
+ #include <cstdlib>
+ #include <cstring>
+ #import <array>
++#include <atomic>
+ 
+ /**
+  * FORMATTING: This file was formatted automatically with clang-format.
+@@ -89,6 +90,10 @@
+ 
+ static OWFullscreenObserver *fullscreenObserver = NULL;
+ 
++/** Tells the hook thread to finish, so that `ow_stop_hook` can join it. */
++static std::atomic<bool> stopRequested(false);
++static bool hookThreadStarted = false;
++
+ // Window notifications: these are attached to the target window.
+ // These must be handled by `hookProcTargetWindow`.
+ static std::array<CFStringRef, 4> windowNotificationTypes = {
+@@ -316,6 +321,21 @@ static void hookProcTargetWindow(AXObserverRef observer, AXUIElementRef element,
+  * only work once per focus, but it does work on multiple screens.
+  */
+ static bool isFullscreen(CGWindowID targetWindowID) {
++  // Below a camera notch, or on a display that is not at the top, a fullscreen
++  // window does not start at y 0, so ask the window itself first.
++  CFTypeRef value = NULL;
++  if (targetInfo.element &&
++      AXUIElementCopyAttributeValue(targetInfo.element, CFSTR("AXFullScreen"),
++                                    &value) == kAXErrorSuccess &&
++      value) {
++    bool fullscreen = CFGetTypeID(value) == CFBooleanGetTypeID() &&
++                      CFBooleanGetValue(static_cast<CFBooleanRef>(value));
++    CFRelease(value);
++    if (fullscreen) {
++      return true;
++    }
++  }
++
+   ow_window_bounds bounds;
+   bool success = getBounds(targetWindowID, &bounds);
+ 
+@@ -540,6 +560,10 @@ static void checkAndHandleWindow(pid_t pid, AXUIElementRef frontmostWindow) {
+   updateWindowInfo(pid, frontmostWindow, targetInfo, windowNotificationTypes,
+                    /* isTargetWindow */ true);
+ 
++  // Checked above for the previous target
++  fullscreen = isFullscreen(frontmostWindowID);
++  targetInfo.isFullscreen = fullscreen;
++
+   // Emit the attach and focus events
+   struct ow_event e = {
+       .type = OW_ATTACH,
+@@ -571,8 +595,8 @@ static void waitUntilAccessibilityGranted() {
+       @{trustedCheckOptionPromptKey : @YES}));
+   // NSLog(@"waitUntilAccessibilityGranted: initial %d", trusted);
+ 
+-  while (!trusted) {
+-    [NSThread sleepForTimeInterval:1.0];
++  while (!trusted && !stopRequested) {
++    [NSThread sleepForTimeInterval:0.25];
+     // NSLog(@"waitUntilAccessibilityGranted: polling");
+     trusted = AXIsProcessTrustedWithOptions(static_cast<CFDictionaryRef>(
+         @{trustedCheckOptionPromptKey : @NO}));
+@@ -643,11 +667,20 @@ static void hookThread(void *_arg) {
+   observeFullscreen();
+   observeActivateApplication();
+   waitUntilAccessibilityGranted();
++  if (stopRequested) {
++    return;
++  }
+   handleFocusMaybeChanged();
+ 
+   // Start the RunLoop so that our AXObservers added by CFRunLoopAddSource
+-  // work properly
+-  CFRunLoopRun();
++  // work properly. It wakes up regularly to notice a stop request, which comes
++  // from another thread.
++  while (!stopRequested) {
++    if (CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.25, false) ==
++        kCFRunLoopRunFinished) {
++      [NSThread sleepForTimeInterval:0.25];
++    }
++  }
+ }
+ 
+ void ow_start_hook(char** target_window_titles, size_t titles_count, void* overlay_window_id) {
+@@ -669,7 +702,8 @@ void ow_start_hook(char** target_window_titles, size_t titles_count, void* overl
+     overlayInfo.window = overlayWindow;
+   }
+ 
+-  uv_thread_create(&hook_tid, hookThread, NULL);
++  stopRequested = false;
++  hookThreadStarted = uv_thread_create(&hook_tid, hookThread, NULL) == 0;
+ }
+ 
+ void ow_activate_overlay() {
+@@ -713,6 +747,10 @@ void ow_clear_target(void) {
+ }
+ 
+ void ow_stop_hook(void) {
+-  CFRunLoopStop([[NSRunLoop currentRunLoop] getCFRunLoop]);
++  if (!hookThreadStarted) {
++    return;
++  }
++  hookThreadStarted = false;
++  stopRequested = true;
+   uv_thread_join(&hook_tid);
+ }

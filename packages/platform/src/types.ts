@@ -16,6 +16,14 @@ export interface Traits {
    *  through compositor requests, and pointer hit tests read
    *  `cursor.trackerPoint()` because hook coordinates are unreliable. */
   readonly compositorFocus: boolean
+  /** The tracker and input hook report positions in Electron DIP, not physical
+   *  pixels, so nothing may divide them by a display's scale factor. */
+  readonly dipCoordinates: boolean
+  /** Scalpel's own hotkeys and pasting in the game use Command; the game's other
+   *  shortcuts, such as item copy, still use Control.
+   *  Injected keys also carry only the modifiers this process pressed, never the
+   *  ones the user is holding. */
+  readonly commandKey: boolean
 }
 
 export interface InputKeyEvent {
@@ -105,7 +113,7 @@ export interface CaptureFrame {
 /** Which gate closed on a grab that produced nothing. Every one of these used to
  *  be an indistinguishable `null`, which is exactly why the radial backdrop's
  *  intermittent failure took a developer panel to find. */
-export type CaptureFailure = 'focus' | 'bounds' | 'no-source' | 'empty-frame' | 'geometry' | 'error'
+export type CaptureFailure = 'permission' | 'focus' | 'bounds' | 'no-source' | 'empty-frame' | 'geometry' | 'error'
 
 export type CaptureResult = { frame: CaptureFrame } | { frame: null; failure: CaptureFailure }
 

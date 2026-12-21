@@ -93,6 +93,41 @@ jobs:
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, '-exp') }}
           files: |
             dist/Scalpel.AppImage
+  release-mac:
+    if: ${{ github.event_name == 'push' }}
+    needs: release-win
+    # Apple Silicon runner. Pinned like the others: `macos-latest` moves between
+    # major versions.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # node-gyp needs distutils, which Python 3.12 removed.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npm run test
+      - name: Build
+        run: npm run build
+      - name: Build DMG
+        # Ad-hoc signed by scripts/afterPack.js: there is no Developer ID yet, so
+        # users have to allow the app in Privacy & Security on first launch.
+        run: npx electron-builder --mac dmg --arm64 --publish never
+      - name: Verify signature
+        run: codesign --verify --deep --strict dist/mac-arm64/Scalpel.app
+      - name: Append DMG to GitHub Release
+        # Same as the Linux job: the Windows job created the release.
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: false
+          prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, '-exp') }}
+          files: |
+            dist/Scalpel-arm64.dmg
   publish-aur:
     needs: release-linux
     if: ${{ github.event_name == 'push' && !contains(github.ref_name, 'alpha') && !contains(github.ref_name, 'beta') && !contains(github.ref_name, 'rc') && !contains(github.ref_name, '-exp') }}

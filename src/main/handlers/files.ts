@@ -1,14 +1,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { basename, join } from 'node:path'
+import { app, BrowserWindow, dialog, ipcMain } from 'electron'
 import type Store from 'electron-store'
 import type { AppSettings, FilterListEntry } from '@shared/types'
 import { getAppWindow } from '../app-window'
+import { filterDirFromPicked, macGameDirs, onlineFiltersDir } from '../mac-game-dirs'
 import { setCloseOnClickOutside, showOverlay } from '../overlay'
 
 export function register(store: Store<AppSettings>): void {
   const defaultFilterFolderForActiveGame = (): string => {
+    const mac = macGameDirs(store.get('poeVersion') === 2 ? 2 : 1)
+    if (mac) return mac.filters
     const suffix = store.get('poeVersion') === 2 ? ' 2' : ''
+    if (process.platform === 'darwin') return join(app.getPath('documents'), 'My Games', `Path of Exile${suffix}`)
     return `${process.env.USERPROFILE}\\Documents\\My Games\\Path of Exile${suffix}`
   }
 
@@ -66,8 +70,7 @@ export function register(store: Store<AppSettings>): void {
 
     // Users sometimes pick the "OnlineFilters" subfolder instead of the Path of Exile
     // folder that contains it. Walk back up so we scan the parent regardless.
-    let dir = result.filePaths[0]
-    if (basename(dir).toLowerCase() === 'onlinefilters') dir = dirname(dir)
+    const dir = filterDirFromPicked(result.filePaths[0])
     if (isOverlay) showOverlay()
     return dir
   })
@@ -93,8 +96,7 @@ export function register(store: Store<AppSettings>): void {
 
     // Scan OnlineFilters subfolder - files have no extension and random names.
     // The real filter name is in the header: "#name:Filter Name"
-    const onlineDirName = readdirSync(dir).find((f) => f.toLowerCase() === 'onlinefilters')
-    const onlinePath = onlineDirName ? join(dir, onlineDirName) : null
+    const onlinePath = onlineFiltersDir(dir)
     if (onlinePath && existsSync(onlinePath)) {
       try {
         for (const f of readdirSync(onlinePath)) {

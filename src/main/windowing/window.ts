@@ -1,8 +1,8 @@
 import { join } from 'node:path'
-import { BrowserWindow } from 'electron'
+import { BrowserWindow, type BrowserWindowConstructorOptions } from 'electron'
 import type { Rect } from './snap-canvas'
 import { desktop, type OverlayInteraction } from '../desktop'
-import { platform } from '@scalpel/platform'
+import { OVERLAY_WINDOW_OPTS, platform } from '@scalpel/platform'
 import { GAME_TITLES } from '@shared/contracts/game-variant'
 import { getPoeVersion } from '../game-state'
 
@@ -10,6 +10,17 @@ interface CreateOptions {
   htmlEntry: string
   bounds: Rect
   interaction?: () => OverlayInteraction
+}
+
+/** Create a display-only overlay (snap guides, previews) that never takes focus.
+ *  macOS shows a window over a fullscreen game only if it is set up like the
+ *  interactive overlays. */
+export function createPassiveOverlayWindow(options: BrowserWindowConstructorOptions): BrowserWindow {
+  if (process.platform !== 'darwin') return new BrowserWindow({ ...OVERLAY_WINDOW_OPTS, ...options })
+  const { windowTracker } = platform()
+  const win = new BrowserWindow({ ...windowTracker.overlayWindowOptions(), ...options })
+  windowTracker.adoptOverlay(win)
+  return win
 }
 
 /** Create a BrowserWindow shaped like the main overlay (transparent, frameless,

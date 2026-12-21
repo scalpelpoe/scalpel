@@ -6,6 +6,7 @@ import {
   encodePhysicalKey,
   isPhysicalCode,
 } from '@shared/hotkey-tokens'
+import { isMac } from '@renderer/shared/is-mac'
 
 export function keyEventToAccelerator(e: KeyboardEvent): string | null {
   const KEY_MAP: Record<string, string> = {
@@ -31,7 +32,11 @@ export function keyEventToAccelerator(e: KeyboardEvent): string | null {
   }
   if (['Control', 'Meta', 'Alt', 'Shift'].includes(e.key)) return null
   const parts: string[] = []
-  if (e.ctrlKey || e.metaKey) parts.push('CommandOrControl')
+  // Command is the Mac's CommandOrControl, which leaves Control its own key.
+  if (isMac()) {
+    if (e.metaKey) parts.push('CommandOrControl')
+    if (e.ctrlKey) parts.push('Control')
+  } else if (e.ctrlKey || e.metaKey) parts.push('CommandOrControl')
   if (e.altKey) parts.push('Alt')
   if (e.shiftKey) parts.push('Shift')
   parts.push(keyPart(e, KEY_MAP))
@@ -56,6 +61,12 @@ function keyPart(e: KeyboardEvent, namedKeys: Record<string, string>): string {
     const glyph = e.key.length === 1 ? e.key.toUpperCase() : e.code
     return encodePhysicalKey(e.code, glyph)
   }
+  // Option types symbols on macOS (Option+D is "∂"), but keyCode keeps the
+  // letter or digit of the active layout.
+  if (isMac() && e.altKey) {
+    const char = String.fromCharCode(e.keyCode)
+    if (/^[A-Z0-9]$/.test(char)) return char
+  }
   return e.key.length === 1 ? e.key.toUpperCase() : e.key
 }
 
@@ -77,5 +88,5 @@ export function prettyHotkey(accelerator: string | undefined | null): string {
   if (numpadLabel != null) {
     display = lastPlus === -1 ? numpadLabel : display.slice(0, lastPlus + 1) + numpadLabel
   }
-  return display.replace(/CommandOrControl/g, 'Ctrl')
+  return display.replace(/CommandOrControl/g, isMac() ? 'Cmd' : 'Ctrl')
 }

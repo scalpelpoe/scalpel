@@ -33,6 +33,12 @@ const facade: Platform = {
     get compositorFocus() {
       return backend().traits.compositorFocus
     },
+    get dipCoordinates() {
+      return backend().traits.dipCoordinates
+    },
+    get commandKey() {
+      return backend().traits.commandKey
+    },
   },
   input: uiohookInput,
   shortcuts: electronShortcuts,

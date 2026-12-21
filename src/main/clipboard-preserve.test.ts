@@ -160,7 +160,7 @@ describe('clipboard borrows', () => {
   })
 })
 
-/** A paste keeps the command on the clipboard for CLIPBOARD_HOLD_MS after the
+/** A paste keeps the command on the clipboard for clipboardHoldMs() after the
  *  keys go out, so the client can still read it through a reload hitch. The
  *  hold outlives the promise on purpose - wait it out before asserting on what
  *  the user got back. */
