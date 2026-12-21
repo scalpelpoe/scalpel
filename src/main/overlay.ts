@@ -6,6 +6,7 @@ import { guardNativeListener, recordMainBreadcrumb, registerDiagnosticProvider }
 import { setGameAttached } from './game-presence'
 import { getPoeVersion, setPoeVersion } from './game-state'
 import { createOverlayCloseWatch, type OverlayCloseStage } from './overlay-close-watch'
+import { onOverlayFailure } from './windowing/overlay-failure'
 import { loadTierData, refreshTierData } from './tier-data'
 import { loadPremiumMods, refreshPremiumMods } from './premium-mods'
 import { loadEndgameFilterSupport, refreshEndgameFilterSupport } from './trade/endgame-filter-support'
@@ -26,6 +27,7 @@ const { cursor, input, traits, windowTracker } = platform()
 let overlayWindow: BrowserWindow | null = null
 let unmapMainOverlay: (() => void) | null = null
 let overlayVisible = false
+let rendererFailed = false
 let mouseOverPanel = false
 let closeOnClickOutside = false
 let interactiveLocked = false
@@ -82,7 +84,11 @@ const panelRectsBySender = new Map<number, PanelEntry>()
 
 function flatPanelRects(): PhysRect[] {
   const out: PhysRect[] = []
-  for (const entry of panelRectsBySender.values()) out.push(...entry.rects)
+  for (const [id, entry] of panelRectsBySender) {
+    // A crashed secondary renderer can't send clear-panel-rect on unmount.
+    if (entry.win.isDestroyed()) panelRectsBySender.delete(id)
+    else out.push(...entry.rects)
+  }
   return out
 }
 
@@ -153,7 +159,9 @@ ipcMain.on('clear-panel-rect', (event) => {
 })
 
 // Allow renderer to pull initial state on mount (attach events may fire before renderer loads)
-ipcMain.handle('get-overlay-state', () => {
+ipcMain.handle('get-overlay-state', (event) => {
+  // The React root has mounted and is installing its event handlers again.
+  if (event.sender === overlayWindow?.webContents) rendererFailed = false
   const tb = windowTracker.targetBounds
   const sf = getScaleFactor()
   return {
@@ -388,6 +396,35 @@ export interface CreateOverlayOptions {
   onAttachedGameVariant?: (variant: 1 | 2) => void
 }
 
+// A broken renderer cannot paint 'overlay-hide'. Bypass the normal hide
+// override (which can ignore blur) and forget any hit targets it left behind.
+function releaseFailedOverlay(win: BrowserWindow): void {
+  if (win !== overlayWindow) return
+  const wasVisible = overlayVisible
+  rendererFailed = true
+  overlayVisible = false
+  closeWatch.cancel('renderer failed')
+  panelRectsBySender.delete(win.webContents.id)
+  setWindowInputFocused(win.webContents.id, false)
+  interactiveLocked = false
+  mouseOverPanel = false
+  if (exitTimer) clearTimeout(exitTimer)
+  exitTimer = null
+  try {
+    if (wasVisible && win.isFocused()) windowTracker.focusTarget()
+  } catch (error) {
+    lastOverlayError = String(error)
+  }
+  setInteractive(false, false)
+  unmapMainOverlay?.()
+  if (wasVisible) {
+    overlayVisibilityListener?.(false)
+    // One background recovery per open. A crash on startup or during
+    // recovery stays hidden instead of repeatedly reloading.
+    win.webContents.reload()
+  }
+}
+
 export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayOptions): BrowserWindow {
   setPoeVersion(version)
   overlayAttachedVersion = version
@@ -415,6 +452,8 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
     },
   })
   windowTracker.adoptOverlay(overlayWindow)
+  rendererFailed = false
+  onOverlayFailure(overlayWindow, releaseFailedOverlay)
 
   if (process.env.ELECTRON_RENDERER_URL) {
     overlayWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -467,6 +506,7 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
   }
 
   overlayWindow.showInactive = () => {
+    if (rendererFailed) return
     // Only show the overlay if POE actually has focus (alt-tab fix)
     if (traits.compositorFocus ? !windowTracker.inputAllowed() : !windowTracker.targetHasFocus) return
 
@@ -651,6 +691,10 @@ export function retargetForGame(target: 1 | 2): void {
 
 export function showOverlay(): void {
   if (!overlayWindow || overlayWindow.isDestroyed()) return
+  if (rendererFailed) {
+    if (!overlayWindow.webContents.isLoadingMainFrame()) overlayWindow.webContents.reload()
+    return
+  }
   // Mutual exclusion: hide the whiteboard before showing the main overlay -
   // UNLESS it's persisting (passthrough mode), where it stays as a click-
   // through annotation layer behind the eval.

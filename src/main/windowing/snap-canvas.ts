@@ -1,4 +1,5 @@
 import { desktop } from '../desktop'
+import { onOverlayFailure } from './overlay-failure'
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
 import { OVERLAY_WINDOW_OPTS } from '@scalpel/platform'
@@ -72,6 +73,7 @@ function ensureCanvasWindow(): BrowserWindow {
   canvasWin.setAlwaysOnTop(true, 'screen-saver')
   applyCanvasBounds(canvasWin)
   canvasWin.setIgnoreMouseEvents(true)
+  onOverlayFailure(canvasWin, (win) => win.destroy())
   if (process.env.ELECTRON_RENDERER_URL) {
     void canvasWin.loadURL(`${process.env.ELECTRON_RENDERER_URL}/secondary-overlay-canvas.html`)
   } else {

@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import type { DiagnosticSource, RendererDiagnosticPayload } from '@shared/diagnostics'
-import { serializeDiagnosticError } from '@shared/diagnostics'
+import { isOverlaySource, serializeDiagnosticError } from '@shared/diagnostics'
 
 let installed = false
 let toastTimer: ReturnType<typeof setTimeout> | null = null
@@ -45,7 +45,7 @@ export function reportDiagnosticError(
   context?: string,
 ): void {
   const serialized = serializeDiagnosticError(error)
-  devToast(serialized.message)
+  if (!isOverlaySource(source)) devToast(serialized.message)
   window.api.reportRendererError({
     source,
     kind,
@@ -89,6 +89,9 @@ export class DiagnosticErrorBoundary extends Component<BoundaryProps, BoundarySt
 
   render(): ReactNode {
     if (this.state.error) {
+      // The main process releases the failed overlay. Never paint over the
+      // game while waiting for it, even if the IPC bridge itself is broken.
+      if (isOverlaySource(this.props.source)) return null
       return (
         <div className="flex h-screen w-screen items-center justify-center bg-bg-solid p-6 text-center text-text">
           <div className="flex max-w-sm flex-col gap-2">

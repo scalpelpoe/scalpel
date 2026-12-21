@@ -9,6 +9,7 @@ import { prewarmSnapCanvas, type Rect, setSnapGhost } from './snap-canvas'
 import { type FlushEdges, nearestMountTarget } from './snap-mounts'
 import { fireOnLeaveScalpel, type OverlayState, overlays } from './state'
 import { createOverlayWindow } from './window'
+import { onOverlayFailure } from './overlay-failure'
 import { trackLinuxBounds } from './linux-bounds'
 
 export type { OverlayAnchor } from '@shared/types'
@@ -515,6 +516,16 @@ app.on('before-quit', () => {
 })
 
 function wireWindowEvents(state: OverlayState, win: BrowserWindow): void {
+  // Secondary windows are created on demand. Release their input policy
+  // now and let the next request create a fresh renderer.
+  onOverlayFailure(win, () => {
+    if (state.win !== win) return
+    try {
+      hideState(state)
+    } finally {
+      win.destroy()
+    }
+  })
   if (process.platform === 'linux') {
     trackLinuxBounds(
       win,

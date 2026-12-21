@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { app, type BrowserWindow, ipcMain, screen, shell } from 'electron'
 import type Store from 'electron-store'
 import type { BugReportResult, RendererDiagnosticPayload, SerializedDiagnosticError } from '@shared/diagnostics'
-import { serializeDiagnosticError } from '@shared/diagnostics'
+import { isOverlaySource, serializeDiagnosticError } from '@shared/diagnostics'
 import { DISCORD_INVITE_URL, GITHUB_NEW_ISSUE_URL } from '@shared/endpoints'
 import type { AppSettings } from '@shared/types'
 import { getActiveProfile } from './profiles/profile-settings'
@@ -182,7 +182,8 @@ function recordRendererDiagnostic(payload: RendererDiagnosticPayload): void {
       payload.error,
     )}`,
   )
-  if (isDevRuntime()) {
+  // Keep the log, but don't bring settings and DevTools in front of the game.
+  if (isDevRuntime() && !isOverlaySource(payload.source)) {
     const appWindow = getAppWindowRef?.()
     if (appWindow && !appWindow.isDestroyed()) {
       showAppWindowRef?.()

@@ -14,6 +14,12 @@ export type DiagnosticSource =
   | 'regex-remote'
   | 'radial-menu'
 
+/** These renderers can sit above the game without accepting mouse input.
+ *  'plugin' is an embedded boundary in the regular app, not a window. */
+export function isOverlaySource(source: DiagnosticSource): boolean {
+  return source !== 'app' && source !== 'renderer' && source !== 'main' && source !== 'plugin'
+}
+
 export interface SerializedDiagnosticError {
   name?: string
   message: string

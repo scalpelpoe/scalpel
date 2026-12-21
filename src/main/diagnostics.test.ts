@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { BrowserWindow } from 'electron'
 import type Store from 'electron-store'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { AppSettings } from '@shared/types'
@@ -12,6 +13,10 @@ const STORE_GET_MOCK = vi.fn().mockReturnValue(null)
 const mock = vi.hoisted(() => ({
   crashDumps: '/tmp/userData/no-crashpad',
   getGPUInfo: vi.fn(),
+  packaged: true,
+  ipcOn: vi.fn(),
+  showApp: vi.fn(),
+  openDevTools: vi.fn(),
 }))
 
 vi.mock('electron', () => ({
@@ -20,9 +25,11 @@ vi.mock('electron', () => ({
     getPath: (key: string) => (key === 'home' ? HOME : key === 'crashDumps' ? mock.crashDumps : '/tmp/userData'),
     getGPUInfo: mock.getGPUInfo,
     getVersion: () => '0.9.9-rc1',
-    isPackaged: true,
+    get isPackaged() {
+      return mock.packaged
+    },
   },
-  ipcMain: { on: vi.fn(), handle: vi.fn() },
+  ipcMain: { on: mock.ipcOn, handle: vi.fn() },
   shell: { openExternal: vi.fn(), showItemInFolder: vi.fn() },
 }))
 
@@ -50,12 +57,33 @@ beforeAll(() => {
   ;(process.versions as Record<string, string>).chrome = '126.0.6478.234'
   registerDiagnostics({
     store: { store: SETTINGS, get: STORE_GET_MOCK } as unknown as Store<AppSettings>,
-    getAppWindow: () => null,
-    showAppWindow: () => {},
+    getAppWindow: () =>
+      ({
+        isDestroyed: () => false,
+        webContents: { openDevTools: mock.openDevTools, send: vi.fn() },
+      }) as unknown as BrowserWindow,
+    showAppWindow: mock.showApp,
   })
 })
 
 describe('recentLog', () => {
+  it('keeps overlay errors in the dev log without raising settings or DevTools over the game', () => {
+    const report = mock.ipcOn.mock.calls.find(([channel]) => channel === 'diagnostics:renderer-error')![1]
+    const error = { message: 'overlay failure fixture' }
+    mock.packaged = false
+    try {
+      report({}, { source: 'overlay', kind: 'react-boundary', error })
+      expect(recentLog()).toContain('[overlay:react-boundary] overlay failure fixture')
+      expect(mock.showApp).not.toHaveBeenCalled()
+      expect(mock.openDevTools).not.toHaveBeenCalled()
+      report({}, { source: 'app', kind: 'react-boundary', error })
+      expect(mock.showApp).toHaveBeenCalledOnce()
+      expect(mock.openDevTools).toHaveBeenCalledOnce()
+    } finally {
+      mock.packaged = true
+    }
+  })
+
   it('returns the tail of the on-disk diagnostics log', () => {
     recordMainBreadcrumb('scalpel-recent-log-marker')
     expect(recentLog()).toContain('scalpel-recent-log-marker')
