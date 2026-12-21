@@ -9,9 +9,9 @@ vi.mock('./tracker', () => ({
   getHyprlandGameBounds: mock.bounds,
   getHyprlandPointerPhysical: vi.fn(),
   hyprlandInputAllowed: vi.fn(),
-  nameHyprlandOverlay: vi.fn(),
   warpHyprlandCursor: vi.fn(),
 }))
+vi.mock('../overlay-identity', () => ({ nameOverlayWindow: vi.fn() }))
 vi.mock('./capture', () => ({ captureHyprlandGame: mock.capture }))
 import { createHyprlandBackend } from './backend'
 

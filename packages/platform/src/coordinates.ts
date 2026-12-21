@@ -18,3 +18,20 @@ export function mapPointBetweenRects(
     y: to.y + ((point.y - from.y) * to.height) / from.height,
   }
 }
+
+/** Map a rectangle between two spaces that share an origin, the same way
+ *  mapPointBetweenRects maps a point. */
+export function mapRectBetweenRects(
+  rect: { x: number; y: number; width: number; height: number },
+  from: { x: number; y: number; width: number; height: number },
+  to: { x: number; y: number; width: number; height: number },
+): { x: number; y: number; width: number; height: number } | null {
+  const origin = mapPointBetweenRects({ x: rect.x, y: rect.y }, from, to)
+  if (!origin) return null
+  return {
+    x: origin.x,
+    y: origin.y,
+    width: (rect.width * to.width) / from.width,
+    height: (rect.height * to.height) / from.height,
+  }
+}

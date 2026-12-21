@@ -11,6 +11,14 @@ import {
 } from '@shared/contracts/radial'
 import { registerOnPoeLeave, registerSecondaryOverlay, type SecondaryOverlay } from './windowing'
 
+/** How long the ring waits for its backdrop before it opens anyway.
+ *
+ *  The backdrop is a grab of the game, and on the platforms where the capture
+ *  cannot leave our own windows out of the frame the ring has to stay off the
+ *  screen until the grab is done. Waiting longer than this stops a slow or
+ *  broken capture from holding the menu hostage. */
+const BACKDROP_WAIT_MS = 250
+
 export interface RadialMenuDeps {
   getSlices: () => RadialSlice[]
   /** Stored size scale, resolved into the payload at open so the radial window
@@ -43,6 +51,17 @@ export interface RadialMenuDeps {
    *  Optional, and allowed to resolve null or reject: the ring falls back to its
    *  plain tinted disc and the user is none the wiser. */
   captureBackdrop?: (center: { x: number; y: number }, half: number) => Promise<RadialBackdropResult>
+  /** Whether a screen capture leaves the app's own windows out of the frame.
+   *
+   *  Windows and macOS can mark a window as unrecordable, so a grab of the
+   *  game sees the game and not the ring drawn over it. Everywhere else the
+   *  capture takes what is on screen, ring included - so the ring has to stay
+   *  off the screen until the grab is done, or the frame comes back with the
+   *  ring's own tint baked in and the renderer tints it a second time.
+   *
+   *  Defaults to true, which is the behaviour everywhere the capture can
+   *  exclude the window. */
+  captureExcludesOverlays?: () => boolean
 }
 
 /** Attach the plugin's own tab icon to a plugin-backed slice. Resolved at open
@@ -146,36 +165,57 @@ export function toggleRadialMenu(): void {
     nonce,
     dev: deps.isDev?.() === true,
   }
-  overlay.show()
-  overlay.send(IPC_CHANNELS.RADIAL.OPEN_EVENT, lastPayload)
-  requestBackdrop(center, nonce)
+  const menu = overlay
+  const show = (): void => {
+    // A newer open or a close moved the menu on while this answer was on its
+    // way; showing now would reopen a menu the user already dismissed.
+    if (nonce !== openSeq || lastPayload === null) return
+    menu.show()
+    menu.send(IPC_CHANNELS.RADIAL.OPEN_EVENT, lastPayload)
+  }
+  if (deps.captureExcludesOverlays?.() !== false) {
+    // The capture leaves our own windows out of the frame, so the ring may be
+    // on screen while the grab runs - but it has to be on screen and
+    // protected before the grab starts, so it is shown first.
+    show()
+    void requestBackdrop(center, nonce)
+    return
+  }
+  // The capture takes what is on screen, and the ring is on screen. So the
+  // ring waits for the grab: a frame that came back with the ring's own tint
+  // baked in would be tinted a second time by the renderer, and the disc
+  // would read as a dark hole instead of glass over the scene.
+  const backdrop = requestBackdrop(center, nonce)
+  if (!backdrop) {
+    show()
+    return
+  }
+  const deadline = new Promise<void>((resolve) => setTimeout(resolve, BACKDROP_WAIT_MS))
+  void Promise.race([backdrop, deadline]).then(show, show)
 }
 
-/** Kick off the backdrop grab and forget about it. Deliberately NOT awaited by
- *  the open: a screen capture costs tens of milliseconds and the ring has to be
- *  under the cursor the instant the hotkey lands, so the image catches up a
- *  frame or two later and fades in.
+/** Kick off the backdrop grab.
  *
- *  Content protection is the reason this is not a one-liner. The grab is of the
- *  whole SCREEN, and by the time it runs this overlay has been shown and has
- *  painted its own tinted disc right where the crop is centred - so the capture
- *  came back containing the menu, and the renderer then laid a second tint over
- *  the first. Compounded that is ~0.8 panel coverage under the disc, which is
- *  what made the backdrop read as flat grey in game.
+ *  The grab is of the whole SCREEN, so it can come back with the ring's own
+ *  tinted disc in it, right where the crop is centred - and the renderer then
+ *  lays a second tint over the first. Compounded that is ~0.8 panel coverage
+ *  under the disc, which is what made the backdrop read as flat grey in game.
  *
- *  A content-protected window is excluded from screen capture (on Windows via
- *  WDA_EXCLUDEFROMCAPTURE, so the capture sees the game *behind* us rather than
- *  a hole), which means the fix does not depend on winning a race with our own
- *  paint. Held for exactly as long as the grab and released in a finally, so a
- *  capture that throws cannot leave the window permanently unrecordable - and
- *  the window is only unrecordable for the ~100ms the grab takes, which no
- *  stream capture will resolve as anything. */
-function requestBackdrop(center: { x: number; y: number }, nonce: number): void {
+ *  Two ways out, and the caller picks: a content-protected window is excluded
+ *  from screen capture (on Windows via WDA_EXCLUDEFROMCAPTURE, on macOS via
+ *  NSWindowSharingNone), or the ring stays off the screen until the grab is
+ *  done. See RadialMenuDeps.captureExcludesOverlays.
+ *
+ *  Content protection is held for exactly as long as the grab and released in a
+ *  finally, so a capture that throws cannot leave the window permanently
+ *  unrecordable - and the window is only unrecordable for the ~100ms the grab
+ *  takes, which no stream capture will resolve as anything. */
+function requestBackdrop(center: { x: number; y: number }, nonce: number): Promise<void> | null {
   const capture = deps?.captureBackdrop
-  if (!capture) return
-  // Non-null in practice - the caller shows the overlay first, and show()
-  // creates the window - but a null here just means "no protection available",
-  // which is the pre-existing behaviour rather than a reason to skip the grab.
+  if (!capture) return null
+  // On the first open the ring may not have been created yet - on the path
+  // that waits for the grab, it is still unmapped - so there may be no window
+  // to protect here. Later opens protect the existing window for the grab.
   const win = overlay?.getWindow() ?? null
   const protect = (on: boolean): void => {
     try {
@@ -185,7 +225,7 @@ function requestBackdrop(center: { x: number; y: number }, nonce: number): void 
     }
   }
   protect(true)
-  void capture(center, RADIAL_BACKDROP_HALF_PX)
+  return capture(center, RADIAL_BACKDROP_HALF_PX)
     .then((res) => {
       // Two ways to go stale, and both matter: a newer open (nonce moved on)
       // and a close (lastPayload cleared). Painting the previous menu's game

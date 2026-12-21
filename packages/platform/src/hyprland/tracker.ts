@@ -53,17 +53,6 @@ export function hyprlandInputAllowed(): boolean {
   }
 }
 
-export function nameHyprlandOverlay(win: BrowserWindow): void {
-  // Several plugin windows load the same HTML title. Keep the BrowserWindow
-  // identity in every title so compositor focus lookup selects this window.
-  const titlePrefix = `Scalpel Overlay ${win.id}`
-  win.setTitle(titlePrefix)
-  win.on('page-title-updated', (event, title) => {
-    event.preventDefault()
-    win.setTitle(`${titlePrefix}: ${title}`)
-  })
-}
-
 /** All interactive overlays share the mapping-aware focus retry loop. */
 export function focusHyprlandPanel(win: BrowserWindow): void {
   requestWindowFocus?.(win)

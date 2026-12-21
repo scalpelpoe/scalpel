@@ -1,7 +1,7 @@
 import type { BrowserWindow, BrowserWindowConstructorOptions, NativeImage, Point, Rectangle } from 'electron'
 
 /** The desktop integration selected for this process. */
-export type BackendId = 'windows' | 'macos' | 'x11' | 'hyprland'
+export type BackendId = 'windows' | 'macos' | 'x11' | 'hyprland' | 'niri'
 
 /** Process facts backend selection depends on. */
 export interface PlatformEnv {
@@ -24,6 +24,12 @@ export interface Traits {
    *  Injected keys also carry only the modifiers this process pressed, never the
    *  ones the user is holding. */
   readonly commandKey: boolean
+  /** A screen capture leaves the app's own windows out of the frame.
+   *
+   *  Windows and macOS can mark a window as unrecordable, so a grab of the
+   *  game sees the game and not the ring drawn over it. Everywhere else the
+   *  capture takes what is on screen, which includes our own overlays. */
+  readonly captureExcludesOverlays: boolean
 }
 
 export interface InputKeyEvent {
@@ -222,6 +228,13 @@ export interface WindowTracker {
   adoptOverlay(win: BrowserWindow): void
   /** Called right before an overlay window is shown over the game. */
   beforeOverlayShow(win: BrowserWindow, gameTitle: string): void
+  /** Put an overlay window at a screen rectangle, in Electron DIP.
+   *
+   *  Only needed where the compositor decides where a client's window goes:
+   *  the app's own bounds are a request there, and something has to ask the
+   *  compositor for the real position. Optional: backends where the client
+   *  places its own windows ignore it. */
+  placeOverlay?(win: BrowserWindow, rect: { x: number; y: number; width: number; height: number }): void
 }
 
 export interface Platform {

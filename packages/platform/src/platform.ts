@@ -5,6 +5,7 @@ import { isElevated } from './elevation'
 import { createHyprlandBackend } from './hyprland/backend'
 import { uiohookInput } from './input'
 import { createNativeBackend } from './native/backend'
+import { createNiriBackend } from './niri/backend'
 import { currentEnv, selectBackend } from './select'
 import type { Backend, BackendId, Platform } from './types'
 
@@ -17,7 +18,9 @@ function active(): { id: BackendId; backend: Backend } {
   const id = selectBackend(currentEnv(), () =>
     execFileSync('hyprctl', ['-j', 'version'], { encoding: 'utf8', timeout: 1000 }),
   )
-  selected = { id, backend: id === 'hyprland' ? createHyprlandBackend() : createNativeBackend(id) }
+  const backend =
+    id === 'hyprland' ? createHyprlandBackend() : id === 'niri' ? createNiriBackend() : createNativeBackend(id)
+  selected = { id, backend }
   return selected
 }
 
@@ -38,6 +41,9 @@ const facade: Platform = {
     },
     get commandKey() {
       return backend().traits.commandKey
+    },
+    get captureExcludesOverlays() {
+      return backend().traits.captureExcludesOverlays
     },
   },
   input: uiohookInput,
@@ -65,6 +71,7 @@ const facade: Platform = {
     overlayWindowOptions: () => backend().windowTracker.overlayWindowOptions(),
     adoptOverlay: (win) => backend().windowTracker.adoptOverlay(win),
     beforeOverlayShow: (win, gameTitle) => backend().windowTracker.beforeOverlayShow(win, gameTitle),
+    placeOverlay: (win, rect) => backend().windowTracker.placeOverlay?.(win, rect),
   }),
   isElevated,
 }

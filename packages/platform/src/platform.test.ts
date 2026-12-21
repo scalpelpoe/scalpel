@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   version: vi.fn(() => '{"tag":"v0.56.0"}'),
   hyprland: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: true },
+  niri: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: false },
   native: { warpTo: vi.fn(), capture: vi.fn(), compositorFocus: false, activateOverlay: vi.fn(), focusTarget: vi.fn() },
   controller: { events: { on: vi.fn() }, targetHasFocus: true },
 }))
@@ -24,12 +25,23 @@ vi.mock('./native/backend', () => ({
     windowTracker: { activateOverlay: mock.native.activateOverlay, focusTarget: mock.native.focusTarget },
   }),
 }))
+vi.mock('./niri/backend', () => ({
+  createNiriBackend: () => ({
+    traits: { compositorFocus: mock.niri.compositorFocus },
+    cursor: { warpTo: mock.niri.warpTo },
+    capture: { captureGame: mock.niri.capture },
+  }),
+}))
 
 beforeEach(() => {
   vi.resetModules()
   vi.clearAllMocks()
   vi.stubGlobal('process', { ...process, platform: 'linux' })
   vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', 'test')
+  // The runtime directory is where niri's socket lives: an empty one keeps
+  // the selection independent of the machine the suite runs on.
+  vi.stubEnv('XDG_RUNTIME_DIR', '')
+  vi.stubEnv('NIRI_SOCKET', '')
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -85,4 +97,15 @@ it('routes focus handoffs through the selected backend', async () => {
   platform().windowTracker.focusTarget()
   expect(mock.native.activateOverlay).toHaveBeenCalledOnce()
   expect(mock.native.focusTarget).toHaveBeenCalledOnce()
+})
+
+it('routes to the niri backend inside a niri session', async () => {
+  vi.stubEnv('HYPRLAND_INSTANCE_SIGNATURE', '')
+  vi.stubEnv('NIRI_SOCKET', '/run/user/1000/niri.wayland-2')
+  const { platform } = await import('./platform')
+  platform().cursor.warpTo({ x: 1, y: 2 })
+  expect(mock.niri.warpTo).toHaveBeenCalledWith({ x: 1, y: 2 })
+  expect(mock.native.warpTo).not.toHaveBeenCalled()
+  expect(platform().id).toBe('niri')
+  expect(mock.version).not.toHaveBeenCalled()
 })

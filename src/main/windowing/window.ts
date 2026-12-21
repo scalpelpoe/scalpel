@@ -94,7 +94,12 @@ function installOpacityHideShow(win: BrowserWindow, interaction: () => OverlayIn
     origShowInactive()
     // Reapply the current bounds after mapping so window-manager placement
     // cannot replace the user's position. Includes game moves while hidden.
-    if (bounds) win.setBounds(bounds)
+    if (bounds) {
+      win.setBounds(bounds)
+      // Some compositors decide where a client's window goes, so the bounds
+      // above are only a request there. Ask the platform to place it for real.
+      platform().windowTracker.placeOverlay?.(win, bounds)
+    }
     // Restack after Linux remaps the native window. Fullscreen layering is
     // handled by the X11 transient relationship, not by raising alone.
     if (process.platform === 'linux') win.moveTop()
