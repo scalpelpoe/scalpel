@@ -1,10 +1,14 @@
 import type { StatFilter } from '../../trade'
+import { regularRuneSockets } from '@shared/data/items/max-sockets'
 import { SKILL_GEM_CLASSES } from '@shared/poe-item'
 
 type SocketItemInfo = {
   sockets: string
   linkedSockets: number
   itemClass: string
+  name?: string
+  baseType?: string
+  corrupted?: boolean
   runes?: string[]
 }
 
@@ -29,9 +33,10 @@ export function buildSocketFilters(
   const a = (socketStr.match(/A/g) ?? []).length
   const s = (socketStr.match(/S/g) ?? []).length // PoE2 rune sockets
 
-  // PoE2 rune sockets: one chip per item with min = current count. Rune-socket count
-  // is load-bearing for PoE2 (2-socket body armours trade at a premium); enabled by
-  // default so searches narrow to "at least this many" unless the user turns it off.
+  // PoE2 rune sockets: one chip per item with min = current count. On by default (same
+  // rule as EE2) when the item has more than its regular max, or is corrupted and so
+  // stuck with what it has. Otherwise a buyer can add the sockets themselves, and the
+  // filter would just hide comparable listings (#715).
   //
   // Special-rune mechanic: some "(rune)"-tagged mods occupy a visible socket without
   // counting toward the GGG trade site's rune_sockets equipment filter, so the visible
@@ -54,7 +59,7 @@ export function buildSocketFilters(
         value: effectiveRuneSockets,
         min: effectiveRuneSockets,
         max: null,
-        enabled: true,
+        enabled: !!itemInfo.corrupted || s > regularRuneSockets(itemInfo),
         type: 'socket',
       })
     }
