@@ -1,3 +1,5 @@
+// Select and lock the profile before importing modules that read it at load time.
+import { IS_E2E } from './app/instance'
 import { app, crashReporter, ipcMain, screen, shell } from 'electron'
 import { externalLinkUrl } from '@shared/external-link'
 import { regexRemotePadId } from '@shared/regex-remote-generators'
@@ -10,21 +12,6 @@ import { installProcessHealthLogging } from './process-health'
 // Note: this only covers exceptions Node routes to uncaughtException. A throw
 // inside a uiohook/overlay-window event listener is dispatched from native code
 // and does NOT reach here -- those listeners are wrapped with guardNativeListener.
-// The e2e harness boots a gutted app (no overlay, hotkeys, tray, or network).
-// Gate on !app.isPackaged so a shipped release ignores SCALPEL_E2E entirely and
-// only the unpacked dev/CI binary the harness launches honors it.
-const IS_E2E = process.env.SCALPEL_E2E === '1' && !app.isPackaged
-if (IS_E2E && process.env.SCALPEL_E2E_USER_DATA) {
-  app.setPath('userData', process.env.SCALPEL_E2E_USER_DATA)
-}
-
-// Dev/QA: run against a throwaway userData dir so first-run onboarding can be
-// exercised without touching the real install. Honored only in unpacked builds,
-// and never when the E2E harness already redirected userData above.
-if (!IS_E2E && !app.isPackaged && process.env.SCALPEL_USER_DATA_DIR) {
-  app.setPath('userData', process.env.SCALPEL_USER_DATA_DIR)
-}
-
 installEarlyDiagnostics()
 installProcessHealthLogging(app, recordMainBreadcrumb)
 
@@ -337,12 +324,7 @@ registerScalpelPluginSchemePrivileges()
 
 // ---- App lifecycle ---------------------------------------------------------
 
-const gotLock = IS_E2E || app.requestSingleInstanceLock()
-if (!gotLock) {
-  app.quit()
-} else {
-  app.on('second-instance', () => showAppWindow())
-}
+app.on('second-instance', showAppWindow)
 
 const installDir = IS_E2E ? process.cwd() : applyPendingUpdate()
 
