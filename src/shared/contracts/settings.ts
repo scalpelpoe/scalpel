@@ -59,6 +59,8 @@ export interface AppSettings {
   priceCheckDefaultPercent: number
   tradeAffixesPrechecked: AffixesPrechecked
   tradePoe2CraftingReadyDefault?: boolean
+  /** Hide conditional Bonded rune bonuses in expanded PoE2 trade listings. */
+  tradeHideBondedMods?: boolean
   /** PoE1: which Timeless Jewel chip a price check opens on. Default 'seed'. */
   tradeTimelessSearch?: TimelessSearch
   tradeKeepUncheckedVisible?: boolean

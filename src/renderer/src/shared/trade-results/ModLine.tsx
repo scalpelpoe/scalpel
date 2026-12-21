@@ -8,6 +8,7 @@ interface ModLineProps {
   text: string
   color: string
   comparison?: ModComparison
+  highlightRune?: boolean
   tierInfo?: { tier: string; name: string; ranges: string }
 }
 
@@ -27,18 +28,19 @@ function formatHoverText(tierInfo: { tier: string; name: string; ranges: string 
   return parts.join(' ')
 }
 
-export function ModLine({ text, color, tierInfo, comparison }: ModLineProps): JSX.Element {
+export function ModLine({ text, color, tierInfo, comparison, highlightRune }: ModLineProps): JSX.Element {
   const [hovered, setHovered] = useState(false)
-  const extra = comparison === 'extra'
+  const highlighted = highlightRune || comparison === 'extra'
   const roll = typeof comparison === 'object' ? comparison : undefined
-  const padding = tierInfo?.tier ? 30 : roll ? 16 : extra ? 5 : 0
-  const label = extra
-    ? m.trade_extra_mod()
-    : roll?.direction === 'up'
-      ? m.trade_better_roll({ value: roll.original })
-      : roll
-        ? m.trade_worse_roll({ value: roll.original })
-        : undefined
+  const padding = tierInfo?.tier ? 30 : roll ? 16 : highlighted ? 5 : 0
+  let label: string | undefined
+  if (roll) {
+    label =
+      roll.direction === 'up'
+        ? m.trade_better_roll({ value: roll.original })
+        : m.trade_worse_roll({ value: roll.original })
+  } else if (highlightRune) label = m.trade_rune_mod()
+  else if (highlighted) label = m.trade_extra_mod()
 
   return (
     <div
@@ -46,8 +48,8 @@ export function ModLine({ text, color, tierInfo, comparison }: ModLineProps): JS
       title={label}
       style={{
         paddingInline: padding,
-        background: extra ? 'rgba(200, 169, 110, 0.15)' : undefined,
-        boxShadow: extra ? 'inset -2px 0 var(--accent)' : undefined,
+        background: highlighted ? 'rgba(200, 169, 110, 0.15)' : undefined,
+        boxShadow: highlighted ? 'inset -2px 0 var(--accent)' : undefined,
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -70,7 +72,7 @@ export function ModLine({ text, color, tierInfo, comparison }: ModLineProps): JS
       <span
         className="transition-opacity duration-100"
         style={{
-          color: extra ? `color-mix(in srgb, ${color} 72%, white)` : color,
+          color: highlighted ? `color-mix(in srgb, ${color} 72%, white)` : color,
           opacity: hovered && tierInfo?.tier ? 0 : 1,
         }}
       >

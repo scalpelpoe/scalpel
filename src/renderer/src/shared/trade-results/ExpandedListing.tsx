@@ -21,6 +21,7 @@ const MOD_SEPARATOR = {
 interface ExpandedListingProps {
   listing: Listing
   modSearch?: ModSearch
+  hideBondedMods?: boolean
   itemClass: string
   itemName: string
   itemRarity: string
@@ -73,12 +74,13 @@ function fallbackCopyText(d: Listing['itemData'] & {}, rarity: string): string {
 export function ExpandedListing({
   listing: l,
   modSearch,
+  hideBondedMods,
   itemClass,
   itemName,
   itemRarity,
 }: ExpandedListingProps): JSX.Element {
   const d = l.itemData!
-  const mods = useMemo(() => listingMods(d, modSearch), [d, modSearch])
+  const mods = useMemo(() => listingMods(d, modSearch, hideBondedMods), [d, modSearch, hideBondedMods])
   const [slotW, slotH] = getItemSize(itemClass, d.name || itemName)
   const artW = slotW * 50
   // PoE2 skill gems can have up to 5 sockets which render as a 2x3 grid 90px tall; bump the art tile so the overlay fits.
@@ -294,7 +296,13 @@ export function ExpandedListing({
         {mods.rune.length > 0 && (
           <div className="mt-1 pt-1 w-full" style={MOD_SEPARATOR}>
             {mods.rune.map((mod, mi) => (
-              <ModLine key={mi} text={mod.text} color={MOD_COLORS.rune} comparison={mod.comparison} />
+              <ModLine
+                key={mi}
+                text={mod.text}
+                color={MOD_COLORS.rune}
+                comparison={mod.comparison}
+                highlightRune={mod.domain === 'rune'}
+              />
             ))}
           </div>
         )}

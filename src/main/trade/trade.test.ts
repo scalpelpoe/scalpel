@@ -708,6 +708,11 @@ describe('fetchMoreListings (pagination mapper)', () => {
             typeLine: 'Glaciated Wide Belt',
             baseType: 'Wide Belt',
             frameType: 1,
+            properties: [{ name: '[Quality]', values: [['+20%', 1]] }],
+            runeMods: [
+              { description: '+18% to [Fire] Resistance', domain: 'rune' },
+              { description: '[ShamanOnlyMods|Bonded]: +20 to maximum [Life]', domain: 'rune' },
+            ],
             implicitMods: ['Has 1 [Charm] Slot'],
             explicitMods: [
               {
@@ -725,6 +730,8 @@ describe('fetchMoreListings (pagination mapper)', () => {
     expect(listings).toHaveLength(1)
     expect(listings[0].itemData?.explicitMods).toEqual(['+34 to maximum Life'])
     expect(listings[0].itemData?.modStatIds?.explicit['+34 to maximum Life']).toBe('explicit.stat_3299347043')
+    expect(listings[0].itemData?.mapProperties).toEqual([{ name: 'Quality', value: '+20%' }])
+    expect(listings[0].itemData?.runeMods).toEqual(['+18% to Fire Resistance', 'Bonded: +20 to maximum Life'])
     expect(listings[0].itemData?.implicitMods).toEqual(['Has 1 Charm Slot'])
   })
 

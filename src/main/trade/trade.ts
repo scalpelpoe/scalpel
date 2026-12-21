@@ -2254,7 +2254,7 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
           identified: r.item.identified,
           mapProperties: r.item.properties
             ?.filter((p) => p.values?.[0]?.[0] != null)
-            .map((p) => ({ name: p.name, value: p.values[0][0] })),
+            .map((p) => ({ name: stripTradeTokens(p.name), value: stripTradeTokens(p.values[0][0]) })),
           copyText: listingCopyText(r.item),
         }
       : undefined,

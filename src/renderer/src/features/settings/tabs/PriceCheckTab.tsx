@@ -128,6 +128,11 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           onChange={(val) => update('tradePoe2CraftingReadyDefault', val)}
         />
         <SettingToggleBox
+          label={m.settings_pc_hide_bonded_mods()}
+          checked={settings.tradeHideBondedMods ?? false}
+          onChange={(val) => update('tradeHideBondedMods', val)}
+        />
+        <SettingToggleBox
           label={m.settings_pc_keep_unchecked()}
           checked={settings.tradeKeepUncheckedVisible ?? false}
           onChange={(val) => update('tradeKeepUncheckedVisible', val)}

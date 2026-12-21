@@ -68,6 +68,7 @@ export interface PriceCheckProps {
   item: PoeItem
   priceInfo?: PriceInfo
   statFilters: StatFilter[]
+  hideBondedMods?: boolean
   league: string
   poeVersion: 1 | 2
   chaosPerDivine?: number

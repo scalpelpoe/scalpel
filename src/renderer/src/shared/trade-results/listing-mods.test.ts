@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StatFilter } from '../../features/price-check/types'
 import { buildModSearch, listingMods } from './listing-mods'
 
-function stat(id: string, text: string, value: number, overrides?: Partial<StatFilter>): StatFilter {
+function stat(id: string, text: string, value: number | null, overrides?: Partial<StatFilter>): StatFilter {
   return { id, type: id.split('.')[0], text, value, enabled: true, min: null, max: null, ...overrides }
 }
 
@@ -74,9 +74,47 @@ describe('listing modifier comparisons', () => {
       },
       search,
     )
-    expect(mods.explicit.map((line) => line.comparison)).toEqual(['matched', 'extra'])
+    expect(mods.explicit.map((line) => line.comparison)).toEqual([{ direction: 'down', original: 44 }, 'extra'])
     expect(mods.implicit[0].comparison).toBe('matched')
     expect(mods.rune[0].comparison).toBe('matched')
+  })
+
+  it('compares fixed movement speed tiers and recognizes a searched immunity under a different id', () => {
+    const speed = stat('explicit.speed', '30% increased Movement Speed', 30, {
+      fixedRoll: true,
+      modTier: 2,
+      min: 30,
+    })
+    const chill = stat('explicit.chill', 'Immune to Chill', null)
+    const search = buildModSearch([speed, chill])
+    for (const [value, direction] of [
+      [35, 'up'],
+      [30, null],
+      [25, 'down'],
+    ] as const) {
+      const text = `${value}% increased Movement Speed`
+      const { explicit } = listingMods(
+        {
+          explicitMods: [text, 'Immune to Chill', '+120 to Stun Threshold'],
+          modStatIds: { explicit: { [text]: speed.id, 'Immune to Chill': 'explicit.other_chill' } },
+        },
+        search,
+      )
+      expect(explicit.map((line) => line.comparison)).toEqual([
+        direction ? { direction, original: 30 } : 'matched',
+        'matched',
+        'extra',
+      ])
+    }
+  })
+
+  it('does not count a visible Bonded line as a match or leave an empty rune group when hidden', () => {
+    const data = { runeMods: ['Bonded: +20 to maximum Mana'], explicitMods: ['+100 to maximum Life'] }
+    const search = buildModSearch([fire])
+    const visible = listingMods(data, search)
+    expect(visible.rune[0].comparison).toBeUndefined()
+    expect(visible.explicit[0].comparison).toBeUndefined()
+    expect(listingMods(data, search, true).rune).toEqual([])
   })
 
   it('leaves unrelated, base-only, unidentified and dropped searches unmarked', () => {

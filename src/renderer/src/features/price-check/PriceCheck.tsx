@@ -80,6 +80,7 @@ export function PriceCheck({
   item,
   priceInfo,
   statFilters: initialFilters,
+  hideBondedMods,
   league,
   poeVersion,
   chaosPerDivine,
@@ -1197,6 +1198,7 @@ export function PriceCheck({
           <TradeListings
             listings={listings}
             modSearch={modSearch}
+            hideBondedMods={hideBondedMods}
             total={total}
             itemClass={item.itemClass}
             itemName={item.name}

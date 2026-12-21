@@ -21,6 +21,7 @@ export type TradeActionStatus = { status: 'pending' } | TradeActionResult
 export function TradeListings({
   listings,
   modSearch,
+  hideBondedMods,
   total,
   itemClass,
   itemName,
@@ -40,6 +41,7 @@ export function TradeListings({
 }: {
   listings: Listing[]
   modSearch?: ModSearch
+  hideBondedMods?: boolean
   total: number | null
   itemClass: string
   itemName: string
@@ -341,6 +343,7 @@ export function TradeListings({
                 <ExpandedListing
                   listing={l}
                   modSearch={modSearch}
+                  hideBondedMods={hideBondedMods}
                   itemClass={itemClass}
                   itemName={itemName}
                   itemRarity={itemRarity}

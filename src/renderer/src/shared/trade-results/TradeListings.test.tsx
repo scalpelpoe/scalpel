@@ -53,6 +53,49 @@ function renderListing(listing: Listing, answers: TradeActionResult[]) {
 describe('TradeListings modifier display', () => {
   afterEach(cleanup)
 
+  it('highlights a rune contributing to a total and only hides its Bonded bonuses on request', () => {
+    const rune = '+18% to Fire Resistance'
+    const bonded = ['Bonded: +20 to maximum Life', 'Bonded: +20 to maximum Mana']
+    const itemData = {
+      runeMods: [rune, ...bonded],
+      modStatIds: { rune: { [rune]: 'rune.fire' } },
+    }
+    const modSearch = buildModSearch([
+      {
+        id: 'pseudo.pseudo_total_elemental_resistance',
+        type: 'pseudo',
+        text: 'Total Elemental Resistance: 118',
+        value: 118,
+        min: 100,
+        max: null,
+        enabled: true,
+        weightFilters: [{ id: 'rune.fire' }],
+      },
+    ])
+    const props = {
+      listings: [{ ...LISTING, itemData }],
+      modSearch,
+      expandedListing: LISTING.id,
+      setExpandedListing: () => {},
+      total: 1,
+      itemClass: 'Boots',
+      itemName: 'Cavalry Boots',
+      itemRarity: 'Rare',
+      priceChipMinWidth: 64,
+      queryId: 'query-1',
+      league: 'Standard',
+    }
+    const { rerender } = render(<TradeListings {...props} />)
+    expect(screen.getByTitle('Rune modifier').textContent).toBe(rune)
+    expect(screen.getByTitle('Rune modifier').style.background).not.toBe('')
+    for (const text of bonded) expect(screen.getByText(text).parentElement?.style.background).toBe('')
+    rerender(<TradeListings {...props} hideBondedMods />)
+    expect(screen.queryAllByText(/^Bonded:/)).toHaveLength(0)
+    expect(screen.getByTitle('Rune modifier').textContent).toBe(rune)
+    rerender(<TradeListings {...props} hideBondedMods={false} />)
+    expect(screen.getAllByText(/^Bonded:/)).toHaveLength(2)
+  })
+
   it.each(['default', 'open-all'] as const)('shows the comparison and keeps the tier hover in %s', (resultsView) => {
     const modSearch = buildModSearch([
       {
