@@ -29,7 +29,7 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 
 ## Requirements
 
-- Windows 10+, Linux
+- Windows 10+, Linux, macOS on Apple Silicon (Alpha)
 
 ## Official Releases
 

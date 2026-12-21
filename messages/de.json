@@ -261,6 +261,7 @@
   "banner_update_ready": "Scalpel-Update bereit (v{version}) – zum Anwenden neu starten",
   "banner_downloading": "v{version} wird heruntergeladen... {progress}%",
   "banner_update_linux_manual": "Ersetze dein AppImage manuell oder aktualisiere über deine Paketverwaltung.",
+  "banner_update_mac_manual": "Lade die neue Version herunter und ersetze Scalpel in deinem Programme-Ordner.",
   "banner_view_release": "Release ansehen",
   "banner_update_available": "Scalpel-Update verfügbar (v{version})",
   "banner_updated_to": "Aktualisiert auf v{version}",

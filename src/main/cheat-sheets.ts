@@ -1,7 +1,7 @@
 import { desktop } from './desktop'
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
-import { OVERLAY_WINDOW_OPTS, platform } from '@scalpel/platform'
+import { platform } from '@scalpel/platform'
 import {
   CHEAT_SHEET_MINIMIZED_HEIGHT,
   CHEAT_SHEET_MINIMIZED_SLACK,
@@ -11,6 +11,7 @@ import {
 import type { CheatSheetsSettings, OverlayAnchor } from '@shared/types'
 import { forwardZoneChangesTo, sendCurrentZoneTo } from './client-log'
 import { setSecondaryOverlayHotkeys } from './hotkeys'
+import { createPassiveOverlayWindow } from './windowing/window'
 import {
   type Rect,
   registerAuxiliaryScalpelWindow,
@@ -357,8 +358,7 @@ function ensurePreviewWindow(): BrowserWindow {
   // moveTop-only branch and stay invisible forever.
   previewShown = false
   previewReady = false
-  previewWin = new BrowserWindow({
-    ...OVERLAY_WINDOW_OPTS,
+  previewWin = createPassiveOverlayWindow({
     focusable: false,
     backgroundColor: '#00000000',
     show: false,

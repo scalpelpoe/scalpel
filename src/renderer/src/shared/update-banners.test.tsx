@@ -31,6 +31,13 @@ it.each([
   expect(onRestart).not.toHaveBeenCalled()
 })
 
+it('offers only a manual update on macOS', () => {
+  render(<UpdateAvailableBanner {...props} platform="darwin" ready />)
+  expect(screen.getByText(/Applications folder/)).toBeInTheDocument()
+  expect(screen.getAllByRole('button')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'View release' })).toBeInTheDocument()
+})
+
 it('keeps the Windows download and restart actions', () => {
   const { rerender } = render(<UpdateAvailableBanner {...props} platform="win32" />)
   fireEvent.click(screen.getByRole('button', { name: 'Update' }))

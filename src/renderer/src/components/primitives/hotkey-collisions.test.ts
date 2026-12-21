@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { findHotkeyCollision, narrowScopeForCrossGameConflict } from './hotkey-collisions'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createTryHotkey, findHotkeyCollision, narrowScopeForCrossGameConflict } from './hotkey-collisions'
 import type { RuntimeSettings } from '@shared/types'
 
 function makeSettings(overrides: Partial<RuntimeSettings> = {}): RuntimeSettings {
@@ -145,5 +145,23 @@ describe('narrowScopeForCrossGameConflict', () => {
     })
     const result = narrowScopeForCrossGameConflict(settings, 'F6', { kind: 'appmacro', index: 1 }, 2)
     expect(result).toBe('poe2')
+  })
+})
+
+describe('game shortcut warning', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it.each([
+    { platform: 'Win32', hotkey: 'CommandOrControl+C', warns: true },
+    { platform: 'Win32', hotkey: 'CommandOrControl+D', warns: false },
+    { platform: 'MacIntel', hotkey: 'Control+C', warns: true },
+    { platform: 'MacIntel', hotkey: 'Control+Alt+C', warns: true },
+    { platform: 'MacIntel', hotkey: 'CommandOrControl+C', warns: false },
+    { platform: 'MacIntel', hotkey: 'CommandOrControl+Control+C', warns: false },
+  ])('$platform $hotkey: $warns', ({ platform, hotkey, warns }) => {
+    vi.stubGlobal('navigator', { platform })
+    const showError = vi.fn()
+    expect(createTryHotkey(() => makeSettings(), 1, showError)(hotkey, { kind: 'chat', index: 0 })).toBe(true)
+    expect(showError).toHaveBeenCalledTimes(warns ? 1 : 0)
   })
 })

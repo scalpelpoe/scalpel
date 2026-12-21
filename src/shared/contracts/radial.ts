@@ -141,7 +141,15 @@ export interface RadialBackdropImage {
  *  point entirely off the captured frame). Crosses IPC purely so the developer
  *  tuning panel can say WHICH gate closed - the intermittent capture bug that
  *  motivated it was invisible while every failure looked the same. */
-export type RadialBackdropFailure = 'focus' | 'bounds' | 'no-source' | 'empty-frame' | 'geometry' | 'crop' | 'error'
+export type RadialBackdropFailure =
+  | 'permission'
+  | 'focus'
+  | 'bounds'
+  | 'no-source'
+  | 'empty-frame'
+  | 'geometry'
+  | 'crop'
+  | 'error'
 
 /** What main's capture entry point hands back: the image, or why there isn't
  *  one. Null is still allowed and means "say nothing at all". */

@@ -1,5 +1,6 @@
 import type { RuntimeSettings } from '@shared/types'
 import { chatCommandEffectiveScope, appMacroEffectiveScope, scopeAppliesTo, type MacroScope } from '@shared/macro-scope'
+import { isMac } from '@renderer/shared/is-mac'
 import { prettyHotkey } from './hotkey-utils'
 
 export type HotkeySlot =
@@ -119,6 +120,14 @@ export function narrowScopeForCrossGameConflict(
  *  item under the cursor (#560). */
 export const POE_PROTECTED_HOTKEYS = new Set(['CommandOrControl+F', 'CommandOrControl+C', 'CommandOrControl+Alt+C'])
 
+/** The macOS client keeps these on Control, which is not CommandOrControl there. */
+function isPoeProtected(hotkey: string): boolean {
+  if (!isMac()) return POE_PROTECTED_HOTKEYS.has(hotkey)
+  return (
+    !hotkey.includes('CommandOrControl') && POE_PROTECTED_HOTKEYS.has(hotkey.replace(/^Control\+/, 'CommandOrControl+'))
+  )
+}
+
 /** Build a tryHotkey guard shared by Settings tabs and the regex tool. Returns
  *  false (and shows an error) on a hard collision; true otherwise, warning on a
  *  PoE-protected combo. getSettings is a getter so the guard always reads fresh
@@ -134,7 +143,7 @@ export function createTryHotkey(
       showError(`Hotkey already in use for ${collisionLabel}`)
       return false
     }
-    if (POE_PROTECTED_HOTKEYS.has(hotkey)) {
+    if (isPoeProtected(hotkey)) {
       showError(`PoE uses ${prettyHotkey(hotkey)} so using it isn't recommended but I'm not your dad`, 'warn')
     }
     return true

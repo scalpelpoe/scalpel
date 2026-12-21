@@ -27,7 +27,15 @@ function getAppIcon(): Electron.NativeImage {
     recordMainDiagnostic('tray-icon', new Error(`Unable to resolve tray icon ${iconExt}`))
     return nativeImage.createEmpty()
   }
-  return nativeImage.createFromPath(iconPath)
+  const icon = nativeImage.createFromPath(iconPath)
+  if (process.platform !== 'darwin') return icon
+  // The menu bar draws images at their own size: 18pt, plus a 2x Retina version.
+  const menuBarIcon = icon.resize({ width: 18, height: 18, quality: 'best' })
+  menuBarIcon.addRepresentation({
+    scaleFactor: 2,
+    buffer: icon.resize({ width: 36, height: 36, quality: 'best' }).toPNG(),
+  })
+  return menuBarIcon
 }
 
 export interface TrayDeps {
@@ -82,5 +90,6 @@ export function createTray(deps: TrayDeps): void {
   tray.setToolTip('Scalpel')
   tray.setContextMenu(buildMenu())
 
-  tray.on('click', () => deps.showAppWindow())
+  // A click opens the menu on macOS, which has its own Settings item.
+  if (process.platform !== 'darwin') tray.on('click', () => deps.showAppWindow())
 }

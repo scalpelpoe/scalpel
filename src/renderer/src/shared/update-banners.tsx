@@ -18,12 +18,12 @@ export function UpdateAvailableBanner({
   onDownload: () => void
   onRestart: () => void
 }): JSX.Element {
-  if (platform === 'linux') {
+  if (platform === 'linux' || platform === 'darwin') {
     return (
       <div className="flex items-center justify-between gap-3 px-3.5 py-2 text-[11px] shrink-0 bg-[rgba(255,183,77,0.24)]">
         <div className="text-text">
           <div className="font-semibold">{m.banner_update_available({ version })}</div>
-          <div>{m.banner_update_linux_manual()}</div>
+          <div>{platform === 'darwin' ? m.banner_update_mac_manual() : m.banner_update_linux_manual()}</div>
         </div>
         <button
           onClick={() => window.api.openExternal(`${GITHUB_REPO_URL}/releases/tag/v${encodeURIComponent(version)}`)}

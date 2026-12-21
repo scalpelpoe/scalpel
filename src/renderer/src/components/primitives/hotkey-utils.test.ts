@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { keyEventToAccelerator, prettyHotkey } from './hotkey-utils'
 
 // keyEventToAccelerator only reads a handful of properties off the event, so a
@@ -6,6 +6,33 @@ import { keyEventToAccelerator, prettyHotkey } from './hotkey-utils'
 function ev(partial: Partial<KeyboardEvent>): KeyboardEvent {
   return { ctrlKey: false, shiftKey: false, altKey: false, metaKey: false, ...partial } as KeyboardEvent
 }
+
+// Node reports the host's navigator.platform, so pin it.
+beforeEach(() => vi.stubGlobal('navigator', { platform: 'Win32' }))
+afterEach(() => vi.unstubAllGlobals())
+
+describe('on macOS', () => {
+  beforeEach(() => vi.stubGlobal('navigator', { platform: 'MacIntel' }))
+
+  it('records Command and Control as different keys', () => {
+    expect(keyEventToAccelerator(ev({ key: 'd', code: 'KeyD', metaKey: true }))).toBe('CommandOrControl+D')
+    expect(keyEventToAccelerator(ev({ key: 'd', code: 'KeyD', ctrlKey: true }))).toBe('Control+D')
+  })
+
+  it.each([
+    { key: '∂', code: 'KeyD', keyCode: 68, expected: 'Alt+D' },
+    { key: 'Dead', code: 'KeyE', keyCode: 69, expected: 'Alt+E' },
+    { key: '¡', code: 'Digit1', keyCode: 49, expected: 'Alt+1' },
+    { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38, expected: 'Alt+Up' },
+    { key: 'F5', code: 'F5', keyCode: 116, expected: 'Alt+F5' },
+  ])('records Option with $code as $expected', ({ expected, ...event }) => {
+    expect(keyEventToAccelerator(ev({ ...event, altKey: true }))).toBe(expected)
+  })
+
+  it('labels CommandOrControl as Cmd', () => {
+    expect(prettyHotkey('CommandOrControl+D')).toBe('Cmd+D')
+  })
+})
 
 describe('keyEventToAccelerator', () => {
   it('leaves plain letters as uppercase electron accelerators', () => {

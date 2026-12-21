@@ -43,6 +43,13 @@ if (patchStatus !== 0) {
   process.exit(patchStatus)
 }
 
+// The overlay library's macOS source hangs the app on quit without this. Kept
+// apart so a patch that fails to apply can't break Windows or Linux installs.
+if (process.platform === 'darwin') {
+  const macPatch = spawnSync('patch-package', ['--patch-dir', 'patches-macos'], { stdio: 'inherit', shell: true, env })
+  if (macPatch.status !== 0) process.exit(macPatch.status ?? 1)
+}
+
 // shell: true lets Windows resolve node_modules/.bin/electron-rebuild.cmd
 // and Linux/macOS find the bare binary on the npm-augmented PATH.
 const result = spawnSync('electron-rebuild', {

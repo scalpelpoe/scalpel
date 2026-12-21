@@ -13,6 +13,7 @@ import { switchFilterInGame } from '../overlay'
 import { saveVersion } from '../update/versions'
 import { checkOnlineSyncNow } from '../online-sync'
 import { getProfileBackedSetting } from '../profiles/profile-settings'
+import { onlineFiltersDir } from '../mac-game-dirs'
 
 /** Look up the online filter name and path for the currently active local filter */
 function findOnlineFilter(
@@ -27,10 +28,8 @@ function findOnlineFilter(
 
   const safeName = localFileName.slice(0, -'-local'.length)
 
-  const onlineDirName = readdirSync(filterDir).find((f) => f.toLowerCase() === 'onlinefilters')
-  if (!onlineDirName) return { error: 'No OnlineFilters folder found' }
-
-  const onlineDirPath = join(filterDir, onlineDirName)
+  const onlineDirPath = onlineFiltersDir(filterDir)
+  if (!onlineDirPath) return { error: 'No OnlineFilters folder found' }
 
   for (const f of readdirSync(onlineDirPath)) {
     const fullPath = join(onlineDirPath, f)
