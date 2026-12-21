@@ -7,17 +7,7 @@ import { getGameFeatures } from '@shared/game-features'
 import type { ExchangeDetails } from '@shared/contracts/exchange'
 import type { UniqueTrackerDetails } from '@shared/contracts/unique-tracker'
 import { isVendorExchangeItem } from '@shared/data/trade/bulk-exchange-eligibility'
-import {
-  RARITY_COLORS,
-  INFLUENCE_ICONS,
-  iconMap,
-  getItemIcon,
-  formatPrice,
-  getItemSize,
-  getChipColor,
-  TERNARY_CHIP_IDS,
-  MINMAX_CHIP_IDS,
-} from './constants'
+import { RARITY_COLORS, iconMap, getItemIcon, formatPrice, getItemSize } from './constants'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { FaustusBanner } from './FaustusBanner'
 import { AngeBanner } from './AngeBanner'
@@ -28,6 +18,8 @@ import { ItemHeader } from './ItemHeader'
 import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
+import { ItemFilterChips, StatRangeButtons } from './FilterControls'
+import { isItemChip } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
 import { buildModSearch, type ModSearch } from '../../shared/trade-results/listing-mods'
@@ -75,6 +67,12 @@ import {
   snapshotSession,
   type SessionSettings,
 } from './filter-memory'
+
+function statGroup(type: string): string {
+  if (type === 'crafted' || type === 'fractured') return 'explicit'
+  if (type === 'enchant' || type === 'imbued') return 'implicit'
+  return type
+}
 
 export function PriceCheck({
   item,
@@ -737,42 +735,10 @@ export function PriceCheck({
           </div>
         )}
 
-        {/* Chip filters (sockets, links, quality, ilvl, exact values) -- hide for bulk items */}
-        {!isBulk &&
-          (filters.some((f) => f.type === 'socket' || f.type === 'misc') ||
-            filters.some((f) => f.type !== 'socket' && f.type !== 'misc' && f.value != null)) && (
-            <div className="flex gap-[6px] flex-wrap">
-              {/* Exact Values chip */}
-              {(() => {
-                const hasStatFilters = filters.some(
-                  (f) => f.type !== 'socket' && f.type !== 'misc' && f.type !== 'timeless' && f.value != null,
-                )
-                if (!hasStatFilters) return null
-                const isFullValues = filters.every(
-                  (f) =>
-                    f.type === 'socket' ||
-                    f.type === 'misc' ||
-                    f.type === 'timeless' ||
-                    !f.enabled ||
-                    f.value == null ||
-                    f.min === f.value,
-                )
-                return (
-                  <FilterChip
-                    label={m.price_check_exact_values()}
-                    active={isFullValues}
-                    onClick={() =>
-                      setFilters((prev) =>
-                        prev.map((f) => {
-                          if (f.type === 'socket' || f.type === 'misc' || f.type === 'timeless') return f
-                          if (f.value == null) return f
-                          return { ...f, min: f.value }
-                        }),
-                      )
-                    }
-                  />
-                )
-              })()}
+        {!isBulk && filters.some((f) => isItemChip(f) || f.value != null || f.min != null || f.max != null) && (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              <StatRangeButtons filters={filters} setFilters={setFilters} />
               {/* Base chip -- hidden for mirrored items, which can't be crafted on.
                   Keyed off the item property, not the mirrored search chip's state,
                   so toggling that filter on a non-mirrored item doesn't drop the chip. */}
@@ -809,6 +775,7 @@ export function PriceCheck({
 
                 return (
                   <FilterChip
+                    compact
                     label={m.price_check_base()}
                     active={isBaseMode}
                     onClick={() => {
@@ -831,6 +798,7 @@ export function PriceCheck({
                   const active = isCraftingReadyState(filters, includeImplicits)
                   return (
                     <FilterChip
+                      compact
                       label={m.price_check_crafting_ready()}
                       active={active}
                       onClick={() => {
@@ -852,93 +820,36 @@ export function PriceCheck({
                     />
                   )
                 })()}
-              {/* Filter chips (sockets, quality, ilvl, influence, etc.) */}
-              {filters.map((f, i) => {
-                if (f.type !== 'socket' && f.type !== 'misc') return null
-                if (TERNARY_CHIP_IDS.has(f.id)) return null
-                if (MINMAX_CHIP_IDS.has(f.id)) return null
-                return (
-                  <FilterChip
-                    key={i}
-                    label={f.text}
-                    active={f.enabled}
-                    onClick={() => toggleFilter(i)}
-                    color={getChipColor(f.id)}
-                    icon={f.id.startsWith('misc.influence_') ? INFLUENCE_ICONS[f.id] : undefined}
-                  />
-                )
-              })}
-              {/* Timeless jewel chips */}
-              {filters.map((f, i) => {
-                if (f.type !== 'timeless') return null
-                return <FilterChip key={i} label={f.text} active={f.enabled} onClick={() => toggleFilter(i)} />
-              })}
-              {/* Ternary chips (corrupted / mirrored / fractured) */}
-              {filters.map((f, i) =>
-                TERNARY_CHIP_IDS.has(f.id) ? (
-                  <FilterChip
-                    key={i}
-                    label={f.text}
-                    state={f.chipState}
-                    onChange={(next) =>
-                      setFilters((prev) => prev.map((g, j) => (j === i ? { ...g, chipState: next } : g)))
-                    }
-                  />
-                ) : null,
-              )}
-              {/* Minmax chips (ilvl) */}
-              {filters.map((f, i) =>
-                MINMAX_CHIP_IDS.has(f.id) ? (
-                  <FilterChip
-                    key={i}
-                    label={f.text}
-                    mode="minmax"
-                    state={f.chipState}
-                    onChange={(next) =>
-                      setFilters((prev) =>
-                        prev.map((g, j) => {
-                          if (j !== i) return g
-                          if (next === 'min') return { ...g, chipState: next, enabled: true, min: g.value, max: null }
-                          if (next === 'max') return { ...g, chipState: next, enabled: true, min: null, max: g.value }
-                          return { ...g, chipState: undefined, enabled: false }
-                        }),
-                      )
-                    }
-                  />
-                ) : null,
-              )}
               <BuyoutCurrencyChip
                 version={poeVersion}
                 value={priceOption}
                 defaultValue={defaultSettingsRef.current?.priceOption ?? priceOption}
                 onChange={setPriceOption}
               />
-              {/* Per-search Settings chip -- toggles a dropdown row above the search button */}
-              {!isBulk && (
+              <FilterChip
+                compact
+                label={m.price_check_settings()}
+                active={showSettings}
+                onClick={() => setShowSettings((v) => !v)}
+              />
+              {differsFromDefaults && (
                 <FilterChip
-                  label={m.price_check_settings()}
-                  active={showSettings}
-                  onClick={() => setShowSettings((v) => !v)}
-                />
-              )}
-              {!isBulk && differsFromDefaults && (
-                <FilterChip
+                  compact
                   label={m.price_check_reset()}
-                  active={false}
                   solidInactive
                   onClick={resetToDefaults}
                   title={restored ? m.price_check_reset_restored_title() : m.price_check_reset_default_title()}
                 />
               )}
             </div>
-          )}
+            <ItemFilterChips filters={filters} setFilters={setFilters} />
+          </div>
+        )}
 
         {/* Stat filters (defence, pseudo, explicit, implicit, crafted) -- hide for bulk items */}
         {!isBulk &&
           (() => {
-            const statFilters = filters
-              .map((f, i) => ({ f, i }))
-              .filter(({ f }) => f.type !== 'socket' && f.type !== 'misc' && f.type !== 'timeless')
+            const statFilters = filters.map((f, i) => ({ f, i })).filter(({ f }) => !isItemChip(f))
             const hiddenCount =
               filtersCollapsed && collapsedVisibleIndices
                 ? statFilters.filter(({ i }) => !collapsedVisibleIndices.has(i)).length
@@ -958,6 +869,9 @@ export function PriceCheck({
                 {/* Visible filters */}
                 {visibleStats.map(({ f, i }, rowIdx) => (
                   <Fragment key={i}>
+                    {rowIdx > 0 && statGroup(f.type) !== statGroup(visibleStats[rowIdx - 1].f.type) && (
+                      <hr className="mx-3 border-white/20" />
+                    )}
                     <StatFilterRow
                       fadeUnchecked={!noFadeUnchecked}
                       f={f}
