@@ -269,6 +269,7 @@ export function createWaylandInput(deps: { native: WaylandNative; overlayPointer
       const code = uiohookToEvdev(key)
       return code !== null && held.has(code)
     },
+    layoutKeycode: (positionKeycode) => positionKeycode,
   }
 
   return { input, lastPointer, refreshPointer }
