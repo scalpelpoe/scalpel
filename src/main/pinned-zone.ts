@@ -1,6 +1,8 @@
+import { platform } from '@scalpel/platform'
 import type { OverlayAnchor } from '@shared/types'
 import { forwardZoneChangesTo, sendCurrentZoneTo } from './client-log'
-import { registerSecondaryOverlay, type SecondaryOverlay } from './windowing'
+import { guardNativeListener } from './diagnostics'
+import { isAnyScalpelWindowFocused, registerSecondaryOverlay, type SecondaryOverlay } from './windowing'
 
 const DEFAULT_ANCHOR: OverlayAnchor = {
   fracX: 0,
@@ -23,6 +25,29 @@ let pinnedEnabled = false
  *  this before actually revealing the window. */
 let rendererVisible = false
 
+/** A renderer that fails again this soon after a recovery stays closed. */
+const RECOVERY_COOLDOWN_MS = 60_000
+let lastRecoveryAt: number | null = null
+let recoverOnGameFocus = false
+
+function recreate(): void {
+  if (pinnedEnabled) overlay?.show()
+}
+
+/** No hotkey opens this overlay, so it has to come back by itself. The new
+ *  renderer reveals the window once it reports a match (gateShow). */
+function recoverFromFailure(): void {
+  rendererVisible = false
+  if (!pinnedEnabled) return
+  const now = Date.now()
+  if (lastRecoveryAt !== null && now - lastRecoveryAt < RECOVERY_COOLDOWN_MS) return
+  lastRecoveryAt = now
+  // While the user is in another app, wait for the game so the map can't
+  // appear over that app.
+  if (platform().windowTracker.targetHasFocus || isAnyScalpelWindowFocused()) setImmediate(recreate)
+  else recoverOnGameFocus = true
+}
+
 export function registerPinnedZoneOverlay(deps: {
   storedAnchor: () => OverlayAnchor | undefined
   onAnchorChanged: (a: OverlayAnchor) => void
@@ -37,12 +62,21 @@ export function registerPinnedZoneOverlay(deps: {
     onAnchorChanged: (a) => onAnchorChangedFn?.(a),
     onFirstShow: (win) => sendCurrentZoneTo(win),
     gateShow: () => rendererVisible,
+    onFailure: recoverFromFailure,
   })
   // The pinned zone map is a persistent pinned surface: Esc must never
   // dismiss it (it would stay gone until the next zone change). It hides
   // via unpinning, a no-match zone, or PoE blur - not the Esc sweep.
   overlay.setPersistOverOthers(true)
   forwardZoneChangesTo(() => overlay?.getWindow() ?? null)
+  platform().windowTracker.events.on(
+    'focus',
+    guardNativeListener('pinned-zone-recovery', () => {
+      if (!recoverOnGameFocus) return
+      recoverOnGameFocus = false
+      setImmediate(recreate)
+    }),
+  )
   return overlay
 }
 

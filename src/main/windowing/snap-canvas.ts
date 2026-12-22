@@ -59,6 +59,9 @@ function applyCanvasBounds(win: BrowserWindow): void {
 
 function ensureCanvasWindow(): BrowserWindow {
   if (canvasWin && !canvasWin.isDestroyed()) return canvasWin
+  // A replacement for a failed canvas has not been sized or shown yet.
+  canvasShown = false
+  lastCanvasDisplayId = null
   canvasWin = new BrowserWindow({
     ...OVERLAY_WINDOW_OPTS,
     focusable: false,

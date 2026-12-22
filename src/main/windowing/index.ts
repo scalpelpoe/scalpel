@@ -102,6 +102,9 @@ export interface OverlaySpec {
    *  ensureWin's did-finish-load handler rather than showState, and a freshly
    *  loaded renderer has nothing to reset. Use `onFirstShow` for that edge. */
   onVisibilityChange?: (visible: boolean) => void
+  /** Optional: fired after a failed renderer's window was destroyed. For
+   *  overlays with no hotkey to reopen them, so the owner can recover. */
+  onFailure?: () => void
 }
 
 /** Multiply an anchor against a rect, returning a rect in the same coordinate
@@ -525,6 +528,7 @@ function wireWindowEvents(state: OverlayState, win: BrowserWindow): void {
     } finally {
       win.destroy()
     }
+    if (!appQuitting) state.spec.onFailure?.()
   })
   if (process.platform === 'linux') {
     trackLinuxBounds(

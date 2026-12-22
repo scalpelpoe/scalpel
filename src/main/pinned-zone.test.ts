@@ -1,10 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { EventEmitter } from 'node:events'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 type FakeSpec = {
   id: string
   htmlEntry: string
   gateShow?: () => boolean
   onFirstShow?: (win: unknown) => void
+  onFailure?: () => void
 }
 
 const registeredSpecs: FakeSpec[] = []
@@ -23,7 +25,11 @@ const fakeOverlay = {
   getPersistOverOthers: vi.fn(() => false),
 }
 
+const tracker = { events: new EventEmitter(), targetHasFocus: true }
+vi.mock('./diagnostics', () => ({ guardNativeListener: (_label: string, fn: () => void) => fn }))
+vi.mock('@scalpel/platform', () => ({ platform: () => ({ windowTracker: tracker }) }))
 vi.mock('./windowing', () => ({
+  isAnyScalpelWindowFocused: () => false,
   registerSecondaryOverlay: (spec: FakeSpec) => {
     registeredSpecs.push(spec)
     return fakeOverlay
@@ -95,5 +101,63 @@ describe('pinned-zone gateShow', () => {
     registerPinnedZoneOverlay({ storedAnchor: () => undefined, onAnchorChanged: () => {} })
 
     expect(fakeOverlay.setPersistOverOthers).toHaveBeenCalledWith(true)
+  })
+})
+
+describe('pinned-zone crash recovery', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    vi.useFakeTimers()
+    registeredSpecs.length = 0
+    tracker.events.removeAllListeners()
+    tracker.targetHasFocus = true
+    vi.clearAllMocks()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function setup(pinned: boolean): Promise<FakeSpec> {
+    const mod = await import('./pinned-zone')
+    mod.registerPinnedZoneOverlay({ storedAnchor: () => undefined, onAnchorChanged: () => {} })
+    mod.applyPinnedZoneEnabled(pinned)
+    mod.setPinnedZoneRendererVisible(true)
+    vi.clearAllMocks()
+    return registeredSpecs[0]
+  }
+
+  it('recreates the window hidden, once per cooldown', async () => {
+    const spec = await setup(true)
+    spec.onFailure?.()
+    expect(spec.gateShow?.()).toBe(false)
+    vi.advanceTimersByTime(1)
+    expect(fakeOverlay.show).toHaveBeenCalledOnce()
+
+    spec.onFailure?.()
+    vi.advanceTimersByTime(1)
+    expect(fakeOverlay.show).toHaveBeenCalledOnce()
+
+    vi.advanceTimersByTime(60_000)
+    spec.onFailure?.()
+    vi.advanceTimersByTime(1)
+    expect(fakeOverlay.show).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits for the game when another app has focus', async () => {
+    const spec = await setup(true)
+    tracker.targetHasFocus = false
+    spec.onFailure?.()
+    vi.advanceTimersByTime(1)
+    expect(fakeOverlay.show).not.toHaveBeenCalled()
+    tracker.events.emit('focus')
+    vi.advanceTimersByTime(1)
+    expect(fakeOverlay.show).toHaveBeenCalledOnce()
+  })
+
+  it('stays closed when pinning is off', async () => {
+    const spec = await setup(false)
+    spec.onFailure?.()
+    vi.advanceTimersByTime(1)
+    expect(fakeOverlay.show).not.toHaveBeenCalled()
   })
 })
