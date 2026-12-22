@@ -1,0 +1,51 @@
+name: CI (Mac)
+
+# GitHub's Mac runners are scarce, so pull requests only use one when they touch
+# code that can behave differently on macOS. Every push to main still runs it.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'packages/platform/**'
+      - 'patches*/**'
+      - 'scripts/**'
+      - 'resources/**'
+      - 'src/main/**'
+      - '!src/main/trade/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/ci-mac.yml'
+  push:
+    branches: [main]
+
+jobs:
+  mac:
+    # Compiles the macOS native modules, runs the platform-dependent tests on
+    # macOS, and packages the app, so none of that first breaks in a release.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # node-gyp needs distutils, which Python 3.12 removed.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        run: npx electron-builder --mac dir --arm64 --publish never
+
+      - name: Verify signature
+        run: codesign --verify --deep --strict dist/mac-arm64/Scalpel.app
