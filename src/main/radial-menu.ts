@@ -3,12 +3,17 @@ import {
   clampRadialScale,
   pluginIdFromAction,
   RADIAL_BACKDROP_HALF_PX,
+  REGEX_RADIAL_BACKDROP_HALF_PX,
   type RadialBackdropEvent,
   type RadialBackdropResult,
   type RadialOpenPayload,
   type RadialPendingState,
   type RadialSlice,
+  type RegexRadialMode,
 } from '@shared/contracts/radial'
+import type { RegexPreset } from '@shared/contracts/regex'
+import { generatorOf } from '@shared/regex-remote-generators'
+import { backfillPresetNames } from './handlers/regex-preset-names'
 import { registerOnPoeLeave, registerSecondaryOverlay, type SecondaryOverlay } from './windowing'
 
 export interface RadialMenuDeps {
@@ -121,14 +126,47 @@ export function getPendingRadialState(): RadialPendingState {
   return { payload: lastPayload, backdrop: lastBackdrop }
 }
 
-export function toggleRadialMenu(): void {
+const generatorIcons: Record<string, string> = {
+  maps: 'Compass',
+  waystones: 'Diamond',
+  vendor: 'ShoppingCart',
+  flasks: 'Flask',
+  items: 'Box',
+  beasts: 'Skull',
+  tablet: 'DataFile',
+  relic: 'Trophy',
+  custom: 'Formula',
+}
+
+interface RegexRing {
+  presets: RegexPreset[]
+  mode: RegexRadialMode
+}
+
+/** Retain stored order so saving a new preset doesn't move existing entries
+ *  to another page. Resolve the actual text on selection through useSavedRegex,
+ *  including the live league prices used for Beasts. */
+function regexSlices({ presets, mode }: RegexRing): RadialSlice[] {
+  return backfillPresetNames(presets)
+    .presets.filter((p) => mode === 'all' || p.favorite)
+    .filter((p) => p.regex?.trim() || (p.generator === 'beasts' && p.beast))
+    .map((p) => ({
+      id: `regex:${p.id}`,
+      label: p.name?.trim() || `Preset ${p.id.slice(0, 6)}`,
+      icon: generatorIcons[generatorOf(p)] ?? 'Search',
+      color: p.color,
+      action: { kind: 'appmacro', action: 'useSavedRegex', presetId: p.id },
+    }))
+}
+
+export function toggleRadialMenu(regex?: RegexRing): void {
   if (!deps || !overlay) return
   if (overlay.isVisible()) {
     cancelRadialMenu()
     return
   }
-  const slices = deps.getSlices()
-  if (slices.length === 0) return
+  const slices = regex ? regexSlices(regex) : deps.getSlices()
+  if (!regex && slices.length === 0) return
   const center = deps.getGameCursor()
   if (!center) return
   warpTarget = deps.getScreenCursor()
@@ -141,14 +179,15 @@ export function toggleRadialMenu(): void {
   lastBackdrop = null
   lastPayload = {
     center,
-    slices: slices.map((s) => withPluginIcon(s, getIcon)),
+    slices: regex ? slices : slices.map((s) => withPluginIcon(s, getIcon)),
+    regexMode: regex?.mode,
     scale: clampRadialScale(deps.getScale?.()),
     nonce,
     dev: deps.isDev?.() === true,
   }
   overlay.show()
   overlay.send(IPC_CHANNELS.RADIAL.OPEN_EVENT, lastPayload)
-  requestBackdrop(center, nonce)
+  if (slices.length) requestBackdrop(center, nonce, regex ? REGEX_RADIAL_BACKDROP_HALF_PX : RADIAL_BACKDROP_HALF_PX)
 }
 
 /** Kick off the backdrop grab and forget about it. Deliberately NOT awaited by
@@ -170,7 +209,7 @@ export function toggleRadialMenu(): void {
  *  capture that throws cannot leave the window permanently unrecordable - and
  *  the window is only unrecordable for the ~100ms the grab takes, which no
  *  stream capture will resolve as anything. */
-function requestBackdrop(center: { x: number; y: number }, nonce: number): void {
+function requestBackdrop(center: { x: number; y: number }, nonce: number, half: number): void {
   const capture = deps?.captureBackdrop
   if (!capture) return
   // Non-null in practice - the caller shows the overlay first, and show()
@@ -185,7 +224,7 @@ function requestBackdrop(center: { x: number; y: number }, nonce: number): void 
     }
   }
   protect(true)
-  void capture(center, RADIAL_BACKDROP_HALF_PX)
+  void capture(center, half)
     .then((res) => {
       // Two ways to go stale, and both matter: a newer open (nonce moved on)
       // and a close (lastPayload cleared). Painting the previous menu's game
@@ -232,7 +271,10 @@ export function cancelRadialMenu(): void {
 
 export function fireRadialSlice(sliceId: string): void {
   if (!deps || !overlay) return
-  const slice = deps.getSlices().find((s) => s.id === sliceId)
+  // The generated ring has no entry in settings. Only accept a preset id
+  // offered by this open, even if the filter or the preset order has changed.
+  const slices = lastPayload?.regexMode ? lastPayload.slices : deps.getSlices()
+  const slice = slices.find((s) => s.id === sliceId)
   // Read before the close clears it. Clearing on fire is deliberate: the warp
   // point belongs to one open, so a stray second fire can't yank the cursor
   // back to where a menu stood minutes ago.

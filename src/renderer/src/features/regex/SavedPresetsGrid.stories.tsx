@@ -28,6 +28,7 @@ const SAMPLE_PRESETS: RegexPreset[] = [
   {
     id: 'p1',
     name: 'High quant maps',
+    favorite: true,
     color: '#66bb6a',
     generator: 'maps',
     avoid: [],
@@ -71,6 +72,9 @@ const Host = (props: { generator: GeneratorKey; presets: RegexPreset[] }): JSX.E
       loadPreset={(p) => alert(`Load ${p.id}`)}
       deletePreset={(id) => setPresets((cur) => cur.filter((p) => p.id !== id))}
       duplicatePreset={(p) => setPresets((cur) => [...cur, duplicatePreset(p, cur)])}
+      toggleFavorite={(p) =>
+        setPresets((cur) => cur.map((item) => (item.id === p.id ? { ...item, favorite: !item.favorite } : item)))
+      }
       boundHotkeyFor={(p) => (p.id === 'p1' ? 'CommandOrControl+1' : undefined)}
     />
   )

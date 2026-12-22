@@ -102,6 +102,50 @@ describe('MacrosTab built-in hotkeys', () => {
 describe('radial menu section', () => {
   beforeEach(() => installApi())
 
+  it('binds a regex picker independently without seeding or replacing other bindings', () => {
+    const direct = { action: 'useSavedRegex', hotkey: 'F9', presetId: 'maps' }
+    const tryHotkey = vi.fn(() => true)
+    const { getByTestId, update, updateMany } = renderTab(makeSettings({ appMacros: [direct] }), tryHotkey)
+    recordHotkeyIn(getByTestId('regex-radial-hotkey'), 'F3')
+    expect(tryHotkey).toHaveBeenCalledWith('F3', { kind: 'appmacro', index: 1 })
+    expect(updateMany).not.toHaveBeenCalled()
+    expect(update).toHaveBeenCalledWith('appMacros', [direct, { action: 'openRegexRadialMenu', hotkey: 'F3' }])
+  })
+
+  it('honours collisions, hides the generic macro row and clears only the regex hotkey', () => {
+    const regular = { action: 'openRadialMenu', hotkey: 'F2' }
+    const settings = makeSettings({ appMacros: [regular, { action: 'openRegexRadialMenu', hotkey: 'F3' }] })
+    const { getByTestId, container, update } = renderTab(settings, (key?: string) => key !== 'F2')
+    const field = getByTestId('regex-radial-hotkey')
+    expect(container.querySelectorAll('button[title="Clear hotkey"]')).toHaveLength(4)
+    recordHotkeyIn(field, 'F2')
+    expect(update).not.toHaveBeenCalled()
+    fireEvent.click(field.querySelector('button[title="Clear hotkey"]')!)
+    expect(update).toHaveBeenCalledWith('appMacros', [regular])
+  })
+
+  it('keeps a separate binding when the other game already has its own regex radial hotkey', () => {
+    const other = { action: 'openRegexRadialMenu', hotkey: 'F7', scope: 'poe2' }
+    const { getByTestId, update } = renderTab(makeSettings({ appMacros: [other] }))
+    recordHotkeyIn(getByTestId('regex-radial-hotkey'), 'F8')
+    expect(update).toHaveBeenCalledWith('appMacros', [
+      other,
+      { action: 'openRegexRadialMenu', hotkey: 'F8', scope: 'poe1' },
+    ])
+  })
+
+  it('defaults to all saved presets and changes the filter without losing the tool ring or scale', () => {
+    const radialMenu = {
+      scale: 0.7,
+      slices: [{ id: 's', label: 'Filter', icon: 'Filter', action: { kind: 'filter' } }],
+    }
+    const { container, update } = renderTab(makeSettings({ radialMenu }))
+    const select = container.querySelector('option[value="favorites"]')!.closest('select')!
+    expect(select.value).toBe('all')
+    fireEvent.change(select, { target: { value: 'favorites' } })
+    expect(update).toHaveBeenCalledWith('radialMenu', { ...radialMenu, regexMode: 'favorites' })
+  })
+
   it('renders the section and hides openRadialMenu from the generic macro list', () => {
     const settings = makeSettings({
       appMacros: [{ action: 'openRadialMenu', hotkey: 'F2' }],

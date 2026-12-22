@@ -27,6 +27,7 @@ describe('SavedPresetsGrid', () => {
         loadPreset={onLoad}
         deletePreset={vi.fn()}
         duplicatePreset={vi.fn()}
+        toggleFavorite={vi.fn()}
         boundHotkeyFor={() => undefined}
       />,
     )
@@ -34,6 +35,29 @@ describe('SavedPresetsGrid', () => {
     expect(boxes[0]).toHaveTextContent('Second') // newest (last in array) first
     fireEvent.click(screen.getByRole('button', { name: /First/ }))
     expect(onLoad).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }))
+  })
+
+  it('toggles the star without loading the preset on click or keyboard activation', () => {
+    const preset = p('a', 'High quant')
+    const loadPreset = vi.fn()
+    const toggleFavorite = vi.fn()
+    render(
+      <SavedPresetsGrid
+        presets={[preset]}
+        generator="maps"
+        loadPreset={loadPreset}
+        deletePreset={vi.fn()}
+        duplicatePreset={vi.fn()}
+        toggleFavorite={toggleFavorite}
+        boundHotkeyFor={() => undefined}
+      />,
+    )
+    const star = screen.getByRole('button', { name: 'Add to favourites' })
+    expect(star).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.keyDown(star, { key: 'Enter' })
+    fireEvent.click(star)
+    expect(toggleFavorite).toHaveBeenCalledWith(preset)
+    expect(loadPreset).not.toHaveBeenCalled()
   })
 
   it('filters by generator', () => {
@@ -44,6 +68,7 @@ describe('SavedPresetsGrid', () => {
         loadPreset={vi.fn()}
         deletePreset={vi.fn()}
         duplicatePreset={vi.fn()}
+        toggleFavorite={vi.fn()}
         boundHotkeyFor={() => undefined}
       />,
     )
@@ -61,6 +86,7 @@ describe('SavedPresetsGrid', () => {
         loadPreset={onLoad}
         deletePreset={vi.fn()}
         duplicatePreset={onDuplicate}
+        toggleFavorite={vi.fn()}
         boundHotkeyFor={() => undefined}
       />,
     )

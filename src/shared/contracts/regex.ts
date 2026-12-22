@@ -9,6 +9,7 @@ export interface RegexPreset {
   id: string
   name?: string
   color?: string
+  favorite?: boolean
   generator?: string
   tags?: RegexPresetTag[]
   avoid: number[]

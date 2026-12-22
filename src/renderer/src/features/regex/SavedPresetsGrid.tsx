@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CloseSmall, Copy } from '@icon-park/react'
+import { CloseSmall, Copy, Star } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorKey } from './generator-types'
@@ -19,6 +19,7 @@ interface SavedPresetsGridProps {
   deletePreset: (id: string) => void
   /** Save a copy of the preset and open the copy for editing. */
   duplicatePreset: (preset: RegexPreset) => void
+  toggleFavorite: (preset: RegexPreset) => void
   /** Returns a hotkey accelerator string if the preset has a bound macro, else undefined. */
   boundHotkeyFor: (preset: RegexPreset) => string | undefined
 }
@@ -33,6 +34,7 @@ export function SavedPresetsGrid({
   loadPreset,
   deletePreset,
   duplicatePreset,
+  toggleFavorite,
   boundHotkeyFor,
 }: SavedPresetsGridProps): JSX.Element | null {
   const filtered = presets.filter((p) => (p.generator ?? 'maps') === generator)
@@ -96,12 +98,13 @@ export function SavedPresetsGrid({
         {reversed.map((p) => {
           const hotkey = boundHotkeyFor(p)
           const tinted = !!p.color
+          const starLabel = p.favorite ? m.regex_preset_unfavorite() : m.regex_preset_favorite()
           return (
             <div
               key={p.id}
               role="button"
               tabIndex={0}
-              className={`rounded cursor-pointer relative group flex items-center gap-2 pl-2 pr-[40px] py-[5px] overflow-hidden ${tinted ? '' : 'bg-black/20 hover:bg-black/30 text-text'}${tinted && needsChipBorder(p.color as string) ? ' border border-white/20' : ''}`}
+              className={`rounded cursor-pointer relative group flex items-center gap-1 pl-1 pr-[40px] py-[5px] overflow-hidden ${tinted ? '' : 'bg-black/20 hover:bg-black/30 text-text'}${tinted && needsChipBorder(p.color as string) ? ' border border-white/20' : ''}`}
               style={{
                 minWidth: 80,
                 maxWidth: 225,
@@ -110,12 +113,30 @@ export function SavedPresetsGrid({
               }}
               onClick={() => loadPreset(p)}
               onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
                   loadPreset(p)
                 }
               }}
             >
+              <button
+                type="button"
+                title={starLabel}
+                aria-label={starLabel}
+                aria-pressed={!!p.favorite}
+                className="flex shrink-0 items-center justify-center rounded p-[3px] opacity-60 hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-current aria-pressed:opacity-100"
+                style={{
+                  background: 'transparent',
+                  color: tinted ? 'inherit' : p.favorite ? 'var(--accent)' : 'var(--text)',
+                }}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  toggleFavorite(p)
+                }}
+              >
+                <Star size={13} theme={p.favorite ? 'filled' : 'outline'} fill="currentColor" />
+              </button>
               <span className="text-[11px] font-semibold truncate min-w-0" title={p.name}>
                 {p.name?.trim() || `Preset ${p.id.slice(0, 6)}`}
               </span>

@@ -26,6 +26,12 @@ describe('duplicatePreset', () => {
     expect({ ...copy, id: 'a', name: 'High quant' }).toEqual(original)
   })
 
+  it('does not add copies to the favourites ring', () => {
+    const original = { ...preset('a', 'High quant'), favorite: true }
+    expect(duplicatePreset(original, [original]).favorite).toBeUndefined()
+    expect(original.favorite).toBe(true)
+  })
+
   it('shares no arrays or objects with the original', () => {
     const original = preset('a', 'High quant')
     const copy = duplicatePreset(original, [original])

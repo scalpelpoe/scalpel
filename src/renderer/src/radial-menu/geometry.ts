@@ -152,7 +152,15 @@ export function pickSlice(center: Pt, mouse: Pt, count: number, deadzone = DEADZ
 
 /** Clamp the menu's drawn center so the full ring fits inside the window.
  *  The warp target keeps the ORIGINAL open point; this only moves the drawing. */
-export function clampCenter(center: Pt, win: { width: number; height: number }, margin = RING_RADIUS + ICON_HALO): Pt {
+export function clampCenter(
+  center: Pt,
+  win: { width: number; height: number },
+  margin = RING_RADIUS + ICON_HALO,
+  verticalMargin = margin,
+): Pt {
   const clamp = (v: number, lo: number, hi: number): number => (hi < lo ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)))
-  return { x: clamp(center.x, margin, win.width - margin), y: clamp(center.y, margin, win.height - margin) }
+  return {
+    x: clamp(center.x, margin, win.width - margin),
+    y: clamp(center.y, verticalMargin, win.height - verticalMargin),
+  }
 }

@@ -6,6 +6,7 @@ import {
   type RadialOpenPayload,
   type RadialSlice,
 } from '@shared/contracts/radial'
+import type { RegexPreset } from '@shared/contracts/regex'
 
 // Hoisted so the mock factory (which runs during the module import below) can
 // hand the spec and the PoE-leave hook back to the tests without a plain `let`
@@ -230,6 +231,68 @@ describe('toggleRadialMenu', () => {
     registerRadialMenuOverlay(makeDeps({ getSlices: () => [slice('p1', { kind: 'appmacro', action: 'plugin:x' })] }))
     toggleRadialMenu()
     expect(getPendingRadialPayload()?.slices[0].iconSvg).toBeUndefined()
+  })
+})
+
+describe('regex radial', () => {
+  const preset: RegexPreset = {
+    id: 'maps',
+    name: 'High quantity',
+    regex: '"qua"',
+    color: '#66bb6a',
+    avoid: [],
+    want: [],
+    qualifiers: {},
+    wantMode: 'any',
+    nightmare: false,
+  }
+  const favorite = { ...preset, id: 'flask', generator: 'flasks', name: 'Life', favorite: true }
+
+  it('offers all usable presets in order and keeps the configured tool ring separate', () => {
+    const deps = makeDeps()
+    registerRadialMenuOverlay(deps)
+    const legacy = { ...preset, id: 'old', name: undefined, tags: [{ text: 'Legacy', color: '#fff' }] }
+    toggleRadialMenu({ mode: 'all', presets: [preset, favorite, { ...preset, id: 'blank', regex: ' ' }, legacy] })
+    expect(getPendingRadialPayload()).toMatchObject({
+      regexMode: 'all',
+      slices: [
+        { icon: 'Compass', label: preset.name, color: preset.color },
+        { icon: 'Flask', label: favorite.name },
+        { label: 'Legacy' },
+      ],
+    })
+    fireRadialSlice('a')
+    expect(deps.fired).toEqual([])
+    toggleRadialMenu()
+    expect(getPendingRadialPayload()?.slices).toEqual(deps.getSlices())
+    cancelRadialMenu()
+  })
+
+  it('only fires a favourite offered by the current open, via the saved preset action after focus', () => {
+    const deferred: Array<() => void> = []
+    const deps = makeDeps({ getSlices: () => [], defer: (fn) => deferred.push(fn) })
+    registerRadialMenuOverlay(deps)
+    toggleRadialMenu({ mode: 'favorites', presets: [preset, favorite] })
+    const slices = getPendingRadialPayload()!.slices
+    expect(slices.map((s) => s.label)).toEqual(['Life'])
+    fireRadialSlice(slices[0].id)
+    expect(deps.focusGame).toHaveBeenCalledOnce()
+    expect(deps.fired).toEqual([])
+    expect(getPendingRadialPayload()).toBeNull()
+    fireRadialSlice(slices[0].id)
+    expect(deferred).toHaveLength(1)
+    deferred[0]()
+    expect(deps.fired).toEqual(['appmacro:useSavedRegex:flask'])
+  })
+
+  it('keeps an empty favourites filter empty without capturing a backdrop or pasting anything', () => {
+    const deps = makeDeps({ captureBackdrop: vi.fn() })
+    registerRadialMenuOverlay(deps)
+    toggleRadialMenu({ mode: 'favorites', presets: [preset] })
+    expect(getPendingRadialState().payload).toMatchObject({ regexMode: 'favorites', slices: [] })
+    expect(deps.captureBackdrop).not.toHaveBeenCalled()
+    fireRadialSlice('regex:maps')
+    expect(deps.fired).toEqual([])
   })
 })
 

@@ -10,7 +10,7 @@ import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectB
 import { chatCommandEffectiveScope, appMacroEffectiveScope, appMacroScope, scopeAppliesTo } from '@shared/macro-scope'
 import { narrowScopeForCrossGameConflict, type HotkeySlot } from '@renderer/components/primitives/hotkey-collisions'
 import { usePoeVersion } from '@renderer/shared/poe-version-context'
-import { RADIAL_MACRO_ACTION } from '@shared/contracts/radial'
+import { RADIAL_MACRO_ACTION, REGEX_RADIAL_MACRO_ACTION } from '@shared/contracts/radial'
 import { RadialMenuSection } from './radial/RadialMenuSection'
 import { m } from '@shared/paraglide/messages.js'
 
@@ -129,7 +129,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
   const visibleAppMacros = (settings.appMacros ?? [])
     .map((macro, i) => ({ macro, i }))
     .filter(({ macro }) => !isPluginAction(macro.action))
-    .filter(({ macro }) => macro.action !== RADIAL_MACRO_ACTION)
+    .filter(({ macro }) => macro.action !== RADIAL_MACRO_ACTION && macro.action !== REGEX_RADIAL_MACRO_ACTION)
     .filter(({ macro }) => scopeAppliesTo(appMacroEffectiveScope(macro), currentGame))
 
   // Plugin-hotkey rows: entries in appMacros whose action begins with 'plugin:' or 'plugin-overlay:'.

@@ -39,6 +39,68 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
+describe('Regex radial', () => {
+  const presets: RadialOpenPayload = {
+    center: payload.center,
+    regexMode: 'all',
+    slices: Array.from({ length: 10 }, (_, i) => ({
+      id: `regex:${i}`,
+      icon: 'Compass',
+      label: `Map ${i}`,
+      action: { kind: 'appmacro', action: 'useSavedRegex', presetId: String(i) },
+    })),
+  }
+
+  it('shows names before moving and fires the label even where it reaches another sector', () => {
+    const onFire = vi.fn()
+    render(<RadialMenuView payload={presets} onFire={onFire} onCancel={vi.fn()} />)
+    expect(screen.getAllByTestId('radial-slice')).toHaveLength(8)
+    expect(screen.queryByText('Map 8')).toBeNull()
+    const label = screen.getByText('Map 1')
+    fireEvent.pointerMove(label, { clientX: 555, clientY: 240 })
+    expect(screen.getAllByTestId('radial-slice')[1].dataset.hovered).toBe('true')
+    fireEvent.click(label)
+    vi.advanceTimersByTime(200)
+    expect(onFire).toHaveBeenCalledWith('regex:1')
+  })
+
+  it('pages in both directions and fires from the short page with a stationary pointer', () => {
+    const onFire = vi.fn()
+    render(<RadialMenuView payload={presets} onFire={onFire} onCancel={vi.fn()} />)
+    const root = screen.getByTestId('radial-root')
+    fireEvent.pointerMove(root, { clientX: 400, clientY: 365 })
+    expect(screen.getAllByTestId('radial-slice')[4].dataset.hovered).toBe('true')
+    fireEvent.wheel(root, { deltaY: 100 })
+    expect(screen.getByText(/2 \/ 2/)).toBeVisible()
+    expect(screen.getAllByTestId('radial-slice')).toHaveLength(2)
+    expect(screen.getAllByTestId('radial-slice')[1].dataset.hovered).toBe('true')
+    fireEvent.wheel(root, { deltaY: -100 })
+    expect(screen.getByText('Map 4')).toBeVisible()
+    fireEvent.wheel(root, { deltaY: 100 })
+    fireEvent.click(root)
+    fireEvent.wheel(root, { deltaY: -100 })
+    expect(screen.getByText('Map 9')).toBeVisible()
+    vi.advanceTimersByTime(200)
+    expect(onFire).toHaveBeenCalledWith('regex:9')
+  })
+
+  it('explains how to fill an empty favourites ring and allows dismissal', () => {
+    const onCancel = vi.fn()
+    const onFire = vi.fn()
+    render(
+      <RadialMenuView
+        payload={{ ...presets, regexMode: 'favorites', slices: [] }}
+        onFire={onFire}
+        onCancel={onCancel}
+      />,
+    )
+    expect(screen.queryByTestId('radial-slice')).toBeNull()
+    fireEvent.click(screen.getByText(/Star a saved preset/))
+    expect(onCancel).toHaveBeenCalledOnce()
+    expect(onFire).not.toHaveBeenCalled()
+  })
+})
+
 describe('RadialMenuView', () => {
   it('renders one icon per slice', () => {
     render(<RadialMenuView payload={payload} onFire={() => {}} onCancel={() => {}} />)

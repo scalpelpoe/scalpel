@@ -30,6 +30,7 @@ describe('buildDefaultSlices', () => {
       ...base,
       appMacros: [
         { action: 'openRadialMenu', hotkey: 'F2' },
+        { action: 'openRegexRadialMenu', hotkey: 'F3' },
         { action: 'openWiki', hotkey: '' },
         { action: 'closeOverlay', hotkey: 'F4' },
       ],
