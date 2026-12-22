@@ -1,5 +1,7 @@
+import { Down, Right } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { zebraRowBg } from '../../shared/utils'
+import { isItemChip } from './stat-ranges'
 import type { StatFilter } from './types'
 
 export type StatSection =
@@ -52,6 +54,24 @@ export function groupBySection<T extends { f: StatFilter }>(rows: T[]): T[] {
   return [...sections.values()].flat()
 }
 
+/** Untick every row of a section, including rows hidden behind "more filters". */
+export function uncheckSection(filters: StatFilter[], section: StatSection): StatFilter[] {
+  return filters.map((f) =>
+    f.enabled && !isItemChip(f) && statSection(f.type) === section ? { ...f, enabled: false } : f,
+  )
+}
+
+/** Drop collapsed sections that have a ticked row again (Reset, a preset chip, the
+ *  warrant auto-narrowing), so an active filter is never hidden. Same set if none do. */
+export function reopenActiveSections(
+  collapsed: ReadonlySet<StatSection>,
+  filters: StatFilter[],
+): ReadonlySet<StatSection> {
+  const active = new Set(filters.filter((f) => f.enabled && !isItemChip(f)).map((f) => statSection(f.type)))
+  const next = [...collapsed].filter((section) => !active.has(section))
+  return next.length === collapsed.size ? collapsed : new Set(next)
+}
+
 const LABELS: Record<StatSection, () => string> = {
   defence: m.price_check_section_defence,
   weapon: m.price_check_section_weapon,
@@ -77,30 +97,49 @@ export const LABELED_LIST_STYLE = {
   marginTop: -6,
 }
 
-/** A thin line with the section name breaking it near the left edge. The background
- *  switches from the row above's stripe to the row below's exactly at the line. */
-export function SectionLabel({
-  rows,
-  rowIdx,
-  fadeUnchecked,
-}: {
-  rows: ReadonlyArray<{ f: StatFilter }>
+/** A drawn row next to a label, with its position in the zebra striping. */
+export interface LabelNeighbor {
+  f: StatFilter
   rowIdx: number
+}
+
+/** A thin line with the section name and its collapse chevron breaking it near the left
+ *  edge. The background switches from the row above's stripe to the row below's exactly
+ *  at the line. `above` / `below` are null where no row touches the label. */
+export function SectionLabel({
+  section,
+  above,
+  below,
+  fadeUnchecked,
+  collapsed,
+  onToggle,
+}: {
+  section: StatSection
+  above: LabelNeighbor | null
+  below: LabelNeighbor | null
   fadeUnchecked: boolean
+  collapsed: boolean
+  onToggle: () => void
 }): JSX.Element {
-  const stripe = (idx: number): string =>
-    idx < 0 ? 'transparent' : zebraRowBg(idx, fadeUnchecked && !rows[idx].f.enabled ? FADED_STRIPE : undefined)
-  const above = stripe(rowIdx - 1)
-  const below = stripe(rowIdx)
+  const stripe = (row: LabelNeighbor | null): string =>
+    row ? zebraRowBg(row.rowIdx, fadeUnchecked && !row.f.enabled ? FADED_STRIPE : undefined) : 'transparent'
+  const Chevron = collapsed ? Right : Down
   return (
     <div
       className="flex items-center gap-1.5 pt-1.5 pb-0.5 select-none"
-      style={{ background: `linear-gradient(${above} ${LINE_TOP}px, ${below} ${LINE_TOP}px)` }}
+      style={{ background: `linear-gradient(${stripe(above)} ${LINE_TOP}px, ${stripe(below)} ${LINE_TOP}px)` }}
     >
       <span className="h-px w-1.5 bg-white/15" />
-      <span className="text-[9px] leading-none font-semibold uppercase tracking-wider text-text-dim">
-        {LABELS[statSection(rows[rowIdx].f.type)]()}
-      </span>
+      {/* The ::before widens the click target without making the label taller. */}
+      <button
+        type="button"
+        aria-expanded={!collapsed}
+        onClick={onToggle}
+        className="relative flex items-center gap-1 p-0 rounded-none bg-transparent hover:bg-transparent active:bg-transparent text-[9px] leading-none font-semibold uppercase tracking-wider text-text-dim hover:text-text before:absolute before:-inset-x-1.5 before:-top-1.5 before:-bottom-0.5 before:content-['']"
+      >
+        {LABELS[section]()}
+        <Chevron size={9} theme="outline" fill="currentColor" className="flex" />
+      </button>
       <span className="h-px flex-1 bg-white/15" />
     </div>
   )

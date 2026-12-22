@@ -21,7 +21,16 @@ import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { ExactChip, ItemFilterChips, StatRangeButtons } from './FilterControls'
 import { isItemChip } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
-import { LABELED_LIST_STYLE, SectionLabel, groupBySection, statSection } from './StatSections'
+import {
+  LABELED_LIST_STYLE,
+  type LabelNeighbor,
+  SectionLabel,
+  type StatSection,
+  groupBySection,
+  reopenActiveSections,
+  statSection,
+  uncheckSection,
+} from './StatSections'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
 import { buildModSearch, type ModSearch } from '../../shared/trade-results/listing-mods'
 import { BulkListings } from './BulkListings'
@@ -184,6 +193,10 @@ export function PriceCheck({
   )
   const [filtersCollapsed, setFiltersCollapsed] = useState(false)
   const [collapsedVisibleIndices, setCollapsedVisibleIndices] = useState<Set<number> | null>(null)
+  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<StatSection>>(new Set())
+  useEffect(() => {
+    setCollapsedSections((prev) => reopenActiveSections(prev, filters))
+  }, [filters])
   const [expandedListing, setExpandedListing] = useState<string | null>(null)
   const [actionStatus, setActionStatus] = useState<Record<string, TradeActionStatus>>({})
   const [listings, setListings] = useState<Listing[]>([])
@@ -447,11 +460,33 @@ export function PriceCheck({
       null,
     ) !== null
 
+  /** Rows that stay above the "more filters" fold for a given filter state. */
+  const rowsAboveFold = (active: StatFilter[]): Set<number> => {
+    // Enabled filters stay visible when collapsed.
+    // Also keep rows that were originally on before auto-Base disabled them, so the user
+    // can still see the "turned off" rows above the fold rather than hidden behind "more filters".
+    const visible = new Set(active.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
+    if (baseModeExpandedIndices.current) {
+      for (const i of baseModeExpandedIndices.current) visible.add(i)
+    }
+    // A Forbidden Shako's randomized supports stay above the fold even when unchecked.
+    // When both slots roll the SAME support only the higher one can be searched (two filters on one indexable id
+    // match nothing), so the twin arrives disabled -- but it is still a mod printed on
+    // the item, and hiding it reads as the price checker having lost it (#564).
+    active.forEach((f, i) => {
+      if (f.randomSupport) visible.add(i)
+    })
+    return visible
+  }
+
   const resetToDefaults = (): void => {
     const df = defaultFiltersRef.current
     const ds = defaultSettingsRef.current
     if (!df || !ds) return
     setFilters(df)
+    // Bring back rows a search or "hide unused" folded away while they were unticked.
+    setCollapsedVisibleIndices((prev) => prev && new Set([...prev, ...rowsAboveFold(df)]))
+    setCollapsedSections(new Set())
     setListedTime(ds.listedTime)
     setPriceOption(ds.priceOption)
     setStatusOption(ds.statusOption)
@@ -486,6 +521,17 @@ export function PriceCheck({
     setSearching(false)
   }
 
+  // Rows of a collapsed section are all unticked, but they stay above the "more filters"
+  // fold if they were there before. Otherwise the section's label, and the chevron that
+  // reopens it, would vanish on the next search.
+  const addCollapsedSectionRows = (visible: Set<number>): void => {
+    if (!showSearchLabels) return
+    filters.forEach((f, i) => {
+      if (isItemChip(f) || !collapsedSections.has(statSection(f.type))) return
+      if (!collapsedVisibleIndices || collapsedVisibleIndices.has(i)) visible.add(i)
+    })
+  }
+
   // `overrideFilters` is the tightening pass re-searching with rows it has just
   // switched on: setFilters won't have landed by the time we need them, so the
   // array travels by argument rather than through state.
@@ -503,23 +549,8 @@ export function PriceCheck({
     setSearched(true)
     if (!skipCollapse) {
       setFiltersCollapsed(true)
-      // Snapshot which filters are currently enabled -- these stay visible when collapsed.
-      // Also keep rows that were originally on before auto-Base disabled them, so the user
-      // can still see the "turned off" rows above the fold rather than hidden behind "more filters".
-      const enabledIndices = new Set(active.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
-      if (baseModeExpandedIndices.current) {
-        for (const i of baseModeExpandedIndices.current) enabledIndices.add(i)
-      }
-      // Rune rows stay above the fold even when unchecked: a socketed rune is an intrinsic,
-      // visible part of the item (like the trade site shows it), and a resistance rune folds
-      // into a pseudo, so its own chip is off by default yet should still be seen.
-      // Same for a Forbidden Shako's randomized supports. When both slots roll the SAME
-      // support only the higher one can be searched (two filters on one indexable id
-      // match nothing), so the twin arrives disabled -- but it is still a mod printed on
-      // the item, and hiding it reads as the price checker having lost it (#564).
-      active.forEach((f, i) => {
-        if (f.type === 'rune' || f.randomSupport) enabledIndices.add(i)
-      })
+      const enabledIndices = rowsAboveFold(active)
+      addCollapsedSectionRows(enabledIndices)
       setCollapsedVisibleIndices(enabledIndices)
     }
     lastSearchedSig.current = searchSignature(active, { listedTime, priceOption, statusOption })
@@ -627,6 +658,19 @@ export function PriceCheck({
 
   const toggleFilter = (idx: number): void => {
     setFilters((prev) => toggleFilterAt(prev, idx))
+  }
+
+  // Collapsing takes the section out of the search. Expanding only shows the rows again;
+  // it leaves them unticked.
+  const toggleSection = (section: StatSection): void => {
+    const collapsing = !collapsedSections.has(section)
+    if (collapsing) setFilters((prev) => uncheckSection(prev, section))
+    setCollapsedSections((prev) => {
+      const next = new Set(prev)
+      if (collapsing) next.add(section)
+      else next.delete(section)
+      return next
+    })
   }
 
   const updateFilterMin = (idx: number, val: string): void => {
@@ -864,10 +908,14 @@ export function PriceCheck({
         {!isBulk &&
           (() => {
             const statFilters = filters.map((f, i) => ({ f, i })).filter(({ f }) => !isItemChip(f))
-            const hiddenCount =
+            const isSectionCollapsed = (f: StatFilter): boolean =>
+              showSearchLabels && collapsedSections.has(statSection(f.type))
+            // "More filters" also reopens collapsed sections, so their rows count as hidden.
+            const hiddenCount = statFilters.filter(({ f, i }) =>
               filtersCollapsed && collapsedVisibleIndices
-                ? statFilters.filter(({ i }) => !collapsedVisibleIndices.has(i)).length
-                : statFilters.filter(({ f }) => !f.enabled).length
+                ? !collapsedVisibleIndices.has(i) || isSectionCollapsed(f)
+                : !f.enabled,
+            ).length
 
             if (statFilters.length === 0) return null
 
@@ -878,6 +926,8 @@ export function PriceCheck({
                 ? statFilters.filter(({ i }) => collapsedVisibleIndices.has(i))
                 : statFilters
             const visibleStats = showSearchLabels ? groupBySection(shownStats) : shownStats
+            let drawnRows = 0
+            let above: LabelNeighbor | null = null
 
             return (
               <div
@@ -885,65 +935,83 @@ export function PriceCheck({
                 style={showSearchLabels ? LABELED_LIST_STYLE : undefined}
               >
                 {/* Visible filters */}
-                {visibleStats.map(({ f, i }, rowIdx) => (
-                  <Fragment key={i}>
-                    {showSearchLabels &&
-                      (rowIdx === 0 || statSection(f.type) !== statSection(visibleStats[rowIdx - 1].f.type)) && (
-                        <SectionLabel rows={visibleStats} rowIdx={rowIdx} fadeUnchecked={!noFadeUnchecked} />
-                      )}
-                    <StatFilterRow
+                {visibleStats.map(({ f, i }, listIdx) => {
+                  const section = statSection(f.type)
+                  const collapsed = isSectionCollapsed(f)
+                  const startsSection = listIdx === 0 || section !== statSection(visibleStats[listIdx - 1].f.type)
+                  // Rows of collapsed sections aren't drawn, so they don't take a stripe.
+                  const rowIdx = drawnRows
+                  const row: LabelNeighbor | null = collapsed ? null : { f, rowIdx }
+                  const label = showSearchLabels && startsSection && (
+                    <SectionLabel
+                      section={section}
+                      above={above}
+                      below={row}
                       fadeUnchecked={!noFadeUnchecked}
-                      f={f}
-                      i={i}
-                      rowIdx={rowIdx}
-                      toggleFilter={toggleFilter}
-                      updateFilterMin={updateFilterMin}
-                      updateFilterMax={updateFilterMax}
-                      itemRarity={item.rarity}
-                      onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
+                      collapsed={collapsed}
+                      onToggle={() => toggleSection(section)}
                     />
-                    {/* This pseudo needs a Weighted Sum search, which the trade API
+                  )
+                  above = row
+                  if (collapsed) return <Fragment key={i}>{label}</Fragment>
+                  drawnRows++
+                  return (
+                    <Fragment key={i}>
+                      {label}
+                      <StatFilterRow
+                        fadeUnchecked={!noFadeUnchecked}
+                        f={f}
+                        i={i}
+                        rowIdx={rowIdx}
+                        toggleFilter={toggleFilter}
+                        updateFilterMin={updateFilterMin}
+                        updateFilterMax={updateFilterMax}
+                        itemRarity={item.rarity}
+                        onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
+                      />
+                      {/* This pseudo needs a Weighted Sum search, which the trade API
                         only allows for logged-in users; it was dropped this search. */}
-                    {loginRequiredPseudoIds.includes(f.id) && (
-                      <div
-                        className="px-3 pt-2 pb-2"
-                        // Match the StatFilterRow alternating background (same rowIdx)
-                        // so the tip reads as part of its pseudo's row, not a gap.
-                        style={{ background: zebraRowBg(rowIdx) }}
-                      >
-                        <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
-                          <span
-                            className="font-bold underline cursor-pointer"
-                            onClick={() => {
-                              login().then(() => doSearch())
-                            }}
-                          >
-                            {m.price_check_login()}
-                          </span>{' '}
-                          {m.price_check_pseudo_login_suffix()}
-                        </DismissibleTip>
-                      </div>
-                    )}
-                    {/* This support searched item-wide instead of on its own skill:
+                      {loginRequiredPseudoIds.includes(f.id) && (
+                        <div
+                          className="px-3 pt-2 pb-2"
+                          // Match the StatFilterRow alternating background (same rowIdx)
+                          // so the tip reads as part of its pseudo's row, not a gap.
+                          style={{ background: zebraRowBg(rowIdx) }}
+                        >
+                          <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
+                            <span
+                              className="font-bold underline cursor-pointer"
+                              onClick={() => {
+                                login().then(() => doSearch())
+                              }}
+                            >
+                              {m.price_check_login()}
+                            </span>{' '}
+                            {m.price_check_pseudo_login_suffix()}
+                          </DismissibleTip>
+                        </div>
+                      )}
+                      {/* This support searched item-wide instead of on its own skill:
                         the scoped form is a `mercenary` stat group, and anonymous
                         queries only fit one. Shown once, on the first such row. */}
-                    {loginRequiredMercenaryIds[0] === f.id && (
-                      <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
-                        <DismissibleTip id="mercenary-support-login" dismissible={false}>
-                          {m.price_check_mercenary_login_prefix()}{' '}
-                          <span
-                            className="font-bold underline cursor-pointer"
-                            onClick={() => {
-                              login().then(() => doSearch())
-                            }}
-                          >
-                            {m.price_check_login_dot()}
-                          </span>
-                        </DismissibleTip>
-                      </div>
-                    )}
-                  </Fragment>
-                ))}
+                      {loginRequiredMercenaryIds[0] === f.id && (
+                        <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
+                          <DismissibleTip id="mercenary-support-login" dismissible={false}>
+                            {m.price_check_mercenary_login_prefix()}{' '}
+                            <span
+                              className="font-bold underline cursor-pointer"
+                              onClick={() => {
+                                login().then(() => doSearch())
+                              }}
+                            >
+                              {m.price_check_login_dot()}
+                            </span>
+                          </DismissibleTip>
+                        </div>
+                      )}
+                    </Fragment>
+                  )
+                })}
 
                 {/* Footer: collapse toggle on the left, range steps on the right */}
                 <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
@@ -953,6 +1021,7 @@ export function PriceCheck({
                       onClick={() => {
                         setFiltersCollapsed(false)
                         setCollapsedVisibleIndices(null)
+                        setCollapsedSections(new Set())
                       }}
                       className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
                     >
@@ -970,9 +1039,9 @@ export function PriceCheck({
                     <div
                       onClick={() => {
                         setFiltersCollapsed(true)
-                        setCollapsedVisibleIndices(
-                          new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0)),
-                        )
+                        const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
+                        addCollapsedSectionRows(visible)
+                        setCollapsedVisibleIndices(visible)
                       }}
                       className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
                     >

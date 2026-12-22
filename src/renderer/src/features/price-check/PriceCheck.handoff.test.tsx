@@ -101,12 +101,12 @@ function stubApi() {
   return api
 }
 
-function renderPriceCheck() {
+function renderPriceCheck(statFilters = FILTERS) {
   return render(
     <PoeVersionProvider version={1}>
       <PriceCheck
         item={ITEM}
-        statFilters={FILTERS}
+        statFilters={statFilters}
         league="Standard"
         poeVersion={1}
         sessionId={1}
@@ -122,6 +122,94 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
   localStorage.clear()
+})
+
+describe('PriceCheck section chevrons', () => {
+  it('collapses a section out of the search, keeps its label, and reopens it unticked', async () => {
+    const api = stubApi()
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    const label = () => screen.getByRole('button', { name: /^Explicits/ })
+    expect(label().getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.click(label())
+    expect(label().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('+80 to maximum Life')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /^Search/ }))
+    await act(async () => {})
+    const sent = api.tradeSearch.mock.calls.at(-1) as unknown as [unknown, StatFilter[]]
+    expect(sent[1].map((f) => f.enabled)).toEqual([false, false])
+
+    fireEvent.click(label())
+    expect(screen.getByText('+80 to maximum Life').previousElementSibling?.textContent).toBe('')
+  })
+
+  it('reopens collapsed sections from "more filters", still unticked', async () => {
+    stubApi()
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.click(screen.getByRole('button', { name: /^Explicits/ }))
+    fireEvent.click(screen.getByText('2 more filters'))
+    expect(screen.getByText('+80 to maximum Life').previousElementSibling?.textContent).toBe('')
+    expect(screen.getByRole('button', { name: /^Explicits/ }).getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('reopens a collapsed section when Reset ticks its rows', async () => {
+    stubApi()
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.click(screen.getByRole('button', { name: /^Explicits/ }))
+    fireEvent.click(screen.getByText('Reset'))
+    expect(screen.getByText('+80 to maximum Life').previousElementSibling?.textContent).toBe('\u2713')
+  })
+})
+
+describe('PriceCheck unused filters', () => {
+  it('hides an unticked rune the same way after a search and after "hide unused"', async () => {
+    stubApi()
+    const rune = { ...FILTERS[0], id: 'rune.stat_res', text: '+12% to Cold Resistance', type: 'rune', enabled: false }
+    renderPriceCheck([...FILTERS, rune])
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    const runeRow = () => screen.queryByText('+12% to Cold Resistance')
+    expect(runeRow()).toBeNull()
+
+    fireEvent.click(screen.getByText('1 more filter'))
+    expect(runeRow()).not.toBeNull()
+    fireEvent.click(screen.getByText(/hide unused/i))
+    expect(runeRow()).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /^Search/ }))
+    await act(async () => {})
+    expect(runeRow()).toBeNull()
+  })
+})
+
+describe('PriceCheck Reset', () => {
+  it('brings back rows that a search hid while they were unticked', async () => {
+    stubApi()
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.click(screen.getByText('+80 to maximum Life'))
+    fireEvent.click(screen.getByRole('button', { name: /^Search/ }))
+    await act(async () => {})
+    expect(screen.queryByText('+80 to maximum Life')).toBeNull()
+
+    fireEvent.click(screen.getByText('Reset'))
+    expect(screen.getByText('+80 to maximum Life').previousElementSibling?.textContent).toBe('\u2713')
+  })
+
+  it('reopens a collapsed section whose rows are unticked by default', async () => {
+    stubApi()
+    const rune = { ...FILTERS[0], id: 'rune.stat_res', text: '+12% to Cold Resistance', type: 'rune', enabled: false }
+    renderPriceCheck([...FILTERS, rune])
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.click(screen.getByText('1 more filter'))
+    fireEvent.click(screen.getByRole('button', { name: /^Runes/ }))
+    fireEvent.click(screen.getByText('+80 to maximum Life'))
+    fireEvent.click(screen.getByText('Reset'))
+    expect(screen.getByText('+12% to Cold Resistance')).not.toBeNull()
+  })
 })
 
 describe('PriceCheck trade handoff', () => {
