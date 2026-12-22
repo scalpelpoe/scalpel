@@ -4,6 +4,7 @@ import { app, ipcMain } from 'electron'
 import type { IpcMainEvent, WebContents } from 'electron'
 import { readGameConfig, resolveGameConfigPath, writeGameConfig } from '../game-config'
 import { getPoeVersion } from '../game-state'
+import { macGameDirs } from '../mac-game-dirs'
 
 const backedUp = new Set<string>()
 const subscribers = new Set<WebContents>()
@@ -13,7 +14,7 @@ let debounce: NodeJS.Timeout | null = null
 let ignoreChangesUntil = 0
 
 function currentPath(): string {
-  return resolveGameConfigPath(getPoeVersion(), app.getPath('documents'))
+  return macGameDirs(getPoeVersion())?.config ?? resolveGameConfigPath(getPoeVersion(), app.getPath('documents'))
 }
 
 function emitChange(): void {

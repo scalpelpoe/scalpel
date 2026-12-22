@@ -109,6 +109,7 @@ function windowAtPoint(x: number, y: number): BrowserWindow | null {
 }
 
 function getScaleFactor(): number {
+  if (traits.dipCoordinates) return 1
   // Use the display the game is actually on, not the primary display.
   // Multi-monitor setups with different DPIs need the correct scale factor.
   const tb = windowTracker.targetBounds
@@ -350,10 +351,17 @@ input.on(
     if (!windowTracker.inputAllowed()) return
     // Only process clicks if the overlay window is actually visible on screen
     if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) return
-    if (!isInsidePanel(e.x, e.y)) {
+    // libuiohook's X11 coordinates are relative to the first CRTC, which XWayland
+    // can move off the origin when a monitor is re-enabled (#639). Compositor
+    // backends hit-test the compositor pointer instead, and leave the panel open
+    // when it can't be read rather than trust shifted hook coordinates -- the same
+    // fail-closed rule as the game-click check above.
+    const point = traits.compositorFocus ? cursor.trackerPoint() : e
+    if (!point) return
+    if (!isInsidePanel(point.x, point.y)) {
       // A click on any visible Scalpel secondary overlay (cheat sheets etc.) is
       // an interaction with our app, not a "click outside" - don't hide.
-      if (isInsideAnySecondaryOverlay(e.x, e.y)) return
+      if (isInsideAnySecondaryOverlay(point.x, point.y)) return
       // A native <select> dropdown is open -- its option list lives outside our reported
       // panel rect, so every click on it looks like a click "outside". Bail so we don't
       // disable interactivity (click-through to PoE) or close the overlay.

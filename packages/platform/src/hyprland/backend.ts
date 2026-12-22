@@ -18,7 +18,7 @@ import {
  *  the pointer, and `grim` for capture. Requires `grim` on PATH. */
 export function createHyprlandBackend(): Backend {
   return {
-    traits: { compositorFocus: true },
+    traits: { compositorFocus: true, dipCoordinates: false, commandKey: false },
     capture: { captureGame: captureHyprlandGame, gameWindowSource: electronGameWindowSource },
     cursor: {
       screenPoint: getHyprlandCursorDip,

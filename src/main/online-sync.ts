@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
+import { onlineFiltersDir } from './mac-game-dirs'
 
 /** Map of online filter path -> last known MD5 hash */
 const knownHashes = new Map<string, string>()
@@ -24,10 +25,8 @@ interface OnlineFilterInfo {
 function scanOnlineFilters(filterDir: string): OnlineFilterInfo[] {
   const results: OnlineFilterInfo[] = []
   try {
-    const onlineDir = readdirSync(filterDir).find((f) => f.toLowerCase() === 'onlinefilters')
-    if (!onlineDir) return results
-    const onlinePath = join(filterDir, onlineDir)
-    if (!existsSync(onlinePath)) return results
+    const onlinePath = onlineFiltersDir(filterDir)
+    if (!onlinePath || !existsSync(onlinePath)) return results
 
     for (const f of readdirSync(onlinePath)) {
       const fullPath = join(onlinePath, f)

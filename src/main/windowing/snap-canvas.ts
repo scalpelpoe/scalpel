@@ -2,7 +2,7 @@ import { desktop } from '../desktop'
 import { onOverlayFailure } from './overlay-failure'
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
-import { OVERLAY_WINDOW_OPTS } from '@scalpel/platform'
+import { createPassiveOverlayWindow } from './window'
 
 /** Shared transparent click-through window used by the secondary-overlay system
  *  to render the snap-target ghost during drag. Sized to PoE's current display
@@ -62,8 +62,7 @@ function ensureCanvasWindow(): BrowserWindow {
   // A replacement for a failed canvas has not been sized or shown yet.
   canvasShown = false
   lastCanvasDisplayId = null
-  canvasWin = new BrowserWindow({
-    ...OVERLAY_WINDOW_OPTS,
+  canvasWin = createPassiveOverlayWindow({
     focusable: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

@@ -1,5 +1,7 @@
 import { desktopCapturer, screen } from 'electron'
 import { OverlayController } from 'electron-overlay-window'
+import { screenRecordingAllowed } from './macos'
+import { trackerPointToDip, trackerScale } from './tracker-space'
 import type { CaptureOptions, CaptureResult, CaptureFailure } from '../types'
 
 const MAX_CAPTURE_HEIGHT = 1080
@@ -8,16 +10,18 @@ export async function captureElectronGame(opts?: CaptureOptions): Promise<Captur
   if (!opts?.skipFocusGate && !OverlayController.targetHasFocus) return fail('focus')
   const tb = OverlayController.targetBounds
   if (!tb?.width || !tb.height) return fail('bounds')
+  if (!screenRecordingAllowed()) return fail('permission')
 
   try {
     const display = screen.getDisplayNearestPoint({ x: tb.x + tb.width / 2, y: tb.y + tb.height / 2 })
-    const sf = display.scaleFactor
-    const capScale = Math.min(1, MAX_CAPTURE_HEIGHT / tb.height)
+    const sf = trackerScale(display)
+    const physicalHeight = (tb.height / sf) * display.scaleFactor
+    const capScale = Math.min(1, MAX_CAPTURE_HEIGHT / physicalHeight)
     const sources = await desktopCapturer.getSources({
       types: ['screen'],
       thumbnailSize: {
-        width: Math.round(display.size.width * sf * capScale),
-        height: Math.round(display.size.height * sf * capScale),
+        width: Math.round(display.size.width * display.scaleFactor * capScale),
+        height: Math.round(display.size.height * display.scaleFactor * capScale),
       },
     })
     // Windows screen sources routinely report an empty display_id, so the
@@ -31,7 +35,7 @@ export async function captureElectronGame(opts?: CaptureOptions): Promise<Captur
     if (full.width === 0 || full.height === 0) return fail('empty-frame')
     const bmp = img.toBitmap() // BGRA, row-major
 
-    const winDip = screen.screenToDipPoint({ x: tb.x, y: tb.y })
+    const winDip = trackerPointToDip({ x: tb.x, y: tb.y })
     const tpdX = full.width / display.size.width
     const tpdY = full.height / display.size.height
     const ox = Math.round((winDip.x - display.bounds.x) * tpdX)

@@ -3,6 +3,7 @@ import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
 import { controllerTracker } from '../controller'
 import type { Backend, BackendId, WindowTracker } from '../types'
 import { captureElectronGame } from './capture'
+import { adoptMacOverlay, focusMacGame, trackContentBounds } from './macos'
 import { electronGameWindowSource } from './window-source'
 import { warpWindowsCursorTo } from './windows-pointer'
 import { activeWindowHandoff } from './x11-active-window'
@@ -62,11 +63,29 @@ function x11FocusHandoff(): Pick<WindowTracker, 'attach' | 'setTargetTitles' | '
   }
 }
 
+/** Overlays as non-activating panels: they take clicks and typing while the game
+ *  stays the active app, and can be shown over a fullscreen game. */
+function macOverlay(): Pick<
+  WindowTracker,
+  'attach' | 'overlayWindowOptions' | 'adoptOverlay' | 'focusOverlay' | 'focusTarget'
+> {
+  return {
+    attach: (win, titles) => {
+      trackContentBounds()
+      OverlayController.attachByTitles(win, titles)
+    },
+    overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS, type: 'panel' }),
+    adoptOverlay: adoptMacOverlay,
+    focusOverlay: (win) => win.focus(),
+    focusTarget: focusMacGame,
+  }
+}
+
 /** electron-overlay-window's native tracker with Electron capture. Cursor
  *  warping is implemented on Windows only. */
 export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend {
   return {
-    traits: { compositorFocus: false },
+    traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
     capture: { captureGame: captureElectronGame, gameWindowSource: electronGameWindowSource },
     cursor: {
       screenPoint: () => screen.getCursorScreenPoint(),
@@ -91,6 +110,7 @@ export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend
         }
       },
       ...(id === 'x11' ? x11FocusHandoff() : {}),
+      ...(id === 'macos' ? macOverlay() : {}),
     }),
   }
 }

@@ -206,3 +206,25 @@ describe('resolveClientLogPath', () => {
     ).toBe(log)
   })
 })
+
+describe('native Mac client', () => {
+  const lib = '/Users/t/Library/Application Support/Steam'
+  const install = (name: string) => `${lib}/steamapps/common/${name}`
+  const ps = (name: string) => `${install(name)}/PathOfExileClient.app/Contents/MacOS/${name} --steam\n`
+  const files = {
+    [`${lib}/steamapps`]: 'dir' as const,
+    [`${install('Path of Exile')}/Cache/Logs/Client.txt`]: '',
+    [`${install('Path of Exile 2')}/Cache/Logs/Client.txt`]: '',
+  }
+
+  it.each([
+    { poeVersion: 1 as const, name: 'Path of Exile' },
+    { poeVersion: 2 as const, name: 'Path of Exile 2' },
+  ])('finds the $name log under Cache/Logs, running or not', ({ poeVersion, name }) => {
+    const deps = { platform: 'darwin' as const, env: {}, homedir: '/Users/t', fs: fakeFs(files), poeVersion }
+    const expected = `${install(name)}/Cache/Logs/Client.txt`
+    const running = ps('Path of Exile') + ps('Path of Exile 2')
+    expect(resolveClientLogPath({ ...deps, execUtf8: () => running })).toBe(expected)
+    expect(resolveClientLogPath({ ...deps, execUtf8: () => '' })).toBe(expected)
+  })
+})

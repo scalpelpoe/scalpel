@@ -2,12 +2,25 @@ import { describe, expect, it } from 'vitest'
 import { buildSocketFilters } from './sockets'
 
 // Minimal itemInfo shape for socket tests
-function makeInfo(overrides: { sockets?: string; linkedSockets?: number; itemClass?: string; runes?: string[] } = {}) {
+function makeInfo(
+  overrides: {
+    sockets?: string
+    linkedSockets?: number
+    itemClass?: string
+    runes?: string[]
+    name?: string
+    baseType?: string
+    corrupted?: boolean
+  } = {},
+) {
   return {
     sockets: overrides.sockets ?? 'S S',
     linkedSockets: overrides.linkedSockets ?? 0,
     itemClass: overrides.itemClass ?? 'Boots',
     runes: overrides.runes,
+    name: overrides.name,
+    baseType: overrides.baseType ?? '',
+    corrupted: overrides.corrupted,
   }
 }
 
@@ -95,6 +108,61 @@ describe('buildSocketFilters - special rune deduction', () => {
     expect(runeChip).toBeDefined()
     expect(runeChip!.min).toBe(2)
     expect(runeChip!.value).toBe(2)
+  })
+})
+
+// Anyone can add sockets up to the regular max, so a min at or below it only hides
+// comparable listings. The row stays available but starts off (issue #715).
+describe('buildSocketFilters - rune socket default', () => {
+  const runeChip = (overrides: Parameters<typeof makeInfo>[0]) =>
+    buildSocketFilters(makeInfo(overrides)).find((f) => f.id === 'socket.rune_sockets')
+
+  it.each([
+    ['Boots', 'S'],
+    ['Wands', 'S'],
+    ['Tower Shields', 'S'],
+    ['Body Armours', 'S'],
+    ['Body Armours', 'S S'],
+    ['Quarterstaves', 'S S'],
+    ['Talismans', 'S S'],
+  ])('%s with "%s" is within the regular max -> off', (itemClass, sockets) => {
+    expect(runeChip({ itemClass, sockets })).toMatchObject({ enabled: false })
+  })
+
+  it.each([
+    ['Boots', 'S S', 2],
+    ['Wands', 'S S', 2],
+    ['Body Armours', 'S S S', 3],
+    ['Quarterstaves', 'S S S', 3],
+  ])('%s with "%s" is over the regular max -> on', (itemClass, sockets, min) => {
+    expect(runeChip({ itemClass, sockets })).toMatchObject({ enabled: true, min })
+  })
+
+  it('a class that normally has no sockets keeps the row on', () => {
+    expect(runeChip({ itemClass: 'Rings', baseType: 'Ruby Ring', sockets: 'S' })).toMatchObject({ enabled: true })
+  })
+
+  it('a base that always has a socket is regular at that count', () => {
+    expect(runeChip({ itemClass: 'Rings', baseType: 'Grasping Ring', sockets: 'S' })).toMatchObject({ enabled: false })
+  })
+
+  it('a unique with its own socket count is judged against that count', () => {
+    const greymake = { itemClass: 'Helmets', name: 'Greymake', baseType: 'Brimmed Helm' }
+    expect(runeChip({ ...greymake, sockets: 'S S S S' })).toMatchObject({ enabled: false })
+    expect(runeChip({ ...greymake, sockets: 'S S S S S' })).toMatchObject({ enabled: true, min: 5 })
+  })
+
+  // Sockets can no longer be added, so even a regular count separates it from a copy without.
+  it.each([
+    ['Boots', 'S', 1],
+    ['Body Armours', 'S S', 2],
+  ])('corrupted %s with "%s" -> on', (itemClass, sockets, min) => {
+    expect(runeChip({ itemClass, sockets, corrupted: true })).toMatchObject({ enabled: true, min })
+  })
+
+  // The item is still over the max; only the min drops to what trade can match.
+  it('judges the visible count, special runes included', () => {
+    expect(runeChip({ sockets: 'S S', runes: ['Can roll Decay modifiers'] })).toMatchObject({ enabled: true, min: 1 })
   })
 })
 

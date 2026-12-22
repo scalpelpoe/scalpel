@@ -29,6 +29,7 @@ import { RulerElement } from './elements/RulerElement'
 import { RadiusRingElement } from './elements/RadiusRingElement'
 import { applyRingEdit, applyRulerEdit, type RingEdit, type RulerEdit } from './tools/distance-edit'
 import { DistanceEditHandles, DISTANCE_HANDLE } from './elements/DistanceEditHandles'
+import { isMac } from '@renderer/shared/is-mac'
 import { screenToGround } from './poe-projection'
 import { cssEscape } from './css-escape'
 import { SourceGhost, SOURCE_GHOST_ID } from './elements/SourceGhost'
@@ -326,17 +327,18 @@ export function Stage({ stageRef }: { stageRef: RefObject<Konva.Stage> }): JSX.E
         }
         return
       }
-      if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z') {
+      const mod = e.ctrlKey || (isMac() && e.metaKey)
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         useWhiteboardStore.getState().undo()
         return
       }
-      if (e.ctrlKey && ((e.shiftKey && e.key.toLowerCase() === 'z') || e.key.toLowerCase() === 'y')) {
+      if (mod && ((e.shiftKey && e.key.toLowerCase() === 'z') || e.key.toLowerCase() === 'y')) {
         e.preventDefault()
         useWhiteboardStore.getState().redo()
         return
       }
-      if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'c') {
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'c') {
         const ids = useWhiteboardStore.getState().selectedIds
         if (ids.length > 0) {
           e.preventDefault()
@@ -344,7 +346,7 @@ export function Stage({ stageRef }: { stageRef: RefObject<Konva.Stage> }): JSX.E
         }
         return
       }
-      if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'v') {
+      if (mod && !e.shiftKey && e.key.toLowerCase() === 'v') {
         // Always claim the keystroke - the OS clipboard read is async and we
         // don't know yet whether it'll have anything paste-able. Letting the
         // default fire could surface a beep or paste into a focused widget

@@ -32,7 +32,11 @@ vi.mock('electron', () => ({
   screen: { getPrimaryDisplay: () => ({ id: 1, bounds: { x: 0, y: 0, width: 1920, height: 1080 } }) },
 }))
 vi.mock('../desktop', () => ({ desktop: { getGameBounds: () => null } }))
-vi.mock('@scalpel/platform', () => ({ OVERLAY_WINDOW_OPTS: {} }))
+vi.mock('../game-state', () => ({ getPoeVersion: () => 1 }))
+vi.mock('@scalpel/platform', () => ({
+  OVERLAY_WINDOW_OPTS: {},
+  platform: () => ({ windowTracker: { overlayWindowOptions: () => ({}), adoptOverlay: vi.fn() } }),
+}))
 
 import { setSnapGhost } from './snap-canvas'
 

@@ -5,6 +5,8 @@ import { posix, win32 } from 'node:path'
 import type { GameVariant } from '@shared/types'
 
 const EXE_NAME_RE = /PathOfExile/i
+/** The install folder holding a running Mac client's app bundle. */
+const MAC_INSTALL_RE = /^\s*(\/.+)\/PathOfExile[^/]*\.app\/Contents\/MacOS\//i
 const STEAM_GAME_DIR: Record<GameVariant, string> = {
   1: 'Path of Exile',
   2: 'Path of Exile 2',
@@ -93,6 +95,13 @@ function clientTxtIfExists(path: string | undefined, fs: PathResolverFs): string
   return fs.existsSync(path) ? path : null
 }
 
+/** Client.txt inside a game install: `logs` on Windows and Linux, `Cache/Logs`
+ *  in the native Mac client. */
+function clientTxtInInstall(dir: string, fs: PathResolverFs, path: PathApi): string | null {
+  const candidates = [path.join(dir, 'logs', 'Client.txt'), path.join(dir, 'Cache', 'Logs', 'Client.txt')]
+  return candidates.find((candidate) => fs.existsSync(candidate)) ?? null
+}
+
 function clientTxtBesideExe(exePath: string, fs: PathResolverFs, path: PathApi): string | null {
   if (!exePath) return null
   const candidate = path.join(path.dirname(exePath), 'logs', 'Client.txt')
@@ -144,8 +153,13 @@ function resolveDarwin(
 ): string | null {
   try {
     const out = execUtf8('ps', ['-ax', '-o', 'command='])
-    for (const line of out.split('\n')) {
-      if (!EXE_NAME_RE.test(line)) continue
+    const lines = out.split('\n').filter((line) => EXE_NAME_RE.test(line))
+    const installs = lines.map((line) => MAC_INSTALL_RE.exec(line)?.[1]).filter((dir): dir is string => !!dir)
+    for (const dir of installs.filter((d) => installMatchesVersion(d, version))) {
+      const candidate = clientTxtInInstall(dir, fs, path)
+      if (candidate) return candidate
+    }
+    for (const line of lines) {
       const exe = extractExePath(line)
       const candidate = exe ? clientTxtBesideExe(exe, fs, path) : null
       if (candidate) return candidate
@@ -153,7 +167,11 @@ function resolveDarwin(
   } catch {
     /* ps unavailable */
   }
-  return resolveFromSteamLibraries(fs, darwinSteamRoots(home, path), version, path)
+  for (const dir of macInstallDirs(home, version, fs)) {
+    const candidate = clientTxtInInstall(dir, fs, path)
+    if (candidate) return candidate
+  }
+  return null
 }
 
 function linuxSteamRoots(home: string, path: PathApi): string[] {
@@ -245,12 +263,7 @@ function extractExePath(command: string): string | null {
   return unixPathFromWineExe(command.trim())
 }
 
-function resolveFromSteamLibraries(
-  fs: PathResolverFs,
-  roots: string[],
-  version: GameVariant,
-  path: PathApi,
-): string | null {
+function steamLibraries(fs: PathResolverFs, roots: string[], path: PathApi): Set<string> {
   const libraries = new Set<string>()
   for (const root of roots) {
     if (fs.existsSync(path.join(root, 'steamapps'))) libraries.add(root)
@@ -266,14 +279,33 @@ function resolveFromSteamLibraries(
       libraries.add(m[1].replace(/\\\\/g, '/'))
     }
   }
+  return libraries
+}
 
+/** Folders a Mac client of `version` may be installed in: Steam libraries, then
+ *  the data folder of the standalone client. */
+export function macInstallDirs(home: string, version: GameVariant, fs: PathResolverFs = defaultFs): string[] {
+  const name = STEAM_GAME_DIR[version]
+  const libraries = [...steamLibraries(fs, darwinSteamRoots(home, posix), posix)]
+  return [
+    ...libraries.map((lib) => posix.join(lib, 'steamapps', 'common', name)),
+    posix.join(home, 'Library', 'Application Support', name),
+  ]
+}
+
+function resolveFromSteamLibraries(
+  fs: PathResolverFs,
+  roots: string[],
+  version: GameVariant,
+  path: PathApi,
+): string | null {
   // Only the attached game's install qualifies: a wrong-game Client.txt
   // would latch for the whole session (startClientLogWatcher never
   // re-resolves), which is worse than null - null retries on next attach.
   const name = STEAM_GAME_DIR[version]
-  for (const lib of libraries) {
-    const candidate = path.join(lib, 'steamapps', 'common', name, 'logs', 'Client.txt')
-    if (fs.existsSync(candidate)) return candidate
+  for (const lib of steamLibraries(fs, roots, path)) {
+    const candidate = clientTxtInInstall(path.join(lib, 'steamapps', 'common', name), fs, path)
+    if (candidate) return candidate
   }
   return null
 }

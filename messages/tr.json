@@ -261,6 +261,7 @@
   "banner_update_ready": "Scalpel Güncellemesi Hazır (v{version}) - uygulamak için yeniden başlatın",
   "banner_downloading": "v{version} indiriliyor... %{progress}",
   "banner_update_linux_manual": "AppImage dosyanızı elle değiştirin veya paket yöneticiniz üzerinden güncelleyin.",
+  "banner_update_mac_manual": "Yeni sürümü indirin ve Uygulamalar klasörünüzdeki Scalpel'i değiştirin.",
   "banner_view_release": "Sürümü görüntüle",
   "banner_update_available": "Scalpel Güncellemesi Mevcut (v{version})",
   "banner_updated_to": "v{version} sürümüne güncellendi",

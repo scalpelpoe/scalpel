@@ -68,6 +68,9 @@ export interface KeyCombo {
    *  position, which the input hook may report differently under the active
    *  layout - resolve it with `input.layoutKeycode` before comparing. */
   physical?: true
+  /** Bound to the literal Control key, alone or together with CommandOrControl.
+   *  Only macOS, where those are different keys, tells them apart. */
+  literalCtrl?: 'only' | 'with-command'
 }
 
 const MODIFIER_PREFIX = /^(CommandOrControl|Control|Ctrl|Command|Shift|Alt|Option)\+/
@@ -79,6 +82,8 @@ const MODIFIER_PREFIX = /^(CommandOrControl|Control|Ctrl|Command|Shift|Alt|Optio
  */
 export function parseAccelerator(accelerator: string): KeyCombo | null {
   let ctrl = false
+  let command = false
+  let literalCtrl = false
   let shift = false
   let alt = false
   let rest = accelerator.replace(/\s+/g, '')
@@ -88,18 +93,23 @@ export function parseAccelerator(accelerator: string): KeyCombo | null {
     const mod = match[1]
     if (mod === 'Shift') shift = true
     else if (mod === 'Alt' || mod === 'Option') alt = true
-    else ctrl = true
+    else {
+      ctrl = true
+      if (mod === 'Control' || mod === 'Ctrl') literalCtrl = true
+      else command = true
+    }
     rest = rest.slice(match[0].length)
     match = rest.match(MODIFIER_PREFIX)
   }
 
+  const literal: Pick<KeyCombo, 'literalCtrl'> = literalCtrl ? { literalCtrl: command ? 'with-command' : 'only' } : {}
   const physical = decodePhysicalToken(rest)
   if (physical) {
     const keycode = CODE_TO_UIOHOOK[physical.code] ?? 0
-    return keycode ? { keycode, ctrl, shift, alt, physical: true } : null
+    return keycode ? { keycode, ctrl, shift, alt, physical: true, ...literal } : null
   }
   const keycode = KEY_MAP[rest] ?? 0
-  return keycode ? { keycode, ctrl, shift, alt } : null
+  return keycode ? { keycode, ctrl, shift, alt, ...literal } : null
 }
 
 /**

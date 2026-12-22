@@ -99,7 +99,7 @@ export function isInsideAnySecondaryOverlay(physX: number, physY: number): boole
   for (const state of overlays.values()) {
     if (!state.win || state.win.isDestroyed() || !state.win.isVisible()) continue
     const b = state.win.getBounds()
-    const sf = screen.getDisplayNearestPoint({ x: b.x, y: b.y }).scaleFactor
+    const sf = platform().traits.dipCoordinates ? 1 : screen.getDisplayNearestPoint({ x: b.x, y: b.y }).scaleFactor
     const left = b.x * sf
     const top = b.y * sf
     const right = left + b.width * sf

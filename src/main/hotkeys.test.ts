@@ -31,7 +31,7 @@ const overlayControllerState: { targetHasFocus: boolean; events: EventEmitter; t
 }
 
 const uiohookState: { listeners: Record<string, Array<(e: unknown) => void>> } = { listeners: {} }
-const keyMock = { Escape: 1, Ctrl: 2, Alt: 3, Shift: 4, ShiftRight: 5, C: 6 }
+const keyMock = { Escape: 1, Ctrl: 2, Alt: 3, Shift: 4, ShiftRight: 5, C: 6, D: 7, Meta: 8, MetaRight: 9 }
 const inputMock = {
   on: (event: string, handler: (e: unknown) => void) => {
     ;(uiohookState.listeners[event] ??= []).push(handler)
@@ -44,7 +44,13 @@ const inputMock = {
   physicallyHeld: vi.fn((_key: number): boolean | null => null),
 }
 
-function emitKeydown(e: { keycode: number; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }): void {
+function emitKeydown(e: {
+  keycode: number
+  ctrlKey: boolean
+  shiftKey: boolean
+  altKey: boolean
+  metaKey?: boolean
+}): void {
   for (const handler of uiohookState.listeners.keydown ?? []) handler(e)
 }
 
@@ -67,7 +73,14 @@ const focusMockState: { scalpelBrowserWindowFocused: boolean } = {
 
 // Whether the compositor owns overlay focus, and whether it still allows input.
 // Mocked rather than derived from the environment so no test shells out to hyprctl.
-const platformMockState = { compositorFocus: false, inputAllowed: true }
+const platformMockState = {
+  compositorFocus: false,
+  commandKey: false,
+  inputAllowed: true,
+  trackerPoint: null as { x: number; y: number } | null,
+}
+// Like the real backends: only a compositor-focus backend has a tracker point.
+const trackerPointMock = vi.fn(() => (platformMockState.compositorFocus ? platformMockState.trackerPoint : null))
 
 vi.mock('electron', () => ({
   ipcMain: { on: vi.fn(), handle: vi.fn() },
@@ -89,7 +102,11 @@ vi.mock('@scalpel/platform', () => ({
       get compositorFocus() {
         return platformMockState.compositorFocus
       },
+      get commandKey() {
+        return platformMockState.commandKey
+      },
     },
+    cursor: { trackerPoint: () => trackerPointMock() },
     windowTracker: {
       get targetHasFocus() {
         return overlayControllerState.targetHasFocus
@@ -148,7 +165,10 @@ async function loadHotkeys(onEscape: () => void) {
   windowingMockState.hideFocusedOrAnyVisibleSecondaryOverlay.mockReturnValue(false)
   focusMockState.scalpelBrowserWindowFocused = false
   platformMockState.compositorFocus = false
+  platformMockState.commandKey = false
   platformMockState.inputAllowed = true
+  platformMockState.trackerPoint = null
+  trackerPointMock.mockClear()
 
   const hotkeys = await import('./hotkeys')
   hotkeys.startHotkeyListener(() => {})
@@ -186,6 +206,126 @@ describe('Hyprland dialog shortcut dismissal', () => {
     hotkeys.setHotkey('Ctrl+C')
     activeGlobalShortcuts.get('Ctrl+C')?.()
     expect(close).toHaveBeenCalledOnce()
+  })
+})
+
+describe('Command key platforms', () => {
+  const D = { keycode: keyMock.D, ctrlKey: false, shiftKey: false, altKey: false, metaKey: false }
+
+  async function loadMac() {
+    const hotkeys = await loadHotkeys(() => {})
+    platformMockState.commandKey = true
+    overlayControllerState.targetHasFocus = true
+    inputMock.keyToggle.mockReset()
+    inputMock.keyTap.mockReset()
+    return hotkeys
+  }
+
+  it('copies with Control while the user still holds Command', async () => {
+    const hotkeys = await loadMac()
+    emitKeydown({ ...D, keycode: keyMock.Meta, metaKey: true })
+    const sent: string[] = []
+    inputMock.keyToggle.mockImplementation((key: number, state: string) => sent.push(`${key}:${state}`))
+    inputMock.keyTap.mockImplementation((key: number) => sent.push(`${key}:tap`))
+    await hotkeys.sendCtrlCToPoE()
+    expect(sent).toEqual([`${keyMock.Ctrl}:down`, `${keyMock.C}:tap`, `${keyMock.Ctrl}:up`])
+  })
+
+  it('never leaves an injected modifier down after Shift was held', async () => {
+    const hotkeys = await loadMac()
+    emitKeydown({ ...D, keycode: keyMock.Shift, shiftKey: true })
+    await hotkeys.sendCtrlCToPoE()
+    expect(inputMock.keyToggle).not.toHaveBeenCalledWith(keyMock.Shift, 'down')
+  })
+
+  it.each([
+    { accelerator: 'CommandOrControl+D', held: { metaKey: true }, fires: true },
+    { accelerator: 'CommandOrControl+D', held: { ctrlKey: true }, fires: false },
+    { accelerator: 'Control+D', held: { ctrlKey: true }, fires: true },
+    { accelerator: 'Control+D', held: { metaKey: true }, fires: false },
+    { accelerator: 'CommandOrControl+Control+D', held: { metaKey: true, ctrlKey: true }, fires: true },
+    { accelerator: 'CommandOrControl+Control+D', held: { ctrlKey: true }, fires: false },
+    { accelerator: 'CommandOrControl+Control+D', held: { metaKey: true }, fires: false },
+  ])('matches $accelerator against $held: $fires', async ({ accelerator, held, fires }) => {
+    const hotkeys = await loadMac()
+    const onPriceCheck = vi.fn()
+    hotkeys.setPriceCheckHandler(onPriceCheck)
+    hotkeys.setPriceCheckHotkey(accelerator)
+    emitKeydown({ ...D, ...held })
+    expect(onPriceCheck).toHaveBeenCalledTimes(fires ? 1 : 0)
+  })
+})
+
+describe('stash tab scrolling', () => {
+  // The stash grid covers the left side of this window; (1500, 700) is beside it.
+  const outsideGrid = { x: 1500, y: 700 }
+  const insideGrid = { x: 300, y: 500 }
+
+  async function setUpScroll(compositor: boolean, tracker: { x: number; y: number } | null) {
+    const hotkeys = await loadHotkeys(() => {})
+    hotkeys.setStashScrollEnabled(true)
+    overlayControllerState.targetHasFocus = true
+    overlayControllerState.targetBounds = { x: 0, y: 0, width: 1920, height: 1080 }
+    platformMockState.compositorFocus = compositor
+    platformMockState.trackerPoint = tracker
+    inputMock.keyTap.mockClear()
+  }
+
+  function scroll(hook: { x: number; y: number }) {
+    for (const listener of uiohookState.listeners.wheel ?? [])
+      listener({ ...hook, rotation: 1, ctrlKey: true, shiftKey: false, altKey: false })
+  }
+
+  afterEach(() => {
+    overlayControllerState.targetBounds = null
+    vi.useRealTimers()
+  })
+
+  it.each([
+    {
+      name: 'uses hook coordinates off a compositor backend',
+      compositor: false,
+      tracker: null,
+      hook: outsideGrid,
+      taps: 1,
+    },
+    { name: 'does not tap over the stash grid', compositor: false, tracker: null, hook: insideGrid, taps: 0 },
+    {
+      name: 'taps beside the grid when hook coordinates are shifted (#639)',
+      compositor: true,
+      tracker: outsideGrid,
+      hook: { x: -1940, y: 700 },
+      taps: 1,
+    },
+    {
+      name: 'does not tap when only the hook coordinates are beside the grid',
+      compositor: true,
+      tracker: insideGrid,
+      hook: outsideGrid,
+      taps: 0,
+    },
+    {
+      name: 'does not trust hook coordinates when the compositor pointer cannot be read',
+      compositor: true,
+      tracker: null,
+      hook: outsideGrid,
+      taps: 0,
+    },
+  ])('$name', async ({ compositor, tracker, hook, taps }) => {
+    await setUpScroll(compositor, tracker)
+    scroll(hook)
+    expect(inputMock.keyTap).toHaveBeenCalledTimes(taps)
+  })
+
+  it('reads the compositor pointer once per scroll burst', async () => {
+    vi.useFakeTimers()
+    await setUpScroll(true, outsideGrid)
+    for (let i = 0; i < 5; i++) scroll(outsideGrid)
+    expect(inputMock.keyTap).toHaveBeenCalledTimes(5)
+    expect(trackerPointMock).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(100)
+    scroll(outsideGrid)
+    expect(trackerPointMock).toHaveBeenCalledTimes(2)
   })
 })
 

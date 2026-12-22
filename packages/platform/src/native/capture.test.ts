@@ -15,6 +15,8 @@ const mock = vi.hoisted(() => {
 
 vi.mock('electron', () => ({
   desktopCapturer: { getSources: mock.getSources },
+  // Read only on a macOS host.
+  systemPreferences: { getMediaAccessStatus: () => 'granted' },
   screen: {
     getDisplayNearestPoint: mock.getDisplayNearestPoint,
     screenToDipPoint: mock.screenToDipPoint,
