@@ -69,6 +69,8 @@ const facade: Platform = {
       return activeInput().seesInjectedKeys
     },
     physicallyHeld: (key) => activeInput().physicallyHeld(key),
+    mousePolled: () => activeInput().mousePolled(),
+    layoutKeycode: (positionKeycode) => activeInput().layoutKeycode(positionKeycode),
   },
   shortcuts: {
     register: (accelerator, callback) => activeShortcuts().register(accelerator, callback),

@@ -93,7 +93,7 @@ export function createWaylandBackend(): Backend {
   }
 
   return {
-    traits: { compositorFocus: false, awaitFocusBeforeCopy: kde },
+    traits: { compositorFocus: false, dipCoordinates: true, commandKey: false, awaitFocusBeforeCopy: kde },
     input,
     shortcuts,
     clipboard,
