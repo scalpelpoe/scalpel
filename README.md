@@ -35,6 +35,14 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 
 Pre-built releases are available on the [Releases](https://github.com/scalpelpoe/scalpel/releases) page.
 
+### macOS (alpha, Apple Silicon)
+
+Download `Scalpel-arm64.dmg` from the Releases page and drag Scalpel into your Applications folder.
+
+- On first launch, macOS blocks the app. Allow it in System Settings → Privacy & Security.
+- Grant Accessibility when asked. You need to grant it again after each update.
+- PoE2 on macOS is untested. Let us know how it goes.
+
 ### Arch Linux (AUR)
 
 Scalpel is also available on the AUR:
