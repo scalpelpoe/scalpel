@@ -2,6 +2,7 @@ import { desktopCapturer, screen } from 'electron'
 import { OverlayController, type waylandNative } from 'electron-overlay-window'
 import { matchGameWindowSource } from '../native/window-source'
 import type { CaptureFailure, CaptureOptions, CaptureResult, GameCapture } from '../types'
+import { captureKWinArea } from './kwin-capture'
 
 const MAX_CAPTURE_HEIGHT = 1080
 
@@ -28,9 +29,12 @@ export function createWaylandCapture(
           frame: { data: shot.data, width: shot.width, height: shot.height, gameSize, scale: shot.width / tb.width },
         }
       }
-      // KWin's portal opens a source picker on every request, and its sources
-      // carry no window titles to match the game by.
-      if (kde) return fail('no-source')
+      if (kde) {
+        const frame = await captureKWinArea(tb, OverlayController.targetHasFocus)
+        if (!frame) return fail('no-source')
+        if (!opts?.skipFocusGate && !OverlayController.targetHasFocus) return fail('focus')
+        return { frame }
+      }
 
       try {
         const display = screen.getDisplayNearestPoint({ x: tb.x + tb.width / 2, y: tb.y + tb.height / 2 })
