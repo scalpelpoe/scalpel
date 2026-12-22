@@ -137,7 +137,8 @@ export function TradeListings({
                           if (poeVersion === 2) {
                             return (
                               <RuneSocketOverlayPoe2
-                                count={sockets.length}
+                                sockets={sockets}
+                                hideBondedMods={hideBondedMods}
                                 itemClass={itemClass}
                                 itemName={itemName}
                                 sz={sz}

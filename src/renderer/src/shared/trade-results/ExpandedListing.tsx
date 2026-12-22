@@ -7,7 +7,7 @@ import { ModLine } from './ModLine'
 import { listingMods, type ModSearch } from './listing-mods'
 import { RARITY_COLORS, MOD_COLORS, getItemSize } from './constants'
 import { RuneSocketOverlayPoe2 } from '../../components/sockets/RuneSocketOverlay.poe2'
-import { SocketOverlayPoe1, type SocketSpec } from '../../components/sockets/SocketOverlay.poe1'
+import { SocketOverlayPoe1 } from '../../components/sockets/SocketOverlay.poe1'
 import { usePoeVersion } from '../poe-version-context'
 import { isSkillGem } from '@shared/poe-item'
 import { m } from '@shared/paraglide/messages.js'
@@ -117,7 +117,12 @@ export function ExpandedListing({
             <img src={l.icon} alt="" className="relative object-contain" style={{ width: artW, height: artH }} />
             {d.sockets && d.sockets.length > 0 && (
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <SocketOverlay sockets={d.sockets} itemClass={itemClass} itemName={d.name || itemName} />
+                <SocketOverlay
+                  sockets={d.sockets}
+                  itemClass={itemClass}
+                  itemName={d.name || itemName}
+                  hideBondedMods={hideBondedMods}
+                />
               </div>
             )}
           </div>
@@ -422,17 +427,28 @@ function SocketOverlay({
   sockets,
   itemClass,
   itemName,
+  hideBondedMods,
 }: {
-  sockets: SocketSpec[]
+  sockets: NonNullable<NonNullable<Listing['itemData']>['sockets']>
   itemClass: string
   itemName: string
+  hideBondedMods?: boolean
 }): JSX.Element | null {
   const poeVersion = usePoeVersion()
   const sz = 20,
     gap = 5
 
   if (poeVersion === 2) {
-    return <RuneSocketOverlayPoe2 count={sockets.length} itemClass={itemClass} itemName={itemName} sz={sz} gap={gap} />
+    return (
+      <RuneSocketOverlayPoe2
+        sockets={sockets}
+        hideBondedMods={hideBondedMods}
+        itemClass={itemClass}
+        itemName={itemName}
+        sz={sz}
+        gap={gap}
+      />
+    )
   }
 
   return <SocketOverlayPoe1 sockets={sockets} itemClass={itemClass} itemName={itemName} sz={sz} gap={gap} linkPx={5} />

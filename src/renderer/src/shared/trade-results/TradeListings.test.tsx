@@ -7,6 +7,7 @@ import type { Listing } from '../trade-types'
 import { type TradeActionStatus, TradeListings } from './TradeListings'
 import { buildModSearch } from './listing-mods'
 import { ModLine } from './ModLine'
+import { PoeVersionProvider } from '../poe-version-context'
 
 const LISTING: Listing = {
   id: 'listing-1',
@@ -136,6 +137,43 @@ describe('TradeListings modifier display', () => {
     expect(extra.textContent).toContain('+54 to maximum Life')
     fireEvent.mouseEnter(extra)
     expect(screen.getByText(/Prefix "Healthy"/).style.opacity).toBe('1')
+  })
+})
+
+describe('TradeListings socketed runes', () => {
+  afterEach(cleanup)
+
+  it('shows the rune in its socket, its matching effect on hover, and still expands on click', async () => {
+    const rune = {
+      name: 'Perfect Iron Rune',
+      socketedIcon: 'socketed.png',
+      mods: ['Martial Weapon: 20% increased Physical Damage', 'Armour: 20% increased Armour'],
+      bondedMods: ['Bonded:', 'Armour:', '+20 to maximum Life'],
+    }
+    const setExpandedListing = vi.fn()
+    const props = {
+      listings: [{ ...LISTING, icon: 'art.png', itemData: { sockets: [{ group: 0, sColour: '', rune }] } }],
+      total: 1,
+      itemClass: 'Boots',
+      itemName: 'Test Boots',
+      itemRarity: 'Rare',
+      expandedListing: null,
+      setExpandedListing,
+      priceChipMinWidth: 64,
+      queryId: 'query-1',
+      league: 'Standard',
+    }
+    const { rerender } = render(<TradeListings {...props} />, {
+      wrapper: ({ children }) => <PoeVersionProvider version={2}>{children}</PoeVersionProvider>,
+    })
+    const art = screen.getByRole('img', { name: rune.name })
+    fireEvent.mouseEnter(art)
+    const tip = await screen.findByTestId('hover-tooltip')
+    expect(tip.textContent).toBe('Perfect Iron Rune20% increased ArmourBonded: +20 to maximum Life')
+    rerender(<TradeListings {...props} hideBondedMods />)
+    expect(tip.textContent).toBe('Perfect Iron Rune20% increased Armour')
+    fireEvent.click(art)
+    expect(setExpandedListing).toHaveBeenCalledWith(LISTING.id)
   })
 })
 

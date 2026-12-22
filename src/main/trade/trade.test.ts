@@ -342,6 +342,49 @@ describe('parseFetchedListings', () => {
     expect(listing.itemData?.explicitMods).toEqual(['Attacks with this Weapon deal Double Damage'])
   })
 
+  it('attaches each PoE2 rune to the socket it sits in', () => {
+    const rune = {
+      typeLine: 'Perfect Iron Rune',
+      icon: 'icon.png',
+      socketedIcon: 'socketed.png',
+      socket: 1,
+      explicitMods: [{ description: 'Armour: 20% increased [Armour|Armour]' }],
+      bondedMods: ['[ShamanOnlyMods|Bonded]:', '+20 to maximum Life'],
+    }
+    const entry = {
+      id: 'r1',
+      listing: baseListing,
+      item: {
+        sockets: [
+          { group: 0, type: 'rune' },
+          { group: 1, type: 'rune' },
+          { group: 2, type: 'gem' },
+        ],
+        socketedItems: [rune, { typeLine: 'Spear Throw' }, { typeLine: 'Some Gem', socket: 2 }],
+      },
+    } as unknown as FetchEntry
+    const before = structuredClone(entry)
+
+    const [listing] = parseFetchedListings([entry])
+
+    expect(listing.itemData?.sockets).toEqual([
+      { group: 0, type: 'rune' },
+      {
+        group: 1,
+        type: 'rune',
+        rune: {
+          name: 'Perfect Iron Rune',
+          icon: 'icon.png',
+          socketedIcon: 'socketed.png',
+          mods: ['Armour: 20% increased Armour'],
+          bondedMods: ['Bonded:', '+20 to maximum Life'],
+        },
+      },
+      { group: 2, type: 'gem' },
+    ])
+    expect(entry).toEqual(before)
+  })
+
   it('parses PoE2 object-shaped explicit mods without throwing, extracting text + inline tiers', () => {
     const entry: FetchEntry = {
       id: 'a1',
@@ -765,6 +808,30 @@ describe('fetchMoreListings (pagination mapper)', () => {
     expect(listings[0].itemData?.fracturedMods).toEqual(['+26% to Chaos Resistance'])
     expect(listings[0].itemData?.modStatIds?.fractured['+26% to Chaos Resistance']).toBe('explicit.stat_chaos')
     expect(listings[0].itemData?.explicitMods).toEqual(['+34 to maximum Life', '+26% to Chaos Resistance'])
+  })
+
+  it('keeps sockets and their runes past the first page (#725)', async () => {
+    mockFetchBody = JSON.stringify({
+      result: [
+        {
+          id: 'p3',
+          listing: { account: { name: 'A' }, price: { amount: 1, currency: 'exalted' } },
+          item: {
+            typeLine: 'Vile Robe',
+            baseType: 'Vile Robe',
+            frameType: 2,
+            sockets: [
+              { group: 0, type: 'rune' },
+              { group: 1, type: 'rune' },
+            ],
+            socketedItems: [{ typeLine: 'Perfect Iron Rune', socket: 1 }],
+          },
+        },
+      ],
+    })
+
+    const { listings } = await fetchMoreListings('query-id', ['p3'])
+    expect(listings[0].itemData?.sockets?.map((s) => s.rune?.name)).toEqual([undefined, 'Perfect Iron Rune'])
   })
 })
 
