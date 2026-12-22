@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Privacy Policy · Scalpel Stream</title>
+    <title>Privacy Policy · Scalpel</title>
     <link rel="icon" href="/logo.png" />
     <link rel="stylesheet" href="/site.css" />
     <style>
@@ -16,17 +16,23 @@
     <div class="sc-home">
       <main class="sc-main">
         <div class="sc-doc">
-          <div class="sc-kicker" style="margin-bottom: 10px">Scalpel Stream</div>
+          <div class="sc-kicker" style="margin-bottom: 10px">Scalpel</div>
           <h1 class="sc-h2">Privacy Policy</h1>
-          <p class="sc-dim" style="font-size: 13px; margin: 8px 0 28px">Last updated 9 December 2026</p>
+          <p class="sc-dim" style="font-size: 13px; margin: 8px 0 28px">Last updated 22 December 2026</p>
           <p>
             Scalpel is free, open-source software (<a href="https://github.com/scalpelpoe/scalpel">source code</a>,
-            AGPL-3.0) made by volunteers. It is not a business and sells nothing. This policy covers Scalpel Stream: the
-            Stream feature of the Scalpel desktop app, the Scalpel Stream Twitch extension, and the gear pages at
-            live.scalpel.fourth.party.
+            AGPL-3.0) made by volunteers. It is not a business and sells nothing. This policy covers two parts of it:
           </p>
+          <ul>
+            <li>
+              <a href="#stream">Scalpel Stream</a>: the Stream feature of the Scalpel desktop app, the Scalpel Stream Twitch
+              extension, and the gear pages at live.scalpel.fourth.party.
+            </li>
+            <li><a href="#trade">Scalpel Trade</a>: the browser extension for Chrome, Edge and Firefox.</li>
+          </ul>
 
-          <h2>What is stored</h2>
+          <h2 id="stream">Scalpel Stream</h2>
+          <h3>What is stored</h3>
           <p>Only for streamers who turn Scalpel Stream on:</p>
           <ul>
             <li>A random profile ID, and a hash of the key Scalpel uses to publish to it.</li>
@@ -39,13 +45,13 @@
             </li>
           </ul>
 
-          <h2>Viewers</h2>
+          <h3>Viewers</h3>
           <p>
-            The extension and the gear pages have no accounts, set no cookies, and use no analytics or advertising. Twitch
+            The Twitch extension and the gear pages have no accounts, set no cookies, and use no analytics or advertising. Twitch
             gives the extension a token that proves a request comes from Twitch; viewer identities are not stored.
           </p>
 
-          <h2>Third parties</h2>
+          <h3>Third parties</h3>
           <ul>
             <li>
               Cloudflare hosts the service and keeps standard request logs, including IP addresses, under
@@ -66,15 +72,79 @@
           </ul>
           <p>Nothing is sold or shared with anyone else.</p>
 
-          <h2>Keeping and deleting data</h2>
+          <h3>Keeping and deleting data</h3>
           <p>
             Stored data stays until you delete it. "Remove my Scalpel Stream data" in Scalpel (Settings, Stream) deletes
-            your profile, every snapshot and any Twitch link. "Unlink this channel" in the extension's configuration removes
-            just the Twitch link. Cloudflare's logs expire on Cloudflare's schedule.
+            your profile, every snapshot and any Twitch link. "Unlink this channel" in the Twitch extension's configuration
+            removes just the Twitch link. Cloudflare's logs expire on Cloudflare's schedule.
+          </p>
+
+          <h2 id="trade">Scalpel Trade</h2>
+          <p>
+            Scalpel Trade is a browser extension for the Path of Exile trade sites. It has no account, no analytics and no
+            ads. Nothing it reads or saves is sent to us.
+          </p>
+
+          <h3>What it reads</h3>
+          <p>
+            On the trade pages you open, it reads your searches and the listings the page loads: items, prices, and seller
+            account and character names. It needs them to show its features on the page. It does not read your cookies, your
+            password or your sign-in.
+          </p>
+
+          <h3>What it saves</h3>
+          <p>These are saved in your browser, on your computer:</p>
+          <ul>
+            <li>Your bookmarks, folders and search history.</li>
+            <li>The listings you pin, with the seller's account and character name.</li>
+            <li>Your settings, including the live searches you mute.</li>
+            <li>A copy of the price and trade site data it downloads.</li>
+            <li>In Chrome and Edge, a random ID that tells Scalpel which browser is connected.</li>
+          </ul>
+          <p>
+            You can delete bookmarks, history and pins in the sidebar. If you remove the extension, your browser deletes
+            all of it. Backups you export are yours to keep or delete.
+          </p>
+
+          <h3>What it shares with the Scalpel app</h3>
+          <p>
+            In Chrome and Edge, it connects to the Scalpel app if the app is running on the same computer. This connection
+            does not use the internet.
+          </p>
+          <ul>
+            <li>
+              It sends Scalpel the new listings from your live searches: the search, the item, its price, and the seller's
+              account and character name. Scalpel shows them in game and forgets them when it closes.
+            </li>
+            <li>It also sends the random ID above and its version number.</li>
+            <li>Scalpel sends back the item you price checked, its search filters and the search to open.</li>
+          </ul>
+          <p>
+            To turn this off, open Scalpel's settings, go to Trade, and turn off "Connect to the Scalpel Trade browser
+            extension".
+          </p>
+
+          <h3>What it downloads</h3>
+          <ul>
+            <li>Prices from poe.ninja. The request says which game and league you are looking at.</li>
+            <li>Trade site and mod tier data from Scalpel's repository on GitHub.</li>
+            <li>Item art from web.poecdn.com (Grinding Gear Games).</li>
+          </ul>
+          <p>
+            Like any website, these services see your IP address. The extension does not send them your searches,
+            bookmarks or listings.
+          </p>
+
+          <h3>Limited use</h3>
+          <p>
+            Scalpel Trade uses this data only for the features you see. It is not sold, used for ads, or read by us. The use
+            of information received from Google APIs will adhere to the
+            <a href="https://developer.chrome.com/docs/webstore/program-policies/limited-use">Chrome Web Store User Data Policy</a>,
+            including the Limited Use requirements.
           </p>
 
           <h2>Children</h2>
-          <p>Scalpel Stream is not directed at children under 13.</p>
+          <p>Scalpel Stream and Scalpel Trade are not directed at children under 13.</p>
 
           <h2>Changes</h2>
           <p>Changes are posted on this page with a new date.</p>

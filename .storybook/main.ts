@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import type { StorybookConfig } from '@storybook/react-vite'
+import type { AcceptedPlugin } from 'postcss'
+import { shadowScope } from '../packages/trade-extension/postcss-shadow'
 
 // Read rather than import: Storybook evaluates this file through an ESM loader
 // that rejects JSON imports without an import attribute.
@@ -13,7 +16,11 @@ const appVersion = (JSON.parse(readFileSync(new URL('../package.json', import.me
  *  whose visual state we want to iterate on without spinning up the full overlay
  *  flow. */
 const config: StorybookConfig = {
-  stories: ['../src/renderer/src/**/*.stories.@(ts|tsx)', '../packages/stream-viewer/src/**/*.stories.@(ts|tsx)'],
+  stories: [
+    '../src/renderer/src/**/*.stories.@(ts|tsx)',
+    '../packages/stream-viewer/src/**/*.stories.@(ts|tsx)',
+    '../packages/trade-extension/src/**/*.stories.@(ts|tsx)',
+  ],
   framework: {
     name: '@storybook/react-vite',
     options: {},
@@ -43,6 +50,9 @@ const config: StorybookConfig = {
       ...(config.define ?? {}),
       __APP_VERSION__: JSON.stringify(appVersion),
     }
+    // The app's PostCSS chain, plus the trade extension's shadow-root mapping of the same stylesheet.
+    const { plugins } = createRequire(import.meta.url)('../postcss.config.js') as { plugins: AcceptedPlugin[] }
+    config.css = { ...(config.css ?? {}), postcss: { plugins: [...plugins, shadowScope()] } }
     return config
   },
 }

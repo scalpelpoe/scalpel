@@ -252,6 +252,10 @@ export interface TradeResult {
    *  group, and anonymous queries only fit one. The rows still filtered, just
    *  item-wide instead of per-skill. Absent when nothing was degraded. */
   loginRequiredMercenaryIds?: string[]
+  /** Indexes into the searched statFilters of the rows whose value reached the search body
+   *  (see buildTradeQuery). The trade-site card lists only these rows. Indexes, not ids:
+   *  some producers emit two rows on one stat id where only one is sent. */
+  sentFilterIndexes?: number[]
 }
 
 export interface BulkExchangeListing {
@@ -470,11 +474,30 @@ function categoryFor(url: string): RateLimitCategory {
 // A genuinely logged-in POESESSID still has to reach the API for weighted-sum
 // searches, so the auth flow pushes it here and we attach it by hand.
 let tradeAuthCookie: string | null = null
+let onTradeLoginChange: (() => void) | null = null
 
 /** Set (on confirmed login) or clear (logout / failed auth check) the
  *  POESESSID attached to trade API requests. */
 export function setTradeAuthCookie(value: string | null): void {
+  const was = hasTradeLogin()
   tradeAuthCookie = value
+  if (hasTradeLogin() === was) return
+  try {
+    onTradeLoginChange?.()
+  } catch (err) {
+    // This runs inside login checks and trade requests: a listener must not fail them.
+    console.error('[trade] login listener failed', err)
+  }
+}
+
+/** Called when trade requests start or stop carrying a login, not when one session replaces another. */
+export function setOnTradeLoginChange(fn: (() => void) | null): void {
+  onTradeLoginChange = fn
+}
+
+/** Trade requests carry a confirmed login. False until some login check has run. */
+export function hasTradeLogin(): boolean {
+  return tradeAuthCookie !== null
 }
 
 // ─── HTTP helpers ─────────────────────────────────────────────────────────────
@@ -755,6 +778,8 @@ export type TradeQueryItem = {
 export interface BuiltTradeQuery {
   body: { query: Record<string, unknown>; sort: { price: 'asc' } }
   loginRequiredField: { loginRequiredPseudoIds?: string[]; loginRequiredMercenaryIds?: string[] }
+  /** Indexes of the statFilters rows whose value reached the body, ascending. */
+  sentFilterIndexes: number[]
 }
 
 /** Pure, synchronous query builder behind searchTrade. Stats must already be loaded. */
@@ -771,6 +796,23 @@ export function buildTradeQuery(
   const isDivCard = item.itemClass === 'Divination Cards'
   const query: Record<string, unknown> = {
     status: { option: isDivCard ? 'available' : tradeStatus },
+  }
+
+  // Rows whose value lands in the body, for the trade-site card (sentFilterIndexes). Marked where
+  // each value is written, not where it is read, so the card can't drift from the search. Rows,
+  // not ids: a Shako twin or a support under two skills shares an id with a row that isn't sent.
+  const sentRows = new Set<StatFilter>()
+  const sent = (f: StatFilter): void => {
+    sentRows.add(f)
+  }
+  // query.type is last-write-wins: a later chip (chart zone, scrying area, mercenary build)
+  // replaces the base-type/rune type, and the replaced rows no longer reach the body.
+  let typeRows: StatFilter[] = []
+  const setTypeFrom = (type: unknown, ...rows: StatFilter[]): void => {
+    for (const r of typeRows) sentRows.delete(r)
+    query.type = type
+    typeRows = rows
+    for (const r of rows) sent(r)
   }
 
   // Unid items hide rolled explicits, so the stat-filter loop below drops those
@@ -844,7 +886,8 @@ export function buildTradeQuery(
     const runeChip = statFilters.find((f) => f.id === 'misc.rune_base')
     const { tier: runeTier, bare: runeBare } = splitRuneTier(item.baseType)
     if (runeTier && runeChip) {
-      query.type = runeChip.enabled ? { option: item.baseType, discriminator: 'legacy' } : runeBare
+      if (runeChip.enabled) setTypeFrom({ option: item.baseType, discriminator: 'legacy' }, runeChip)
+      else query.type = runeBare
     } else {
       query.type = item.baseType
     }
@@ -909,7 +952,10 @@ export function buildTradeQuery(
     }
     for (const f of defenceFilters) {
       const key = idMap[f.id]
-      if (key) armourFilters[key] = minMaxValue(f)
+      if (key) {
+        armourFilters[key] = minMaxValue(f)
+        sent(f)
+      }
     }
     const existing = (query.filters as Record<string, unknown>) ?? {}
     const existingGroup = (existing[dialect.defenceFilterGroup] as { filters?: Record<string, unknown> } | undefined)
@@ -935,7 +981,10 @@ export function buildTradeQuery(
     }
     for (const f of weaponDpsFilters) {
       const key = idMap[f.id]
-      if (key) weaponQuery[key] = minMaxValue(f)
+      if (key) {
+        weaponQuery[key] = minMaxValue(f)
+        sent(f)
+      }
     }
     const existing = (query.filters as Record<string, unknown>) ?? {}
     const existingGroup = (existing[dialect.weaponFilterGroup] as { filters?: Record<string, unknown> } | undefined)
@@ -952,28 +1001,37 @@ export function buildTradeQuery(
     const socketQuery: Record<string, Record<string, number>> = {}
     // PoE2's rune_sockets filter lives under equipment_filters (same group as AR/EV/ES).
     const runeSocketRange: { min?: number; max?: number } = {}
+    // Which row wrote each socket_filters key (a later row overwrites an earlier one's).
+    const socketRows: Record<string, StatFilter> = {}
+    const runeSocketRows: StatFilter[] = []
     for (const f of socketFilters) {
       if (f.id === 'socket.white_sockets') {
         // White sockets: value = white count, min = total sockets
         socketQuery.sockets = { w: f.value as number, min: f.min as number }
+        socketRows.sockets = f
       } else if (f.id === 'socket.sockets') {
         // Generic socket filter
         const socketsFilter: Record<string, number> = {}
         if (f.min != null) socketsFilter.min = f.min
         if (f.max != null) socketsFilter.max = f.max
         socketQuery.sockets = socketsFilter
+        socketRows.sockets = f
       } else if (f.id === 'socket.links') {
         socketQuery.links = minMaxValue(f)
+        socketRows.links = f
       } else if (f.id === 'socket.rune_sockets') {
         if (f.min != null) runeSocketRange.min = f.min
         if (f.max != null) runeSocketRange.max = f.max
+        if (f.min != null || f.max != null) runeSocketRows.push(f)
       }
     }
     const existing = (query.filters as Record<string, unknown>) ?? {}
     if (Object.keys(socketQuery).length > 0) {
       query.filters = { ...existing, socket_filters: { filters: socketQuery } }
+      for (const f of Object.values(socketRows)) sent(f)
     }
     if (Object.keys(runeSocketRange).length > 0) {
+      for (const f of runeSocketRows) sent(f)
       const filtersObj = (query.filters as Record<string, unknown>) ?? existing
       const group = (filtersObj[dialect.defenceFilterGroup] as { filters?: Record<string, unknown> } | undefined)
         ?.filters
@@ -995,6 +1053,7 @@ export function buildTradeQuery(
       // Map filter IDs like "heist.heist_engineering" -> trade query key "heist_engineering"
       const key = f.id.replace('heist.', '')
       heistQuery[key] = minMaxValue(f)
+      sent(f)
     }
     const existing = (query.filters as Record<string, unknown>) ?? {}
     query.filters = { ...existing, heist_filters: { disabled: false, filters: heistQuery } }
@@ -1006,14 +1065,15 @@ export function buildTradeQuery(
   const baseTypeFilter = statFilters.find((f) => f.id === 'misc.basetype' && f.enabled)
   if (baseTypeFilter) {
     if (item.itemClass === 'Maps' && baseTypeFilter.text === 'Map') {
-      query.type = { option: 'Map', discriminator: 'map' }
+      setTypeFrom({ option: 'Map', discriminator: 'map' }, baseTypeFilter)
     } else {
       // The basetype chip carries the bare base; the rune chip composes the
       // "Runeforged"/"Runemastered" prefix back on. Rune is a refinement of the
       // pinned base -- it only takes effect while the basetype chip is on (the
       // trade API has no generic "all runeforged" filter to fall back to).
       const runeChip = statFilters.find((f) => f.id === 'misc.rune_base' && f.enabled)
-      query.type = runeChip ? `${runeChip.text} ${baseTypeFilter.text}` : baseTypeFilter.text
+      if (runeChip) setTypeFrom(`${runeChip.text} ${baseTypeFilter.text}`, baseTypeFilter, runeChip)
+      else setTypeFrom(baseTypeFilter.text, baseTypeFilter)
     }
   }
 
@@ -1024,8 +1084,8 @@ export function buildTradeQuery(
   // map and rune-base discriminator handling above.
   const chartZoneFilter = statFilters.find((f) => f.id === 'misc.chart_zone' && f.enabled)
   const chartZoneEntry = chartZoneFilter ? CHART_ZONES[chartZoneFilter.text] : undefined
-  if (chartZoneEntry) {
-    query.type = { option: chartZoneEntry.option, discriminator: chartZoneEntry.discriminator }
+  if (chartZoneFilter && chartZoneEntry) {
+    setTypeFrom({ option: chartZoneEntry.option, discriminator: chartZoneEntry.discriminator }, chartZoneFilter)
   }
 
   // Scrying Orbs: same deal, one trade type per bound map area. The API rejects
@@ -1034,8 +1094,8 @@ export function buildTradeQuery(
   // base-type block for the same reason the chart one does.
   const scryingAreaFilter = statFilters.find((f) => f.id === 'misc.scrying_area' && f.enabled)
   const scryingAreaOption = scryingAreaFilter ? SCRYING_ORB_AREAS[scryingAreaFilter.text] : undefined
-  if (scryingAreaOption) {
-    query.type = { option: scryingAreaOption, discriminator: SCRYING_ORB_DISCRIMINATOR }
+  if (scryingAreaFilter && scryingAreaOption) {
+    setTypeFrom({ option: scryingAreaOption, discriminator: SCRYING_ORB_DISCRIMINATOR }, scryingAreaFilter)
   }
 
   // Mercenary Warrants: one trade type per mercenary build, "Infamous" variants
@@ -1044,8 +1104,8 @@ export function buildTradeQuery(
   // Striker. Runs after the base-type block for the same reason the two above do.
   const mercenaryBuildFilter = statFilters.find((f) => f.id === 'misc.mercenary_build' && f.enabled)
   const mercenaryBuildOption = mercenaryBuildFilter ? MERCENARY_WARRANT_BUILDS[mercenaryBuildFilter.text] : undefined
-  if (mercenaryBuildOption) {
-    query.type = { option: mercenaryBuildOption, discriminator: MERCENARY_WARRANT_DISCRIMINATOR }
+  if (mercenaryBuildFilter && mercenaryBuildOption) {
+    setTypeFrom({ option: mercenaryBuildOption, discriminator: MERCENARY_WARRANT_DISCRIMINATOR }, mercenaryBuildFilter)
   }
 
   // Add misc filters (quality, ilvl, corrupted, mirrored)
@@ -1057,34 +1117,38 @@ export function buildTradeQuery(
   )
   const miscQuery: Record<string, unknown> = {}
   for (const f of miscFiltersAll) {
-    if (f.id === 'misc.quality' && f.enabled && getPoeVersion() === 1) miscQuery.quality = minMaxValue(f)
-    if (f.id === 'misc.ilvl' && f.enabled && getPoeVersion() === 1) miscQuery.ilvl = minMaxValue(f)
-    if (f.id === 'misc.unidentified_tier' && f.enabled) miscQuery.unidentified_tier = minMaxValue(f)
-    if (f.id === 'misc.gem_level' && f.enabled) miscQuery.gem_level = minMaxValue(f)
-    if (f.id === 'misc.gem_sockets' && f.enabled) miscQuery.gem_sockets = minMaxValue(f)
-    if (f.id === 'misc.gem_transfigured') miscQuery.gem_transfigured = { option: f.enabled ? 'true' : 'false' }
+    const put = (key: string, value: unknown): void => {
+      miscQuery[key] = value
+      sent(f)
+    }
+    if (f.id === 'misc.quality' && f.enabled && getPoeVersion() === 1) put('quality', minMaxValue(f))
+    if (f.id === 'misc.ilvl' && f.enabled && getPoeVersion() === 1) put('ilvl', minMaxValue(f))
+    if (f.id === 'misc.unidentified_tier' && f.enabled) put('unidentified_tier', minMaxValue(f))
+    if (f.id === 'misc.gem_level' && f.enabled) put('gem_level', minMaxValue(f))
+    if (f.id === 'misc.gem_sockets' && f.enabled) put('gem_sockets', minMaxValue(f))
+    if (f.id === 'misc.gem_transfigured') put('gem_transfigured', { option: f.enabled ? 'true' : 'false' })
     if (f.id === 'misc.corrupted' && (f.chipState === 'yes' || f.chipState === 'no'))
-      miscQuery.corrupted = { option: ynToOption(f.chipState) }
+      put('corrupted', { option: ynToOption(f.chipState) })
     if (f.id === 'misc.twice_corrupted' && (f.chipState === 'yes' || f.chipState === 'no'))
-      miscQuery.twice_corrupted = { option: ynToOption(f.chipState) }
+      put('twice_corrupted', { option: ynToOption(f.chipState) })
     if (f.id === 'misc.mirrored' && (f.chipState === 'yes' || f.chipState === 'no'))
-      miscQuery.mirrored = { option: ynToOption(f.chipState) }
+      put('mirrored', { option: ynToOption(f.chipState) })
     if (f.id === 'misc.vestigial' && (f.chipState === 'yes' || f.chipState === 'no'))
-      miscQuery.vestigial = { option: ynToOption(f.chipState) }
+      put('vestigial', { option: ynToOption(f.chipState) })
     if (f.id === 'misc.foulborn' && (f.chipState === 'yes' || f.chipState === 'no'))
-      miscQuery.mutated = { option: ynToOption(f.chipState) }
+      put('mutated', { option: ynToOption(f.chipState) })
     // Veiled lines are hidden on unidentified items, so an unid search drops the filter.
     if (f.id === 'misc.veiled' && !unidEnabled && (f.chipState === 'yes' || f.chipState === 'no'))
-      miscQuery.veiled = { option: ynToOption(f.chipState) }
+      put('veiled', { option: ynToOption(f.chipState) })
     if (f.id === 'misc.sanctified' && (f.chipState === 'yes' || f.chipState === 'no'))
-      miscQuery.sanctified = { option: ynToOption(f.chipState) }
-    if (f.id === 'misc.identified') miscQuery.identified = { option: f.enabled ? 'false' : 'true' }
-    if (f.id === 'misc.memory_level' && f.enabled) miscQuery.memory_level = minMaxValue(f)
-    if (f.id === 'misc.area_level' && f.enabled) miscQuery.area_level = minMaxValue(f)
-    if (f.id === 'misc.stored_experience' && f.enabled) miscQuery.stored_experience = minMaxValue(f)
+      put('sanctified', { option: ynToOption(f.chipState) })
+    if (f.id === 'misc.identified') put('identified', { option: f.enabled ? 'false' : 'true' })
+    if (f.id === 'misc.memory_level' && f.enabled) put('memory_level', minMaxValue(f))
+    if (f.id === 'misc.area_level' && f.enabled) put('area_level', minMaxValue(f))
+    if (f.id === 'misc.stored_experience' && f.enabled) put('stored_experience', minMaxValue(f))
     // Allflame intangibility (#588). Ships as a cap, so the search keeps listings with no
     // Intangibility property at all -- those are the uncrafted copies, the best ones.
-    if (f.id === 'misc.intangibility' && f.enabled) miscQuery.intangibility = minMaxValue(f)
+    if (f.id === 'misc.intangibility' && f.enabled) put('intangibility', minMaxValue(f))
     // Influence filters (misc_filters for traditional influences)
     if (f.id.startsWith('misc.influence_') && f.enabled) {
       const influenceKeyMap: Record<string, string> = {
@@ -1096,15 +1160,16 @@ export function buildTradeQuery(
         'misc.influence_warlord': 'warlord_item',
       }
       const key = influenceKeyMap[f.id]
-      if (key) miscQuery[key] = { option: 'true' }
+      if (key) put(key, { option: 'true' })
       // Searing Exarch and Eater of Worlds use misc_filters too
-      if (f.id === 'misc.influence_searing_exarch') miscQuery.searing_item = { option: 'true' }
-      if (f.id === 'misc.influence_eater_of_worlds') miscQuery.tangled_item = { option: 'true' }
+      if (f.id === 'misc.influence_searing_exarch') put('searing_item', { option: 'true' })
+      if (f.id === 'misc.influence_eater_of_worlds') put('tangled_item', { option: 'true' })
     }
   }
   const fracturedFilter = miscFiltersAll.find((f) => f.id === 'misc.fractured')
   if (fracturedFilter?.chipState === 'yes' || fracturedFilter?.chipState === 'no') {
     miscQuery.fractured_item = { option: ynToOption(fracturedFilter.chipState) }
+    sent(fracturedFilter)
   }
   if (Object.keys(miscQuery).length > 0) {
     const existing = (query.filters as Record<string, unknown>) ?? {}
@@ -1139,6 +1204,7 @@ export function buildTradeQuery(
       } else {
         mapQuery[key] = minMaxValue(f)
       }
+      sent(f)
     }
     const existing = (query.filters as Record<string, unknown>) ?? {}
     const existingMapFilters =
@@ -1149,6 +1215,7 @@ export function buildTradeQuery(
   // Override rarity in type_filters if the rarity chip is enabled
   const rarityFilter = statFilters.find((f) => f.id === 'misc.rarity' && f.enabled)
   if (rarityFilter) {
+    sent(rarityFilter)
     const existing = (query.filters as Record<string, unknown>) ?? {}
     const existingTypeFilters =
       ((existing.type_filters as Record<string, unknown>)?.filters as Record<string, unknown>) ?? {}
@@ -1164,9 +1231,15 @@ export function buildTradeQuery(
   if (getPoeVersion() === 2) {
     const typeFilterExtras: Record<string, unknown> = {}
     const ilvlFilter = statFilters.find((f) => f.id === 'misc.ilvl' && f.enabled)
-    if (ilvlFilter) typeFilterExtras.ilvl = minMaxValue(ilvlFilter)
+    if (ilvlFilter) {
+      typeFilterExtras.ilvl = minMaxValue(ilvlFilter)
+      sent(ilvlFilter)
+    }
     const qualityFilter = statFilters.find((f) => f.id === 'misc.quality' && f.enabled)
-    if (qualityFilter) typeFilterExtras.quality = minMaxValue(qualityFilter)
+    if (qualityFilter) {
+      typeFilterExtras.quality = minMaxValue(qualityFilter)
+      sent(qualityFilter)
+    }
     if (Object.keys(typeFilterExtras).length > 0) {
       const existing = (query.filters as Record<string, unknown>) ?? {}
       const existingTypeFilters =
@@ -1184,6 +1257,7 @@ export function buildTradeQuery(
   // silently dropped.
   const reqLevelFilter = statFilters.find((f) => f.id === 'misc.req_level' && f.enabled)
   if (reqLevelFilter) {
+    sent(reqLevelFilter)
     const existing = (query.filters as Record<string, unknown>) ?? {}
     const existingReqFilters =
       ((existing.req_filters as Record<string, unknown>)?.filters as Record<string, unknown>) ?? {}
@@ -1296,6 +1370,7 @@ export function buildTradeQuery(
   }> = []
 
   if (andFilters.length > 0) {
+    for (const f of andFilters) sent(f)
     statGroups.push({
       type: 'and',
       filters: andFilters.map((f) => ({
@@ -1310,6 +1385,12 @@ export function buildTradeQuery(
   // per-filter or per-group value: sending `value: {min: 1}` made the group match
   // every warrant instead of narrowing.
   statGroups.push(...mercenaryGroups)
+  // Each group's head is its skill row, sent even when unticked: the support needs it.
+  for (const g of mercenaryGroups) {
+    const head = statFilters.find((f) => f.type === 'mercenary' && !f.mercenarySkillId && f.id === g.filters[0].id)
+    if (head) sent(head)
+  }
+  if (scopeSupports) for (const f of mercenarySupports) sent(f)
 
   // One Weighted Sum group per pseudo that needs it. The trade2 weight group
   // lists each stat id as `{id, disabled:false}` and sums at the implicit weight
@@ -1317,6 +1398,7 @@ export function buildTradeQuery(
   // search blank). Skipped for anonymous users (see loginRequiredPseudoIds above).
   if (loggedIn) {
     for (const f of weightPseudoFilters) {
+      sent(f)
       statGroups.push({
         type: 'weight',
         disabled: false,
@@ -1331,6 +1413,7 @@ export function buildTradeQuery(
   const timelessAny = timelessFilters.find((f) => f.id === 'timeless-any')
   const timelessOne = timelessFilters.find((f) => f.id !== 'timeless-any')
   if (timelessAny?.timelessLeaders) {
+    sent(timelessAny)
     statGroups.push({
       type: 'count',
       filters: timelessAny.timelessLeaders.map((id) => ({
@@ -1340,6 +1423,7 @@ export function buildTradeQuery(
       value: { min: 1 },
     })
   } else if (timelessOne) {
+    sent(timelessOne)
     statGroups.push({
       type: 'and',
       filters: (timelessOne.timelessLeaders ?? [timelessOne.id]).map((id) => ({ id, value: minMaxValue(timelessOne) })),
@@ -1364,6 +1448,10 @@ export function buildTradeQuery(
     // is strictly stronger than "<= 4", so it also guards against an inconsistent
     // chip set claiming more than 4 total Legacies.
     const isEasyCase = dupChip != null && dupCount > 0 && knownCount + dupCount === 4
+    for (const f of legacyChips) sent(f)
+    // The duplicates count only reaches the body in the 1+3 shape and the 2+2 / 3+1 count group.
+    if (dupChip && ((knownCount === 1 && dupCount === 3) || (isEasyCase && (knownCount === 2 || knownCount === 3))))
+      sent(dupChip)
 
     if (knownCount === 4 && dupCount === 0) {
       // All 4 Legacies distinct: each must appear at least once.
@@ -1418,7 +1506,10 @@ export function buildTradeQuery(
     const ultimatumFilters: Record<string, { option: string }> = {}
     for (const f of ultimatumChips) {
       const key = ultiKeyMap[f.id]
-      if (key && typeof f.option === 'string') ultimatumFilters[key] = { option: f.option }
+      if (key && typeof f.option === 'string') {
+        ultimatumFilters[key] = { option: f.option }
+        sent(f)
+      }
     }
     if (Object.keys(ultimatumFilters).length > 0) {
       query.filters = {
@@ -1437,6 +1528,7 @@ export function buildTradeQuery(
   if (excludeElderChip?.enabled) {
     const elderStat = matchModToStat('Area is influenced by The Elder', false, 'implicit')
     if (elderStat) {
+      sent(excludeElderChip)
       statGroups.push({ type: 'not', filters: [{ id: elderStat.statId, value: {} }] })
     } else {
       recordMainBreadcrumb('trade: Exclude Elder enabled but the Elder map implicit is not in the stats catalog')
@@ -1449,6 +1541,7 @@ export function buildTradeQuery(
   if (excludeEnchantChip?.enabled) {
     const enchantModsPseudoId = resolveEnchantModsPseudoId()
     if (enchantModsPseudoId) {
+      sent(excludeEnchantChip)
       statGroups.push({
         type: 'not',
         filters: [{ id: enchantModsPseudoId, value: {} }],
@@ -1480,7 +1573,8 @@ export function buildTradeQuery(
     trade_filters: { disabled: false, filters: tradeFiltersInner },
   }
 
-  return { body: { query, sort: { price: 'asc' } }, loginRequiredField }
+  const sentFilterIndexes = statFilters.flatMap((f, i) => (sentRows.has(f) ? [i] : []))
+  return { body: { query, sort: { price: 'asc' } }, loginRequiredField, sentFilterIndexes }
 }
 
 export async function searchTrade(
@@ -1490,7 +1584,7 @@ export async function searchTrade(
   options: SearchTradeOptions = {},
 ): Promise<TradeResult> {
   await _ensureStatsLoaded()
-  const { body: queryBody, loginRequiredField } = buildTradeQuery(item, statFilters, options)
+  const { body: queryBody, loginRequiredField, sentFilterIndexes } = buildTradeQuery(item, statFilters, options)
   const body = JSON.stringify(queryBody)
 
   const urls = getTradeUrls(getPoeVersion())
@@ -1519,6 +1613,7 @@ export async function searchTrade(
       queryId: searchResult.id ?? '',
       remainingIds: [],
       ...loginRequiredField,
+      sentFilterIndexes,
     }
   }
 
@@ -1554,6 +1649,7 @@ export async function searchTrade(
     queryId: searchResult.id,
     remainingIds: searchResult.result.slice(10),
     ...loginRequiredField,
+    sentFilterIndexes,
   }
 }
 
@@ -2162,6 +2258,9 @@ function rememberActionTokens(
  *  one minted for another account. The hidden trade page loads fresh tokens, so
  *  these fall back to it instead of failing on every click. */
 const STALE_TOKEN_ERROR_CODES = new Set([2, 6, 8])
+/** The code 2 answer that says nothing about the token: the user isn't in the game, or is in another league.
+ *  The trade page would be refused the same way. */
+const NOT_ONLINE = /must be online/i
 
 /** Travel to Hideout or Direct Whisper for a fetched listing, the request the trade
  *  site's button makes. Null when this listing has no token (fetched while logged
@@ -2208,13 +2307,14 @@ export async function sendListingAction(listingId: string): Promise<TradeActionR
     listingContinueTokens.set(listingId, r.continue)
     return { status: 'in-demand' }
   }
-  if (typeof r?.error?.code === 'number' && STALE_TOKEN_ERROR_CODES.has(r.error.code)) {
+  const reason = typeof r?.error?.message === 'string' ? r.error.message.replace(/^Invalid query; /, '') : ''
+  if (typeof r?.error?.code === 'number' && STALE_TOKEN_ERROR_CODES.has(r.error.code) && !NOT_ONLINE.test(reason)) {
     recordMainBreadcrumb(`trade action token rejected (code ${r.error.code}); falling back to the trade page`)
     forgetListingAction(listingId)
     return null
   }
   listingContinueTokens.delete(listingId)
-  return { status: 'failed', message: r?.error?.message || 'The trade site turned the request down' }
+  return { status: 'failed', message: reason || 'The trade site turned the request down' }
 }
 
 /** Test hook: forget every remembered listing token. */

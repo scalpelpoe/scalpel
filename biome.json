@@ -9,6 +9,9 @@
     "includes": [
       "src/**/*.{ts,tsx,jsx,css}",
       "packages/platform/**/*.ts",
+      "packages/trade-extension/**/*.{ts,tsx}",
+      "!packages/trade-extension/.output",
+      "!packages/trade-extension/.wxt",
       "tests/**/*.ts",
       "playwright.electron.config.ts",
       "!src/shared/data/regex/vendor",

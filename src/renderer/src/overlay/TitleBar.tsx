@@ -1,4 +1,4 @@
-import { Setting, CloseSmall, ChartHistogram, Flask, Buy, AllApplication, Search } from '@icon-park/react'
+import { Setting, CloseSmall, ChartHistogram, Flask, Buy, AllApplication, Search, Remind } from '@icon-park/react'
 import type { HideableTabKey, OverlayData } from '@shared/types'
 import type { GameFeatures } from '@shared/game-features'
 import { getCurrencyIcons } from '../shared/icons'
@@ -18,6 +18,10 @@ interface TitleBarProps {
   hiddenTabs: Set<HideableTabKey>
   hiddenPluginTabIds: Set<string>
   pluginTabs: Array<{ pluginId: string; label: string; icon: string }>
+  /** The Scalpel Trade extension has sent live-search hits. */
+  showLiveHits: boolean
+  /** How many live-search hits the user hasn't seen. */
+  unseenLiveHits: number
   onSetView: (view: View | ((prev: View) => View)) => void
   onClose: () => void
   onMouseDown: (e: React.MouseEvent) => void
@@ -32,6 +36,8 @@ export function TitleBar({
   hiddenTabs,
   hiddenPluginTabIds,
   pluginTabs,
+  showLiveHits,
+  unseenLiveHits,
   onSetView,
   onClose,
   onMouseDown,
@@ -53,6 +59,7 @@ export function TitleBar({
     features.dustExplorer && !hiddenTabs.has('dust'),
     features.divCards && !hiddenTabs.has('divcards'),
     features.regexTool && !hiddenTabs.has('regex'),
+    showLiveHits,
   ].filter(Boolean).length
   const rightCount = (hiddenTabs.has('extras') ? 0 : 1) + 2 // setup + close
   const pluginSlots = Math.max(0, ROW_CAPACITY - builtInCount - rightCount)
@@ -213,6 +220,30 @@ export function TitleBar({
                 className="w-[18px] h-[18px] object-contain"
                 style={{ filter: view === 'regex' ? 'brightness(0.1)' : 'none' }}
               />
+            </button>
+          )}
+          {/* Live-search hits -- only once the browser extension has sent some. */}
+          {showLiveHits && (
+            <button
+              onClick={() => onSetView('livehits')}
+              title={m.live_hits_title()}
+              // The dot, for a screen reader.
+              aria-label={unseenLiveHits > 0 ? m.live_hits_unseen() : undefined}
+              className="btn-bounce relative w-[30px] h-[30px] flex items-center justify-center"
+              style={{
+                background: view === 'livehits' ? 'var(--accent)' : undefined,
+                color: view === 'livehits' ? '#171821' : undefined,
+              }}
+            >
+              <Remind size={16} {...IP} />
+              {unseenLiveHits > 0 && (
+                <span
+                  aria-hidden
+                  className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
+                    view === 'livehits' ? 'bg-[#171821]' : 'bg-accent'
+                  }`}
+                />
+              )}
             </button>
           )}
           {rowOnePluginTabs.map(renderPluginTab)}

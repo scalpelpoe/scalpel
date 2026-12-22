@@ -19,6 +19,7 @@ import { SocketRecolor } from '../features/socket-recolor'
 import { DustExplorer } from '../features/dust-explorer'
 import { DivCardExplorer } from '../features/div-card-explorer'
 import { RegexTool } from '../features/regex'
+import { LiveHitsPanel, useLiveHitsState } from '../features/live-hits/LiveHitsPanel'
 import { ExtraFeaturesPanel } from '../components/extra-features/ExtraFeaturesPanel'
 import { PriceCheck } from '../features/price-check'
 import { PriceCheckSkeleton } from '../features/price-check/PriceCheckSkeleton'
@@ -49,7 +50,7 @@ import { createTryHotkey } from '../components/primitives/hotkey-collisions'
 import { PluginErrorBanner } from '../plugins/PluginErrorBanner'
 import { usePluginAutoUpdate } from '../plugins/use-plugin-auto-update'
 import type { BrokenPlugin } from '../plugins/PluginErrorBanner'
-import type { View } from './view'
+import { restorableView, type View } from './view'
 
 /** Shape published to globalThis.__scalpel so the plugin SDK can read live
  *  icon maps without importing renderer-internal modules directly. */
@@ -115,6 +116,9 @@ export default function App(): JSX.Element {
   const [poeVersion, setPoeVersion] = useState<1 | 2 | null>(null)
   const locale = useCurrentLocale()
   const features = getGameFeatures(poeVersion)
+  const liveHits = useLiveHitsState()
+  // Without the link nothing comes in either.
+  const liveNotify = (settings?.tradeLinkEnabled ?? true) && (settings?.liveNotifyEnabled ?? true)
 
   // Swap the per-version icon CDN sheet into the shared iconMap whenever the
   // version changes. In practice this fires once per process (we relaunch on
@@ -295,9 +299,8 @@ export default function App(): JSX.Element {
           if (savedState.overlayData) setOverlayData(savedState.overlayData as OverlayData)
           if (savedState.priceCheckData) setPriceCheckData(savedState.priceCheckData as typeof priceCheckData)
           // Restore the view
-          if (savedState.view && savedState.view !== 'idle') {
-            setView(savedState.view as View)
-          }
+          const restored = restorableView(savedState.view)
+          if (restored) setView(restored)
         }
       }),
       window.api.onCursorSide((side) => {
@@ -386,7 +389,7 @@ export default function App(): JSX.Element {
         if (v === 'audit') {
           auditPending.current = true
         } else {
-          const valid = ['setup', 'dust', 'divcards', 'regex'] as const
+          const valid = ['setup', 'dust', 'divcards', 'regex', 'livehits'] as const
           if (!valid.includes(v as (typeof valid)[number])) return
           // Don't reopen tabs that the active game has disabled (e.g. regex on PoE2).
           const active = getGameFeatures(settings?.poeVersion ?? 1)
@@ -680,6 +683,7 @@ export default function App(): JSX.Element {
     view === 'item' ||
     view === 'regex' ||
     view === 'audit' ||
+    view === 'livehits' ||
     view.startsWith('plugin:')
 
   // Sister overlay pinned immediately adjacent to the main panel on the opposite side
@@ -888,6 +892,8 @@ export default function App(): JSX.Element {
                 hiddenTabs={new Set((settings?.hiddenTabs ?? []).filter(isHideableTabKey))}
                 hiddenPluginTabIds={new Set(settings?.hiddenPluginTabIds ?? [])}
                 pluginTabs={pluginTabs.map((t) => ({ pluginId: t.pluginId, label: t.label, icon: t.icon }))}
+                showLiveHits={liveHits.hits.length > 0}
+                unseenLiveHits={liveHits.unseen}
                 onSetView={setView}
                 onClose={close}
                 onMouseDown={handleTitleBarMouseDown}
@@ -1087,6 +1093,7 @@ export default function App(): JSX.Element {
                     onSelectItem={() => setView('item')}
                   />
                 )}
+                {view === 'livehits' && <LiveHitsPanel state={liveHits} notify={liveNotify} />}
                 {view.startsWith('plugin:') && (
                   <PluginTabHost
                     pluginTabs={pluginTabs}

@@ -1,0 +1,46 @@
+import { createContext, useContext } from 'react'
+import type { StoreApi } from 'zustand/vanilla'
+import type { BookmarksState } from '../bookmarks/store'
+import type { FeatureHealthState } from '../content/health'
+import type { HistoryState } from '../history/store'
+import type { FromScalpelState } from './contract'
+import type { SettingsState } from '../settings/store'
+import type { TradeLocation } from '../site/location'
+import type { PinsState } from '../pins/store'
+import type { OpenTarget } from '../site/open'
+import type { SearchIconLookup } from '../site/search-icons-client'
+import type { PersistedStore } from '../storage/persist'
+import type { LayoutState } from './layout-state'
+
+/** Everything the sidebar UI reads and does. The real one is built in mount.tsx; stories build mocks. */
+export interface SidebarEnv {
+  bookmarks: PersistedStore<BookmarksState>
+  history: PersistedStore<HistoryState>
+  pins: PersistedStore<PinsState>
+  settings: PersistedStore<SettingsState>
+  layout: StoreApi<LayoutState>
+  health: StoreApi<FeatureHealthState>
+  /** The price check Scalpel sent for this search, shown above every page until dismissed. */
+  fromScalpel: StoreApi<FromScalpelState>
+  /** The trade page the user is on, or null off a trade page. */
+  getLocation(): TradeLocation | null
+  /** The current search's query (tap or slug decode); null off a search page. */
+  getQuery(): unknown | null
+  /** Fires on route and search changes. */
+  subscribe(cb: () => void): () => void
+  recommendTitle(): string
+  open(t: OpenTarget, opts?: { live?: boolean }): void
+  hrefFor(t: OpenTarget, opts?: { live?: boolean }): string
+  /** Art for the item a saved search is about (null: none fits), at once when it is known. */
+  searchIcon: SearchIconLookup
+  copyText(text: string): Promise<void>
+  now(): number
+}
+
+export const SidebarEnvContext = createContext<SidebarEnv | null>(null)
+
+export function useEnv(): SidebarEnv {
+  const env = useContext(SidebarEnvContext)
+  if (!env) throw new Error('SidebarEnvContext missing')
+  return env
+}

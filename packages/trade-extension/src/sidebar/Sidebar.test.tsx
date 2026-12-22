@@ -1,0 +1,446 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { parseBackup } from '../bookmarks/bt-format'
+import type { ListingMod } from '../listings/types'
+import { Sidebar } from './Sidebar'
+import { folder, makeStoryEnv, pinnedItem, POE1_URL, trade } from './story-env'
+
+const backup = readFileSync(
+  join(process.cwd(), 'packages/trade-extension/test/fixtures/backups/bt-full-backup.txt'),
+  'utf8',
+)
+
+describe('Sidebar bookmarks', () => {
+  it('shows item art on a search, and a glyph when there is none or it fails to load', async () => {
+    const f = folder('Belts', 'chaos')
+    const env = makeStoryEnv({
+      folders: [f],
+      trades: [trade(f, 'Headhunter'), trade(f, 'stuff')],
+      searchIcon: (s) => (s.title === 'Headhunter' ? Promise.resolve('https://web.poecdn.com/hh.png') : null),
+    })
+    render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
+    await act(async () => {})
+    const art = (title: string) => screen.getByRole('link', { name: title }).querySelector('img')
+    expect(art('Headhunter')?.src).toBe('https://web.poecdn.com/hh.png')
+    expect(art('stuff')).toBeNull()
+    fireEvent.error(art('Headhunter') as HTMLImageElement)
+    expect(art('Headhunter')).toBeNull()
+  })
+
+  it('keeps folders expanded for the page a bookmark loads', () => {
+    const f = folder('Rings', 'chaos')
+    const env = makeStoryEnv({ folders: [f], trades: [trade(f, 'Life ring')] })
+    const first = render(<Sidebar env={env} />)
+    expect(screen.queryByText('Life ring')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Rings/ }))
+    expect(env.layout.getState().openFolders).toEqual([f.id])
+    first.unmount()
+    render(<Sidebar env={env} />)
+    expect(screen.getByText('Life ring')).toBeTruthy()
+  })
+
+  it('imports a backup and reports folders (not folders + trades), skips and unreadable trades', () => {
+    const env = makeStoryEnv()
+    render(<Sidebar env={env} bookmarks={{ initialDialog: { kind: 'import' } }} />)
+    const parsed = parseBackup(backup)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: backup } })
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+    expect(env.bookmarks.getState().data.folders).toHaveLength(parsed.folders.length)
+    const trades = parsed.folders.reduce((n, f) => n + f.trades.length, 0)
+    expect(trades).toBeGreaterThan(0)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    const note = screen.getByRole('status').textContent
+    expect(note).toContain(`Folders imported: ${parsed.folders.length}.`)
+    expect(note).not.toContain('Skipped')
+    // The fixture's searches are old short ids.
+    expect(note).toContain('Some searches are old')
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('shows no message after a clean import', () => {
+    const env = makeStoryEnv()
+    render(<Sidebar env={env} bookmarks={{ initialDialog: { kind: 'import' } }} />)
+    const payload = { icn: null, tit: 'New', ver: '1', trs: [{ tit: 'Ring', loc: '1:search:H4sIAAAA' }] }
+    importText(`3:${btoa(JSON.stringify(payload))}`)
+    expect(env.bookmarks.getState().data.folders).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('mentions unreadable trades when the parse dropped some', () => {
+    const env = makeStoryEnv()
+    render(
+      <Sidebar
+        env={env}
+        bookmarks={{ initialDialog: { kind: 'import', result: { imported: 2, skipped: 1, skippedTrades: 4 } } }}
+      />,
+    )
+    expect(screen.getByRole('status').textContent).toBe(
+      "Folders imported: 2. Skipped: 1. Searches that couldn't be read: 4.",
+    )
+  })
+
+  const importText = (text: string) => {
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: text } })
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+  }
+
+  it('re-importing the same backup adds nothing and reports the copies as skipped', () => {
+    const env = makeStoryEnv()
+    render(<Sidebar env={env} bookmarks={{ initialDialog: { kind: 'import' } }} />)
+    const parsed = parseBackup(backup)
+    importText(backup)
+    fireEvent.click(screen.getByRole('button', { name: 'More bookmark actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Import...' }))
+    importText(backup)
+    expect(env.bookmarks.getState().data.folders).toHaveLength(parsed.folders.length)
+    const n = parsed.folders.length
+    expect(parsed.skipped).toBe(0)
+    // Nothing was imported, so the window stays open and says why.
+    expect(within(screen.getByRole('dialog')).getByRole('status').textContent).toBe(
+      `Folders imported: 0. Skipped: ${n} (${n} already saved).`,
+    )
+  })
+
+  it('says when imported folders belong to the other game', () => {
+    const env = makeStoryEnv() // a PoE1 page
+    render(<Sidebar env={env} bookmarks={{ initialDialog: { kind: 'import' } }} />)
+    importText(backup)
+    const poe2 = parseBackup(backup).folders.filter((f) => f.folder.game === 'poe2').length
+    expect(poe2).toBeGreaterThan(0)
+    expect(screen.getByRole('status').textContent).toContain(`Folders for PoE2: ${poe2}. Switch to PoE2 to see them.`)
+  })
+
+  it('a store that throws on write shows the error, not "Nothing to import"', () => {
+    const env = makeStoryEnv()
+    render(<Sidebar env={env} bookmarks={{ initialDialog: { kind: 'import' } }} />)
+    env.bookmarks.setState({
+      importParsed: () => {
+        throw new Error('storage is read-only')
+      },
+    })
+    importText(backup)
+    expect(screen.getByRole('status').textContent).toBe("Couldn't save the import: storage is read-only")
+    expect(env.bookmarks.getState().data.folders).toHaveLength(0)
+  })
+
+  it('"Add current search" saves the current location and query, then offers a rename', () => {
+    const f = folder('Rings', 'chaos')
+    const query = { status: { option: 'online' } }
+    const env = makeStoryEnv({ folders: [f], query })
+    render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Add current search/ }))
+    const saved = env.bookmarks.getState().data.trades
+    expect(saved).toHaveLength(1)
+    expect(saved[0]).toMatchObject({
+      folderId: f.id,
+      title: 'Ring (Rare)',
+      game: 'poe1',
+      type: 'search',
+      slug: POE1_URL.split('/').pop(),
+      query,
+      league: null,
+    })
+    const input = within(screen.getByRole('dialog', { name: 'Rename search' })).getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Opal rings' } })
+    // Enter saves and cancels the keypress (else it would land on the refocused "Add" button).
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false)
+    expect(env.bookmarks.getState().data.trades.map((t) => t.title)).toEqual(['Opal rings'])
+  })
+
+  it('archived folders open from the "..." menu, and "Back to folders" returns', () => {
+    const old = folder('Old league', null, { archivedAt: '2026-12-01T00:00:00.000Z' })
+    render(<Sidebar env={makeStoryEnv({ folders: [folder('Rings', null), old] })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'More bookmark actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Archived (1)' }))
+    expect(screen.getByText('Old league')).toBeTruthy()
+    expect(screen.queryByText('Rings')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to folders' }))
+    expect(screen.getByText('Rings')).toBeTruthy()
+  })
+
+  it('"Replace with current search" is disabled when the current page is another kind of trade', async () => {
+    const f = folder('Rings', null)
+    const exchange = trade(f, 'Divine to Chaos', { type: 'exchange', slug: 'Ab12' })
+    const search = trade(f, 'Opal Ring')
+    const env = makeStoryEnv({ folders: [f], trades: [exchange, search] })
+    render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
+    const replaceIn = (title: string) => {
+      const row = screen.getByText(title).closest('div') as HTMLElement
+      fireEvent.click(within(row).getByRole('button', { name: 'Search actions' }))
+      return screen.getByRole('menuitem', { name: 'Replace with current search' }) as HTMLButtonElement
+    }
+    expect(replaceIn('Divine to Chaos').disabled).toBe(true)
+    expect(replaceIn('Opal Ring').disabled).toBe(false)
+  })
+
+  it('on an exchange page, a stale search query is never saved with the bookmark', () => {
+    const f = folder('Currency', null)
+    const ex = trade(f, 'Old exchange', { type: 'exchange', slug: 'Ex1' })
+    const env = makeStoryEnv({
+      folders: [f],
+      trades: [ex],
+      url: 'https://www.pathofexile.com/trade/exchange/Standard/Ex2',
+      query: { stale: 'search query from the previous page' },
+    })
+    render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Add current search/ }))
+    const added = env.bookmarks.getState().data.trades.find((tr) => tr.slug === 'Ex2')
+    expect(added).toMatchObject({ type: 'exchange', query: null })
+
+    const row = screen.getByText('Old exchange').closest('div') as HTMLElement
+    fireEvent.click(within(row).getByRole('button', { name: 'Search actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Replace with current search' }))
+    expect(env.bookmarks.getState().data.trades.find((tr) => tr.id === ex.id)).toMatchObject({
+      slug: 'Ex2',
+      query: null,
+    })
+  })
+
+  it('without a current search, "Add current search" is disabled', () => {
+    const f = folder('Rings', null)
+    const env = makeStoryEnv({ folders: [f], url: 'https://www.pathofexile.com/trade/search/Standard' })
+    render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
+    expect((screen.getByRole('button', { name: /Add current search/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('read-only storage: actions disabled, quiet banner shown, nothing throws', () => {
+    const f = folder('Rings', null)
+    const env = makeStoryEnv({ folders: [f], trades: [trade(f, 'Opal Ring')], readOnly: true })
+    render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
+    expect(screen.getByText(/newer version of Scalpel Trade/)).toBeTruthy()
+    expect((screen.getByRole('button', { name: /New folder/ }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: /Add current search/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('a save error shows as a banner', () => {
+    const env = makeStoryEnv({ saveError: 'QUOTA_BYTES quota exceeded' })
+    render(<Sidebar env={env} />)
+    expect(screen.getByText("Couldn't save your changes: QUOTA_BYTES quota exceeded")).toBeTruthy()
+  })
+
+  it('before hydrate: loading notice, and no empty state that invites writes', () => {
+    const env = makeStoryEnv({ loading: true })
+    render(<Sidebar env={env} />)
+    expect(screen.getByText('Loading...')).toBeTruthy()
+    expect(screen.queryByText('No bookmarks yet')).toBeNull()
+  })
+
+  it('the panel follows the layout page (the plain-DOM rail drives it)', () => {
+    const env = makeStoryEnv()
+    render(<Sidebar env={env} />)
+    expect(screen.getByRole('heading', { name: 'Bookmarks' })).toBeTruthy()
+    act(() => env.layout.getState().set({ page: 'history' }))
+    expect(screen.getByRole('heading', { name: 'History' })).toBeTruthy()
+  })
+
+  it('the health banner names features, not keys', () => {
+    const env = makeStoryEnv({ failures: { equivalentPricing: 'x', mount: 'y', someNewThing: 'z' } })
+    render(<Sidebar env={env} />)
+    expect(
+      screen.getByText('Not working on this page right now: Price conversion, Reading the listings, someNewThing'),
+    ).toBeTruthy()
+  })
+
+  it('shows the card, marks learned filters, and dismisses it', () => {
+    const env = makeStoryEnv({
+      page: 'history',
+      handoff: {
+        game: 'poe1',
+        slug: 'Ab12cD',
+        name: 'Doom Loop',
+        baseType: 'Ruby Ring',
+        rarity: 'Rare',
+        filters: [
+          { text: '+80 to maximum Life', min: 80, max: null, learned: false },
+          { text: '+40% to Fire Resistance', min: 35, max: 45, learned: true },
+          { text: '<img src=x onerror=alert(1)>', min: null, max: 3, learned: false },
+        ],
+      },
+    })
+    render(<Sidebar env={env} />)
+    const card = screen.getByRole('region', { name: 'From Scalpel' })
+    const inCard = within(card)
+    expect(inCard.getByText('Doom Loop').style.color).toBe('rgb(255, 255, 119)')
+    expect(inCard.getByText('Ruby Ring')).toBeTruthy()
+    expect(inCard.getByText('+80 to maximum Life')).toBeTruthy()
+    expect(inCard.getByText('min 80')).toBeTruthy()
+    expect(inCard.getByText('35 to 45')).toBeTruthy()
+    expect(inCard.getByText('max 3')).toBeTruthy()
+    // Text, never markup.
+    expect(inCard.getByText('<img src=x onerror=alert(1)>')).toBeTruthy()
+    expect(card.querySelector('img[src="x"]')).toBeNull()
+    expect(inCard.getAllByText('Learned')).toHaveLength(1)
+    // Above the page itself.
+    expect(screen.getByRole('heading', { name: 'History' })).toBeTruthy()
+    fireEvent.click(inCard.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByRole('region', { name: 'From Scalpel' })).toBeNull()
+    expect(env.fromScalpel.getState().handoff).toBeNull()
+  })
+
+  it('shows the base type once when the item has no other name', () => {
+    const base = { game: 'poe1' as const, slug: 'Ab12cD', rarity: 'Normal', filters: [] }
+    render(<Sidebar env={makeStoryEnv({ handoff: { ...base, name: 'Ruby Ring', baseType: 'Ruby Ring' } })} />)
+    expect(within(screen.getByRole('region', { name: 'From Scalpel' })).getAllByText('Ruby Ring')).toHaveLength(1)
+    cleanup()
+    render(<Sidebar env={makeStoryEnv({ handoff: { ...base, name: '', baseType: 'Ruby Ring' } })} />)
+    expect(within(screen.getByRole('region', { name: 'From Scalpel' })).getAllByText('Ruby Ring')).toHaveLength(1)
+  })
+
+  it('shows no card without a handoff', () => {
+    render(<Sidebar env={makeStoryEnv()} />)
+    expect(screen.queryByRole('region', { name: 'From Scalpel' })).toBeNull()
+  })
+
+  describe('Pinned page', () => {
+    const open = (opts: Parameters<typeof makeStoryEnv>[0]) => {
+      const env = makeStoryEnv({ page: 'pinned', ...opts })
+      render(<Sidebar env={env} />)
+      return env
+    }
+
+    it('empty: shows the empty state and no clear-all', () => {
+      open({})
+      expect(screen.getByText('No pins yet')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
+    })
+
+    it('shows cards newest first with art, name, price, every mod and the search link', () => {
+      const a = pinnedItem('Doom Band', 'Diamond Ring')
+      const b = pinnedItem('', 'Astral Plate', { searchSlug: null })
+      open({ pins: [a, b] })
+      const heads = screen.getAllByText(/Doom Band|Astral Plate/).map((e) => e.textContent)
+      expect(heads).toEqual(['Astral Plate', 'Doom Band'])
+      expect(screen.getAllByTitle('12 chaos')).toHaveLength(2)
+      expect(screen.getAllByText('+92 to maximum Life')).toHaveLength(2)
+      expect(screen.getAllByText('+30 to Intelligence')).toHaveLength(2)
+      expect(screen.queryByText(/SellerOne/)).toBeNull()
+      expect(screen.getAllByRole('link', { name: 'Open search' })).toHaveLength(1)
+    })
+
+    it('lists mods in the order the game does, without pseudo totals, and says when it is corrupted', () => {
+      const p = pinnedItem('Doom Band', 'Diamond Ring')
+      const mod = (text: string, kind: ListingMod['kind']) => ({ text, kind, statIds: [], affixName: null, tier: null })
+      p.listing.item.mods = [
+        mod('An implicit', 'implicit'),
+        mod('An explicit', 'explicit'),
+        mod('A fractured mod', 'fractured'),
+        mod('A corruption enchant', 'enchant'),
+        mod('A total', 'pseudo'),
+      ]
+      p.listing.item.corrupted = true
+      open({ pins: [p, pinnedItem('Clean', 'Ring')] })
+      const shown = screen.getAllByText(/^An? /).map((e) => e.textContent)
+      expect(shown).toEqual(['A corruption enchant', 'An implicit', 'A fractured mod', 'An explicit'])
+      expect(screen.getAllByText('Corrupted')).toHaveLength(1)
+    })
+
+    it("shows the listing's art, and the art of its base when there is none", () => {
+      const a = pinnedItem('Doom Band', 'Diamond Ring')
+      a.listing.icon = 'https://web.poecdn.com/ring.png'
+      const asked: string[] = []
+      const env = open({
+        pins: [a, pinnedItem('Old', 'Astral Plate')],
+        searchIcon: (r) => (asked.push(r.title), 'x.png'),
+      })
+      const srcs = [...document.querySelectorAll('li img[src]')].map((i) => i.getAttribute('src'))
+      expect(srcs).toContain('https://web.poecdn.com/ring.png')
+      expect(srcs).toContain('x.png')
+      expect(new Set(asked)).toEqual(new Set(['Old Astral Plate']))
+      expect(env.pins.getState().pins).toHaveLength(2)
+    })
+
+    it('unpin removes one card; clear-all asks first', () => {
+      const env = open({ pins: [pinnedItem('Doom Band', 'Diamond Ring'), pinnedItem('Chimeric', 'Vaal Regalia')] })
+      fireEvent.click(screen.getAllByRole('button', { name: 'Unpin' })[0])
+      expect(env.pins.getState().pins).toHaveLength(1)
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+      expect(env.pins.getState().pins).toHaveLength(1)
+      fireEvent.click(screen.getAllByRole('button', { name: 'Clear all' }).at(-1) as HTMLElement)
+      expect(env.pins.getState().pins).toHaveLength(0)
+    })
+
+    it('shows the count, and warns near the cap', () => {
+      const few = open({ pins: [pinnedItem('A', 'Ring')] })
+      expect(few.pins.getState().pins).toHaveLength(1)
+      expect(screen.getByText('1/200')).toBeTruthy()
+      expect(screen.queryByText(/You can keep 200 pins/)).toBeNull()
+      cleanup()
+      open({ pins: Array.from({ length: 185 }, (_, i) => pinnedItem(`P${i}`, 'Ring')) })
+      expect(screen.getByText('185/200')).toBeTruthy()
+      expect(screen.getByText(/You can keep 200 pins/)).toBeTruthy()
+    })
+
+    it('read-only: actions disabled, nothing throws', () => {
+      open({ readOnly: true, pins: [pinnedItem('Doom Band', 'Diamond Ring')] })
+      expect((screen.getByRole('button', { name: 'Unpin' }) as HTMLButtonElement).disabled).toBe(true)
+      expect((screen.getByRole('button', { name: 'Clear all' }) as HTMLButtonElement).disabled).toBe(true)
+    })
+  })
+})
+
+describe('page error boundary (I5)', () => {
+  const corruptPin = () => {
+    const p = pinnedItem('Doom Band', 'Diamond Ring')
+    // Bypasses the load guard: a shape no normalizer anticipated, which makes the page throw.
+    ;(p.listing.item as { mods: unknown }).mods = { not: 'an array' }
+    return p
+  }
+
+  it('a throwing page shows a banner; the rest of the sidebar keeps working', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const env = makeStoryEnv({ page: 'pinned', pins: [corruptPin()] })
+      render(<Sidebar env={env} />)
+      expect(screen.getByText('Something broke on this page.')).toBeTruthy()
+      // The panel frame is still mounted: header and the side switch work.
+      expect(screen.getByRole('heading', { name: 'Pinned' })).toBeTruthy()
+      act(() => env.layout.getState().set({ page: 'history' }))
+      expect(screen.getByRole('heading', { name: 'History' })).toBeTruthy()
+      expect(screen.queryByText('Something broke on this page.')).toBeNull()
+    } finally {
+      quiet.mockRestore()
+    }
+  })
+
+  it('offers a reset where the data is disposable, and the page recovers', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const env = makeStoryEnv({ page: 'pinned', pins: [corruptPin()] })
+      render(<Sidebar env={env} />)
+      fireEvent.click(screen.getByRole('button', { name: "Clear this page's data" }))
+      expect(env.pins.getState().pins).toHaveLength(0)
+      expect(screen.getByText('No pins yet')).toBeTruthy()
+    } finally {
+      quiet.mockRestore()
+    }
+  })
+
+  it('offers no reset on bookmarks, which are the source of truth', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const env = makeStoryEnv({ page: 'bookmarks' })
+      env.bookmarks.setState({ data: { folders: null, trades: [] } as never })
+      render(<Sidebar env={env} />)
+      expect(screen.getByText('Something broke on this page.')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: "Clear this page's data" })).toBeNull()
+    } finally {
+      quiet.mockRestore()
+    }
+  })
+
+  it('a corrupt stored pin is dropped on load, before any page sees it', async () => {
+    const { createMemoryStorage } = await import('../storage/memory-kv')
+    const { createPinsStore } = await import('../pins/store')
+    const mem = createMemoryStorage()
+    await mem.kv.set('pins', { rev: 1, writer: 'w', data: [pinnedItem('Good', 'Ring'), corruptPin()] })
+    const pins = createPinsStore({ kv: mem.kv, hub: mem.hub })
+    await pins.hydrate()
+    expect(pins.getState().pins.map((p) => p.listing.item.name)).toEqual(['Good'])
+    pins.dispose()
+  })
+})

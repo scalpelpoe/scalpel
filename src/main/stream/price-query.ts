@@ -8,7 +8,7 @@ import {
   PriceCheckSchema,
   type QueryOp,
 } from '@scalpel/stream-contract'
-import { MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from '@shared/price-check-chips'
+import { lockedSuffix, MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from '@shared/price-check-chips'
 import type { PoeItem } from '@shared/types'
 import { defensesFromPoeItem, itemInfoFromPoeItem, tradeItemFromPoeItem } from '../trade/item-info'
 import { matchItemMods } from '../trade/stat-matcher'
@@ -43,21 +43,6 @@ export function tradeLeague(league: string): string {
  */
 export function priceCheckLeague(settingLeague: string | null | undefined, characterLeague: string): string {
   return settingLeague?.trim() ? settingLeague : characterLeague
-}
-
-/** Effective state of a locked chip row, appended to its text so the checked row says what it filters. */
-export function lockedSuffix(f: StatFilter): string {
-  if (f.option !== undefined) {
-    const label = String(f.displayValue ?? f.option)
-    return f.text.includes(label) ? '' : `: ${label}`
-  }
-  if (f.chipState === 'yes') return /:\s*yes$/i.test(f.text) ? '' : ': Yes'
-  if (f.chipState === 'no') return /:\s*no$/i.test(f.text) ? '' : ': No'
-  if (f.chipState === 'min') return ' (min)'
-  if (f.chipState === 'max') return ' (max)'
-  // A minmax row bounded on both ends has no chip state; spell the bounds out.
-  if (MINMAX_CHIP_IDS.has(f.id) && f.enabled && f.min !== null && f.max !== null) return ` (${f.min} to ${f.max})`
-  return ''
 }
 
 type ChipMode = PriceCheckChip['mode']

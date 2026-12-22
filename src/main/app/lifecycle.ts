@@ -20,6 +20,8 @@ import { resumeHotkeysForFocusReturn, suspendHotkeysForFocusAway } from '../hotk
 import { hideAllOnPoeBlur, restoreAllOnPoeFocus, isAnyScalpelWindowFocused } from '../windowing'
 import { refreshManifest } from '../manifest'
 import { getProfileBackedSetting } from '../profiles/profile-settings'
+import { startTradeLink } from '../handlers/trade-link'
+import { showLiveNotifyCards } from '../live-notify'
 
 export interface LiveServicesDeps {
   store: Store<AppSettings>
@@ -33,6 +35,7 @@ export function startLiveServices(deps: LiveServicesDeps): void {
     () => {
       resumeHotkeysForFocusReturn()
       restoreAllOnPoeFocus()
+      showLiveNotifyCards()
     },
     () => {
       if (isAnyScalpelWindowFocused()) return
@@ -76,6 +79,9 @@ export function startLiveServices(deps: LiveServicesDeps): void {
     if (aw) wins.push(aw)
     return wins
   })
+
+  // Here, not in the handler: second instances register handlers too but never get this far.
+  startTradeLink(store)
 
   // Broadcast rate limit state to overlay
   onRateLimitUpdate((state) => {

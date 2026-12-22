@@ -2,6 +2,7 @@ import { Down, Up } from '@icon-park/react'
 import type { ModHighlight, TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { ExpandedListing } from './ExpandedListing'
+import { TradeActionButton, type TradeActionStatus } from './TradeActionButton'
 import type { ModSearch } from './listing-mods'
 import { formatTimeAgo } from './constants'
 import { RuneSocketOverlayPoe2 } from '../../components/sockets/RuneSocketOverlay.poe2'
@@ -14,9 +15,7 @@ import { HoverTooltip } from '../HoverTooltip'
 import { type ChaosRates, priceTooltip } from './chaos-equivalent'
 import { m } from '@shared/paraglide/messages.js'
 
-/** A trade action button's state: in flight, or the last outcome for that listing
- *  (with GGG's message when it failed, so the tooltip survives a remount). */
-export type TradeActionStatus = { status: 'pending' } | TradeActionResult
+export type { TradeActionStatus }
 
 export function TradeListings({
   listings,
@@ -251,36 +250,22 @@ export function TradeListings({
                 {loggedIn &&
                   (() => {
                     const action = actionStatus[l.id]
-                    const status = action?.status
-                    const isActing = status === 'pending'
-                    const hasOutcome = status === 'success' || status === 'failed' || status === 'in-demand'
-                    const idleLabel = l.instantBuyout ? m.trade_travel_to_hideout() : m.price_check_whisper()
-                    const label = isActing
-                      ? l.instantBuyout
-                        ? m.trade_traveling()
-                        : m.trade_whispering()
-                      : status === 'success'
-                        ? l.instantBuyout
-                          ? m.trade_success()
-                          : m.trade_whisper_sent()
-                        : status === 'failed'
-                          ? m.trade_failed()
-                          : status === 'in-demand'
-                            ? m.trade_in_demand()
-                            : idleLabel
                     const tooltip =
                       action?.status === 'failed'
                         ? action.message
-                        : status === 'in-demand'
+                        : action?.status === 'in-demand'
                           ? m.trade_in_demand_title()
                           : l.instantBuyout
                             ? m.trade_visit_hideout_title()
                             : m.trade_send_whisper_title()
                     return (
-                      <button
+                      <TradeActionButton
+                        action={action}
+                        instant={!!l.instantBuyout}
+                        title={tooltip}
                         onClick={async (e) => {
                           e.stopPropagation()
-                          if (isActing || !queryId) return
+                          if (action?.status === 'pending' || !queryId) return
                           setActionStatus((prev) => ({ ...prev, [l.id]: { status: 'pending' } }))
                           let result: TradeActionResult
                           try {
@@ -292,37 +277,7 @@ export function TradeListings({
                           }
                           setActionStatus((prev) => ({ ...prev, [l.id]: result }))
                         }}
-                        disabled={isActing}
-                        title={tooltip}
-                        className="px-2 py-[3px] text-[9px] font-semibold border-none rounded-[3px] shrink-0 whitespace-nowrap"
-                        style={{
-                          background:
-                            status === 'success'
-                              ? 'rgba(40,80,40,0.4)'
-                              : status === 'failed'
-                                ? 'rgba(100,35,35,0.4)'
-                                : status === 'in-demand'
-                                  ? 'rgba(110,80,20,0.45)'
-                                  : 'rgba(255,255,255,0.06)',
-                          color: hasOutcome ? '#fff' : 'var(--text-dim)',
-                          cursor: isActing ? 'default' : 'pointer',
-                          opacity: isActing ? 0.6 : 1,
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isActing && !hasOutcome) {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.12)'
-                            e.currentTarget.style.color = 'var(--text)'
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isActing && !hasOutcome) {
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
-                            e.currentTarget.style.color = 'var(--text-dim)'
-                          }
-                        }}
-                      >
-                        {label}
-                      </button>
+                      />
                     )
                   })()}
 

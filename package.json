@@ -20,6 +20,7 @@
     "build:i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/shared/paraglide",
     "validate:premium-mods": "node scripts/validate-premium-mods.mjs",
     "build-tier-data": "node scripts/build-tier-data.js",
+    "build-trade-selectors": "node scripts/build-trade-selectors-manifest.mjs",
     "build-defence-bounds": "node scripts/build-defence-bounds.js",
     "sync-regex": "node scripts/sync-poe-re-data.js",
     "sync-regex:tr": "node scripts/sync-poe2-tr-regex.mjs",
@@ -34,9 +35,9 @@
     "dist:linux": "npm run build && electron-builder --linux AppImage --x64",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.e2e.json",
     "postinstall": "node scripts/postinstall.js",
-    "lint": "biome lint src packages/platform && node scripts/check-import-aliases.mjs",
-    "format": "biome format --write src packages/platform",
-    "format:check": "biome format src packages/platform",
+    "lint": "biome lint src packages/platform packages/trade-extension && node scripts/check-import-aliases.mjs",
+    "format": "biome format --write src packages/platform packages/trade-extension",
+    "format:check": "biome format src packages/platform packages/trade-extension",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:update": "node scripts/update-smoke.mjs",
@@ -60,6 +61,7 @@
     "react-sortablejs": "^6.1.4",
     "sortablejs": "^1.15.7",
     "uiohook-napi": "^1.5.4",
+    "ws": "^8.23.4",
     "zod": "^4.1.0",
     "zustand": "^4.5.7"
   },
@@ -74,9 +76,11 @@
     "@storybook/react-vite": "^10.3.6",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
+    "@types/chrome": "^0.3.10",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@types/sortablejs": "^1.15.9",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.3.4",
     "ajv": "^8.20.0",
     "autoprefixer": "^10.4.27",
@@ -99,10 +103,11 @@
     "storybook": "^10.3.6",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.6.3",
-    "vitest": "^4.1.4"
+    "vitest": "^4.1.4",
+    "wxt": "0.20.6"
   },
   "lint-staged": {
-    "{src/**/*.{ts,tsx,jsx,css},tests/**/*.ts,playwright.electron.config.ts}": [
+    "{src/**/*.{ts,tsx,jsx,css},packages/trade-extension/**/*.{ts,tsx,css},tests/**/*.ts,playwright.electron.config.ts}": [
       "biome check --write --no-errors-on-unmatched"
     ]
   },

@@ -6,6 +6,7 @@ export const APP_MACRO_DEFS = [
   { id: 'openDust', label: 'Open Dust Explorer' },
   { id: 'openDivCards', label: 'Open Div Card Explorer' },
   { id: 'openRegex', label: 'Open Regex Tool' },
+  { id: 'openLiveHits', label: 'Open Live Search Hits' },
   { id: 'openWiki', label: 'Open Wiki' },
   { id: 'openPoeDb', label: 'Open PoEDB' },
   { id: 'pasteRegex', label: 'Paste Current Regex' },

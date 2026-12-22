@@ -1,0 +1,5 @@
+poe2: clicking Search, visible=true
+poe2: final url https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast/H4sIAAAAAAAACqtWKi5JLCktVrKqVsovKMnMz1OyUkrMq1Sq1QHLFCtZRVcrlVQWpILFU5R0lNIyc0pSi0ASsbWxtQADy6BQQQAAAA title "Search Listed Items - Conquerors of Wraeclast - Path of Exile 2"
+poe2 search: https://pathofexile2.com/api/trade/search/poe2/Conquerors%20of%20Wraeclast via fetch status 200
+poe2 fetch: https://pathofexile2.com/api/trade/fetch/<ids>?query=…&realm=… via fetch status 200
+poe2 fetch item.extended keys: dps,pdps,edps,dps_aug,pdps_aug,hashes; mods populated: false

@@ -1,0 +1,11 @@
+poe1: final url https://www.pathofexile.com/trade/search/Standard/H4sIAAAAAAAAClVOywqDMBD8lzmLlCoU8ytFZIlbWZBENltokPy7pF50TjPMg9mRjOyb4HbEzSQGOMSwSmCU5m8muPcOyxvDgcKMBh9ZjfU0ZIYD_7ZVvFhbC1P3HIaufz36DmUs4yV_7kwXfaGejJeo-faFvOeUouZWJSz1k5KK3UNKyigVB63HmbTQAAAA title "Trade - Path of Exile"
+poe1 search: https://www.pathofexile.com/api/trade/search/Standard via fetch status 200
+poe1 fetch: https://www.pathofexile.com/api/trade/fetch/<ids>?query=… via fetch status 200
+poe1 fetch item.extended keys: hashes,text; mods populated: false
+poe2: final url https://pathofexile2.com/trade/search/poe2/Standard/H4sIAAAAAAAACqtWKi5JLCktVrKqVsovKMnMz1OyUkrMq1Sq1QHLFCtZRVcrlVQWpILFU5R0lNIyc0pSi0ASsbWxtQADy6BQQQAAAA title "Search Listed Items - Standard - Path of Exile 2"
+poe2: no search captured
+poe2: no fetch captured
+poe2-legacy: final url https://www.pathofexile.com/trade2/search/poe2/Standard/H4sIAAAAAAAAClVOywqDMBD8lzmLlCoU8ytFZIlbWZBENltokPy7pF50TjPMg9mRjOyb4HbEzSQGOMSwSmCU5m8muPcOyxvDgcKMBh9ZjfU0ZIYD_7ZVvFhbC1P3HIaufz36DmUs4yV_7kwXfaGejJeo-faFvOeUouZWJSz1k5KK3UNKyigVB63HmbTQAAAA title "PoE2 Trade - Path of Exile"
+poe2-legacy search: https://www.pathofexile.com/api/trade2/search/poe2/Standard via fetch status 200
+poe2-legacy fetch: https://www.pathofexile.com/api/trade2/fetch/<ids>?query=…&realm=… via fetch status 200
+poe2-legacy fetch item.extended keys: hashes; mods populated: false

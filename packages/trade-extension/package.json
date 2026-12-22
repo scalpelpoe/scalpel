@@ -1,0 +1,15 @@
+{
+  "name": "@scalpel/trade-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension for the Path of Exile trade site",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../node_modules/wxt/bin/wxt.mjs",
+    "build:chrome": "node ../../node_modules/wxt/bin/wxt.mjs build -b chrome",
+    "build:firefox": "node ../../node_modules/wxt/bin/wxt.mjs build -b firefox --mv3",
+    "zip:chrome": "node --env-file=store.env ../../node_modules/wxt/bin/wxt.mjs zip -b chrome",
+    "zip:firefox": "node --env-file=store.env ../../node_modules/wxt/bin/wxt.mjs zip -b firefox --mv3"
+  }
+}

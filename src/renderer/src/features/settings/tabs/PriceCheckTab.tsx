@@ -15,6 +15,7 @@ import {
 import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectBox'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { m } from '@shared/paraglide/messages.js'
+import { clampLiveVolume } from '@shared/trade-link/live-volume'
 
 interface Props {
   settings: RuntimeSettings
@@ -24,6 +25,11 @@ interface Props {
 }
 
 export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Props): JSX.Element {
+  // Each of these only does something while the ones before it are on.
+  const linkOn = settings.tradeLinkEnabled ?? true
+  const notifyOn = linkOn && (settings.liveNotifyEnabled ?? true)
+  const soundOn = notifyOn && (settings.liveNotifySound ?? true)
+  const volume = clampLiveVolume(settings.liveNotifyVolume)
   return (
     <>
       <div className="settings-section-title mt-3">{m.settings_pc_trade_settings()}</div>
@@ -164,6 +170,44 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           checked={settings.tradeNoFadeUnchecked ?? false}
           onChange={(val) => update('tradeNoFadeUnchecked', val)}
         />
+        <SettingToggleBox
+          label={m.settings_pc_trade_link()}
+          checked={linkOn}
+          onChange={(val) => update('tradeLinkEnabled', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_live_notify()}
+          checked={settings.liveNotifyEnabled ?? true}
+          disabled={!linkOn}
+          onChange={(val) => update('liveNotifyEnabled', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_live_sound()}
+          checked={settings.liveNotifySound ?? true}
+          disabled={!notifyOn}
+          onChange={(val) => update('liveNotifySound', val)}
+        />
+        <section>
+          <label htmlFor="live-notify-volume">{m.settings_pc_live_volume()}</label>
+          <div className="setting-box mt-[2px] min-h-[40px] flex items-center gap-[10px]">
+            <input
+              id="live-notify-volume"
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={volume}
+              disabled={!soundOn}
+              onChange={(e) => update('liveNotifyVolume', parseInt(e.target.value, 10))}
+              className="flex-1 disabled:opacity-30 disabled:cursor-default"
+            />
+            <span
+              className={`text-[13px] font-semibold min-w-[36px] text-right ${soundOn ? 'text-text' : 'text-text-dim'}`}
+            >
+              {volume}%
+            </span>
+          </div>
+        </section>
       </div>
     </>
   )

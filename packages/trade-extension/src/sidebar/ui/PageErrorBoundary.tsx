@@ -1,0 +1,46 @@
+import { Component, type ReactNode } from 'react'
+import { t } from '../../messages'
+import { attempt } from '../hooks'
+import { Banner } from './Banner'
+
+interface Props {
+  /** Clears the page's own data. Only for disposable data (history, pins); omitted for bookmarks and settings. */
+  onReset?: () => void
+  children: ReactNode
+}
+
+/**
+ * Catches a render error in one sidebar page and shows a banner in its place, so the panel frame,
+ * the rail and the other pages keep working. Keyed by page, so switching pages starts clean.
+ */
+export class PageErrorBoundary extends Component<Props, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true }
+  }
+
+  render(): ReactNode {
+    if (!this.state.failed) return this.props.children
+    const { onReset } = this.props
+    return (
+      <Banner tone="warn">
+        <span>{t('page_error')}</span>
+        {onReset && (
+          <span className="ml-[6px] inline-block">
+            <button
+              type="button"
+              className="text-[10px] px-2 py-[3px]"
+              onClick={() => {
+                attempt(onReset)
+                this.setState({ failed: false })
+              }}
+            >
+              {t('page_error_reset')}
+            </button>
+          </span>
+        )}
+      </Banner>
+    )
+  }
+}

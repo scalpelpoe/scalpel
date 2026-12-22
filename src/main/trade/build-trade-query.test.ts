@@ -52,7 +52,7 @@ import { parseItemText } from './clipboard'
 import { defensesFromPoeItem, itemInfoFromPoeItem, tradeItemFromPoeItem } from './item-info'
 import { _setStatEntriesForTests, matchItemMods } from './stat-matcher'
 import { applyTimelessSearch } from './stat-matcher/producers/timeless'
-import { _resetRateLimitsForTests, buildTradeQuery, searchTrade } from './trade'
+import { _resetRateLimitsForTests, buildTradeQuery, type StatFilter, searchTrade, type TradeQueryItem } from './trade'
 import { bodyArmourText, FIXTURES, ringText, STAT_ENTRIES } from './__fixtures__/poe2-trade-items'
 
 function filtersFor(text: string) {
@@ -216,6 +216,461 @@ describe('buildTradeQuery: PoE1 Timeless Jewel', () => {
       },
     ])
   })
+})
+
+describe('buildTradeQuery: sentFilterIndexes', () => {
+  const rareRing = { name: '', baseType: 'Gold Ring', itemClass: 'Rings', rarity: 'Rare' }
+  const mageblood = { name: 'Mageblood', baseType: 'Heavy Belt', itemClass: 'Belts', rarity: 'Unique' }
+  const timelessJewel = { name: 'Glorious Vanity', baseType: 'Timeless Jewel', itemClass: 'Jewels', rarity: 'Unique' }
+  const chart = {
+    name: 'Fecund Coral Forest Chart',
+    baseType: 'Coral Forest Chart',
+    itemClass: 'Chart',
+    rarity: 'Magic',
+  }
+
+  const row = (id: string, type: string, extra: Partial<StatFilter> = {}): StatFilter => ({
+    id,
+    text: id,
+    value: 10,
+    min: 10,
+    max: null,
+    enabled: true,
+    type,
+    ...extra,
+  })
+  const unid = () => row('misc.identified', 'misc', { text: 'Unidentified', value: null, min: null })
+  const addsEle = () =>
+    row('pseudo.pseudo_adds_elemental_damage', 'pseudo', {
+      weightFilters: [{ id: 'explicit.stat_fire_add' }, { id: 'explicit.stat_cold_add' }],
+    })
+  const legacy = (n: number) => row(`explicit.stat_264262054|${n}`, 'mageblood-legacy', { value: null, min: null })
+  const timeless = () =>
+    row('timeless-any', 'timeless', {
+      min: 7421,
+      max: 7421,
+      timelessLeaders: ['explicit.pseudo_timeless_jewel_doryani', 'explicit.pseudo_timeless_jewel_xibaqua'],
+    })
+  const dup = (n: number, enabled = true) => row('mageblood-duplicates', 'mageblood-dup', { value: n, min: n, enabled })
+  const chip = (id: string, extra: Partial<StatFilter> = {}) =>
+    row(id, 'misc', { value: null, min: null, enabled: false, ...extra })
+  const bow = { name: '', baseType: 'Recurve Bow', itemClass: 'Bows', rarity: 'Rare' }
+  const blueprint = { name: '', baseType: 'Blueprint: Bunker', itemClass: 'Blueprints', rarity: 'Rare' }
+  const originatorMap = { name: '', baseType: 'Map (Tier 16)', itemClass: 'Maps', rarity: 'Rare' }
+  const scryingOrb = {
+    name: 'Scrying Orb',
+    baseType: 'Scrying Orb',
+    itemClass: 'Stackable Currency',
+    rarity: 'Currency',
+  }
+  const runedUnique = {
+    name: 'Eventide Petals',
+    baseType: 'Runemastered Veridical Chain',
+    itemClass: 'Amulets',
+    rarity: 'Unique',
+  }
+  const runedRare = { name: '', baseType: 'Runeforged Veridical Chain', itemClass: 'Amulets', rarity: 'Rare' }
+
+  // `sent` lists the ids of the sent rows, one per row: an unsent row sharing a sent row's id
+  // would show up as a repeat.
+  const cases: Array<{
+    name: string
+    item: TradeQueryItem
+    filters: StatFilter[]
+    loggedIn?: boolean
+    version?: 1 | 2
+    stats?: Parameters<typeof _setStatEntriesForTests>[0]
+    sent: string[]
+  }> = [
+    {
+      name: 'enabled stat is sent',
+      item: rareRing,
+      filters: [row('explicit.stat_a', 'explicit')],
+      sent: ['explicit.stat_a'],
+    },
+    {
+      name: 'disabled stat is not sent',
+      item: rareRing,
+      filters: [row('explicit.stat_a', 'explicit', { enabled: false })],
+      sent: [],
+    },
+    { name: 'weighted pseudo, logged out: not sent', item: rareRing, filters: [addsEle()], loggedIn: false, sent: [] },
+    {
+      name: 'weighted pseudo, logged in: sent',
+      item: rareRing,
+      filters: [addsEle()],
+      loggedIn: true,
+      sent: ['pseudo.pseudo_adds_elemental_damage'],
+    },
+    { name: 'timeless on identified: sent', item: timelessJewel, filters: [timeless()], sent: ['timeless-any'] },
+    {
+      name: 'timeless on unid: not sent',
+      item: timelessJewel,
+      filters: [timeless(), unid()],
+      sent: ['misc.identified'],
+    },
+    {
+      name: 'Mageblood legacy on identified: sent',
+      item: mageblood,
+      filters: [legacy(1), legacy(5), legacy(7), legacy(14)],
+      sent: [
+        'explicit.stat_264262054|1',
+        'explicit.stat_264262054|5',
+        'explicit.stat_264262054|7',
+        'explicit.stat_264262054|14',
+      ],
+    },
+    {
+      name: 'Mageblood legacy + duplicates on unid: not sent',
+      item: mageblood,
+      filters: [legacy(14), row('mageblood-duplicates', 'mageblood-dup', { value: 3, min: 3 }), unid()],
+      sent: ['misc.identified'],
+    },
+    {
+      name: 'Mageblood duplicates chip shaping the query: sent',
+      item: mageblood,
+      filters: [legacy(14), row('mageblood-duplicates', 'mageblood-dup', { value: 3, min: 3 })],
+      sent: ['explicit.stat_264262054|14', 'mageblood-duplicates'],
+    },
+    {
+      name: "corrupted chip on 'any': not sent",
+      item: rareRing,
+      filters: [row('misc.corrupted', 'misc', { enabled: false, chipState: undefined })],
+      sent: [],
+    },
+    {
+      name: "corrupted chip on 'no': sent",
+      item: rareRing,
+      filters: [row('misc.corrupted', 'misc', { enabled: false, chipState: 'no' })],
+      sent: ['misc.corrupted'],
+    },
+    {
+      name: 'unticked unid chip: sent (asks for identified)',
+      item: rareRing,
+      filters: [row('misc.identified', 'misc', { enabled: false })],
+      sent: ['misc.identified'],
+    },
+    {
+      name: 'veiled chip on unid: not sent',
+      item: rareRing,
+      filters: [row('misc.veiled', 'misc', { chipState: 'yes' }), unid()],
+      sent: ['misc.identified'],
+    },
+    {
+      name: 'veiled chip on identified: sent',
+      item: rareRing,
+      filters: [row('misc.veiled', 'misc', { chipState: 'yes' })],
+      sent: ['misc.veiled'],
+    },
+    {
+      name: 'defence filter with no trade key: not sent',
+      item: rareRing,
+      filters: [row('defence.nonsense', 'defence'), row('defence.armour', 'defence')],
+      sent: ['defence.armour'],
+    },
+    {
+      name: 'basetype overridden by a chart zone: only the zone is sent',
+      item: chart,
+      filters: [
+        row('misc.basetype', 'misc', { text: 'Coral Forest Chart' }),
+        row('misc.chart_zone', 'misc', { text: 'Sea Pillars' }),
+      ],
+      sent: ['misc.chart_zone'],
+    },
+    {
+      name: 'unknown chart zone: not sent, the basetype stays',
+      item: chart,
+      filters: [
+        row('misc.basetype', 'misc', { text: 'Coral Forest Chart' }),
+        row('misc.chart_zone', 'misc', { text: '__no_such_zone__' }),
+      ],
+      sent: ['misc.basetype'],
+    },
+    {
+      name: 'weapon DPS: known key sent, unknown key not',
+      item: bow,
+      filters: [row('weapon.pdps', 'weapon'), row('weapon.nonsense', 'weapon')],
+      sent: ['weapon.pdps'],
+    },
+    {
+      name: 'sockets: the last writer of `sockets` is sent, links sent',
+      item: bow,
+      filters: [
+        row('socket.white_sockets', 'socket', { value: 2, min: 4 }),
+        row('socket.sockets', 'socket', { min: 4 }),
+        row('socket.links', 'socket', { min: 5 }),
+      ],
+      sent: ['socket.sockets', 'socket.links'],
+    },
+    {
+      name: 'rune sockets: sent with a bound, not without',
+      item: bow,
+      filters: [row('socket.rune_sockets', 'socket', { min: 2 })],
+      sent: ['socket.rune_sockets'],
+    },
+    {
+      name: 'rune sockets without a bound: not sent',
+      item: bow,
+      filters: [row('socket.rune_sockets', 'socket', { min: null, max: null })],
+      sent: [],
+    },
+    {
+      name: 'heist job: sent',
+      item: blueprint,
+      filters: [row('heist.heist_engineering', 'heist')],
+      sent: ['heist.heist_engineering'],
+    },
+    {
+      name: 'map props: real key sent, display-only not',
+      item: originatorMap,
+      filters: [row('map.map_iiq', 'map'), row('map.map_display_only', 'map')],
+      sent: ['map.map_iiq'],
+    },
+    {
+      name: 'rarity chip: sent',
+      item: rareRing,
+      filters: [row('misc.rarity', 'misc', { text: 'Rare' })],
+      sent: ['misc.rarity'],
+    },
+    {
+      name: 'PoE2 ilvl + quality go to type_filters: sent',
+      item: rareRing,
+      filters: [row('misc.ilvl', 'misc'), row('misc.quality', 'misc')],
+      sent: ['misc.ilvl', 'misc.quality'],
+    },
+    {
+      name: 'PoE1 ilvl + quality + influences in misc_filters: sent',
+      item: rareRing,
+      version: 1,
+      filters: [
+        row('misc.ilvl', 'misc'),
+        row('misc.quality', 'misc'),
+        row('misc.influence_elder', 'misc'),
+        row('misc.influence_searing_exarch', 'misc'),
+        row('misc.influence_eater_of_worlds', 'misc'),
+        row('misc.influence_nonsense', 'misc'),
+      ],
+      sent: [
+        'misc.ilvl',
+        'misc.quality',
+        'misc.influence_elder',
+        'misc.influence_searing_exarch',
+        'misc.influence_eater_of_worlds',
+      ],
+    },
+    {
+      name: 'level requirement: sent',
+      item: rareRing,
+      filters: [row('misc.req_level', 'misc')],
+      sent: ['misc.req_level'],
+    },
+    {
+      name: 'ultimatum: sent with an option, not without',
+      item: { name: '', baseType: 'Inscribed Ultimatum', itemClass: 'Inscribed Ultimatum', rarity: 'Normal' },
+      filters: [
+        row('ultimatum.reward', 'ultimatum', { option: 'DoubleCurrency' }),
+        row('ultimatum.challenge', 'ultimatum'),
+      ],
+      sent: ['ultimatum.reward'],
+    },
+    {
+      name: 'fractured chip: sent on yes, not on any',
+      item: rareRing,
+      filters: [chip('misc.fractured', { chipState: 'yes' })],
+      sent: ['misc.fractured'],
+    },
+    { name: "fractured chip on 'any': not sent", item: rareRing, filters: [chip('misc.fractured')], sent: [] },
+    {
+      name: 'misc and map pseudo chips ride the and group: sent',
+      item: rareRing,
+      filters: [
+        row('pseudo.pseudo_number_of_empty_prefix_mods', 'misc'),
+        row('pseudo.pseudo_map_more_scarab_drops', 'map'),
+      ],
+      sent: ['pseudo.pseudo_number_of_empty_prefix_mods', 'pseudo.pseudo_map_more_scarab_drops'],
+    },
+    {
+      name: 'scrying area: sent when it resolves',
+      item: scryingOrb,
+      version: 1,
+      filters: [row('misc.scrying_area', 'misc', { text: 'Dunes' })],
+      sent: ['misc.scrying_area'],
+    },
+    {
+      name: 'unknown scrying area: not sent',
+      item: scryingOrb,
+      version: 1,
+      filters: [row('misc.scrying_area', 'misc', { text: '__nowhere__' })],
+      sent: [],
+    },
+    {
+      name: 'unique rune base, ticked: sent',
+      item: runedUnique,
+      filters: [row('misc.rune_base', 'misc', { text: 'Runemastered' })],
+      sent: ['misc.rune_base'],
+    },
+    {
+      name: 'unique rune base, unticked: not sent',
+      item: runedUnique,
+      filters: [row('misc.rune_base', 'misc', { text: 'Runemastered', enabled: false })],
+      sent: [],
+    },
+    {
+      name: 'basetype + rune base: both sent',
+      item: runedRare,
+      filters: [
+        row('misc.basetype', 'misc', { text: 'Veridical Chain' }),
+        row('misc.rune_base', 'misc', { text: 'Runeforged' }),
+      ],
+      sent: ['misc.basetype', 'misc.rune_base'],
+    },
+    {
+      name: 'timeless, one leader: sent',
+      item: timelessJewel,
+      filters: [
+        row('explicit.pseudo_timeless_jewel_doryani', 'timeless', {
+          timelessLeaders: ['explicit.pseudo_timeless_jewel_doryani'],
+        }),
+      ],
+      sent: ['explicit.pseudo_timeless_jewel_doryani'],
+    },
+    {
+      name: 'Mageblood 4+0: legacies sent, a zero duplicates chip not',
+      item: mageblood,
+      filters: [legacy(1), legacy(5), legacy(7), legacy(14), dup(0)],
+      sent: [
+        'explicit.stat_264262054|1',
+        'explicit.stat_264262054|5',
+        'explicit.stat_264262054|7',
+        'explicit.stat_264262054|14',
+      ],
+    },
+    {
+      name: 'Mageblood 2+2: duplicates count group sent',
+      item: mageblood,
+      filters: [legacy(1), legacy(5), dup(2)],
+      sent: ['explicit.stat_264262054|1', 'explicit.stat_264262054|5', 'mageblood-duplicates'],
+    },
+    {
+      name: 'Mageblood 3+1: duplicates count group sent',
+      item: mageblood,
+      filters: [legacy(1), legacy(5), legacy(7), dup(1)],
+      sent: [
+        'explicit.stat_264262054|1',
+        'explicit.stat_264262054|5',
+        'explicit.stat_264262054|7',
+        'mageblood-duplicates',
+      ],
+    },
+    {
+      name: 'Mageblood hard case: legacies present-only, duplicates not sent',
+      item: mageblood,
+      filters: [legacy(1), legacy(5), dup(1)],
+      sent: ['explicit.stat_264262054|1', 'explicit.stat_264262054|5'],
+    },
+    {
+      name: 'exclude elder: sent when the Elder stat resolves',
+      item: originatorMap,
+      version: 1,
+      stats: [{ id: 'implicit.stat_1792283443|2', text: 'Area is influenced by The Elder', type: 'implicit' }],
+      filters: [row('misc.exclude_elder', 'misc')],
+      sent: ['misc.exclude_elder'],
+    },
+    {
+      name: 'exclude elder without the Elder stat: not sent',
+      item: originatorMap,
+      version: 1,
+      stats: [],
+      filters: [row('misc.exclude_elder', 'misc')],
+      sent: [],
+    },
+    {
+      name: 'exclude enchanted: sent when the pseudo resolves',
+      item: blueprint,
+      version: 1,
+      stats: [{ id: 'pseudo.pseudo_number_of_enchant_mods', text: '# Enchant Modifiers', type: 'pseudo' }],
+      filters: [row('misc.exclude_enchanted', 'misc')],
+      sent: ['misc.exclude_enchanted'],
+    },
+    {
+      name: 'exclude enchanted without the pseudo: not sent',
+      item: blueprint,
+      version: 1,
+      stats: [],
+      filters: [row('misc.exclude_enchanted', 'misc')],
+      sent: [],
+    },
+    {
+      name: 'Shako-style twin on one id: only the enabled row is sent',
+      item: { name: 'Forbidden Shako', baseType: 'Great Crown', itemClass: 'Helmets', rarity: 'Unique' },
+      filters: [row('explicit.stat_support', 'explicit'), row('explicit.stat_support', 'explicit', { enabled: false })],
+      sent: ['explicit.stat_support'],
+    },
+  ]
+
+  for (const c of cases) {
+    it(c.name, () => {
+      if (c.version) setPoeVersion(c.version)
+      if (c.stats) _setStatEntriesForTests(c.stats)
+      const { sentFilterIndexes } = buildTradeQuery(c.item, c.filters, { loggedIn: c.loggedIn ?? false })
+      expect(sentFilterIndexes.map((i) => c.filters[i].id)).toEqual(c.sent)
+    })
+  }
+
+  it('lists indexes in statFilters order', () => {
+    const filters = [
+      row('explicit.stat_b', 'explicit'),
+      row('explicit.stat_c', 'explicit', { enabled: false }),
+      row('misc.identified', 'misc', { enabled: false }),
+      row('explicit.stat_a', 'explicit'),
+    ]
+    expect(buildTradeQuery(rareRing, filters, { loggedIn: false }).sentFilterIndexes).toEqual([0, 2, 3])
+  })
+
+  it('Shako-style twin: the index of the enabled row only, whichever comes first', () => {
+    const filters = [
+      row('explicit.stat_support', 'explicit', { enabled: false }),
+      row('explicit.stat_support', 'explicit'),
+    ]
+    expect(buildTradeQuery(rareRing, filters, { loggedIn: false }).sentFilterIndexes).toEqual([1])
+  })
+
+  it('one support id under two skills, one ticked, logged in: only the ticked row', () => {
+    const warrant = {
+      name: 'Mercenary Warrant',
+      baseType: 'Mercenary Warrant',
+      itemClass: 'Map Fragments',
+      rarity: 'Normal',
+    }
+    const skill = (id: string) => row(id, 'mercenary', { value: null, min: null })
+    const support = (skillId: string, enabled: boolean) =>
+      row('mercenary.support_8607', 'mercenary', { value: null, min: null, enabled, mercenarySkillId: skillId })
+    const filters = [
+      skill('mercenary.skill_37202'),
+      support('mercenary.skill_37202', false),
+      skill('mercenary.skill_59477'),
+      support('mercenary.skill_59477', true),
+    ]
+    expect(buildTradeQuery(warrant, filters, { loggedIn: true }).sentFilterIndexes).toEqual([0, 2, 3])
+  })
+
+  // Invariant over the golden fixtures: every reported index is a real input row, no repeats.
+  for (const [name, text] of Object.entries(FIXTURES)) {
+    for (const loggedIn of [false, true]) {
+      it(`reports in-range indexes, ascending, once each: ${name} (loggedIn ${loggedIn})`, () => {
+        const { item, filters } = filtersFor(text)
+        const { sentFilterIndexes } = buildTradeQuery(tradeItemFromPoeItem(item), filters, { loggedIn })
+        for (const i of sentFilterIndexes) expect(i >= 0 && i < filters.length).toBe(true)
+        expect(sentFilterIndexes).toEqual([...new Set(sentFilterIndexes)].sort((a, b) => a - b))
+        // Every enabled plain stat row reaches the query on an identified item.
+        if (!filters.some((f) => f.id === 'misc.identified' && f.enabled)) {
+          filters.forEach((f, i) => {
+            if (f.enabled && (f.type === 'explicit' || f.type === 'implicit')) expect(sentFilterIndexes).toContain(i)
+          })
+        }
+      })
+    }
+  }
 })
 
 describe('item-info mapping', () => {

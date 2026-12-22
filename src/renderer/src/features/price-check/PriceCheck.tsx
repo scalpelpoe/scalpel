@@ -68,6 +68,7 @@ import {
   snapshotSession,
   type SessionSettings,
 } from './filter-memory'
+import { buildHandoff } from './trade-handoff'
 
 export function PriceCheck({
   item,
@@ -201,6 +202,14 @@ export function PriceCheck({
   // ref before any in-flight loadMore resumes (a useEffect would commit one
   // render late and the bug would still slip through on tight races).
   const queryIdRef = useRef<string | null>(null)
+  // What the search behind queryId ran with, for the trade-site extension. Set with the result, so a
+  // filter toggled afterwards (not searched yet) doesn't reach the site as if it had been.
+  const searchedWithRef = useRef<{
+    queryId: string
+    name: string
+    filters: StatFilter[]
+    sentIndexes: number[]
+  } | null>(null)
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searched, setSearched] = useState(false)
@@ -536,6 +545,13 @@ export function PriceCheck({
       setTotal(result.total)
       setQueryId(result.queryId)
       queryIdRef.current = result.queryId
+      // The rows main's query builder actually sent, as indexes into `active`; none if it didn't say.
+      searchedWithRef.current = {
+        queryId: result.queryId,
+        name: searchName,
+        filters: active,
+        sentIndexes: result.sentFilterIndexes ?? [],
+      }
       setRemainingIds(result.remainingIds ?? [])
       setLoginRequiredPseudoIds(result.loginRequiredPseudoIds ?? [])
       setLoginRequiredMercenaryIds(result.loginRequiredMercenaryIds ?? [])
@@ -1011,11 +1027,26 @@ export function PriceCheck({
             </button>
             {searched && !searching && queryId !== null && (
               <button
-                onClick={() =>
+                onClick={() => {
+                  const searchedWith = searchedWithRef.current
+                  if (isBulk !== true && searchedWith?.queryId === queryId) {
+                    // For the extension, if one is linked. The search opens either way.
+                    try {
+                      window.api.tradeLinkHandoff?.(
+                        buildHandoff(
+                          poeVersion,
+                          queryId,
+                          { name: searchedWith.name, baseType: item.baseType, rarity: item.rarity },
+                          searchedWith.filters,
+                          searchedWith.sentIndexes,
+                        ),
+                      )
+                    } catch {}
+                  }
                   window.api.openExternal(
                     isBulk === true ? tradeUrls.webExchange(league, queryId) : tradeUrls.webSearch(league, queryId),
                   )
-                }
+                }}
                 className="px-3 py-2 text-[11px] font-semibold bg-white/[0.08] text-text border-none rounded cursor-pointer whitespace-nowrap"
               >
                 {m.price_check_open_in_trade()}

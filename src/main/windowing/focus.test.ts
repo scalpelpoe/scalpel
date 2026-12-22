@@ -48,6 +48,16 @@ describe('native-dialog focus', () => {
   })
 })
 
+// Electron names the window whose DevTools had the focus last, even once another app is in front.
+it("a window isn't focused because its DevTools say so", () => {
+  const win = { isDestroyed: () => false, isFocused: () => false } as unknown as OverlayState['win']
+  overlays.set('devtools', { ...fakeState({ visible: true }), win })
+  focusHolder.current = win
+  expect(isAnyScalpelWindowFocused()).toBe(false)
+  overlays.delete('devtools')
+  focusHolder.current = null
+})
+
 function fakeState(opts: {
   visible: boolean
   wasVisible?: boolean
@@ -66,6 +76,7 @@ function fakeState(opts: {
     } as unknown as OverlayState['spec'],
     win: {
       isDestroyed: () => false,
+      isFocused: () => true,
       isVisible: () => opts.visible,
       hide: vi.fn(),
       show: vi.fn(),

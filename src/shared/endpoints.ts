@@ -76,6 +76,9 @@ export const POE_NINJA_EXCHANGE_DETAILS: Record<1 | 2, string> = {
   2: 'https://poe.ninja/poe2/api/economy/exchange/current/details',
 }
 
+/** Scalpel's website (download, FAQ). Linked from the trade extension's "connect Scalpel" slot. */
+export const SCALPEL_SITE_URL = 'https://scalpel.fourth.party'
+
 /** Scalpel's GitHub repo home. Base for the release/issue URLs below and the
  *  Support Development link in Settings. */
 export const GITHUB_REPO_URL = 'https://github.com/scalpelpoe/scalpel'
@@ -174,3 +177,9 @@ export function pluginReleaseAssetUrl(repo: string, version: string, file: strin
  *  directly rather than through the main process. */
 export const WRAECLAST_CARDS_URL = 'https://wraeclast.cards'
 export const WRAECLAST_DROP_RATES_INDEX = `${WRAECLAST_CARDS_URL}/data/drop-rates/index.json`
+
+/** Scalpel Trade extension: remotely overridable DOM selector table + its hash manifest. */
+export const TRADE_SELECTORS_URL =
+  'https://raw.githubusercontent.com/scalpelpoe/scalpel/main/packages/trade-extension/data/selectors.json'
+export const TRADE_SELECTORS_MANIFEST_URL =
+  'https://raw.githubusercontent.com/scalpelpoe/scalpel/main/packages/trade-extension/data/selectors-manifest.json'

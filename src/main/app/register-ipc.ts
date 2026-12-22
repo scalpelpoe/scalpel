@@ -34,6 +34,7 @@ import { registerPluginCaptureHandlers } from '../handlers/plugin-capture'
 import { registerPluginCursorHandlers } from '../handlers/plugin-cursor'
 import { registerPluginMediaHandlers } from '../handlers/plugin-media'
 import { registerStreamHandlers } from '../handlers/stream'
+import { registerTradeLinkHandlers } from '../handlers/trade-link'
 
 export interface IpcRegistrationDeps {
   store: Store<AppSettings>
@@ -71,6 +72,7 @@ export function registerAllIpc(deps: IpcRegistrationDeps): void {
   registerPluginCursorHandlers()
   registerPluginMediaHandlers()
   registerStreamHandlers(store)
+  registerTradeLinkHandlers(store)
   registerDiagnostics({ store, getAppWindow, showAppWindow })
 
   // ── Simple inline handlers ────────────────────────────────────────────────

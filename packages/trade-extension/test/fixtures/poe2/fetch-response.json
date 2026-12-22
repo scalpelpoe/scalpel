@@ -1,0 +1,1054 @@
+{
+  "result": [
+    {
+      "id": "263651eadd7bb29e278ff1605ec9d1abadcb24cee62e18efae507c353daf071a",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-15T12:48:34Z",
+        "stash": {
+          "name": "~price 1 transmute",
+          "x": 6,
+          "y": 0
+        },
+        "price": {
+          "type": "~price",
+          "amount": 1,
+          "currency": "transmute"
+        },
+        "account": {
+          "name": "Seller1",
+          "online": false
+        }
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 2,
+        "h": 4,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9Ud29IYW5kV2VhcG9ucy9Dcm9zc2Jvd3MvMkhDcm9zc2JvdzAzIiwidyI6MiwiaCI6NCwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/0b27058920/2HCrossbow03.png",
+        "league": "Conquerors of Wraeclast",
+        "id": "263651eadd7bb29e278ff1605ec9d1abadcb24cee62e18efae507c353daf071a",
+        "name": "",
+        "typeLine": "Wicked Sturdy Crossbow of Menace",
+        "baseType": "Sturdy Crossbow",
+        "rarity": "Magic",
+        "ilvl": 19,
+        "identified": true,
+        "properties": [
+          {
+            "name": "[Crossbow]",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          },
+          {
+            "name": "[Physical] Damage",
+            "values": [
+              [
+                "19-44",
+                1
+              ]
+            ],
+            "displayMode": 0,
+            "type": 9
+          },
+          {
+            "name": "[Critical|Critical Hit] Chance",
+            "values": [
+              [
+                "5.60%",
+                1
+              ]
+            ],
+            "displayMode": 0,
+            "type": 12
+          },
+          {
+            "name": "Attacks per Second",
+            "values": [
+              [
+                "1.45",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 13
+          },
+          {
+            "name": "[Reload] Time",
+            "values": [
+              [
+                "0.75",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 97
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "12",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          },
+          {
+            "name": "[Strength|Str]",
+            "values": [
+              [
+                "13",
+                0
+              ]
+            ],
+            "displayMode": 1,
+            "type": 63
+          },
+          {
+            "name": "[Dexterity|Dex]",
+            "values": [
+              [
+                "13",
+                0
+              ]
+            ],
+            "displayMode": 1,
+            "type": 64
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "76% increased [Physical] Damage",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_1509134228",
+            "mods": [
+              {
+                "name": "Wicked",
+                "tier": "P6",
+                "level": 16,
+                "magnitudes": [
+                  {
+                    "min": "65",
+                    "max": "84"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "12% increased [Critical|Critical Hit] Chance",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2375316951",
+            "mods": [
+              {
+                "name": "of Menace",
+                "tier": "S6",
+                "magnitudes": [
+                  {
+                    "min": "10",
+                    "max": "16"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 1,
+        "frameTypeId": "Magic",
+        "extended": {
+          "dps": 55.1,
+          "pdps": 55.1,
+          "edps": 0,
+          "dps_aug": true,
+          "pdps_aug": true,
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_1509134228",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_2375316951",
+                [
+                  0
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "e85f21a1c66ef6b069c9d32be79509f37a8a75c048c0a8f94136ef39733bf058",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-16T02:18:56Z",
+        "stash": {
+          "name": "~b/o 1 transmute",
+          "x": 1,
+          "y": 0
+        },
+        "price": {
+          "type": "~b/o",
+          "amount": 1,
+          "currency": "transmute"
+        },
+        "account": {
+          "name": "Seller2",
+          "online": false
+        }
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 1,
+        "h": 3,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9XYW5kcy9CYXNldHlwZXMvV2FuZDAzIiwidyI6MSwiaCI6Mywic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/e3b38f8f2b/Wand03.png",
+        "league": "Conquerors of Wraeclast",
+        "id": "e85f21a1c66ef6b069c9d32be79509f37a8a75c048c0a8f94136ef39733bf058",
+        "sockets": [],
+        "name": "",
+        "typeLine": "Torturous Attuned Wand",
+        "baseType": "Attuned Wand",
+        "rarity": "Magic",
+        "ilvl": 44,
+        "identified": true,
+        "properties": [
+          {
+            "name": "[Wand]",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "19",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "grantedSkills": [
+          {
+            "name": "Grants Skill",
+            "values": [
+              [
+                "Level 11 Mana Drain",
+                25
+              ]
+            ],
+            "displayMode": 0,
+            "icon": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvTWFuYURyYWluV2VhcG9uU2tpbGwiLCJyZWFsbSI6InBvZTIifV0/28257d10cc/ManaDrainWeaponSkill.png",
+            "domain": "skill",
+            "hash": "stat.skill.mana_drain"
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "+2 to Level of all [Physical|Physical] [Spell|Spell] Skills",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_1600707273",
+            "mods": [
+              {
+                "name": "Torturous",
+                "tier": "P3",
+                "level": 24,
+                "magnitudes": [
+                  {
+                    "min": "2",
+                    "max": "2"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 1,
+        "frameTypeId": "Magic",
+        "socketedItems": [
+          {
+            "realm": "poe2",
+            "verified": true,
+            "w": 1,
+            "h": 1,
+            "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9OZXcvQmxhbmtHZW0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/250ec3ed08/BlankGem.png",
+            "support": false,
+            "league": "Conquerors of Wraeclast",
+            "gemSockets": [
+              "W",
+              "W",
+              "W"
+            ],
+            "sockets": [
+              {
+                "group": 0,
+                "type": "gem"
+              },
+              {
+                "group": 1,
+                "type": "gem"
+              },
+              {
+                "group": 2,
+                "type": "gem"
+              }
+            ],
+            "name": "",
+            "typeLine": "Mana Drain",
+            "baseType": "Mana Drain",
+            "ilvl": 0,
+            "identified": true,
+            "properties": [
+              {
+                "name": "[Spell]",
+                "values": [],
+                "displayMode": 0
+              },
+              {
+                "name": "Level",
+                "values": [
+                  [
+                    "11",
+                    0
+                  ]
+                ],
+                "displayMode": 0,
+                "type": 5
+              },
+              {
+                "name": "Cost",
+                "values": [
+                  [
+                    "0 Mana",
+                    0
+                  ]
+                ],
+                "displayMode": 0
+              },
+              {
+                "name": "Cast Time",
+                "values": [
+                  [
+                    "0.85s",
+                    0
+                  ]
+                ],
+                "displayMode": 0
+              }
+            ],
+            "requirements": [
+              {
+                "name": "Level",
+                "values": [
+                  [
+                    "41",
+                    0
+                  ]
+                ],
+                "displayMode": 0,
+                "type": 62
+              },
+              {
+                "name": "[Intelligence|Int]",
+                "values": [
+                  [
+                    "74",
+                    0
+                  ]
+                ],
+                "displayMode": 1,
+                "type": 65
+              }
+            ],
+            "secDescrText": "[ManaLeech|Leech] Mana from an enemy over a prolonged period, as well as briefly [Hinder|Hindering] them.",
+            "gemTabs": [
+              {
+                "name": "Mana Drain",
+                "pages": [
+                  {
+                    "stats": [
+                      "[ManaLeech|Leeches] Mana 70% slower",
+                      "[ManaLeech|Leeches] 162 Mana"
+                    ],
+                    "skillName": "Mana Drain"
+                  }
+                ]
+              }
+            ],
+            "gemSkill": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvTWFuYURyYWluV2VhcG9uU2tpbGwiLCJyZWFsbSI6InBvZTIifV0/28257d10cc/ManaDrainWeaponSkill.png",
+            "descrText": "Skills can be managed in the Skills Panel.",
+            "frameType": 4,
+            "frameTypeId": "Gem",
+            "socketedItems": []
+          }
+        ],
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_1600707273",
+                [
+                  0
+                ]
+              ]
+            ],
+            "skill": [
+              [
+                "skill.mana_drain",
+                null
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "5db2a5287e088cfea2d45c76da5f4a30d67b62655e7ad629f524beb397a65f1d",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-16T02:17:24Z",
+        "stash": {
+          "name": "~b/o 1 transmute",
+          "x": 0,
+          "y": 6
+        },
+        "price": {
+          "type": "~b/o",
+          "amount": 1,
+          "currency": "transmute"
+        },
+        "account": {
+          "name": "Seller2",
+          "online": false
+        }
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 1,
+        "h": 3,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9XYW5kcy9CYXNldHlwZXMvV2FuZDA2IiwidyI6MSwiaCI6Mywic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/ade4b84c31/Wand06.png",
+        "league": "Conquerors of Wraeclast",
+        "id": "5db2a5287e088cfea2d45c76da5f4a30d67b62655e7ad629f524beb397a65f1d",
+        "fractured": true,
+        "sockets": [
+          {
+            "group": 0,
+            "type": "rune"
+          }
+        ],
+        "name": "Loath Chant",
+        "typeLine": "Galvanic Wand",
+        "baseType": "Galvanic Wand",
+        "rarity": "Rare",
+        "ilvl": 49,
+        "identified": true,
+        "properties": [
+          {
+            "name": "[Wand]",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "36",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          },
+          {
+            "name": "[Intelligence|Int]",
+            "values": [
+              [
+                "46",
+                0
+              ]
+            ],
+            "displayMode": 1,
+            "type": 65
+          }
+        ],
+        "grantedSkills": [
+          {
+            "name": "Grants Skill",
+            "values": [
+              [
+                "Level 12 Galvanic Field",
+                25
+              ]
+            ],
+            "displayMode": 0,
+            "icon": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvR2FsdmFuaWNGaWVsZFdlYXBvblNraWxsIiwicmVhbG0iOiJwb2UyIn1d/61a111c6cb/GalvanicFieldWeaponSkill.png",
+            "domain": "skill",
+            "hash": "stat.skill.galvanic_field"
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "21% more [Spell] Damage",
+            "flags": {
+              "fractured": true,
+              "forgemarked": true
+            },
+            "domain": "fractured",
+            "hash": "stat.fractured.stat_586295982",
+            "mods": [
+              {
+                "name": "Apprentice's",
+                "tier": "P8",
+                "magnitudes": [
+                  {
+                    "min": "20",
+                    "max": "23"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "11% more [Spell] Damage",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_586295982",
+            "mods": [
+              {
+                "name": "Conjuror's",
+                "tier": "P6",
+                "level": 11,
+                "magnitudes": [
+                  {
+                    "min": "11",
+                    "max": "12"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+75 to maximum Mana",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_1050105434",
+            "mods": [
+              {
+                "name": "Conjuror's",
+                "tier": "P6",
+                "level": 11,
+                "magnitudes": [
+                  {
+                    "min": "21",
+                    "max": "24"
+                  }
+                ]
+              },
+              {
+                "name": "Teal",
+                "tier": "P8",
+                "level": 25,
+                "magnitudes": [
+                  {
+                    "min": "35",
+                    "max": "54"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "21% increased Cast Speed",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2891184298",
+            "mods": [
+              {
+                "name": "of Sortilege",
+                "tier": "S4",
+                "level": 45,
+                "magnitudes": [
+                  {
+                    "min": "19",
+                    "max": "21"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "forgemarked": true,
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "socketedItems": [
+          {
+            "realm": "poe2",
+            "verified": true,
+            "w": 1,
+            "h": 1,
+            "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9OZXcvQmxhbmtHZW0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/250ec3ed08/BlankGem.png",
+            "support": false,
+            "league": "Conquerors of Wraeclast",
+            "gemSockets": [
+              "W",
+              "W",
+              "W"
+            ],
+            "sockets": [
+              {
+                "group": 0,
+                "type": "gem"
+              },
+              {
+                "group": 1,
+                "type": "gem"
+              },
+              {
+                "group": 2,
+                "type": "gem"
+              }
+            ],
+            "name": "",
+            "typeLine": "Galvanic Field",
+            "baseType": "Galvanic Field",
+            "ilvl": 0,
+            "identified": true,
+            "properties": [
+              {
+                "name": "[Buff], [Spell], [AoESkill|AoE], [Sustained], [Lightning], [DurationSkill|Duration], [Chain|Chaining], [Orb]",
+                "values": [],
+                "displayMode": 0
+              },
+              {
+                "name": "Level",
+                "values": [
+                  [
+                    "12",
+                    0
+                  ]
+                ],
+                "displayMode": 0,
+                "type": 5
+              },
+              {
+                "name": "Cost",
+                "values": [
+                  [
+                    "0 Mana",
+                    0
+                  ]
+                ],
+                "displayMode": 0
+              },
+              {
+                "name": "Cast Time",
+                "values": [
+                  [
+                    "0.65s",
+                    0
+                  ]
+                ],
+                "displayMode": 0
+              }
+            ],
+            "requirements": [
+              {
+                "name": "Level",
+                "values": [
+                  [
+                    "46",
+                    0
+                  ]
+                ],
+                "displayMode": 0,
+                "type": 62
+              },
+              {
+                "name": "[Intelligence|Int]",
+                "values": [
+                  [
+                    "82",
+                    0
+                  ]
+                ],
+                "displayMode": 1,
+                "type": 65
+              }
+            ],
+            "secDescrText": "Gain a [Buff] that boosts your [Shock] chance. [Shock|Shocking] an enemy consumes the [Buff] to attach an [Orb] of electricity to that enemy. The [Orb] fires bolts of electricity at nearby enemies until it expires.",
+            "gemTabs": [
+              {
+                "name": "Buff",
+                "pages": [
+                  {
+                    "stats": [
+                      "[Buff] grants 30% more Chance to [Shock]"
+                    ],
+                    "skillName": "Buff"
+                  },
+                  {
+                    "properties": [
+                      {
+                        "name": "[Critical|Critical Hit] Chance",
+                        "values": [
+                          [
+                            "9.00%",
+                            0
+                          ]
+                        ],
+                        "displayMode": 0
+                      }
+                    ],
+                    "stats": [
+                      "Deals 2 to 44 [Lightning] Damage",
+                      "Cannot [Shock]",
+                      "[Chain|Chains] 3 times",
+                      "Field radius is 1.9 metres",
+                      "Fires a bolt every 0.60 seconds",
+                      "Orb duration is 8 seconds",
+                      "[Limit] 1 Galvanic Field"
+                    ],
+                    "skillName": "Orb"
+                  }
+                ]
+              }
+            ],
+            "gemSkill": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvR2FsdmFuaWNGaWVsZFdlYXBvblNraWxsIiwicmVhbG0iOiJwb2UyIn1d/61a111c6cb/GalvanicFieldWeaponSkill.png",
+            "descrText": "Skills can be managed in the Skills Panel.",
+            "frameType": 4,
+            "frameTypeId": "Gem",
+            "socketedItems": []
+          }
+        ],
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_586295982",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_1050105434",
+                [
+                  1,
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_2891184298",
+                [
+                  0
+                ]
+              ]
+            ],
+            "fractured": [
+              [
+                "fractured.stat_586295982",
+                [
+                  0
+                ]
+              ]
+            ],
+            "skill": [
+              [
+                "skill.galvanic_field",
+                null
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "aadc187bb8c5e62db9103da9a8c50d67ccad2a1c959f692740f81cb9f74b9362",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-16T02:17:09Z",
+        "stash": {
+          "name": "~b/o 1 transmute",
+          "x": 0,
+          "y": 0
+        },
+        "price": {
+          "type": "~b/o",
+          "amount": 1,
+          "currency": "transmute"
+        },
+        "account": {
+          "name": "Seller2",
+          "online": false
+        }
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 1,
+        "h": 3,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvV2VhcG9ucy9PbmVIYW5kV2VhcG9ucy9XYW5kcy9CYXNldHlwZXMvV2FuZDA0IiwidyI6MSwiaCI6Mywic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/215ca539ef/Wand04.png",
+        "league": "Conquerors of Wraeclast",
+        "id": "aadc187bb8c5e62db9103da9a8c50d67ccad2a1c959f692740f81cb9f74b9362",
+        "sockets": [],
+        "name": "",
+        "typeLine": "Ruinous Siphoning Wand of the Prodigy",
+        "baseType": "Siphoning Wand",
+        "rarity": "Magic",
+        "ilvl": 39,
+        "identified": true,
+        "properties": [
+          {
+            "name": "[Wand]",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "19",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          },
+          {
+            "name": "[Intelligence|Int]",
+            "values": [
+              [
+                "23",
+                0
+              ]
+            ],
+            "displayMode": 1,
+            "type": 65
+          }
+        ],
+        "grantedSkills": [
+          {
+            "name": "Grants Skill",
+            "values": [
+              [
+                "Level 10 Power Siphon",
+                25
+              ]
+            ],
+            "displayMode": 0,
+            "icon": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvUG93ZXJTaXBob25XZWFwb25Ta2lsbCIsInJlYWxtIjoicG9lMiJ9XQ/37f017e286/PowerSiphonWeaponSkill.png",
+            "domain": "skill",
+            "hash": "stat.skill.power_siphon"
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "+2 to Level of all [Chaos|Chaos] [Spell|Spell] Skills",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_4226189338",
+            "mods": [
+              {
+                "name": "Ruinous",
+                "tier": "P3",
+                "level": 24,
+                "magnitudes": [
+                  {
+                    "min": "2",
+                    "max": "2"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+16 to [Intelligence|Intelligence]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_328541901",
+            "mods": [
+              {
+                "name": "of the Prodigy",
+                "tier": "S6",
+                "level": 22,
+                "magnitudes": [
+                  {
+                    "min": "13",
+                    "max": "16"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 1,
+        "frameTypeId": "Magic",
+        "socketedItems": [
+          {
+            "realm": "poe2",
+            "verified": true,
+            "w": 1,
+            "h": 1,
+            "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvR2Vtcy9OZXcvQmxhbmtHZW0iLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/250ec3ed08/BlankGem.png",
+            "support": false,
+            "league": "Conquerors of Wraeclast",
+            "gemSockets": [
+              "W",
+              "W",
+              "W"
+            ],
+            "sockets": [
+              {
+                "group": 0,
+                "type": "gem"
+              },
+              {
+                "group": 1,
+                "type": "gem"
+              },
+              {
+                "group": 2,
+                "type": "gem"
+              }
+            ],
+            "name": "",
+            "typeLine": "Power Siphon",
+            "baseType": "Power Siphon",
+            "ilvl": 0,
+            "identified": true,
+            "properties": [
+              {
+                "name": "[Spell], [Physical]",
+                "values": [],
+                "displayMode": 0
+              },
+              {
+                "name": "Level",
+                "values": [
+                  [
+                    "10",
+                    0
+                  ]
+                ],
+                "displayMode": 0,
+                "type": 5
+              },
+              {
+                "name": "Cost",
+                "values": [
+                  [
+                    "0 Mana",
+                    0
+                  ]
+                ],
+                "displayMode": 0
+              },
+              {
+                "name": "Cast Time",
+                "values": [
+                  [
+                    "0.70s",
+                    0
+                  ]
+                ],
+                "displayMode": 0
+              },
+              {
+                "name": "[Critical|Critical Hit] Chance",
+                "values": [
+                  [
+                    "15.00%",
+                    0
+                  ]
+                ],
+                "displayMode": 0
+              }
+            ],
+            "requirements": [
+              {
+                "name": "Level",
+                "values": [
+                  [
+                    "36",
+                    0
+                  ]
+                ],
+                "displayMode": 0,
+                "type": 62
+              },
+              {
+                "name": "[Intelligence|Int]",
+                "values": [
+                  [
+                    "65",
+                    0
+                  ]
+                ],
+                "displayMode": 1,
+                "type": 65
+              }
+            ],
+            "secDescrText": "Attempt to rip the lifeforce from an enemy. Enemies within [CullingStrike|Culling] range will be highlighted and instantly killed on [Hit], granting a [Charges|Power Charge]. Can only target Enemies in [CullingStrike|Culling] range.",
+            "gemTabs": [
+              {
+                "name": "Power Siphon",
+                "pages": [
+                  {
+                    "stats": [
+                      "Deals 26 to 49 [Physical|Physical] Damage",
+                      "36% chance to grant an additional [Charges|Power Charge] on [CullingStrike|Cull]"
+                    ],
+                    "skillName": "Power Siphon"
+                  }
+                ]
+              }
+            ],
+            "gemSkill": "https://web.poecdn.com/gen/image/WzIxLDE0LHsiayI6IjJEQXJ0L1NraWxsSWNvbnMvUG93ZXJTaXBob25XZWFwb25Ta2lsbCIsInJlYWxtIjoicG9lMiJ9XQ/37f017e286/PowerSiphonWeaponSkill.png",
+            "descrText": "Skills can be managed in the Skills Panel.",
+            "frameType": 4,
+            "frameTypeId": "Gem",
+            "socketedItems": []
+          }
+        ],
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_4226189338",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_328541901",
+                [
+                  0
+                ]
+              ]
+            ],
+            "skill": [
+              [
+                "skill.power_siphon",
+                null
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

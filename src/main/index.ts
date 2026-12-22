@@ -3,6 +3,7 @@ import { IS_E2E } from './app/instance'
 import { app, crashReporter, ipcMain, screen, shell } from 'electron'
 import { externalLinkUrl } from '@shared/external-link'
 import { regexRemotePadId } from '@shared/regex-remote-generators'
+import { LIVE_VOLUME_DEFAULT } from '@shared/trade-link/live-volume'
 import { installEarlyDiagnostics, recordMainBreadcrumb, recordMainDiagnostic } from './diagnostics'
 import { installProcessHealthLogging } from './process-health'
 
@@ -60,6 +61,7 @@ import {
   setEvaluationStore,
 } from './evaluation'
 import { getStreamRuntime } from './handlers/stream'
+import { stopTradeLink } from './handlers/trade-link'
 import { initLearning } from './learning'
 import { initMainLocale } from './locale'
 import { getLocale } from '@shared/paraglide/runtime.js'
@@ -79,6 +81,7 @@ import {
 import { registerWhiteboardOverlay, toggleWhiteboard } from './whiteboard'
 import { togglePluginOverlay } from './plugin-overlay'
 import { registerPinnedZoneOverlay, applyPinnedZoneEnabled } from './pinned-zone'
+import { registerLiveNotifyOverlay } from './live-notify'
 import { getOverlayAnchor, setMainOverlayGetter, setOnLeaveScalpel, subscribeToPoeMoves } from './windowing'
 import { initAppMacrosRefresh, withPluginHotkeys } from './app-macros'
 import { runRadialPluginIconMigration, runRadialScaleMigration } from './radial-scale-migration'
@@ -173,6 +176,10 @@ const store = new Store<AppSettings>({
     stashScrollModifier: 'Ctrl',
     wheelClickEnabled: false,
     wheelClickToggleKey: 'CapsLock',
+    tradeLinkEnabled: true,
+    liveNotifyEnabled: true,
+    liveNotifySound: true,
+    liveNotifyVolume: LIVE_VOLUME_DEFAULT,
     poeVersion: 1,
     regexPresetsPoe1: [],
     regexPresetsPoe2: [],
@@ -201,6 +208,10 @@ if (store.get('stashScrollEnabled') === undefined) store.set('stashScrollEnabled
 if (store.get('stashScrollModifier') === undefined) store.set('stashScrollModifier', 'Ctrl')
 if (store.get('wheelClickEnabled') === undefined) store.set('wheelClickEnabled', false)
 if (store.get('wheelClickToggleKey') === undefined) store.set('wheelClickToggleKey', 'CapsLock')
+if (store.get('tradeLinkEnabled') === undefined) store.set('tradeLinkEnabled', true)
+if (store.get('liveNotifyEnabled') === undefined) store.set('liveNotifyEnabled', true)
+if (store.get('liveNotifySound') === undefined) store.set('liveNotifySound', true)
+if (store.get('liveNotifyVolume') === undefined) store.set('liveNotifyVolume', LIVE_VOLUME_DEFAULT)
 if (store.get('openSide') === undefined) store.set('openSide', 'both')
 // Before April 2026 the "Both" option was stored as 'any'. 'any' is now its own
 // option (#691: include offline sellers), so map the legacy value once, behind a
@@ -370,6 +381,7 @@ app.whenReady().then(() => {
     openDust: 'dust',
     openDivCards: 'divcards',
     openRegex: 'regex',
+    openLiveHits: 'livehits',
   }
 
   // Beasts presets re-derive against cached poe.ninja prices so a hotkey bound
@@ -647,6 +659,10 @@ app.whenReady().then(() => {
     onAnchorChanged: (anchor) => patchCheatSheets({ pinnedAnchor: anchor }),
   })
   applyPinnedZoneEnabled(getProfileBackedSetting(store, 'cheatSheets')?.pinned === true)
+  registerLiveNotifyOverlay({
+    storedAnchor: () => store.get('liveNotifyAnchor'),
+    onAnchorChanged: (anchor) => (anchor ? store.set('liveNotifyAnchor', anchor) : store.delete('liveNotifyAnchor')),
+  })
   subscribeToPoeMoves()
   setStashScrollEnabled(store.get('stashScrollEnabled') ?? false)
   setStashScrollModifier(store.get('stashScrollModifier') ?? 'Ctrl')
@@ -704,6 +720,7 @@ app.on('will-quit', () => {
   recordMainBreadcrumb('will-quit')
   stopHotkeyListener()
   stopOnlineSync()
+  void stopTradeLink()
   recordMainBreadcrumb('will-quit complete')
   // Let Electron finish shutting down its child processes before the AppImage
   // runtime unmounts their executables. app.exit() interrupts that teardown.

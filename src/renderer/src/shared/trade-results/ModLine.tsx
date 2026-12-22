@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Down, Up } from '@icon-park/react'
 import type { ModHighlight } from '@shared/types'
 import { m } from '@shared/paraglide/messages.js'
-import { MOD_COLORS } from './constants'
+import { MOD_COLORS } from './mod-colors'
 import type { ModComparison } from './listing-mods'
 
 interface ModLineProps {

@@ -72,7 +72,8 @@ function collectScalpelWindows(): BrowserWindow[] {
 export function isAnyScalpelBrowserWindowFocused(): boolean {
   if (!platform().windowTracker.inputAllowed()) return false
   const focused = BrowserWindow.getFocusedWindow()
-  if (!focused || focused.isDestroyed()) return false
+  // Electron also names a window whose DevTools had the focus last, even while another app is in front.
+  if (!focused || focused.isDestroyed() || !focused.isFocused()) return false
   if (focused === getMainOverlay()) return true
   return isSecondaryOverlayWindow(focused)
 }

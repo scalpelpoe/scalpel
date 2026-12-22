@@ -22,9 +22,12 @@ import {
 } from './hotkeys'
 import { applyPinnedZoneEnabled, getPinnedZoneOverlay } from './pinned-zone'
 import { getRadialMenuOverlay } from './radial-menu'
+import { dropLiveNotifyCards, getLiveNotifyOverlay, prepareLiveNotify } from './live-notify'
 import { updateOnlineSyncDir } from './online-sync'
 import { refreshPrices } from './trade/prices'
 import { setUpdateChannel } from './update/updater'
+import { setTradeLinkEnabled } from './handlers/trade-link'
+import { clampLiveVolume } from '@shared/trade-link/live-volume'
 import type { AppSettings, CheatSheetsSettings, GameVariant, PoeProfile, RuntimeSettings } from '@shared/types'
 import {
   ACTIVE_PROFILE_ID_KEY,
@@ -48,7 +51,9 @@ export function broadcastSettingUpdate(sender: WebContents | null, key: SettingC
   // for the rest of the session. Null until the first open, which needs no
   // event: bootstrapTheme reads current settings when the window is created.
   const radialWin = getRadialMenuOverlay()?.getWindow() ?? null
-  for (const win of [getOverlayWindow(), getAppWindow(), csWin, pinnedWin, radialWin]) {
+  // Hides by opacity too, so it needs the updates for the same reason.
+  const liveWin = getLiveNotifyOverlay()?.getWindow() ?? null
+  for (const win of [getOverlayWindow(), getAppWindow(), csWin, pinnedWin, radialWin, liveWin]) {
     if (win && win.webContents !== sender) {
       win.webContents.send('setting-updated', key, value)
     }
@@ -109,6 +114,11 @@ function sideEffect(setting: ProfileChangedSetting, prevAppSettings?: AppSetting
     setWheelClickToggleKey(value)
   } else if (key === 'openSide') {
     setOpenSide(value as AppSettings['openSide'])
+  } else if (key === 'tradeLinkEnabled') {
+    setTradeLinkEnabled(value)
+  } else if (key === 'liveNotifyEnabled') {
+    if (value === false) dropLiveNotifyCards()
+    else prepareLiveNotify()
   } else if (key === 'updateChannel') {
     setUpdateChannel(value as string)
   } else if (key === 'useCurrentZoneAreaLevel') {
@@ -185,8 +195,9 @@ export function applySetting<K extends keyof AppSettings>(
   } else if (key === PROFILE_VERSION_KEY) {
     changes = switchActiveProfileByGameVariant(store, value as GameVariant)
   } else {
-    store.set(key, value)
-    changes = [{ key, value } as ProfileChangedSetting]
+    const stored = key === 'liveNotifyVolume' ? (clampLiveVolume(value) as AppSettings[K]) : value
+    store.set(key, stored)
+    changes = [{ key, value: stored } as ProfileChangedSetting]
   }
 
   if (key === ACTIVE_PROFILE_ID_KEY && changes.length === 0) {

@@ -384,6 +384,18 @@ export const api = {
     ipcRenderer.on('overlay-show', handler)
     return () => ipcRenderer.removeListener('overlay-show', handler)
   },
+  /** Whether the user can see the overlay. Unlike hide and show, an alt-tab changes it too. */
+  onOverlayOnScreen: (cb: (onScreen: boolean) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, onScreen: boolean): void => cb(onScreen)
+    ipcRenderer.on(IPC_CHANNELS.OVERLAY.ON_SCREEN_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.OVERLAY.ON_SCREEN_EVENT, handler)
+  },
+  /** The pointer left the overlay's panel. The page's own leave event can get lost then. */
+  onOverlayPointerLeft: (cb: () => void): (() => void) => {
+    const handler = (): void => cb()
+    ipcRenderer.on(IPC_CHANNELS.OVERLAY.POINTER_LEFT_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.OVERLAY.POINTER_LEFT_EVENT, handler)
+  },
   onSettingUpdated: (cb: (key: string, value: unknown) => void): (() => void) => {
     const handler = (_: Electron.IpcRendererEvent, key: string, value: unknown): void => cb(key, value)
     ipcRenderer.on('setting-updated', handler)
@@ -568,6 +580,7 @@ export const api = {
     remainingIds: string[]
     loginRequiredPseudoIds?: string[]
     loginRequiredMercenaryIds?: string[]
+    sentFilterIndexes?: number[]
   }> => ipcRenderer.invoke('trade-search', item, statFilters, searchOptions),
   bulkExchange: (
     itemName: string,
@@ -1146,6 +1159,47 @@ export const api = {
       cb(overview)
     ipcRenderer.on(IPC_CHANNELS.STREAM.OVERVIEW_EVENT, handler)
     return () => ipcRenderer.removeListener(IPC_CHANNELS.STREAM.OVERVIEW_EVENT, handler)
+  },
+
+  // ── Scalpel Trade browser extension link ───────────────────────────────────
+  /** The price check behind "Open in Trade", for the extension to show on the trade site. */
+  tradeLinkHandoff: (h: import('@shared/trade-link/protocol').Handoff): void =>
+    ipcRenderer.send(IPC_CHANNELS.TRADE_LINK.HANDOFF, h),
+  liveHitsGetState: (): Promise<import('@shared/contracts/trade-link').LiveHitsState> =>
+    ipcRenderer.invoke(IPC_CHANNELS.LIVE_HITS.GET_STATE),
+  onLiveHitsState: (cb: (state: import('@shared/contracts/trade-link').LiveHitsState) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, state: import('@shared/contracts/trade-link').LiveHitsState): void =>
+      cb(state)
+    ipcRenderer.on(IPC_CHANNELS.LIVE_HITS.STATE_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.LIVE_HITS.STATE_EVENT, handler)
+  },
+  onLiveCards: (cb: (e: import('@shared/contracts/trade-link').LiveCardEvent) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, e: import('@shared/contracts/trade-link').LiveCardEvent): void =>
+      cb(e)
+    ipcRenderer.on(IPC_CHANNELS.LIVE_HITS.CARDS_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.LIVE_HITS.CARDS_EVENT, handler)
+  },
+  /** Travel to Hideout or Whisper for this hit. Call it for the user's click only. */
+  liveHitAct: (key: string): Promise<TradeActionResult> => ipcRenderer.invoke(IPC_CHANNELS.LIVE_HITS.ACT, key),
+  /** Opens the hit's search in the browser. False when it couldn't. */
+  liveHitOpen: (key: string): Promise<boolean> => ipcRenderer.invoke(IPC_CHANNELS.LIVE_HITS.OPEN, key),
+  /** The user opened the list of hits. */
+  liveHitsMarkSeen: (): void => ipcRenderer.send(IPC_CHANNELS.LIVE_HITS.MARK_SEEN),
+  /** The live notification window listens for cards now: main sends what it held back. */
+  liveNotifyReady: (): void => ipcRenderer.send(IPC_CHANNELS.LIVE_NOTIFY.READY),
+  liveNotifySetVisible: (v: boolean): void => ipcRenderer.send(IPC_CHANNELS.LIVE_NOTIFY.SET_VISIBLE, v),
+  liveNotifySetContentHeight: (px: number): void => ipcRenderer.send(IPC_CHANNELS.LIVE_NOTIFY.SET_CONTENT_HEIGHT, px),
+  /** Gives the keyboard back to the game, if the live notification window has it. */
+  liveNotifyHandFocus: (): void => ipcRenderer.send(IPC_CHANNELS.LIVE_NOTIFY.HAND_FOCUS),
+  /** The user drags a card: the window follows the pointer until 'end'. */
+  liveNotifyDrag: (phase: 'start' | 'move' | 'end'): void => ipcRenderer.send(IPC_CHANNELS.LIVE_NOTIFY.DRAG, phase),
+  /** For when the live notification window missed the pointer leaving it. */
+  liveNotifyPointerInside: (): Promise<boolean> => ipcRenderer.invoke(IPC_CHANNELS.LIVE_NOTIFY.POINTER_INSIDE),
+  /** The game lost the focus, and the live notification window was hidden with it. */
+  onLiveNotifyGameLeft: (cb: () => void): (() => void) => {
+    const handler = (): void => cb()
+    ipcRenderer.on(IPC_CHANNELS.LIVE_NOTIFY.GAME_LEFT_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.LIVE_NOTIFY.GAME_LEFT_EVENT, handler)
   },
 }
 

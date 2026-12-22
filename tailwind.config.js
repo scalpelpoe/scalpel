@@ -1,7 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // The stream viewer is scanned too so Storybook, which uses this config, styles its stories.
-  content: ['./src/renderer/src/**/*.{tsx,ts,jsx,js}', './packages/stream-viewer/src/**/*.{tsx,ts}'],
+  // The stream viewer and trade extension are scanned too so Storybook, which uses this config, styles their stories.
+  content: [
+    './src/renderer/src/**/*.{tsx,ts,jsx,js}',
+    './packages/stream-viewer/src/**/*.{tsx,ts}',
+    './packages/trade-extension/src/**/*.{tsx,ts}',
+  ],
   theme: {
     extend: {
       colors: {

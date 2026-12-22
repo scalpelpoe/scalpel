@@ -13,6 +13,7 @@ export type DiagnosticSource =
   | 'plugin-annotation-overlay'
   | 'regex-remote'
   | 'radial-menu'
+  | 'live-notify'
 
 /** These renderers can sit above the game without accepting mouse input.
  *  'plugin' is an embedded boundary in the regular app, not a window. */

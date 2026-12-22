@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "games": {
+    "poe1": {
+      "appRoot": "#app",
+      "tradeRoot": "#trade",
+      "resultsList": ".results .resultset",
+      "resultRow": ".resultset > .row[data-id]",
+      "rowIdAttr": "data-id",
+      "itemFrame": ".item-popup",
+      "modLine": ".item-mod",
+      "modStatAttr": "data-field",
+      "nativeTier": ".lc.l.su, .lc.l.pr",
+      "detailsButtons": ".details .btns",
+      "filterLabel": ".filter-title",
+      "sellerLink": ".profile-link a",
+      "itemHeader": ".item-popup__header",
+      "priceBlock": ".details .price",
+      "uniqueItem": ".item-popup--unique",
+      "unknownSearch": ".toast-container .toast.toast-error"
+    },
+    "poe2": {
+      "appRoot": "#app",
+      "tradeRoot": ".trade__main, #trade",
+      "resultsList": ".results .resultset",
+      "resultRow": ".resultset > .row[data-id]",
+      "rowIdAttr": "data-id",
+      "itemFrame": ".item-popup",
+      "modLine": ".item-mod",
+      "modStatAttr": "data-field",
+      "nativeTier": ".lc.l.su, .lc.l.pr",
+      "detailsButtons": ".details .btns",
+      "filterLabel": ".filter-title",
+      "sellerLink": ".profile-link a",
+      "itemHeader": ".item-popup__header",
+      "priceBlock": ".details .price",
+      "uniqueItem": ".item-popup--unique",
+      "unknownSearch": ".toast-container .toast.toast-error"
+    }
+  }
+}

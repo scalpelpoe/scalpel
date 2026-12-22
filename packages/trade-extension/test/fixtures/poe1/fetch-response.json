@@ -1,0 +1,952 @@
+{
+  "result": [
+    {
+      "id": "50e19ee05f25a6270c9104f6ea3067afb3b5e0834246cefefe534f41606283c1",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2025-01-11T05:21:58Z",
+        "stash": {
+          "name": "ring",
+          "x": 3,
+          "y": 10
+        },
+        "price": {
+          "type": "~price",
+          "amount": 1,
+          "currency": "chaos"
+        },
+        "account": {
+          "name": "Seller1",
+          "online": {
+            "league": "Standard"
+          },
+          "lastCharacterName": "Char2",
+          "language": "en_US",
+          "realm": "pc"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvRGlhbW9uZFJpbmciLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/d07e3dfbb6/DiamondRing.png",
+        "league": "Standard",
+        "id": "395d276d3e1db6ac8a985a35c2df8f736dbdddf1e0ec61eccb60f80bf7d30e50",
+        "name": "Doom Band",
+        "typeLine": "Diamond Ring",
+        "baseType": "Diamond Ring",
+        "rarity": "Rare",
+        "ilvl": 83,
+        "identified": true,
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "52",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "23% increased Global Critical Strike Chance",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_587431675",
+            "mods": [
+              {
+                "level": 25,
+                "magnitudes": [
+                  {
+                    "min": "20",
+                    "max": "30"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "+42 to Strength",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_4080418644",
+            "mods": [
+              {
+                "name": "of the Leviathan",
+                "tier": "S3",
+                "level": 66,
+                "magnitudes": [
+                  {
+                    "min": "38",
+                    "max": "42"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "8% increased Cast Speed",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2891184298",
+            "mods": [
+              {
+                "name": "of Talent",
+                "tier": "S3",
+                "level": 2,
+                "magnitudes": [
+                  {
+                    "min": "5",
+                    "max": "8"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+41 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Stalwart",
+                "tier": "P5",
+                "level": 18,
+                "magnitudes": [
+                  {
+                    "min": "40",
+                    "max": "54"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+26% to Lightning Resistance",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_1671376347",
+            "mods": [
+              {
+                "name": "of the Thunderhead",
+                "tier": "S5",
+                "level": 37,
+                "magnitudes": [
+                  {
+                    "min": "24",
+                    "max": "29"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_4080418644",
+                [
+                  0
+                ]
+              ],
+              [
+                "explicit.stat_2891184298",
+                [
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_3299347043",
+                [
+                  3
+                ]
+              ],
+              [
+                "explicit.stat_1671376347",
+                [
+                  1
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_587431675",
+                [
+                  0
+                ]
+              ]
+            ]
+          },
+          "text": "SXRlbSBDbGFzczogUmluZ3MNClJhcml0eTogUmFyZQ0KRG9vbSBCYW5kDQpEaWFtb25kIFJpbmcNCi0tLS0tLS0tDQpSZXF1aXJlbWVudHM6DQpMZXZlbDogNTINCi0tLS0tLS0tDQpJdGVtIExldmVsOiA4Mw0KLS0tLS0tLS0NCjIzJSBpbmNyZWFzZWQgR2xvYmFsIENyaXRpY2FsIFN0cmlrZSBDaGFuY2UNCi0tLS0tLS0tDQorNDIgdG8gU3RyZW5ndGgNCjglIGluY3JlYXNlZCBDYXN0IFNwZWVkDQorNDEgdG8gbWF4aW11bSBMaWZlDQorMjYlIHRvIExpZ2h0bmluZyBSZXNpc3RhbmNlDQo="
+        }
+      }
+    },
+    {
+      "id": "05fb7662c792ae9597547f1c6973d71176a842de3f43cf89160bbf005ab5b7ff",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-10-06T00:38:04Z",
+        "stash": {
+          "name": "~price 1 chaos      junk drawer",
+          "x": 14,
+          "y": 8
+        },
+        "price": {
+          "type": "~price",
+          "amount": 1,
+          "currency": "chaos"
+        },
+        "account": {
+          "name": "Seller3",
+          "online": {
+            "league": "Standard"
+          },
+          "lastCharacterName": "Char4",
+          "language": "en_US",
+          "realm": "pc"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvQnJlYWNobG9yZFJpbmdfQ2hheXVsYSIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/eee15f97f8/BreachlordRing_Chayula.png",
+        "league": "Standard",
+        "id": "05fb7662c792ae9597547f1c6973d71176a842de3f43cf89160bbf005ab5b7ff",
+        "name": "Rage Turn",
+        "typeLine": "Fugitive Ring",
+        "baseType": "Fugitive Ring",
+        "rarity": "Rare",
+        "ilvl": 85,
+        "identified": true,
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "67",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "+2% to maximum Chaos Resistance",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_1301765461",
+            "mods": [
+              {
+                "level": 40,
+                "magnitudes": [
+                  {
+                    "min": "2",
+                    "max": "2"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "Cannot roll Modifiers of Non-Chaos Damage Types",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_3363758458",
+            "mods": [
+              {
+                "level": 40,
+                "magnitudes": [
+                  {
+                    "min": "1",
+                    "max": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "+32 to Strength",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_4080418644",
+            "mods": [
+              {
+                "name": "of the Gorilla",
+                "tier": "S5",
+                "level": 44,
+                "magnitudes": [
+                  {
+                    "min": "28",
+                    "max": "32"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "15% increased Global Accuracy Rating",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_624954515",
+            "mods": [
+              {
+                "name": "of Light",
+                "tier": "S2",
+                "level": 15,
+                "magnitudes": [
+                  {
+                    "min": "12",
+                    "max": "15"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+6 to maximum Energy Shield",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3489782002",
+            "mods": [
+              {
+                "name": "Glimmering",
+                "tier": "P10",
+                "level": 11,
+                "magnitudes": [
+                  {
+                    "min": "4",
+                    "max": "8"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+109 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Virile",
+                "tier": "P1",
+                "level": 44,
+                "magnitudes": [
+                  {
+                    "min": "100",
+                    "max": "114"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "53% increased Mana Regeneration Rate",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_789117908",
+            "mods": [
+              {
+                "name": "of Euphoria",
+                "tier": "S2",
+                "level": 55,
+                "magnitudes": [
+                  {
+                    "min": "50",
+                    "max": "59"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+26% to [PlayerItemRarity|Item Rarity]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3917489142",
+            "mods": [
+              {
+                "name": "Perandus'",
+                "tier": "P1",
+                "level": 84,
+                "magnitudes": [
+                  {
+                    "min": "25",
+                    "max": "28"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "10% increased Light Radius",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_1263695895",
+            "mods": [
+              {
+                "name": "of Light",
+                "tier": "S2",
+                "level": 15,
+                "magnitudes": [
+                  {
+                    "min": "16",
+                    "max": "20"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "flavourText": [
+          "We will seize back our wayward Dream."
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_4080418644",
+                [
+                  5
+                ]
+              ],
+              [
+                "explicit.stat_624954515",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_3489782002",
+                [
+                  0
+                ]
+              ],
+              [
+                "explicit.stat_3299347043",
+                [
+                  4
+                ]
+              ],
+              [
+                "explicit.stat_789117908",
+                [
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_3917489142",
+                [
+                  3
+                ]
+              ],
+              [
+                "explicit.stat_1263695895",
+                [
+                  1
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_1301765461",
+                [
+                  0
+                ]
+              ],
+              [
+                "implicit.stat_3363758458",
+                [
+                  0
+                ]
+              ]
+            ]
+          },
+          "text": "SXRlbSBDbGFzczogUmluZ3MNClJhcml0eTogUmFyZQ0KUmFnZSBUdXJuDQpGdWdpdGl2ZSBSaW5nDQotLS0tLS0tLQ0KUmVxdWlyZW1lbnRzOg0KTGV2ZWw6IDY3DQotLS0tLS0tLQ0KSXRlbSBMZXZlbDogODUNCi0tLS0tLS0tDQorMiUgdG8gbWF4aW11bSBDaGFvcyBSZXNpc3RhbmNlDQpDYW5ub3Qgcm9sbCBNb2RpZmllcnMgb2YgTm9uLUNoYW9zIERhbWFnZSBUeXBlcw0KLS0tLS0tLS0NCiszMiB0byBTdHJlbmd0aA0KMTUlIGluY3JlYXNlZCBHbG9iYWwgQWNjdXJhY3kgUmF0aW5nDQorNiB0byBtYXhpbXVtIEVuZXJneSBTaGllbGQNCisxMDkgdG8gbWF4aW11bSBMaWZlDQo1MyUgaW5jcmVhc2VkIE1hbmEgUmVnZW5lcmF0aW9uIFJhdGUNCisyNiUgdG8gSXRlbSBSYXJpdHkNCjEwJSBpbmNyZWFzZWQgTGlnaHQgUmFkaXVzDQotLS0tLS0tLQ0KV2Ugd2lsbCBzZWl6ZSBiYWNrIG91ciB3YXl3YXJkIERyZWFtLg0K"
+        }
+      }
+    },
+    {
+      "id": "610a5d3f9f4ac7f3d8fd306530c12b7a68e4ec6546e13a781a68ce4381377366",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-09-01T00:36:22Z",
+        "stash": {
+          "name": "~price 1 chaos      junk drawer",
+          "x": 12,
+          "y": 5
+        },
+        "price": {
+          "type": "~price",
+          "amount": 1,
+          "currency": "chaos"
+        },
+        "account": {
+          "name": "Seller3",
+          "online": {
+            "league": "Standard"
+          },
+          "lastCharacterName": "Char4",
+          "language": "en_US",
+          "realm": "pc"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvQnJlYWNobG9yZFJpbmdfWG9waCIsInciOjEsImgiOjEsInNjYWxlIjoxfV0/9642b72093/BreachlordRing_Xoph.png",
+        "league": "Standard",
+        "id": "610a5d3f9f4ac7f3d8fd306530c12b7a68e4ec6546e13a781a68ce4381377366",
+        "name": "Foe Turn",
+        "typeLine": "Enthalpic Ring",
+        "baseType": "Enthalpic Ring",
+        "rarity": "Rare",
+        "ilvl": 85,
+        "identified": true,
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "67",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "+2% to maximum Fire Resistance",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_4095671657",
+            "mods": [
+              {
+                "level": 40,
+                "magnitudes": [
+                  {
+                    "min": "2",
+                    "max": "2"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "Cannot roll Modifiers of Non-Fire Damage Types",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_4040327616",
+            "mods": [
+              {
+                "level": 40,
+                "magnitudes": [
+                  {
+                    "min": "1",
+                    "max": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "+156 to Evasion Rating",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2144192055",
+            "mods": [
+              {
+                "name": "Vaporous",
+                "tier": "P1",
+                "level": 84,
+                "magnitudes": [
+                  {
+                    "min": "151",
+                    "max": "170"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+37 to maximum Energy Shield",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3489782002",
+            "mods": [
+              {
+                "name": "Scintillating",
+                "tier": "P3",
+                "level": 59,
+                "magnitudes": [
+                  {
+                    "min": "32",
+                    "max": "37"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+110 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Virile",
+                "tier": "P1",
+                "level": 44,
+                "magnitudes": [
+                  {
+                    "min": "100",
+                    "max": "114"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+23% to [PlayerItemRarity|Item Rarity]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3917489142",
+            "mods": [
+              {
+                "name": "of Excavation",
+                "tier": "S1",
+                "level": 75,
+                "magnitudes": [
+                  {
+                    "min": "21",
+                    "max": "26"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+15% to all Elemental Resistances",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2901986750",
+            "mods": [
+              {
+                "name": "of the Rainbow",
+                "tier": "S1",
+                "level": 60,
+                "magnitudes": [
+                  {
+                    "min": "15",
+                    "max": "16"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "Gain 32 Life per Enemy Killed",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3695891184",
+            "mods": [
+              {
+                "name": "of Triumph",
+                "tier": "S4",
+                "level": 40,
+                "magnitudes": [
+                  {
+                    "min": "24",
+                    "max": "32"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "flavourText": [
+          "The embers of the Red Pyre yet glow."
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_2144192055",
+                [
+                  5
+                ]
+              ],
+              [
+                "explicit.stat_3489782002",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_3299347043",
+                [
+                  3
+                ]
+              ],
+              [
+                "explicit.stat_3917489142",
+                [
+                  4
+                ]
+              ],
+              [
+                "explicit.stat_2901986750",
+                [
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_3695891184",
+                [
+                  0
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_4095671657",
+                [
+                  0
+                ]
+              ],
+              [
+                "implicit.stat_4040327616",
+                [
+                  0
+                ]
+              ]
+            ]
+          },
+          "text": "SXRlbSBDbGFzczogUmluZ3MNClJhcml0eTogUmFyZQ0KRm9lIFR1cm4NCkVudGhhbHBpYyBSaW5nDQotLS0tLS0tLQ0KUmVxdWlyZW1lbnRzOg0KTGV2ZWw6IDY3DQotLS0tLS0tLQ0KSXRlbSBMZXZlbDogODUNCi0tLS0tLS0tDQorMiUgdG8gbWF4aW11bSBGaXJlIFJlc2lzdGFuY2UNCkNhbm5vdCByb2xsIE1vZGlmaWVycyBvZiBOb24tRmlyZSBEYW1hZ2UgVHlwZXMNCi0tLS0tLS0tDQorMTU2IHRvIEV2YXNpb24gUmF0aW5nDQorMzcgdG8gbWF4aW11bSBFbmVyZ3kgU2hpZWxkDQorMTEwIHRvIG1heGltdW0gTGlmZQ0KKzIzJSB0byBJdGVtIFJhcml0eQ0KKzE1JSB0byBhbGwgRWxlbWVudGFsIFJlc2lzdGFuY2VzDQpHYWluIDMyIExpZmUgcGVyIEVuZW15IEtpbGxlZA0KLS0tLS0tLS0NClRoZSBlbWJlcnMgb2YgdGhlIFJlZCBQeXJlIHlldCBnbG93Lg0K"
+        }
+      }
+    },
+    {
+      "id": "ada89572123ef60f1743fb6b1f76eb5d5c1b32b49478c012757b8e805e7f7a23",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-10-09T06:27:47Z",
+        "stash": {
+          "name": "Sklep7 ring amulet",
+          "x": 4,
+          "y": 2
+        },
+        "price": {
+          "type": "~price",
+          "amount": 1,
+          "currency": "chaos"
+        },
+        "account": {
+          "name": "Seller5",
+          "online": {
+            "league": "Standard",
+            "status": "afk"
+          },
+          "lastCharacterName": "Char6",
+          "language": "en_US",
+          "realm": "pc"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvUmluZzciLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MX1d/0e04df86a3/Ring7.png",
+        "league": "Standard",
+        "id": "ada89572123ef60f1743fb6b1f76eb5d5c1b32b49478c012757b8e805e7f7a23",
+        "name": "Brimstone Eye",
+        "typeLine": "Ruby Ring",
+        "baseType": "Ruby Ring",
+        "rarity": "Rare",
+        "ilvl": 72,
+        "identified": true,
+        "note": "~price 1 chaos",
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "48",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "+25% to Fire Resistance",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_3372524247",
+            "mods": [
+              {
+                "level": 20,
+                "magnitudes": [
+                  {
+                    "min": "20",
+                    "max": "30"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "23% increased Damage",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2154246560",
+            "mods": [
+              {
+                "name": "Leo's",
+                "tier": "P0",
+                "level": 60,
+                "magnitudes": [
+                  {
+                    "min": "20",
+                    "max": "23"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+60 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Stout",
+                "tier": "P4",
+                "level": 24,
+                "magnitudes": [
+                  {
+                    "min": "55",
+                    "max": "69"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "Regenerate 39.7 Life per second",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3325883026",
+            "mods": [
+              {
+                "name": "of the Troll",
+                "tier": "S2",
+                "level": 55,
+                "magnitudes": [
+                  {
+                    "min": "32.1",
+                    "max": "48"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "33% increased Mana Regeneration Rate",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_789117908",
+            "mods": [
+              {
+                "name": "of Elation",
+                "tier": "S4",
+                "level": 29,
+                "magnitudes": [
+                  {
+                    "min": "30",
+                    "max": "39"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+15% to all Elemental Resistances",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2901986750",
+            "mods": [
+              {
+                "name": "of the Rainbow",
+                "tier": "S1",
+                "level": 60,
+                "magnitudes": [
+                  {
+                    "min": "15",
+                    "max": "16"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_2154246560",
+                [
+                  0
+                ]
+              ],
+              [
+                "explicit.stat_3299347043",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_3325883026",
+                [
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_789117908",
+                [
+                  4
+                ]
+              ],
+              [
+                "explicit.stat_2901986750",
+                [
+                  3
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_3372524247",
+                [
+                  0
+                ]
+              ]
+            ]
+          },
+          "text": "SXRlbSBDbGFzczogUmluZ3MNClJhcml0eTogUmFyZQ0KQnJpbXN0b25lIEV5ZQ0KUnVieSBSaW5nDQotLS0tLS0tLQ0KUmVxdWlyZW1lbnRzOg0KTGV2ZWw6IDQ4DQotLS0tLS0tLQ0KSXRlbSBMZXZlbDogNzINCi0tLS0tLS0tDQorMjUlIHRvIEZpcmUgUmVzaXN0YW5jZQ0KLS0tLS0tLS0NCjIzJSBpbmNyZWFzZWQgRGFtYWdlDQorNjAgdG8gbWF4aW11bSBMaWZlDQpSZWdlbmVyYXRlIDM5LjcgTGlmZSBwZXIgc2Vjb25kDQozMyUgaW5jcmVhc2VkIE1hbmEgUmVnZW5lcmF0aW9uIFJhdGUNCisxNSUgdG8gYWxsIEVsZW1lbnRhbCBSZXNpc3RhbmNlcw0KLS0tLS0tLS0NCk5vdGU6IH5wcmljZSAxIGNoYW9zDQo="
+        }
+      }
+    }
+  ]
+}

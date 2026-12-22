@@ -73,6 +73,15 @@ export interface AppSettings {
   /** Accessibility: render unchecked price-check rows at full opacity. */
   tradeNoFadeUnchecked?: boolean
   tradeNeverAutoSearch?: boolean
+  /** Talk to the Scalpel Trade browser extension over a loopback link. */
+  tradeLinkEnabled: boolean
+  /** Take the new live-search results the extension reports. */
+  liveNotifyEnabled: boolean
+  liveNotifySound: boolean
+  /** 0 to 100. Read it through clampLiveVolume. */
+  liveNotifyVolume: number
+  /** Where the user put the live notification cards. Absent = the default place. */
+  liveNotifyAnchor?: OverlayAnchor
   chatCommands: Array<{ hotkey: string; command: string; autoSubmit?: boolean; scope?: MacroScope }>
   appMacros: Array<{ action: string; hotkey: string; tag?: string; presetId?: string; scope?: MacroScope }>
   stashScrollEnabled: boolean

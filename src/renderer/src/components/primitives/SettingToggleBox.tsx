@@ -1,29 +1,64 @@
+import { useId } from 'react'
 import { Toggle } from '../Toggle'
 
 /**
  * Settings-row toggle styled to match `SettingSelectBox` so they line up in a
  * grid. By default the label is a heading above the box (Yes/No on the left,
  * Toggle on the right). Pass `inlineLabel` for a compact single-row variant: the
- * label sits inside the box where the Yes/No readout would be.
+ * label sits inside the box where the Yes/No readout would be, with an optional
+ * `hint` line under it.
  */
 export function SettingToggleBox({
   label,
   checked,
   onChange,
   inlineLabel = false,
+  hint,
+  disabled = false,
 }: {
   label: string
   checked: boolean
   onChange: (next: boolean) => void
   inlineLabel?: boolean
+  /** Inline variant only: a dim description under the label. */
+  hint?: string
+  disabled?: boolean
 }): JSX.Element {
+  const hintId = useId()
+  const flip = (): void => {
+    if (!disabled) onChange(!checked)
+  }
   if (inlineLabel) {
     return (
-      <div className="setting-box mt-[2px] min-h-[40px]" onClick={() => onChange(!checked)} role="button">
-        <span className="value">{label}</span>
+      <div
+        className="setting-box mt-[2px] min-h-[40px]"
+        style={disabled ? { cursor: 'default' } : undefined}
+        role="switch"
+        aria-checked={checked}
+        aria-disabled={disabled || undefined}
+        aria-label={label}
+        aria-describedby={hint ? hintId : undefined}
+        tabIndex={disabled ? -1 : 0}
+        onClick={flip}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return
+          e.preventDefault()
+          flip()
+        }}
+      >
+        {hint ? (
+          <div className="min-w-0 mr-3">
+            <div className="value">{label}</div>
+            <div id={hintId} className="text-[10px] text-text-dim mt-[2px]">
+              {hint}
+            </div>
+          </div>
+        ) : (
+          <span className="value">{label}</span>
+        )}
         {/* Stop click bubbling so we don't fire onChange twice when the user clicks the toggle. */}
         <div onClick={(e) => e.stopPropagation()}>
-          <Toggle checked={checked} onChange={onChange} />
+          <Toggle checked={checked} disabled={disabled} onChange={onChange} />
         </div>
       </div>
     )
@@ -31,11 +66,17 @@ export function SettingToggleBox({
   return (
     <section>
       <label>{label}</label>
-      <div className="setting-box mt-[2px] min-h-[40px]" onClick={() => onChange(!checked)} role="button">
-        <span className="value">{checked ? 'Yes' : 'No'}</span>
+      <div
+        className="setting-box mt-[2px] min-h-[40px]"
+        style={disabled ? { cursor: 'default' } : undefined}
+        onClick={flip}
+        role="button"
+        aria-disabled={disabled || undefined}
+      >
+        <span className={disabled ? 'value dim' : 'value'}>{checked ? 'Yes' : 'No'}</span>
         {/* Stop click bubbling so we don't fire onChange twice when the user clicks the toggle. */}
         <div onClick={(e) => e.stopPropagation()}>
-          <Toggle checked={checked} onChange={onChange} />
+          <Toggle checked={checked} disabled={disabled} onChange={onChange} />
         </div>
       </div>
     </section>

@@ -131,6 +131,9 @@ export const IPC_CHANNELS = {
     OVERLAY_HIDE_EVENT: 'overlay-hide',
     OVERLAY_HIDE_PROGRESS: 'overlay-hide-progress',
     OVERLAY_SHOW_EVENT: 'overlay-show',
+    /** main -> overlay: whether the user can see it. Unlike hide and show, an alt-tab changes it too. */
+    ON_SCREEN_EVENT: 'overlay-on-screen',
+    POINTER_LEFT_EVENT: 'overlay-pointer-left',
     GAME_BOUNDS_EVENT: 'game-bounds',
     OVERLAY_DETACH_EVENT: 'overlay-detach',
     OVERLAY_REATTACH_EVENT: 'overlay-reattach',
@@ -331,6 +334,29 @@ export const IPC_CHANNELS = {
     CLEAR_CAPTURED_GEAR: 'stream:clear-captured-gear',
     SET_CHARACTER_KEY: 'stream:set-character-key',
     OVERVIEW_EVENT: 'stream:overview',
+  },
+
+  TRADE_LINK: {
+    HANDOFF: 'trade-link:handoff',
+  },
+
+  LIVE_HITS: {
+    GET_STATE: 'live-hits:get-state',
+    STATE_EVENT: 'live-hits:state',
+    CARDS_EVENT: 'live-hits:cards',
+    ACT: 'live-hits:act',
+    OPEN: 'live-hits:open',
+    MARK_SEEN: 'live-hits:mark-seen',
+  },
+
+  LIVE_NOTIFY: {
+    READY: 'live-notify:ready',
+    SET_VISIBLE: 'live-notify:set-visible',
+    SET_CONTENT_HEIGHT: 'live-notify:set-content-height',
+    HAND_FOCUS: 'live-notify:hand-focus',
+    DRAG: 'live-notify:drag',
+    POINTER_INSIDE: 'live-notify:pointer-inside',
+    GAME_LEFT_EVENT: 'live-notify:game-left',
   },
 } as const
 

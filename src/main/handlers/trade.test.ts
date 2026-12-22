@@ -199,3 +199,35 @@ describe('visit-hideout / whisper-seller', () => {
     expect(await call('visit-hideout', 'query', 'listing-3', 'Standard')).toEqual({ status: 'success' })
   })
 })
+
+describe('checkLoginOnce', () => {
+  /** A fresh run: no login check has happened yet. */
+  async function freshRun() {
+    vi.resetModules()
+    const mod = await import('./trade')
+    mod.register({ get: vi.fn() } as unknown as Store<AppSettings>)
+    profileRequests = 0
+    sessionCookie = 'session-1'
+    return mod
+  }
+
+  it('checks the login once per run, whatever the answer', async () => {
+    const { checkLoginOnce } = await freshRun()
+    profileAnswers = [{ status: 503 }]
+    checkLoginOnce()
+    checkLoginOnce()
+    await vi.waitFor(() => expect(trade.setTradeAuthCookie).toHaveBeenLastCalledWith(null))
+    checkLoginOnce()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(profileRequests).toBe(1)
+  })
+
+  it('does nothing when a check already ran', async () => {
+    const { checkLoginOnce } = await freshRun()
+    profileAnswers = [LOGGED_IN]
+    await call('poe-check-auth')
+    checkLoginOnce()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(profileRequests).toBe(1)
+  })
+})

@@ -1,0 +1,97 @@
+import type { ChangeHub, KeyValueStore } from '../storage/kv'
+import { createPersistedStore, type PersistedBase } from '../storage/persist'
+import { KEYS } from '../storage/schema'
+import { DEFAULT_THEME, THEME_CHOICES, type ThemeChoice } from './theme'
+
+export interface Settings {
+  enhancers: {
+    equivalentPricing: boolean
+    highlightStats: boolean
+    regroupSimilars: boolean
+    maxSockets: boolean
+    pinnable: boolean
+    tierBadges: boolean
+  }
+  sidebarSide: 'left' | 'right'
+  /** Collapsed/expanded is per-tab state (R32), not a setting. */
+  sidebarWidth: number
+  /** Slugs of the live searches Scalpel doesn't show items from, newest last. */
+  liveMuted: string[]
+  theme: ThemeChoice
+}
+
+export const defaultSettings = (): Settings => ({
+  enhancers: {
+    equivalentPricing: true,
+    highlightStats: true,
+    regroupSimilars: true,
+    maxSockets: true,
+    pinnable: true,
+    tierBadges: true,
+  },
+  sidebarSide: 'right',
+  sidebarWidth: 340,
+  liveMuted: [],
+  theme: DEFAULT_THEME,
+})
+
+const MAX_MUTED = 200
+
+/** Strings only, once each at their newest place, the newest MAX_MUTED. */
+function normalizeMuted(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  const newestFirst = raw.filter((s): s is string => typeof s === 'string').reverse()
+  return [...new Set(newestFirst)].slice(0, MAX_MUTED).reverse()
+}
+
+/**
+ * Fills missing or mistyped fields from defaults; a complete valid Settings passes through unchanged.
+ * Unknown keys are dropped, including retired ones like `sidebarCollapsed` (R32), so the next write removes them.
+ */
+export function normalizeSettings(raw: unknown): Settings {
+  const d = defaultSettings()
+  if (!raw || typeof raw !== 'object') return d
+  const r = raw as Record<string, unknown>
+  const en = (r.enhancers && typeof r.enhancers === 'object' ? r.enhancers : {}) as Record<string, unknown>
+  const enhancers = { ...d.enhancers }
+  for (const k of Object.keys(enhancers) as (keyof Settings['enhancers'])[]) {
+    if (typeof en[k] === 'boolean') enhancers[k] = en[k] as boolean
+  }
+  return {
+    enhancers,
+    sidebarSide: r.sidebarSide === 'left' || r.sidebarSide === 'right' ? r.sidebarSide : d.sidebarSide,
+    sidebarWidth:
+      typeof r.sidebarWidth === 'number' && Number.isFinite(r.sidebarWidth) ? r.sidebarWidth : d.sidebarWidth,
+    liveMuted: normalizeMuted(r.liveMuted),
+    theme: THEME_CHOICES.find((c) => c === r.theme) ?? d.theme,
+  }
+}
+
+export interface SettingsState extends PersistedBase {
+  settings: Settings
+  update(patch: Partial<Omit<Settings, 'enhancers'>> & { enhancers?: Partial<Settings['enhancers']> }): void
+}
+
+export function createSettingsStore(deps: { kv: KeyValueStore; hub: ChangeHub }) {
+  return createPersistedStore<SettingsState, Settings>({
+    ...deps,
+    key: KEYS.settings,
+    normalize: (raw) => {
+      const value = normalizeSettings(raw)
+      return { value, dirty: raw !== undefined && JSON.stringify(raw) !== JSON.stringify(value) }
+    },
+    select: (s) => s.settings,
+    apply: (v) => ({ settings: v }),
+    build: (set) => ({
+      settings: defaultSettings(),
+      update: (patch) =>
+        set((s) => ({
+          settings: normalizeSettings({
+            ...s.settings,
+            ...patch,
+            enhancers: { ...s.settings.enhancers, ...(patch.enhancers ?? {}) },
+          }),
+        })),
+    }),
+  })
+}

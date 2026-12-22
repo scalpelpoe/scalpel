@@ -18,6 +18,8 @@ const meta: Meta<typeof TitleBar> = {
     hiddenTabs: new Set(),
     hiddenPluginTabIds: new Set(),
     pluginTabs: [],
+    showLiveHits: false,
+    unseenLiveHits: 0,
     onSetView: () => {},
     onClose: () => {},
     onMouseDown: () => {},
@@ -99,4 +101,19 @@ export const ManyPluginTabs: Story = {
       icon: '<svg viewBox="0 0 16 16"><path d="M2 2h12v12H2zM5 5v6l6-3z" fill="currentColor"/></svg>',
     })),
   },
+}
+
+/** Live-search hits have come in: the bell shows. */
+export const WithLiveHits: Story = {
+  args: { overlayData, showLiveHits: true },
+}
+
+/** New live-search hits: the dot is there until the user opens the view. */
+export const WithUnseenLiveHits: Story = {
+  args: { overlayData, showLiveHits: true, unseenLiveHits: 3 },
+}
+
+/** Every built-in button at once fits in the row. */
+export const AllButtons: Story = {
+  args: { overlayData, view: 'tools', showLiveHits: true },
 }

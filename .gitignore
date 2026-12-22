@@ -45,3 +45,7 @@ scripts/local/
 .vscode/
 *.log
 .zed/
+
+# Extension build output
+packages/trade-extension/.output/
+packages/trade-extension/.wxt/

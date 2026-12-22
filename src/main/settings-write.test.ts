@@ -85,10 +85,20 @@ vi.mock('./radial-menu', () => ({
   getRadialMenuOverlay: vi.fn(() => null),
 }))
 
+vi.mock('./live-notify', () => ({
+  dropLiveNotifyCards: vi.fn(),
+  prepareLiveNotify: vi.fn(),
+  getLiveNotifyOverlay: vi.fn(() => null),
+}))
+
 vi.mock('./regex-remote', () => ({ notifyRegexPresetsWritten: vi.fn() }))
 vi.mock('./window-broadcast', () => ({ broadcastToWindows: vi.fn() }))
 vi.mock('./trade/prices', () => ({
   refreshPrices: vi.fn(),
+}))
+
+vi.mock('./handlers/trade-link', () => ({
+  setTradeLinkEnabled: vi.fn(),
 }))
 
 vi.mock('./update/updater', () => ({
@@ -293,6 +303,30 @@ describe('settings-write side effects', () => {
     expect(setCloseOnClickOutside).toHaveBeenCalledWith(true)
   })
 
+  it('passes the trade link toggle on as the raw value', async () => {
+    const { setTradeLinkEnabled } = await import('./handlers/trade-link')
+    const { applyProfileHydrationSideEffects } = await import('./settings-write')
+
+    for (const value of [true, false, undefined]) {
+      applyProfileHydrationSideEffects(
+        [{ key: 'tradeLinkEnabled', value } as unknown as ProfileChangedSetting],
+        {} as unknown as AppSettings,
+      )
+    }
+
+    expect(vi.mocked(setTradeLinkEnabled).mock.calls).toEqual([[true], [false], [undefined]])
+  })
+
+  it('keeps the live notification volume within 0 to 100', async () => {
+    setupProfiles()
+    const { applySetting } = await import('./settings-write')
+    const store = makeStore({ poeVersion: 1 })
+    applySetting(store, 'liveNotifyVolume', 250, null)
+    expect(store.get('liveNotifyVolume')).toBe(100)
+    applySetting(store, 'liveNotifyVolume', 30, null)
+    expect(store.get('liveNotifyVolume')).toBe(30)
+  })
+
   it('clears filter state when activation profile has no filterPath', async () => {
     const { clearFilterState } = await import('./filter-state')
     const { applyProfileHydrationSideEffects } = await import('./settings-write')
@@ -400,6 +434,28 @@ describe('settings-write side effects', () => {
     broadcastSettingUpdate(null, 'themeId', 'ember')
 
     expect(send).toHaveBeenCalledWith('setting-updated', 'themeId', 'ember')
+  })
+
+  it('reaches the live notification window too', async () => {
+    const { getLiveNotifyOverlay } = await import('./live-notify')
+    const { broadcastSettingUpdate } = await import('./settings-write')
+    const send = vi.fn()
+    vi.mocked(getLiveNotifyOverlay).mockReturnValue({ getWindow: () => ({ webContents: { send } }) } as never)
+
+    broadcastSettingUpdate(null, 'themeId', 'ember')
+
+    expect(send).toHaveBeenCalledWith('setting-updated', 'themeId', 'ember')
+  })
+
+  it('gets the live cards ready when the notifications are turned on, and takes them away when off', async () => {
+    const { dropLiveNotifyCards, prepareLiveNotify } = await import('./live-notify')
+    const { applyProfileHydrationSideEffects } = await import('./settings-write')
+
+    applyProfileHydrationSideEffects([{ key: 'liveNotifyEnabled', value: true }], {} as AppSettings)
+    expect(dropLiveNotifyCards).not.toHaveBeenCalled()
+    expect(prepareLiveNotify).toHaveBeenCalledTimes(1)
+    applyProfileHydrationSideEffects([{ key: 'liveNotifyEnabled', value: false }], {} as AppSettings)
+    expect(dropLiveNotifyCards).toHaveBeenCalledTimes(1)
   })
 })
 

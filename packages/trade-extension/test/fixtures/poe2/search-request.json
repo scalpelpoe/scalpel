@@ -1,0 +1,16 @@
+{
+  "query": {
+    "status": {
+      "option": "any"
+    },
+    "stats": [
+      {
+        "type": "and",
+        "filters": []
+      }
+    ]
+  },
+  "sort": {
+    "price": "asc"
+  }
+}

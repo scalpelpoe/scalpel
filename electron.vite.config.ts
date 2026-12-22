@@ -52,6 +52,7 @@ export default defineConfig({
           whiteboard: resolve(__dirname, 'src/renderer/whiteboard.html'),
           regexRemote: resolve(__dirname, 'src/renderer/regex-remote.html'),
           pinnedZone: resolve(__dirname, 'src/renderer/pinned-zone.html'),
+          liveNotify: resolve(__dirname, 'src/renderer/live-notify.html'),
           pluginOverlay: resolve(__dirname, 'src/renderer/plugin-overlay.html'),
           pluginAnnotationOverlay: resolve(__dirname, 'src/renderer/plugin-annotation-overlay.html'),
           radialMenu: resolve(__dirname, 'src/renderer/radial-menu.html'),

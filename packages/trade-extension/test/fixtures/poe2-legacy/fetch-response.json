@@ -1,0 +1,897 @@
+{
+  "result": [
+    {
+      "id": "cc0dd653d357325974ea9ed5217c923b14035da0eb2df0fb25171a26d4f6293c",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-15T12:12:40Z",
+        "stash": {
+          "name": "7",
+          "x": 9,
+          "y": 1
+        },
+        "price": {
+          "type": "~price",
+          "amount": 1,
+          "currency": "exalted"
+        },
+        "account": {
+          "name": "Seller7",
+          "online": {
+            "league": "Standard"
+          },
+          "lastCharacterName": "Char8",
+          "language": "en_US",
+          "realm": "poe2"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvQmFzZXR5cGVzL0xhenVsaVJpbmciLCJ3IjoxLCJoIjoxLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/53f4255f0b/LazuliRing.png",
+        "league": "Standard",
+        "id": "cc0dd653d357325974ea9ed5217c923b14035da0eb2df0fb25171a26d4f6293c",
+        "name": "Plague Gyre",
+        "typeLine": "Lazuli Ring",
+        "baseType": "Lazuli Ring",
+        "rarity": "Rare",
+        "ilvl": 68,
+        "identified": true,
+        "note": "~price 1 exalted",
+        "properties": [
+          {
+            "name": "Ring",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "52",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "+23 to maximum Mana",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_1050105434",
+            "mods": [
+              {
+                "magnitudes": [
+                  {
+                    "min": "20",
+                    "max": "30"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "32% increased [Cold] Damage",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3291658075",
+            "mods": [
+              {
+                "name": "Hailing",
+                "tier": "P2",
+                "level": 65,
+                "magnitudes": [
+                  {
+                    "min": "29",
+                    "max": "34"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+66 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Stout",
+                "tier": "P4",
+                "level": 33,
+                "magnitudes": [
+                  {
+                    "min": "60",
+                    "max": "79"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+22 to [Dexterity|Dexterity]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3261801346",
+            "mods": [
+              {
+                "name": "of the Panther",
+                "tier": "S4",
+                "level": 44,
+                "magnitudes": [
+                  {
+                    "min": "21",
+                    "max": "24"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "15.3 Life Regeneration per second",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3325883026",
+            "mods": [
+              {
+                "name": "of Convalescence",
+                "tier": "S1",
+                "level": 47,
+                "magnitudes": [
+                  {
+                    "min": "13.1",
+                    "max": "18"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "[LifeLeech|Leech] 7.4% of [Physical] [Attack] Damage as Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2557965901",
+            "mods": [
+              {
+                "name": "of the Remora",
+                "tier": "S1",
+                "level": 38,
+                "magnitudes": [
+                  {
+                    "min": "7",
+                    "max": "7.9"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_3291658075",
+                [
+                  4
+                ]
+              ],
+              [
+                "explicit.stat_3299347043",
+                [
+                  0
+                ]
+              ],
+              [
+                "explicit.stat_3261801346",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_3325883026",
+                [
+                  3
+                ]
+              ],
+              [
+                "explicit.stat_2557965901",
+                [
+                  2
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_1050105434",
+                [
+                  0
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "f65d12c363a79e95d6cc094c69fe6e80c9666e71b6975c7ce29e9e3827f5b045",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-16T22:21:36Z",
+        "stash": {
+          "name": "Mercado",
+          "x": 4,
+          "y": 0
+        },
+        "price": {
+          "type": "~b/o",
+          "amount": 1,
+          "currency": "exalted"
+        },
+        "account": {
+          "name": "Seller9",
+          "online": {
+            "league": "Standard"
+          },
+          "lastCharacterName": "Seller13",
+          "language": "es_ES",
+          "realm": "poe2"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvQmFzZXR5cGVzL0lyb25SaW5nIiwidyI6MSwiaCI6MSwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/155a44583e/IronRing.png",
+        "league": "Standard",
+        "id": "f65d12c363a79e95d6cc094c69fe6e80c9666e71b6975c7ce29e9e3827f5b045",
+        "name": "Dusk Gyre",
+        "typeLine": "Iron Ring",
+        "baseType": "Iron Ring",
+        "rarity": "Rare",
+        "ilvl": 24,
+        "identified": true,
+        "note": "~b/o 1 exalted",
+        "properties": [
+          {
+            "name": "Ring",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "13",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "Adds 1 to 4 [Physical|Physical] Damage to [Attack|Attacks]",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_3032590688",
+            "mods": [
+              {
+                "magnitudes": [
+                  {
+                    "min": "1",
+                    "max": "1"
+                  },
+                  {
+                    "min": "4",
+                    "max": "4"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "+16 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Hale",
+                "tier": "P8",
+                "magnitudes": [
+                  {
+                    "min": "10",
+                    "max": "19"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "7% increased [ItemRarity|Rarity of Items] found",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3917489142",
+            "mods": [
+              {
+                "name": "of Plunder",
+                "tier": "S3",
+                "level": 3,
+                "magnitudes": [
+                  {
+                    "min": "6",
+                    "max": "10"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+12 to [Strength|Strength]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_4080418644",
+            "mods": [
+              {
+                "name": "of the Wrestler",
+                "tier": "S7",
+                "level": 11,
+                "magnitudes": [
+                  {
+                    "min": "9",
+                    "max": "12"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "6 Life Regeneration per second",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3325883026",
+            "mods": [
+              {
+                "name": "of the Starfish",
+                "tier": "S4",
+                "level": 17,
+                "magnitudes": [
+                  {
+                    "min": "4.1",
+                    "max": "6"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_3299347043",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_3917489142",
+                [
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_4080418644",
+                [
+                  0
+                ]
+              ],
+              [
+                "explicit.stat_3325883026",
+                [
+                  3
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_3032590688",
+                [
+                  0
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "282e6ab0053d813fc04d5cc94808e3bf48c8f2e24ff56676fa730de0479dd632",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-15T12:06:47Z",
+        "stash": {
+          "name": "7",
+          "x": 8,
+          "y": 5
+        },
+        "price": {
+          "type": "~price",
+          "amount": 1,
+          "currency": "exalted"
+        },
+        "account": {
+          "name": "Seller7",
+          "online": {
+            "league": "Standard"
+          },
+          "lastCharacterName": "Char8",
+          "language": "en_US",
+          "realm": "poe2"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvQmFzZXR5cGVzL1Vuc2V0UmluZyIsInciOjEsImgiOjEsInNjYWxlIjoxLCJyZWFsbSI6InBvZTIifV0/79ee559b51/UnsetRing.png",
+        "league": "Standard",
+        "id": "282e6ab0053d813fc04d5cc94808e3bf48c8f2e24ff56676fa730de0479dd632",
+        "name": "Cataclysm Knuckle",
+        "typeLine": "Unset Ring",
+        "baseType": "Unset Ring",
+        "rarity": "Rare",
+        "ilvl": 68,
+        "identified": true,
+        "note": "~price 1 exalted",
+        "properties": [
+          {
+            "name": "Ring",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "52",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "Grants 1 additional Skill Slot",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_958696139",
+            "mods": [
+              {
+                "level": 56,
+                "magnitudes": [
+                  {
+                    "min": "1",
+                    "max": "1"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "Adds 3 to 6 [Physical|Physical] Damage to [Attack|Attacks]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3032590688",
+            "mods": [
+              {
+                "name": "Burnished",
+                "tier": "P8",
+                "level": 8,
+                "magnitudes": [
+                  {
+                    "min": "2",
+                    "max": "3"
+                  },
+                  {
+                    "min": "4",
+                    "max": "6"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "29% increased [Fire] Damage",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3962278098",
+            "mods": [
+              {
+                "name": "Volcanic",
+                "tier": "P2",
+                "level": 65,
+                "magnitudes": [
+                  {
+                    "min": "29",
+                    "max": "34"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+94 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Robust",
+                "tier": "P3",
+                "level": 38,
+                "magnitudes": [
+                  {
+                    "min": "80",
+                    "max": "99"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+22 to [Dexterity|Dexterity]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3261801346",
+            "mods": [
+              {
+                "name": "of the Panther",
+                "tier": "S4",
+                "level": 44,
+                "magnitudes": [
+                  {
+                    "min": "21",
+                    "max": "24"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+10 to [Intelligence|Intelligence]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_328541901",
+            "mods": [
+              {
+                "name": "of the Student",
+                "tier": "S7",
+                "level": 11,
+                "magnitudes": [
+                  {
+                    "min": "9",
+                    "max": "12"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_3032590688",
+                [
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_3962278098",
+                [
+                  1
+                ]
+              ],
+              [
+                "explicit.stat_3299347043",
+                [
+                  3
+                ]
+              ],
+              [
+                "explicit.stat_3261801346",
+                [
+                  4
+                ]
+              ],
+              [
+                "explicit.stat_328541901",
+                [
+                  0
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_958696139",
+                [
+                  0
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "12eb0bd148fb5c4245e6c41d794836bf7c034f96da310b0b5f329f71c169f7c2",
+      "listing": {
+        "method": "psapi",
+        "indexed": "2026-12-16T14:10:01Z",
+        "stash": {
+          "name": "7",
+          "x": 11,
+          "y": 3
+        },
+        "price": {
+          "type": "~price",
+          "amount": 2,
+          "currency": "exalted"
+        },
+        "account": {
+          "name": "Seller7",
+          "online": {
+            "league": "Standard"
+          },
+          "lastCharacterName": "Char8",
+          "language": "en_US",
+          "realm": "poe2"
+        },
+        "whisper": "<whisper>",
+        "whisper_token": "<whisper_token>"
+      },
+      "item": {
+        "realm": "poe2",
+        "verified": true,
+        "w": 1,
+        "h": 1,
+        "icon": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmluZ3MvQmFzZXR5cGVzL0dvbGRSaW5nIiwidyI6MSwiaCI6MSwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/a138f2df65/GoldRing.png",
+        "league": "Standard",
+        "id": "12eb0bd148fb5c4245e6c41d794836bf7c034f96da310b0b5f329f71c169f7c2",
+        "name": "Demon Whorl",
+        "typeLine": "Gold Ring",
+        "baseType": "Gold Ring",
+        "rarity": "Rare",
+        "ilvl": 68,
+        "identified": true,
+        "note": "~price 2 exalted",
+        "properties": [
+          {
+            "name": "Ring",
+            "values": [],
+            "displayMode": 0,
+            "type": 109
+          }
+        ],
+        "requirements": [
+          {
+            "name": "Level",
+            "values": [
+              [
+                "48",
+                0
+              ]
+            ],
+            "displayMode": 0,
+            "type": 62
+          }
+        ],
+        "implicitMods": [
+          {
+            "description": "10% increased [ItemRarity|Rarity of Items] found",
+            "domain": "implicit",
+            "hash": "stat.implicit.stat_3917489142",
+            "mods": [
+              {
+                "level": 50,
+                "magnitudes": [
+                  {
+                    "min": "6",
+                    "max": "15"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "explicitMods": [
+          {
+            "description": "Adds 8 to 13 [Fire] damage to [Attack|Attacks]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_1573130764",
+            "mods": [
+              {
+                "name": "Smoking",
+                "tier": "P7",
+                "level": 16,
+                "magnitudes": [
+                  {
+                    "min": "6",
+                    "max": "8"
+                  },
+                  {
+                    "min": "10",
+                    "max": "13"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+274 to [Accuracy|Accuracy] Rating",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_803737631",
+            "mods": [
+              {
+                "name": "Hunter's",
+                "tier": "P2",
+                "level": 58,
+                "magnitudes": [
+                  {
+                    "min": "237",
+                    "max": "346"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+90 to maximum Life",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3299347043",
+            "mods": [
+              {
+                "name": "Robust",
+                "tier": "P3",
+                "level": 38,
+                "magnitudes": [
+                  {
+                    "min": "80",
+                    "max": "99"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "13% increased Cast Speed",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_2891184298",
+            "mods": [
+              {
+                "name": "of Nimbleness",
+                "tier": "S4",
+                "level": 18,
+                "magnitudes": [
+                  {
+                    "min": "13",
+                    "max": "14"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+32% to [Resistances|Fire Resistance]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_3372524247",
+            "mods": [
+              {
+                "name": "of the Volcano",
+                "tier": "S3",
+                "level": 60,
+                "magnitudes": [
+                  {
+                    "min": "31",
+                    "max": "35"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "description": "+19% to [Resistances|Cold Resistance]",
+            "domain": "explicit",
+            "hash": "stat.explicit.stat_4220027924",
+            "mods": [
+              {
+                "name": "of the Narwhal",
+                "tier": "S6",
+                "level": 26,
+                "magnitudes": [
+                  {
+                    "min": "16",
+                    "max": "20"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "frameType": 2,
+        "frameTypeId": "Rare",
+        "extended": {
+          "hashes": {
+            "explicit": [
+              [
+                "explicit.stat_1573130764",
+                [
+                  4
+                ]
+              ],
+              [
+                "explicit.stat_803737631",
+                [
+                  5
+                ]
+              ],
+              [
+                "explicit.stat_3299347043",
+                [
+                  3
+                ]
+              ],
+              [
+                "explicit.stat_2891184298",
+                [
+                  0
+                ]
+              ],
+              [
+                "explicit.stat_3372524247",
+                [
+                  2
+                ]
+              ],
+              [
+                "explicit.stat_4220027924",
+                [
+                  1
+                ]
+              ]
+            ],
+            "implicit": [
+              [
+                "implicit.stat_3917489142",
+                [
+                  0
+                ]
+              ]
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

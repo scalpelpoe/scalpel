@@ -1,0 +1,25 @@
+/** Mod and tier-label text colors. A leaf: `./constants` also pulls the item JSON, which lightweight
+ *  bundles (the trade extension's sidebar) must not carry. */
+export const MOD_COLORS: Record<string, string> = {
+  'temple-key': '#ffd700',
+  temple: '#c4a35a',
+  foulborn: '#EA44A8',
+  heist: '#ffcc88',
+  gem: '#a8e6cf',
+  weapon: '#88ccff',
+  defence: '#88ccff',
+  pseudo: '#88ccff',
+  implicit: '#af8aff',
+  crafted: '#B8DAF1',
+  fractured: 'var(--accent)',
+  desecrated: '#9ccc65',
+  imbued: '#a8e6cf',
+  enchant: '#a8e6cf',
+  rune: '#a8e6cf',
+  skill: '#a8e6cf',
+  map: '#80cbc4',
+  mercenary: '#a8e6cf',
+  explicit: '#8787FE',
+  tierPrefix: '#ec7676',
+  tierSuffix: '#7aaff1',
+}

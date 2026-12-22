@@ -24,6 +24,22 @@ win.api.lookupBaseType ??= apiStub
 win.api.openExternal ??= apiStub
 win.api.sisterOpenPriceCheck ??= apiStub
 win.api.reorderRegexPresets ??= apiAsyncStub
+win.api.tradeLinkGetState ??= async (): Promise<unknown> => ({
+  enabled: true,
+  connected: false,
+  syncedAt: null,
+  bookmarks: null,
+})
+win.api.onTradeLinkState ??= (): (() => void) => apiStub
+win.api.tradeLinkOpenBookmark ??= async (): Promise<boolean> => true
+win.api.tradeLinkHandoff ??= apiStub
+win.api.liveHitOpen ??= async (): Promise<boolean> => true
+win.api.liveHitsMarkSeen ??= apiStub
+win.api.onOverlayOnScreen ??= (): (() => void) => apiStub
+win.api.onOverlayPointerLeft ??= (): (() => void) => apiStub
+win.api.liveHitAct ??= async (): Promise<unknown> => ({ status: 'success' })
+win.api.poeLogin ??= apiAsyncStub
+win.api.poeCheckAuth ??= async (): Promise<unknown> => ({ loggedIn: true })
 // Two channels that need real-shaped data rather than a no-op: ScryingOrbButton
 // reads the league/version off getSettings and renders the cheapest listing from
 // tradeSearch, so undefined returns would leave it stuck mid-click.

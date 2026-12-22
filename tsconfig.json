@@ -18,5 +18,5 @@
     "noEmit": true,
     "types": ["vite/client", "@testing-library/jest-dom"]
   },
-  "include": ["src/renderer/src/**/*", "src/shared/**/*", "packages/stream-viewer/src/**/*"]
+  "include": ["src/renderer/src/**/*", "src/shared/**/*", "packages/stream-viewer/src/**/*", "packages/trade-extension/src/**/*", "packages/trade-extension/wxt.config.ts"]
 }

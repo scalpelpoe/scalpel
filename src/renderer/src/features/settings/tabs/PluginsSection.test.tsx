@@ -136,11 +136,11 @@ it('renders the auto-update toggle and flips pluginAutoUpdate', async () => {
   const { findByText } = render(
     <PluginsSection onError={() => {}} settings={settings} update={update} tryHotkey={() => true} />,
   )
-  // The clickable element is the toggle row (role=button); the label sits above
+  // The clickable element is the toggle row (role=switch); the label sits above
   // it. Scope to the toggle's own section so installed-row action buttons are
   // not matched.
   const label = await findByText('Auto-update plugins')
-  const row = label.closest('[role="button"]') as HTMLElement
+  const row = label.closest('[role="switch"]') as HTMLElement
   fireEvent.click(row)
   expect(update).toHaveBeenCalledWith('pluginAutoUpdate', true)
 })

@@ -67,6 +67,17 @@ Scalpel includes the following third-party software and data:
 - License: MIT
 - Files: `src/shared/data/items/related-items.json`
 
+### Better Trading (exile-center/better-trading)
+
+- Source: https://github.com/exile-center/better-trading
+- License: MIT, Copyright (c) 2026 Exile Center
+- Files: `packages/trade-extension/src/assets/folder-icons/` (bookmark folder icons; full license text in
+  `LICENSE-better-trading.md` there). The trade extension's bookmark backup format and its sidebar
+  behavior are ported from Better Trading by intent. The built extension ships those icons
+  (`folder-icons/*.png`) and carries this credit and the MIT text in its own
+  `THIRD-PARTY-NOTICES.txt` (`packages/trade-extension/public/`), together with the notices for the
+  packages it bundles (React, zustand, IconPark).
+
 ---
 
 ## Features Stolen With Permission

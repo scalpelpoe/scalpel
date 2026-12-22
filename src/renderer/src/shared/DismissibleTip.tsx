@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { CloseSmall } from '@icon-park/react'
+import { Tip } from './Tip'
 
 const TIP_KEY_PREFIX = 'tip.'
 const DISMISS_EVENT = 'scalpel:dismissible-tip-dismissed'
@@ -31,35 +31,10 @@ export function DismissibleTip({ id, children, dismissible = true }: Dismissible
   }, [id, dismissed, dismissible])
 
   if (dismissed) return null
-  return (
-    <div
-      className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[11px]"
-      style={{
-        background: 'rgba(200, 169, 110, 0.10)',
-        border: '1px solid rgba(200, 169, 110, 0.15)',
-        color: 'var(--accent)',
-      }}
-    >
-      <span
-        className="flex items-center justify-center rounded-full text-[9px] font-bold shrink-0"
-        style={{ width: 14, height: 14, background: 'var(--accent)', color: '#0a0a0a' }}
-      >
-        i
-      </span>
-      <span className="flex-1">{children}</span>
-      {dismissible && (
-        <CloseSmall
-          size={12}
-          theme="outline"
-          fill="currentColor"
-          className="cursor-pointer opacity-60 hover:opacity-100 shrink-0"
-          onClick={() => {
-            localStorage.setItem(key, '1')
-            setDismissed(true)
-            window.dispatchEvent(new CustomEvent(DISMISS_EVENT, { detail: id }))
-          }}
-        />
-      )}
-    </div>
-  )
+  const dismiss = (): void => {
+    localStorage.setItem(key, '1')
+    setDismissed(true)
+    window.dispatchEvent(new CustomEvent(DISMISS_EVENT, { detail: id }))
+  }
+  return <Tip onDismiss={dismissible ? dismiss : undefined}>{children}</Tip>
 }

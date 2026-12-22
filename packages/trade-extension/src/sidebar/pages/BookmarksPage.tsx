@@ -1,0 +1,568 @@
+import { Bookmark, CheckOne, Down, Drag, FolderPlus, Plus, Return } from '@icon-park/react'
+import { Label } from '@renderer/components/primitives/Label'
+import { Notice } from '@renderer/overlay/Notice'
+import { IP } from '@renderer/shared/icon-config'
+import { InfoChip } from '@renderer/shared/InfoChip'
+import { useEffect, useMemo, useState } from 'react'
+import { useStore } from 'zustand'
+import { serializeAll, serializeFolderExport } from '../../bookmarks/bt-format'
+import type { BookmarkFolder, BookmarkTrade } from '../../bookmarks/types'
+import { t } from '../../messages'
+import type { Game, TradeLocation } from '../../site/location'
+import { useEnv } from '../env'
+import { attempt, usePage, useStoreStatus } from '../hooks'
+import type { ContextMenuEntry } from '../ui/ContextMenu'
+import { FIELD, SMALL_BTN, SMALL_ICON_BTN } from '../ui/classes'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { Dialog } from '../ui/Dialog'
+import { FolderIcon } from '../ui/FolderIcon'
+import { MenuButton } from '../ui/MenuButton'
+import { SearchIcon } from '../ui/SearchIcon'
+import { ReorderList } from '../ui/ReorderList'
+import { StoreBanners } from '../ui/StoreBanners'
+import { type FolderDraft, FolderEditor } from './FolderEditor'
+import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } from './ImportExportDialog'
+
+export type DialogState =
+  | { kind: 'new-folder' }
+  | { kind: 'edit-folder'; folder: BookmarkFolder }
+  | { kind: 'import'; result?: ImportResult }
+  | { kind: 'export'; title: string; text: string }
+  | { kind: 'rename-trade'; trade: BookmarkTrade }
+  | { kind: 'confirm'; message: string; confirmLabel: string; run: () => void }
+  | null
+
+const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order
+
+/** The page's current search, when it is one we can save. */
+function savable(loc: TradeLocation | null): (TradeLocation & { slug: string }) | null {
+  return loc?.slug ? (loc as TradeLocation & { slug: string }) : null
+}
+
+export interface BookmarksPageProps {
+  /** Story and test hooks for the initial view. */
+  initialDialog?: DialogState
+  initialArchived?: boolean
+  initialExpanded?: string[]
+}
+
+export function BookmarksPage({
+  initialDialog = null,
+  initialArchived = false,
+  initialExpanded = [],
+}: BookmarksPageProps): JSX.Element {
+  const env = useEnv()
+  const status = useStoreStatus(env.bookmarks)
+  const data = useStore(env.bookmarks, (s) => s.data)
+  const { location, game } = usePage(env)
+  const [showArchived, setShowArchived] = useState(initialArchived)
+  const [expanded, setExpanded] = useState<Set<string>>(
+    () => new Set([...env.layout.getState().openFolders, ...initialExpanded]),
+  )
+  // Kept in the layout so the folder is still open on the page a bookmark loads.
+  useEffect(() => env.layout.getState().set({ openFolders: [...expanded] }), [env.layout, expanded])
+  const [dialog, setDialog] = useState<DialogState>(initialDialog)
+  const [imported, setImported] = useState<ImportResult | null>(null)
+
+  const { active, archived, tradesByFolder } = useMemo(() => {
+    const mine = data.folders.filter((f) => f.game === game).sort(byOrder)
+    // Stored (possibly imported) folder ids are keys here: no prototype to collide with.
+    const map: Record<string, BookmarkTrade[]> = Object.create(null)
+    for (const tr of data.trades) (map[tr.folderId] ??= []).push(tr)
+    for (const k of Object.keys(map)) map[k].sort(byOrder)
+    return {
+      active: mine.filter((f) => !f.archivedAt),
+      archived: mine.filter((f) => f.archivedAt),
+      tradesByFolder: map,
+    }
+  }, [data, game])
+
+  const store = () => env.bookmarks.getState()
+  const shown = showArchived ? archived : active
+  const toggle = (id: string) =>
+    setExpanded((s) => {
+      const n = new Set(s)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+
+  const saveFolder = (draft: FolderDraft) => {
+    if (dialog?.kind === 'edit-folder') attempt(() => store().updateFolder(dialog.folder.id, draft))
+    else
+      attempt(() => {
+        const id = store().addFolder(game, draft.title, draft.icon)
+        setExpanded((s) => new Set(s).add(id))
+      })
+    setDialog(null)
+  }
+
+  const exportAll = () => {
+    setDialog({ kind: 'export', title: t('export_title'), text: serializeAll(data) })
+  }
+
+  const current = savable(location)
+  /** The query of the page's search; an exchange page has none, whatever search came before it. */
+  const currentQuery = () => (current?.type === 'search' ? env.getQuery() : null)
+  const addCurrent = (folderId: string) => {
+    if (!current) return
+    const title = env.recommendTitle()
+    let id: string | null = null
+    attempt(() => {
+      id = store().addTrade(folderId, {
+        title,
+        game: current.game,
+        type: current.type,
+        slug: current.slug,
+        query: currentQuery(),
+        // Saved searches follow the league the user is in when they open them.
+        league: null,
+      })
+    })
+    const added = id ? store().data.trades.find((tr) => tr.id === id) : undefined
+    if (added) setDialog({ kind: 'rename-trade', trade: added })
+  }
+
+  const folderMenu = (f: BookmarkFolder): ContextMenuEntry[] => {
+    const w = !status.writable
+    const trades = tradesByFolder[f.id] ?? []
+    const exportItem = {
+      label: t('folder_export'),
+      onClick: () =>
+        setDialog({
+          kind: 'export',
+          title: t('export_folder_title', { title: f.title }),
+          text: serializeFolderExport(f, trades),
+        }),
+    }
+    if (f.archivedAt)
+      return [
+        { label: t('folder_restore'), disabled: w, onClick: () => attempt(() => store().archiveFolder(f.id, false)) },
+        exportItem,
+        { divider: true },
+        {
+          label: t('folder_delete'),
+          danger: true,
+          disabled: w,
+          onClick: () =>
+            setDialog({
+              kind: 'confirm',
+              message: t('folder_delete_confirm', { title: f.title, count: trades.length }),
+              confirmLabel: t('folder_delete'),
+              run: () => attempt(() => store().deleteFolder(f.id)),
+            }),
+        },
+      ]
+    return [
+      { label: t('folder_edit'), disabled: w, onClick: () => setDialog({ kind: 'edit-folder', folder: f }) },
+      exportItem,
+      { divider: true },
+      { label: t('folder_archive'), disabled: w, onClick: () => attempt(() => store().archiveFolder(f.id, true)) },
+    ]
+  }
+
+  const tradeMenu = (tr: BookmarkTrade): ContextMenuEntry[] => {
+    const w = !status.writable
+    const target = { game: tr.game, type: tr.type, slug: tr.slug, query: tr.query, league: tr.league }
+    return [
+      ...(tr.type === 'search'
+        ? [{ label: t('trade_open_live'), onClick: () => env.open(target, { live: true }) }]
+        : []),
+      { label: t('trade_copy_link'), onClick: () => void env.copyText(env.hrefFor(target)).catch(() => {}) },
+      {
+        label: t('trade_update_location'),
+        // A search slug can't stand in for an exchange one, or across games.
+        disabled: w || !current || current.game !== tr.game || current.type !== tr.type,
+        onClick: () =>
+          current &&
+          attempt(() => store().updateTrade(tr.id, { slug: current.slug, query: currentQuery(), league: null })),
+      },
+      {
+        label: tr.completedAt ? t('trade_uncomplete') : t('trade_complete'),
+        disabled: w,
+        onClick: () => attempt(() => store().toggleCompleted(tr.id)),
+      },
+      { label: t('trade_rename'), disabled: w, onClick: () => setDialog({ kind: 'rename-trade', trade: tr }) },
+      { divider: true },
+      {
+        label: t('trade_delete'),
+        danger: true,
+        disabled: w,
+        onClick: () =>
+          setDialog({
+            kind: 'confirm',
+            message: t('trade_delete_confirm', { title: tr.title }),
+            confirmLabel: t('trade_delete'),
+            run: () => attempt(() => store().deleteTrade(tr.id)),
+          }),
+      },
+    ]
+  }
+
+  return (
+    <div className="flex flex-col gap-[8px]">
+      <StoreBanners status={status} />
+      {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
+
+      {(showArchived || active.length > 0 || archived.length > 0) && (
+        <div className="flex items-center gap-1.5">
+          <div className="settings-section-title flex-1">
+            {t(showArchived ? 'bookmarks_archived_heading' : 'bookmarks_folders_heading')}
+          </div>
+          {showArchived ? (
+            <button type="button" className={SMALL_ICON_BTN} onClick={() => setShowArchived(false)}>
+              <Return {...IP} size={12} />
+              {t('bookmarks_hide_archived')}
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={SMALL_ICON_BTN}
+                disabled={!status.writable}
+                onClick={() => setDialog({ kind: 'new-folder' })}
+              >
+                <FolderPlus {...IP} size={12} />
+                {t('bookmarks_new_folder')}
+              </button>
+              <MenuButton
+                label={t('bookmarks_more')}
+                items={() => [
+                  {
+                    label: t('bookmarks_import'),
+                    disabled: !status.writable,
+                    onClick: () => setDialog({ kind: 'import' }),
+                  },
+                  { label: t('bookmarks_export_all'), disabled: !status.ready, onClick: exportAll },
+                  { divider: true },
+                  {
+                    label: t('bookmarks_show_archived', { count: archived.length }),
+                    disabled: archived.length === 0,
+                    onClick: () => setShowArchived(true),
+                  },
+                  {
+                    label: t('bookmarks_collapse_all'),
+                    disabled: expanded.size === 0,
+                    onClick: () => setExpanded(new Set()),
+                  },
+                ]}
+              />
+            </>
+          )}
+        </div>
+      )}
+
+      {shown.length === 0 &&
+        (showArchived ? (
+          <p className="p-4 text-center text-text-dim text-xs">{t('bookmarks_archived_empty')}</p>
+        ) : (
+          status.ready && (
+            <EmptyBookmarks
+              disabled={!status.writable}
+              onNew={() => setDialog({ kind: 'new-folder' })}
+              onImport={() => setDialog({ kind: 'import' })}
+            />
+          )
+        ))}
+
+      <ReorderList
+        ids={shown.map((f) => f.id)}
+        onReorder={(ids) => attempt(() => store().reorderFolders(ids))}
+        disabled={!status.writable}
+        handle=".st-folder-grab"
+        className="flex flex-col gap-1.5"
+      >
+        {shown.map((f) => (
+          <FolderCard
+            key={f.id}
+            folder={f}
+            trades={tradesByFolder[f.id] ?? []}
+            expanded={!f.archivedAt && expanded.has(f.id)}
+            onToggle={() => !f.archivedAt && toggle(f.id)}
+            menu={() => folderMenu(f)}
+            tradeMenu={tradeMenu}
+            writable={status.writable}
+            canAdd={status.writable && current !== null}
+            onAddCurrent={() => addCurrent(f.id)}
+            game={game}
+          />
+        ))}
+      </ReorderList>
+
+      {dialog?.kind === 'new-folder' && (
+        <FolderEditor game={game} initial={null} onSave={saveFolder} onCancel={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'edit-folder' && (
+        <FolderEditor
+          game={dialog.folder.game}
+          initial={{ title: dialog.folder.title, icon: dialog.folder.icon }}
+          onSave={saveFolder}
+          onCancel={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === 'import' && (
+        <ImportDialog
+          initialResult={dialog.result}
+          onClose={() => setDialog(null)}
+          onImported={(r) => {
+            setImported(r)
+            setDialog(null)
+          }}
+        />
+      )}
+      {dialog?.kind === 'export' && (
+        <ExportDialog title={dialog.title} text={dialog.text} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.kind === 'rename-trade' && (
+        <RenameDialog
+          initial={dialog.trade.title}
+          onCancel={() => setDialog(null)}
+          onSave={(title) => {
+            attempt(() => store().updateTrade(dialog.trade.id, { title }))
+            setDialog(null)
+          }}
+        />
+      )}
+      {dialog?.kind === 'confirm' && (
+        <ConfirmDialog
+          message={dialog.message}
+          confirmLabel={dialog.confirmLabel}
+          onConfirm={dialog.run}
+          onClose={() => setDialog(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Notice's action button, for the two stacked under it. */
+const EMPTY_BTN = 'px-5 py-[8px] text-[12px] font-semibold disabled:opacity-40 disabled:cursor-default'
+
+function EmptyBookmarks({
+  disabled,
+  onNew,
+  onImport,
+}: {
+  disabled: boolean
+  onNew: () => void
+  onImport: () => void
+}): JSX.Element {
+  return (
+    <div className="text-center">
+      <Notice
+        icon={<Bookmark {...IP} size={32} />}
+        title={t('bookmarks_empty_title')}
+        body={t('bookmarks_empty_body')}
+      />
+      {/* Not Notice's own action: in one column the two buttons get the same width. */}
+      <div className="inline-flex flex-col gap-2 -mt-2">
+        <button type="button" className={`primary ${EMPTY_BTN}`} disabled={disabled} onClick={onNew}>
+          {t('bookmarks_new_folder')}
+        </button>
+        <button type="button" className={EMPTY_BTN} disabled={disabled} onClick={onImport}>
+          {t('bookmarks_import')}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function FolderCard({
+  folder,
+  trades,
+  expanded,
+  onToggle,
+  menu,
+  tradeMenu,
+  writable,
+  canAdd,
+  onAddCurrent,
+  game,
+}: {
+  folder: BookmarkFolder
+  trades: BookmarkTrade[]
+  expanded: boolean
+  onToggle: () => void
+  menu: () => ContextMenuEntry[]
+  tradeMenu: (tr: BookmarkTrade) => ContextMenuEntry[]
+  writable: boolean
+  canAdd: boolean
+  onAddCurrent: () => void
+  game: Game
+}): JSX.Element {
+  const env = useEnv()
+  const done = trades.filter((tr) => tr.completedAt).length
+  const archived = !!folder.archivedAt
+  return (
+    <section
+      className={`group/folder rounded border border-border bg-black/20 ${archived ? 'opacity-70' : ''}`}
+      aria-label={folder.title}
+    >
+      <div className="flex items-center gap-1.5 px-1.5 py-1.5">
+        <span
+          className={`st-folder-grab text-text-dim hover:text-text ${writable ? 'cursor-grab' : 'hidden'}`}
+          title={t('bookmarks_drag')}
+          aria-hidden
+        >
+          <Drag size={14} theme="outline" fill="currentColor" />
+        </span>
+        <button
+          type="button"
+          aria-expanded={archived ? undefined : expanded}
+          onClick={onToggle}
+          className={`menu-row p-0 flex items-center gap-2 flex-1 min-w-0 text-left ${
+            archived ? 'cursor-default' : ''
+          }`}
+        >
+          <FolderIcon icon={folder.icon} size={22} />
+          <span className="flex-1 min-w-0 truncate text-xs font-semibold text-text">{folder.title}</span>
+          <InfoChip size="sm" color="var(--text-dim)">
+            {done > 0 ? `${done}/${trades.length}` : trades.length}
+          </InfoChip>
+          {!archived && (
+            <span
+              className={`text-text-dim transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`}
+              aria-hidden
+            >
+              <Down {...IP} size={12} />
+            </span>
+          )}
+        </button>
+        <MenuButton label={t('bookmarks_folder_menu')} items={menu} />
+      </div>
+
+      {expanded && (
+        <div className="px-1.5 pb-1.5 flex flex-col gap-0.5">
+          {trades.length === 0 && (
+            <p className="p-2 text-center text-text-dim text-[11px]">{t('bookmarks_folder_empty')}</p>
+          )}
+          <ReorderList
+            ids={trades.map((tr) => tr.id)}
+            onReorder={(ids) => attempt(() => env.bookmarks.getState().reorderTrades(folder.id, ids))}
+            disabled={!writable}
+            handle=".st-trade-grab"
+            className="flex flex-col gap-0.5"
+          >
+            {trades.map((tr) => (
+              <TradeRow key={tr.id} trade={tr} menu={() => tradeMenu(tr)} writable={writable} game={game} />
+            ))}
+          </ReorderList>
+          <button
+            type="button"
+            disabled={!canAdd}
+            onClick={onAddCurrent}
+            title={canAdd ? undefined : t('bookmarks_no_current')}
+            className={`${SMALL_ICON_BTN} mt-1 justify-center`}
+          >
+            <Plus {...IP} size={12} />
+            {t('bookmarks_add_current')}
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function TradeRow({
+  trade,
+  menu,
+  writable,
+  game,
+}: {
+  trade: BookmarkTrade
+  menu: () => ContextMenuEntry[]
+  writable: boolean
+  game: Game
+}): JSX.Element {
+  const env = useEnv()
+  const target = { game: trade.game, type: trade.type, slug: trade.slug, query: trade.query, league: trade.league }
+  const done = !!trade.completedAt
+  return (
+    <div className="group/trade flex items-center gap-1.5 rounded px-1 transition-colors duration-150 hover:bg-white/[0.06]">
+      <span
+        className={`st-trade-grab text-text-dim hover:text-text opacity-0 group-hover/trade:opacity-100 ${
+          writable ? 'cursor-grab' : 'invisible'
+        }`}
+        title={t('bookmarks_drag')}
+        aria-hidden
+      >
+        <Drag size={12} theme="outline" fill="currentColor" />
+      </span>
+      <a
+        href={env.hrefFor(target)}
+        onClick={(e) => {
+          // Plain clicks go through openTrade (dead-slug recovery); modified clicks keep browser behavior.
+          if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+          e.preventDefault()
+          env.open(target)
+        }}
+        className={`flex-1 min-w-0 flex items-center gap-2 py-[3px] text-[11px] leading-4 ${
+          done ? 'text-text-dim' : 'text-text'
+        }`}
+      >
+        <SearchIcon search={trade} />
+        {done && (
+          <span className="text-match shrink-0" title={t('bookmarks_trade_completed')}>
+            <CheckOne {...IP} size={12} />
+          </span>
+        )}
+        <span className={`truncate ${done ? 'line-through decoration-white/20' : ''}`}>{trade.title}</span>
+        {trade.game !== game && <span className="shrink-0 text-[9px] text-text-dim">{t('bookmarks_other_game')}</span>}
+      </a>
+      <MenuButton
+        label={t('bookmarks_trade_menu')}
+        items={menu}
+        className="opacity-0 group-hover/trade:opacity-100 focus-within:opacity-100"
+      />
+    </div>
+  )
+}
+
+function RenameDialog({
+  initial,
+  onSave,
+  onCancel,
+}: {
+  initial: string
+  onSave: (title: string) => void
+  onCancel: () => void
+}): JSX.Element {
+  const [title, setTitle] = useState(initial)
+  const ok = title.trim().length > 0
+  const save = () => ok && onSave(title.trim())
+  return (
+    <Dialog
+      title={t('rename_title')}
+      onClose={onCancel}
+      actions={
+        <>
+          <button type="button" className={SMALL_BTN} onClick={onCancel}>
+            {t('editor_cancel')}
+          </button>
+          <button type="button" className={`primary ${SMALL_BTN}`} disabled={!ok} onClick={save}>
+            {t('editor_save')}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <Label htmlFor="st-title">{t('rename_label')}</Label>
+        <input
+          id="st-title"
+          type="text"
+          className={FIELD}
+          value={title}
+          maxLength={120}
+          onChange={(e) => setTitle(e.target.value)}
+          onFocus={(e) => e.currentTarget.select()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return
+            // Cancel the keypress too: focus returns to the opener on close, which would take it as a click.
+            e.preventDefault()
+            save()
+          }}
+        />
+      </div>
+    </Dialog>
+  )
+}

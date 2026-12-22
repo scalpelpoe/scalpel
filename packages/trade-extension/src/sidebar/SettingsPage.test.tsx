@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { parseBackup } from '../bookmarks/bt-format'
+import type { Rates } from '../background/prices'
+import { syncEnhancerSettings } from '../content/settings-sync'
+import { createRowObserver } from '../content/row-observer'
+import { listing, makeCtx, poe1Sel, stubRaf, tick, buildResults } from '../content/test-helpers'
+import { createEquivalentPricing } from '../enhancers/equivalent-pricing'
+import { ListingStore } from '../listings/store'
+import { KEYS } from '../storage/schema'
+import { createMemoryStorage } from '../storage/memory-kv'
+import { Sidebar } from './Sidebar'
+import { makeStoryEnv } from './story-env'
+
+const rates: Rates = {
+  game: 'poe1',
+  league: 'Standard',
+  chaosPerDivine: 200,
+  chaosValue: { chaos: 1, divine: 200 },
+  fetchedAt: 0,
+}
+
+let raf: ReturnType<typeof stubRaf>
+beforeEach(() => {
+  raf = stubRaf()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const persisted = (mem: ReturnType<typeof createMemoryStorage>) =>
+  (mem.data.get(KEYS.settings) as { data: { enhancers: Record<string, boolean> } } | undefined)?.data
+
+/** Result rows with a price, decorated by the real equivalentPricing enhancer, following the env's settings. */
+async function liveRows(env: ReturnType<typeof makeStoryEnv>) {
+  const { root, set } = buildResults(['a', 'b'])
+  document.body.appendChild(root)
+  for (const r of set.children) {
+    const price = document.createElement('div')
+    price.className = 'details'
+    price.innerHTML = '<span class="price">x</span>'
+    r.appendChild(price)
+  }
+  const store = new ListingStore()
+  store.put(['a', 'b'].map((id) => ({ ...listing(id), price: { amount: 500, currency: 'chaos' } })))
+  const e = createEquivalentPricing({ getRates: async () => rates })
+  const ctx = () => ({ ...makeCtx()(), settings: env.settings.getState().settings })
+  await e.prepare?.(ctx())
+  const ro = createRowObserver(root, poe1Sel, store, [e], ctx)
+  // The content app's wiring: a feature turned on re-prepares (it skipped prepare while off).
+  const off = syncEnhancerSettings(env.settings, (on) => (on.length ? void ro.rePrepare(on) : ro.refresh()))
+  await tick()
+  raf.flushRaf()
+  return { set, stop: () => (off(), ro.stop(), root.remove()) }
+}
+
+describe('SettingsPage enhancer toggles', () => {
+  it('toggling equivalentPricing off removes its decorations from rendered rows and persists', async () => {
+    const mem = createMemoryStorage()
+    const env = makeStoryEnv({ page: 'settings', storage: mem })
+    const rows = await liveRows(env)
+    render(<Sidebar env={env} />)
+    expect(rows.set.querySelectorAll('[data-st-equivalent]')).toHaveLength(2)
+
+    const toggle = screen.getByRole('switch', { name: 'Price conversion' })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    act(() => {
+      fireEvent.click(toggle)
+    })
+    raf.flushRaf()
+
+    expect(rows.set.querySelectorAll('[data-st-equivalent]')).toHaveLength(0)
+    expect(env.settings.getState().settings.enhancers.equivalentPricing).toBe(false)
+    await tick()
+    expect(persisted(mem)?.enhancers.equivalentPricing).toBe(false)
+    rows.stop()
+  })
+
+  it('turning it back on re-applies the decorations without a reload', async () => {
+    const env = makeStoryEnv({ page: 'settings' })
+    env.settings.getState().update({ enhancers: { equivalentPricing: false } })
+    const rows = await liveRows(env)
+    render(<Sidebar env={env} />)
+    expect(rows.set.querySelectorAll('[data-st-equivalent]')).toHaveLength(0)
+
+    act(() => {
+      fireEvent.click(screen.getByRole('switch', { name: 'Price conversion' }))
+    })
+    await tick()
+    await tick()
+    raf.flushRaf()
+    expect(rows.set.querySelectorAll('[data-st-equivalent]')).toHaveLength(2)
+    rows.stop()
+  })
+
+  it('gives every toggle a description', () => {
+    render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
+    const switches = screen.getAllByRole('switch')
+    expect(switches).toHaveLength(6)
+    for (const s of switches) expect(s.getAttribute('aria-describedby')).toBeTruthy()
+  })
+})
+
+describe('SettingsPage theme', () => {
+  it('saves the picked theme', async () => {
+    const mem = createMemoryStorage()
+    const env = makeStoryEnv({ page: 'settings', storage: mem })
+    render(<Sidebar env={env} />)
+    expect(env.settings.getState().settings.theme).toBe('charcoal')
+    const names = ['Charcoal', 'Game', 'Navy/Gold', 'Black/White']
+    for (const name of names) expect(screen.getByRole('button', { name })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Game' }))
+    await tick()
+    expect(persisted(mem)).toMatchObject({ theme: 'game' })
+  })
+})
+
+describe('SettingsPage layout', () => {
+  it('switches the dock side through the layout store, which persists it', async () => {
+    const mem = createMemoryStorage()
+    const env = makeStoryEnv({ page: 'settings', storage: mem })
+    render(<Sidebar env={env} />)
+    act(() => {
+      fireEvent.click(screen.getByRole('radio', { name: 'Left' }))
+    })
+    expect(env.layout.getState().side).toBe('left')
+    await tick()
+    expect(env.settings.getState().settings.sidebarSide).toBe('left')
+  })
+})
+
+const backup = readFileSync(
+  join(process.cwd(), 'packages/trade-extension/test/fixtures/backups/bt-full-backup.txt'),
+  'utf8',
+)
+
+const importBackup = (text: string) => {
+  const dialog = screen.getByRole('dialog')
+  fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: text } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Import' }))
+}
+
+describe('SettingsPage backup', () => {
+  it('opens the shared import dialog; a real import saves folders', () => {
+    const env = makeStoryEnv({ page: 'settings' })
+    render(<Sidebar env={env} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Import backup...' }))
+    importBackup(backup)
+    expect(env.bookmarks.getState().data.folders.length).toBeGreaterThan(0)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain('Folders imported: ')
+  })
+
+  it('an unreadable paste imports nothing', () => {
+    const env = makeStoryEnv({ page: 'settings' })
+    render(<Sidebar env={env} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Import backup...' }))
+    importBackup('not a backup')
+    expect(env.bookmarks.getState().data.folders).toHaveLength(0)
+  })
+
+  it('exports every folder as the full backup text', () => {
+    const env = makeStoryEnv({ page: 'settings' })
+    render(<Sidebar env={env} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Import backup...' }))
+    importBackup(backup)
+    fireEvent.click(screen.getByRole('button', { name: 'Export backup...' }))
+    const text = (within(screen.getByRole('dialog')).getByRole('textbox') as HTMLTextAreaElement).value
+    expect(parseBackup(text).folders).toHaveLength(parseBackup(backup).folders.length)
+  })
+
+  it('disables Export when there is nothing to export', () => {
+    render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
+    expect((screen.getByRole('button', { name: 'Export backup...' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})

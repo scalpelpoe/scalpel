@@ -1,0 +1,43 @@
+/* The React panel's sheet (R24): Scalpel's stylesheet, Tailwind included, plus the few rules only
+ * this panel needs. The build's shadow-scope plugin (postcss-shadow.ts) maps its :root/html/body onto
+ * the shadow root. Ships in sidebar.js and is adopted by the sidebar root only, ahead of shell.css. */
+@import '../../../../src/renderer/src/styles.css';
+
+.st-sidebar-root {
+  height: 100%;
+}
+/* The app hides focus rings (it is mouse-driven); a web page needs them. */
+.st-sidebar :focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Firefox has no ::-webkit-scrollbar; elsewhere these would switch Scalpel's scrollbar off. */
+@supports not selector(::-webkit-scrollbar) {
+  .st-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+/* ReorderList: the held item, and its grips. */
+.st-dragging {
+  position: relative;
+  z-index: 5;
+  opacity: 0.92;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+.st-folder-grab,
+.st-trade-grab {
+  touch-action: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wb-pop-in {
+    animation: none;
+  }
+  button.btn-bounce:active {
+    transform: none;
+  }
+}

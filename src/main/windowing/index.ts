@@ -190,7 +190,8 @@ export interface SecondaryOverlay {
   hideKeepingRestore(): void
 }
 
-const SNAP_RANGE = 80
+/** How near a dragged window's corner must be to its home, in px, to snap there. */
+export const SNAP_RANGE = 80
 /** Window between a programmatic setBounds and clearing the "ignore the move
  *  events that setBounds will fire" flag. Long enough for the OS to deliver
  *  every synthetic move/moved/resized event the bounds change provokes. */

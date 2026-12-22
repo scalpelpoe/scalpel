@@ -1,0 +1,6 @@
+/* The toolbar popup is a normal page, so Scalpel's stylesheet applies as it does in the app. */
+@import '../../../../../src/renderer/src/styles.css';
+
+body {
+  background: var(--bg-solid);
+}

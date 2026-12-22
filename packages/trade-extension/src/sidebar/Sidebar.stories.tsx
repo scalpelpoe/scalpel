@@ -1,0 +1,264 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import {
+  folder,
+  historyEntry,
+  makeStoryEnv,
+  pinnedItem,
+  SidebarFrame,
+  STORY_NOW,
+  type StoryEnvOptions,
+  trade,
+} from './story-env'
+
+const meta: Meta = {
+  title: 'Trade Extension/Sidebar',
+  parameters: { layout: 'fullscreen' },
+}
+export default meta
+
+type Story = StoryObj
+
+const ago = (mins: number) => new Date(STORY_NOW - mins * 60_000).toISOString()
+
+function seed(): Pick<StoryEnvOptions, 'folders' | 'trades'> {
+  const rings = folder('Ring bases', 'chaos')
+  const boots = folder('Boots for the Slayer', 'slayer')
+  const maps = folder('T17 maps', 'map')
+  const empty = folder('Next league', null)
+  const old = folder('Settlers leftovers', 'divine', { archivedAt: ago(60 * 24 * 40) })
+  const older = folder('Necropolis crafts', 'essence', { archivedAt: ago(60 * 24 * 120) })
+  return {
+    folders: [rings, boots, maps, empty, old, older],
+    trades: [
+      trade(rings, 'Ring (Rare) +# to maximum Life, two resists'),
+      trade(rings, 'Opal Ring, 80+ life', { completedAt: ago(30) }),
+      trade(rings, 'Vermillion Ring for crafting bases with a really long name that truncates'),
+      trade(boots, 'Two-Toned Boots (Rare) 30% MS'),
+      trade(boots, 'Boots (Unique) Seven-League Step', { type: 'exchange' }),
+      trade(maps, 'Originator 16.5 maps, 100+ quant'),
+      trade(old, 'Mageblood'),
+      trade(older, 'Deafening Essence of Greed'),
+    ],
+  }
+}
+
+export const Folders: Story = {
+  render: () => {
+    const data = seed()
+    return (
+      <SidebarFrame
+        env={makeStoryEnv({ ...data, query: {} })}
+        bookmarks={{ initialExpanded: [data.folders?.[0].id ?? '', data.folders?.[1].id ?? ''] }}
+      />
+    )
+  },
+}
+
+export const PoE2Folders: Story = {
+  render: () => {
+    const caster = folder('Spirit Walker gear', 'poe2-spirit-walker', { game: 'poe2' })
+    const ms = folder('Martial Artist', 'poe2-martial-artist', { game: 'poe2' })
+    const dv = folder('Disciple of Varashta', 'poe2-disciple-of-varashta', { game: 'poe2' })
+    const ex = folder('Exalt flips', 'poe2-exalt', { game: 'poe2' })
+    return (
+      <SidebarFrame
+        env={makeStoryEnv({
+          url: 'https://pathofexile2.com/trade/search/poe2/Dawn/H4sIAAAAAAAAA',
+          folders: [caster, ms, dv, ex],
+          trades: [trade(ex, 'Waystone T15 (Rare)', { game: 'poe2' })],
+        })}
+        bookmarks={{ initialExpanded: [ex.id] }}
+      />
+    )
+  },
+}
+
+export const ArchiveView: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv(seed())} bookmarks={{ initialArchived: true }} />,
+}
+
+export const Empty: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv()} />,
+}
+
+export const NoCurrentSearch: Story = {
+  render: () => {
+    const data = seed()
+    return (
+      <SidebarFrame
+        env={makeStoryEnv({ ...data, url: 'https://www.pathofexile.com/trade/search/Standard' })}
+        bookmarks={{ initialExpanded: [data.folders?.[0].id ?? ''] }}
+      />
+    )
+  },
+}
+
+export const ImportResult: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv(seed())}
+      bookmarks={{ initialDialog: { kind: 'import', result: { imported: 7, skipped: 1, skippedTrades: 3 } } }}
+    />
+  ),
+}
+
+export const FolderEditor: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv(seed())} bookmarks={{ initialDialog: { kind: 'new-folder' } }} />,
+}
+
+export const History: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv({
+        page: 'history',
+        history: [
+          historyEntry('Ring (Rare)', 0),
+          historyEntry('Mageblood Heavy Belt', 12),
+          historyEntry('Two-Toned Boots (Rare)', 95),
+          historyEntry('Untitled search', 60 * 26),
+          historyEntry('Divine Orb', 60 * 24 * 5),
+        ],
+      })}
+    />
+  ),
+}
+
+export const HistoryEmpty: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'history' })} />,
+}
+
+export const ReadOnly: Story = {
+  render: () => {
+    const data = seed()
+    return (
+      <SidebarFrame
+        env={makeStoryEnv({ ...data, readOnly: true })}
+        bookmarks={{ initialExpanded: [data.folders?.[0].id ?? ''] }}
+      />
+    )
+  },
+}
+
+export const SaveError: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv({
+        ...seed(),
+        saveError: 'QUOTA_BYTES quota exceeded',
+        failures: { equivalentPricing: 'rates unavailable' },
+      })}
+    />
+  ),
+}
+
+export const Loading: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ loading: true })} />,
+}
+
+export const Collapsed: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ ...seed(), collapsed: true })} />,
+}
+
+export const DockedLeft: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ ...seed(), side: 'left' })} />,
+}
+
+export const FromScalpel: Story = {
+  render: () => {
+    const data = seed()
+    return (
+      <SidebarFrame
+        env={makeStoryEnv({
+          ...data,
+          handoff: {
+            game: 'poe1',
+            slug: 'Ab12cD',
+            name: 'Doom Loop',
+            baseType: 'Ruby Ring',
+            rarity: 'Rare',
+            filters: [
+              { text: '+92 to maximum Life', min: 80, max: null, learned: false },
+              { text: '+41% to Fire Resistance', min: 35, max: 45, learned: true },
+              { text: '+38% to Cold Resistance', min: 30, max: null, learned: false },
+              { text: '12% increased Movement Speed', min: null, max: 15, learned: true },
+            ],
+          },
+        })}
+      />
+    )
+  },
+}
+
+export const PinnedEmpty: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'pinned' })} />,
+}
+
+export const PinnedSeveral: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv({
+        page: 'pinned',
+        pins: [
+          pinnedItem('Doom Band', 'Diamond Ring', {}, 4000),
+          pinnedItem('', 'Astral Plate', { searchSlug: null }, 90),
+          pinnedItem('Chimeric Spiral With A Very Long Name That Truncates', 'Vaal Regalia', {}, 5),
+        ],
+      })}
+    />
+  ),
+}
+
+/** The Game theme on a PoE2 page. */
+export const PinnedPoe2: Story = {
+  render: () => {
+    const corrupted = pinnedItem('Doom Band', 'Breach Ring', { game: 'poe2' }, 40)
+    corrupted.listing.icon = new URL('../assets/folder-icons/chaos.png', import.meta.url).href
+    corrupted.listing.item.corrupted = true
+    corrupted.listing.item.mods.push({
+      text: '20% increased effect of Prefixes',
+      kind: 'enchant',
+      statIds: [],
+      affixName: null,
+      tier: null,
+    })
+    return (
+      <SidebarFrame
+        env={makeStoryEnv({
+          page: 'pinned',
+          theme: 'game',
+          url: 'https://pathofexile2.com/trade/search/poe2/Standard',
+          pins: [pinnedItem('', 'Astral Plate', { game: 'poe2', searchSlug: null }, 90), corrupted],
+        })}
+      />
+    )
+  },
+}
+
+export const PinnedReadOnly: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv({ page: 'pinned', readOnly: true, pins: [pinnedItem('Doom Band', 'Diamond Ring')] })}
+    />
+  ),
+}
+
+export const Settings: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ ...seed(), page: 'settings' })} />,
+}
+
+export const SettingsDockedLeft: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'settings', side: 'left' })} />,
+}
+
+export const About: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'about' })} />,
+}
+
+const themed = (theme: StoryEnvOptions['theme'], url?: string): Story => ({
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'settings', theme, url })} />,
+})
+export const ThemeCharcoal: Story = themed('charcoal')
+export const ThemeGamePoe1: Story = themed('game')
+export const ThemeGamePoe2: Story = themed('game', 'https://pathofexile2.com/trade/search/poe2/Standard')
+export const ThemeNavy: Story = themed('navy')
+export const ThemeMono: Story = themed('mono')

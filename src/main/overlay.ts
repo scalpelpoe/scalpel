@@ -13,6 +13,7 @@ import { loadEndgameFilterSupport, refreshEndgameFilterSupport } from './trade/e
 import {
   closeAllOverlaysOnPoeExit,
   hideOverlaysOnGameClick,
+  isAnyScalpelBrowserWindowFocused,
   isAnyScalpelWindowFocused,
   isInsideAnySecondaryOverlay,
 } from './windowing'
@@ -279,6 +280,8 @@ function setInteractive(interactive: boolean, releaseFocus = true): void {
 let exitTimer: ReturnType<typeof setTimeout> | null = null
 let lastTrackerPointerCheck = 0
 let trackerPointerTimer: ReturnType<typeof setTimeout> | null = null
+/** The last mouse move was on the main overlay's panel. */
+let pointerOnPanel = false
 
 input.on(
   'mousemove',
@@ -313,6 +316,12 @@ input.on(
       point = { ...e, ...trackerPoint }
     }
     const winUnder = windowAtPoint(point.x, point.y)
+    const onPanel = winUnder !== null && winUnder === overlayWindow
+    if (pointerOnPanel && !onPanel && overlayWindow && !overlayWindow.isDestroyed()) {
+      // The window turns click-through now, so the page may get no leave event of its own.
+      overlayWindow.webContents.send(IPC_CHANNELS.OVERLAY.POINTER_LEFT_EVENT)
+    }
+    pointerOnPanel = onPanel
     if (winUnder) {
       if (exitTimer) {
         clearTimeout(exitTimer)
@@ -510,6 +519,7 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
     exitTimer = null
 
     opacityHidden = true
+    reportOnScreen()
     if (onGameBlur) setImmediate(onGameBlur)
   }
 
@@ -524,6 +534,7 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
 
     overlayWindow?.setSkipTaskbar(true)
     origShowInactive()
+    reportOnScreen()
 
     if (onGameFocus) setImmediate(onGameFocus)
   }
@@ -697,6 +708,12 @@ export function retargetForGame(target: 1 | 2): void {
   }, RETARGET_WATCHDOG_MS)
 }
 
+/** The page can't see an alt-tab: its window only turns transparent, and the open view stays. */
+function reportOnScreen(): void {
+  if (!overlayWindow || overlayWindow.isDestroyed()) return
+  overlayWindow.webContents.send(IPC_CHANNELS.OVERLAY.ON_SCREEN_EVENT, overlayVisible && overlayWindow.isVisible())
+}
+
 export function showOverlay(): void {
   if (!overlayWindow || overlayWindow.isDestroyed()) return
   if (rendererFailed) {
@@ -730,6 +747,8 @@ export function showOverlay(): void {
     if (tb?.width) sendGameBounds(tb.width, tb.height)
     overlayWindow.webContents.send('poe-version', getPoeVersion())
     overlayWindow.webContents.send('overlay-show')
+    // showInactive says nothing when it finds the game unfocused.
+    reportOnScreen()
   } catch (err) {
     lastOverlayError = String(err)
     console.error('[overlay] Error in showOverlay:', err)
@@ -765,6 +784,7 @@ export function hideOverlay(): void {
   // Tell renderer to hide its content (don't call overlayWindow.hide() -
   // The window tracker manages window visibility and would re-show it, causing flicker)
   overlayWindow.webContents.send('overlay-hide')
+  reportOnScreen()
   // Compositor-focus sessions unmapped the window above, so it won't paint again.
   if (!traits.compositorFocus) closeWatch.start()
   if (!traits.compositorFocus) windowTracker.focusTarget()
@@ -817,9 +837,13 @@ export function focusGameWindow(): void {
   windowTracker.focusTarget()
 }
 
-/** Check if PoE or the overlay is in a usable state (PoE focused, or overlay visible) */
+/** The user is in the game: it has the focus, or a window of ours over it does. An open overlay alone says
+ *  nothing, because an alt-tab hides it without closing it. */
 export function isGameActive(): boolean {
-  return windowTracker.targetHasFocus || overlayVisible
+  // Always true on Windows. A compositor knows before the tracker does that the game lost the focus.
+  if (!windowTracker.inputAllowed()) return false
+  // Electron can miss that the overlay has the focus there, so the compositor's word is enough.
+  return windowTracker.targetHasFocus || isAnyScalpelBrowserWindowFocused() || traits.compositorFocus
 }
 
 // Tracks which Scalpel windows currently have an editable element

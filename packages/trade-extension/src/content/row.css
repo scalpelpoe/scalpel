@@ -1,0 +1,68 @@
+/* Row decorations (R24): the few rules listing rows use, adopted by every row's shadow root.
+ * The sidebar's Tailwind sheet stays out of these roots: style matching per root scales with rule count.
+ * The looks are Scalpel's own trade results (renderer InfoChip and TradeListings), spelled out by hand. */
+:host {
+  all: initial;
+  --bg-solid: #171821;
+  --accent: #c8a96e;
+  --accent-hover: #e0bd7b;
+  --text: #e0d8cc;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+/* InfoChip, a size up: price conversion, sockets. */
+.st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  white-space: nowrap;
+}
+.st-chip img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+/* The item has room for more sockets. */
+.st-chip[data-room] {
+  color: var(--accent);
+}
+
+/* TradeListings' row action button: pin, similar-listing toggle. */
+.st-btn {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+.st-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+.st-btn:focus-visible {
+  outline: 1px solid var(--accent);
+}
+.st-btn[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--bg-solid);
+}
+.st-btn[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+.st-btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}

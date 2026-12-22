@@ -139,7 +139,7 @@ const CLICK_FAILURES: Record<string, string> = {
 /** Travel to Hideout / Whisper from the overlay: the trade site's own request when the
  *  listing came with a token, else the older route of clicking the button on a hidden
  *  trade page. Outcomes go to scalpel.log (never the token) so failures can be traced. */
-async function runTradeAction(
+export async function runTradeAction(
   queryId: string,
   listingId: string,
   league: string,
@@ -249,6 +249,7 @@ const KEPT_LOGIN_MAX_AGE_MS = 30 * 60 * 1000
 // the profile endpoint decides. Shared by the cached gate and the poe-check-auth
 // IPC so the cookie + profile sequence lives in one place.
 async function checkAuthFresh(): Promise<AuthResult> {
+  loginChecked = true
   try {
     const cookies = await session.defaultSession.cookies.get({ domain: 'pathofexile.com', name: 'POESESSID' })
     if (cookies.length === 0) {
@@ -286,6 +287,16 @@ async function isLoggedInCached(): Promise<boolean> {
   const { loggedIn } = await checkAuthFresh()
   setAuthCache(loggedIn)
   return loggedIn
+}
+
+/** A login check has started in this run, from here or from a window. */
+let loginChecked = false
+
+/** Finds out the login in the background when nothing has yet. At most one check a run comes from here. */
+export function checkLoginOnce(): void {
+  if (loginChecked) return
+  loginChecked = true
+  void isLoggedInCached()
 }
 
 export function register(store: Store<AppSettings>): void {

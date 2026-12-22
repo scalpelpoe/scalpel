@@ -122,6 +122,7 @@ import {
   buildGemTypeField,
   buildRegexStatGroups,
   fetchMoreListings,
+  hasTradeLogin,
   getBulkExchangeId,
   isBulkExchangeItem,
   modEntryText,
@@ -135,6 +136,7 @@ import {
   _resetRateLimitsForTests,
   _resetListingActionsForTests,
   sendListingAction,
+  setOnTradeLoginChange,
   setTradeAuthCookie,
   type FetchEntry,
   type StatFilter,
@@ -2645,6 +2647,31 @@ describe('searchTrade pseudo emission', () => {
     expect(result.loginRequiredPseudoIds).toBeUndefined()
   })
 
+  it('reports the rows it sent on the no-results path', async () => {
+    setPoeVersion(2)
+    const result = await searchTrade('Fate of the Vaal', bodyArmourItem, [lifePseudo, addsElePseudo], {
+      tradeStatus: 'any',
+      loggedIn: false,
+    })
+    expect(result.listings).toEqual([])
+    expect(result.sentFilterIndexes).toEqual([0])
+  })
+
+  it('reports the rows it sent on the results path', async () => {
+    setPoeVersion(2)
+    mockSearchBody = JSON.stringify({ id: 'q1', total: 1, result: ['listing-a'] })
+    try {
+      const result = await searchTrade('Fate of the Vaal', bodyArmourItem, [lifePseudo, addsElePseudo], {
+        tradeStatus: 'any',
+        loggedIn: true,
+      })
+      expect(result.queryId).toBe('q1')
+      expect(result.sentFilterIndexes).toEqual([0, 1])
+    } finally {
+      mockSearchBody = null
+    }
+  })
+
   it('searchNeedsLogin: true only for an enabled weighted pseudo on PoE2', () => {
     setPoeVersion(2)
     expect(searchNeedsLogin([addsElePseudo])).toBe(true)
@@ -3895,6 +3922,39 @@ describe('searchTrade mercenary warrant handling', () => {
     )
   })
 
+  it('reports the build, the scoped skill head and its support as sent when logged in', async () => {
+    const { result } = await warrantSearch(
+      [
+        buildChip,
+        skillChip(BLADEFALL, 'Bladefall', false),
+        supportChip(BRUTALITY, 'Brutality', BLADEFALL),
+        skillChip(TRARTHUS, 'Trarthus', false),
+      ],
+      { loggedIn: true },
+    )
+
+    // The unticked Bladefall row still heads the group its support needs; Trarthus is left out.
+    expect(result.sentFilterIndexes).toEqual([0, 1, 2])
+  })
+
+  it('reports an unscoped support as sent when logged out (it still filters, item-wide)', async () => {
+    const { result } = await warrantSearch(
+      [skillChip(BLADEFALL, 'Bladefall'), supportChip(BRUTALITY, 'Brutality', BLADEFALL)],
+      {
+        loggedIn: false,
+      },
+    )
+
+    expect(result.loginRequiredMercenaryIds).toEqual([BRUTALITY])
+    expect(result.sentFilterIndexes).toEqual([0, 1])
+  })
+
+  it('reports an unknown build as not sent', async () => {
+    const { result } = await warrantSearch([{ ...buildChip, text: 'Chronomancer' }])
+
+    expect(result.sentFilterIndexes).toEqual([])
+  })
+
   it('leaves disabled skill and support rows out of the query', async () => {
     const body = await warrantSearchBody([
       buildChip,
@@ -4096,6 +4156,36 @@ describe('searchTrade plain originator map NOT Elder influence (#556)', () => {
   })
 })
 
+describe('trade login', () => {
+  afterEach(() => {
+    setOnTradeLoginChange(null)
+    setTradeAuthCookie(null)
+  })
+
+  it('reports a change only when logging in or out, after the new value counts', () => {
+    const seen: boolean[] = []
+    setOnTradeLoginChange(() => seen.push(hasTradeLogin()))
+    setTradeAuthCookie(null)
+    setTradeAuthCookie('session-1')
+    setTradeAuthCookie('session-1')
+    setTradeAuthCookie('session-2')
+    setTradeAuthCookie(null)
+    setTradeAuthCookie(null)
+    expect(seen).toEqual([true, false])
+  })
+
+  it('a listener that throws does not break the login', () => {
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    setOnTradeLoginChange(() => {
+      throw new Error('window gone')
+    })
+    expect(() => setTradeAuthCookie('session-1')).not.toThrow()
+    expect(hasTradeLogin()).toBe(true)
+    expect(err).toHaveBeenCalledTimes(1)
+    err.mockRestore()
+  })
+})
+
 describe('sendListingAction (Travel to Hideout / Direct Whisper)', () => {
   beforeEach(() => {
     capturedRequests.length = 0
@@ -4166,6 +4256,27 @@ describe('sendListingAction (Travel to Hideout / Direct Whisper)', () => {
     // Forgotten: the next click goes straight to the fallback without another POST.
     expect(await sendListingAction('h5')).toBeNull()
     expect(whisperPosts()).toHaveLength(1)
+  })
+
+  // The same code as a stale token, but the token is fine: the hidden trade page would be refused too.
+  it("passes on that the seller's league needs you online, and keeps the token for the next click", async () => {
+    await fetchListings(listing('h8', { fee: 5, hideout_token: 'token-h8' }))
+    mockWhisperBodies = [
+      '{"error":{"code":2,"message":"Invalid query; You must be online in the same league as the seller in order to secure and purchase the item"}}',
+      '{"success":true}',
+    ]
+    expect(await sendListingAction('h8')).toEqual({
+      status: 'failed',
+      message: 'You must be online in the same league as the seller in order to secure and purchase the item',
+    })
+    _resetRateLimitsForTests()
+    expect(await sendListingAction('h8')).toEqual({ status: 'success' })
+  })
+
+  it('still hands any other invalid query to the fallback', async () => {
+    await fetchListings(listing('h9', { fee: 5, hideout_token: 'token-h9' }))
+    mockWhisperBodies = ['{"error":{"code":2,"message":"Invalid query"}}']
+    expect(await sendListingAction('h9')).toBeNull()
   })
 
   it('drops a continue token when a refetch brings a new action token', async () => {
