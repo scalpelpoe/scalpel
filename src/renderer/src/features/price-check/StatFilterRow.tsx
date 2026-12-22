@@ -8,6 +8,7 @@ import { MOD_SOURCE_ICONS, getModSourceLabel } from '../../shared/item-display'
 import { m } from '@shared/paraglide/messages.js'
 import { getModColor, MOD_BOLD_TYPES, uniqueToBase } from './constants'
 import type { StatFilter } from './types'
+import { statDecimals, statLimit } from './stat-ranges'
 import { zebraRowBg } from '../../shared/utils'
 import { valueToTier } from '@shared/data/tiers/resolve'
 import { isLearnable } from '@shared/learning'
@@ -49,15 +50,6 @@ function StaticValueBox({ value }: { value: string }): JSX.Element {
 function formatRange(range: { min: number; max: number }): string {
   const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(1))
   return `${fmt(range.min)}-${fmt(range.max)}`
-}
-
-/** How many digits follow the decimal point in a finite number. Returns 0 for
- *  integers, null/undefined, or exponential-notation values we can't read off. */
-function decimalPlaces(n: number | null | undefined): number {
-  if (n == null || !Number.isFinite(n) || Number.isInteger(n)) return 0
-  const s = String(n)
-  const dot = s.indexOf('.')
-  return dot === -1 ? 0 : s.length - dot - 1
 }
 
 /**
@@ -118,21 +110,8 @@ export function StatFilterRow({
 }): JSX.Element {
   const minTint = getSearchTint(f.min, null, f.modRange, itemRarity, f.type)
   const maxTint = getSearchTint(null, f.max, f.modRange, itemRarity, f.type)
-  // Match the slider's precision to the affix's own value: a fractional roll
-  // (APS 1.45, crit 8.5%, "12.5% increased ...") scrubs at that many decimals,
-  // integer rolls stay integer-only. Derived from the value/min/max so it works
-  // for any stat in either game without a per-id allowlist. Pseudo totals (summed
-  // across mods) and aggregated values (averaged/computed from multiple numbers,
-  // e.g. "Adds # to #" or weapon DPS) stay integer regardless of their components.
-  const decimals =
-    f.type === 'pseudo' || f.aggregated
-      ? 0
-      : Math.max(decimalPlaces(f.value), decimalPlaces(f.min), decimalPlaces(f.max))
-  // Per-filter scrub cap. Most stats top out under 99999, but Facetor's Lens
-  // stored experience can hit ~1.95B (max gem level XP); without a higher cap
-  // both the slider and the field would clip at 99999. Add new entries here
-  // when more large-value stats appear.
-  const MAX_VALUE = f.id === 'misc.stored_experience' ? 2_000_000_000 : 99999
+  const decimals = statDecimals(f)
+  const MAX_VALUE = statLimit(f)
   const [hovered, setHovered] = useState(false)
   const hasTier = f.modTier != null && f.modTier > 0
   const hasRange = !!f.modRange

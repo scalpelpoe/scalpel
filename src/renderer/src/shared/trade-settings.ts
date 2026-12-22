@@ -1,4 +1,4 @@
-import type { AdaptiveMode, AffixesPrechecked, TimelessSearch } from '@shared/types'
+import type { AdaptiveMode, AffixesPrechecked, ModHighlight, TimelessSearch } from '@shared/types'
 import { TRADE_PRICE_OPTIONS, type TradePriceOption, type TradePriceOptionEntry } from '@shared/trade-price-options'
 import { m } from '@shared/paraglide/messages.js'
 export type { AdaptiveMode, AffixesPrechecked }
@@ -133,6 +133,14 @@ export function getTimelessSearchOptions(): Array<{ value: TimelessSearch; label
     { value: 'seed', label: m.trade_timeless_seed() },
     { value: 'leader', label: m.trade_timeless_leader() },
     { value: 'both', label: m.trade_timeless_both() },
+  ]
+}
+
+export function getModHighlightOptions(): Array<{ value: ModHighlight; label: string }> {
+  return [
+    { value: 'searched', label: m.trade_highlight_searched() },
+    { value: 'unsearched', label: m.trade_highlight_unsearched() },
+    { value: 'none', label: m.trade_highlight_none() },
   ]
 }
 

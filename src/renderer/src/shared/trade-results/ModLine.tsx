@@ -1,9 +1,16 @@
 import { useState } from 'react'
+import { Down, Up } from '@icon-park/react'
+import type { ModHighlight } from '@shared/types'
+import { m } from '@shared/paraglide/messages.js'
 import { MOD_COLORS } from './constants'
+import type { ModComparison } from './listing-mods'
 
 interface ModLineProps {
   text: string
   color: string
+  comparison?: ModComparison
+  /** Which side of the search to highlight. */
+  highlight?: ModHighlight
   tierInfo?: { tier: string; name: string; ranges: string }
 }
 
@@ -23,13 +30,30 @@ function formatHoverText(tierInfo: { tier: string; name: string; ranges: string 
   return parts.join(' ')
 }
 
-export function ModLine({ text, color, tierInfo }: ModLineProps): JSX.Element {
+export function ModLine({ text, color, tierInfo, comparison, highlight = 'none' }: ModLineProps): JSX.Element {
   const [hovered, setHovered] = useState(false)
+  const highlighted =
+    comparison != null &&
+    (highlight === 'unsearched' ? comparison === 'extra' : highlight === 'searched' && comparison !== 'extra')
+  const roll = typeof comparison === 'object' ? comparison : undefined
+  const padding = tierInfo?.tier ? 30 : roll ? 16 : highlighted ? 5 : 0
+  let label: string | undefined
+  if (roll) {
+    label =
+      roll.direction === 'up'
+        ? m.trade_better_roll({ value: roll.original })
+        : m.trade_worse_roll({ value: roll.original })
+  } else if (highlighted) label = comparison === 'extra' ? m.trade_extra_mod() : m.trade_searched_mod()
 
   return (
     <div
       className="text-[10px] relative text-center cursor-default select-none"
-      style={{ paddingLeft: tierInfo?.tier ? 30 : 0, paddingRight: tierInfo?.tier ? 30 : 0 }}
+      title={label}
+      style={{
+        paddingInline: padding,
+        background: highlighted ? 'rgba(200, 169, 110, 0.15)' : undefined,
+        boxShadow: highlighted ? 'inset -2px 0 var(--accent)' : undefined,
+      }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -48,12 +72,27 @@ export function ModLine({ text, color, tierInfo }: ModLineProps): JSX.Element {
           {formatTierLabel(tierInfo.tier)}
         </span>
       )}
-      <span className="transition-opacity duration-100" style={{ color, opacity: hovered && tierInfo?.tier ? 0 : 1 }}>
+      <span
+        className="transition-opacity duration-100"
+        style={{
+          color: highlighted ? `color-mix(in srgb, ${color} 72%, white)` : color,
+          opacity: hovered && tierInfo?.tier ? 0 : 1,
+        }}
+      >
         {text}
       </span>
+      {roll && (
+        <span role="img" aria-label={label} className="absolute right-0 top-0 flex h-[15px] items-center">
+          {roll.direction === 'up' ? (
+            <Up size={12} strokeWidth={5} fill="var(--match-hover)" />
+          ) : (
+            <Down size={12} strokeWidth={5} fill="var(--danger)" />
+          )}
+        </span>
+      )}
       {tierInfo?.tier && (
         <span
-          className="absolute inset-0 flex items-center justify-center text-white/40 transition-opacity duration-100 pointer-events-none"
+          className="absolute inset-0 flex items-center justify-center text-white/70 transition-opacity duration-100 pointer-events-none"
           style={{ opacity: hovered ? 1 : 0 }}
         >
           {formatHoverText(tierInfo)}

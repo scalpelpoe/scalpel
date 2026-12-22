@@ -40,6 +40,7 @@ export function BuyoutCurrencyChip({
   const next = cycle[(cycle.indexOf(value) + 1) % cycle.length]
   return (
     <FilterChip
+      compact
       // Every label shares one grid cell, so the chip keeps the widest one's width.
       label={
         <span className="grid text-center">

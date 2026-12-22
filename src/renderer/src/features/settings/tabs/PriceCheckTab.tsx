@@ -5,6 +5,7 @@ import {
   getAdaptiveModeOptions,
   getAffixesPrecheckedOptions,
   getListedTimeOptions,
+  getModHighlightOptions,
   getPriceOptions,
   normalizePriceOption,
   getResultsViewOptions,
@@ -110,22 +111,48 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           options={getAffixesPrecheckedOptions()}
           onChange={(v) => update('tradeAffixesPrechecked', v)}
         />
+      </div>
+
+      <div className="settings-section-title mt-3">{m.settings_pc_additional()}</div>
+
+      {/* items-end keeps the boxes in a row aligned when one label wraps. */}
+      <div className="grid grid-cols-2 items-end gap-x-2 gap-y-[10px]">
+        <SettingToggleBox
+          label={m.settings_pc_crafting_ready()}
+          checked={settings.tradePoe2CraftingReadyDefault ?? true}
+          onChange={(val) => update('tradePoe2CraftingReadyDefault', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_show_bonded_mods()}
+          checked={settings.tradeShowBondedMods ?? false}
+          onChange={(val) => update('tradeShowBondedMods', val)}
+        />
         <SettingSelectBox
           label={m.settings_pc_timeless_search()}
           value={settings.tradeTimelessSearch ?? 'seed'}
           options={getTimelessSearchOptions()}
           onChange={(v) => update('tradeTimelessSearch', v)}
         />
-      </div>
-
-      <div className="settings-section-title mt-3">{m.settings_pc_additional()}</div>
-
-      {/* Tighten the toggle group; outer fragment gap is for top-level sections, too sparse for stacked rows. */}
-      <div className="flex flex-col gap-[10px]">
+        <SettingSelectBox
+          label={m.settings_pc_mods_highlighted()}
+          value={settings.tradeModHighlight ?? 'none'}
+          options={getModHighlightOptions()}
+          onChange={(v) => update('tradeModHighlight', v)}
+        />
         <SettingToggleBox
-          label={m.settings_pc_crafting_ready()}
-          checked={settings.tradePoe2CraftingReadyDefault ?? true}
-          onChange={(val) => update('tradePoe2CraftingReadyDefault', val)}
+          label={m.settings_pc_show_nudger()}
+          checked={settings.tradeShowNudger ?? false}
+          onChange={(val) => update('tradeShowNudger', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_show_search_labels()}
+          checked={settings.tradeShowSearchLabels ?? true}
+          onChange={(val) => update('tradeShowSearchLabels', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_never_autosearch()}
+          checked={settings.tradeNeverAutoSearch ?? false}
+          onChange={(val) => update('tradeNeverAutoSearch', val)}
         />
         <SettingToggleBox
           label={m.settings_pc_keep_unchecked()}
@@ -136,11 +163,6 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           label={m.settings_pc_no_fade_unchecked()}
           checked={settings.tradeNoFadeUnchecked ?? false}
           onChange={(val) => update('tradeNoFadeUnchecked', val)}
-        />
-        <SettingToggleBox
-          label={m.settings_pc_never_autosearch()}
-          checked={settings.tradeNeverAutoSearch ?? false}
-          onChange={(val) => update('tradeNeverAutoSearch', val)}
         />
       </div>
     </>

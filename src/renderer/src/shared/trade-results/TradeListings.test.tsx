@@ -5,6 +5,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import type { TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { type TradeActionStatus, TradeListings } from './TradeListings'
+import { buildModSearch } from './listing-mods'
+import { ModLine } from './ModLine'
 
 const LISTING: Listing = {
   id: 'listing-1',
@@ -48,6 +50,117 @@ function renderListing(listing: Listing, answers: TradeActionResult[]) {
   render(<Host />)
   return { visitHideout, whisperSeller }
 }
+
+describe('TradeListings modifier display', () => {
+  afterEach(cleanup)
+
+  it('highlights a rune contributing to a total and only hides its Bonded bonuses on request', () => {
+    const rune = '+18% to Fire Resistance'
+    const bonded = ['Bonded: +20 to maximum Life', 'Bonded: +20 to maximum Mana']
+    const itemData = {
+      runeMods: [rune, ...bonded],
+      modStatIds: { rune: { [rune]: 'rune.fire' } },
+    }
+    const modSearch = buildModSearch([
+      {
+        id: 'pseudo.pseudo_total_elemental_resistance',
+        type: 'pseudo',
+        text: 'Total Elemental Resistance: 118',
+        value: 118,
+        min: 100,
+        max: null,
+        enabled: true,
+        weightFilters: [{ id: 'rune.fire' }],
+      },
+    ])
+    const props = {
+      listings: [{ ...LISTING, itemData }],
+      modSearch,
+      modHighlight: 'searched' as const,
+      expandedListing: LISTING.id,
+      setExpandedListing: () => {},
+      total: 1,
+      itemClass: 'Boots',
+      itemName: 'Cavalry Boots',
+      itemRarity: 'Rare',
+      priceChipMinWidth: 64,
+      queryId: 'query-1',
+      league: 'Standard',
+    }
+    const { rerender } = render(<TradeListings {...props} />)
+    expect(screen.getByTitle('Included in this search').textContent).toBe(rune)
+    expect(screen.getByTitle('Included in this search').style.background).not.toBe('')
+    for (const text of bonded) expect(screen.getByText(text).parentElement?.style.background).toBe('')
+    rerender(<TradeListings {...props} hideBondedMods />)
+    expect(screen.queryAllByText(/^Bonded:/)).toHaveLength(0)
+    expect(screen.getByTitle('Included in this search').textContent).toBe(rune)
+    rerender(<TradeListings {...props} hideBondedMods={false} />)
+    expect(screen.getAllByText(/^Bonded:/)).toHaveLength(2)
+  })
+
+  it.each(['default', 'open-all'] as const)('shows the comparison and keeps the tier hover in %s', (resultsView) => {
+    const modSearch = buildModSearch([
+      {
+        id: 'explicit.fire',
+        type: 'explicit',
+        text: '+44% to Fire Resistance',
+        value: 44,
+        min: 40,
+        max: null,
+        enabled: true,
+      },
+    ])
+    const itemData = {
+      explicitMods: ['+47% to Fire Resistance', '+54 to maximum Life'],
+      modTiers: { '+54 to maximum Life': { tier: 'P5', name: 'Healthy', ranges: '50-59' } },
+    }
+    render(
+      <TradeListings
+        listings={[{ ...LISTING, itemData }]}
+        modSearch={modSearch}
+        modHighlight="unsearched"
+        resultsView={resultsView}
+        expandedListing={resultsView === 'default' ? LISTING.id : null}
+        setExpandedListing={() => {}}
+        total={1}
+        itemClass="Rings"
+        itemName="Test Ring"
+        itemRarity="Rare"
+        priceChipMinWidth={64}
+        queryId="query-1"
+        league="Standard"
+      />,
+    )
+    expect(screen.getByRole('img', { name: 'Better roll than your item (44)' })).toBeTruthy()
+    const extra = screen.getByTitle('Not included in this search')
+    expect(extra.textContent).toContain('+54 to maximum Life')
+    fireEvent.mouseEnter(extra)
+    expect(screen.getByText(/Prefix "Healthy"/).style.opacity).toBe('1')
+  })
+})
+
+describe('ModLine highlight', () => {
+  afterEach(cleanup)
+  const roll = { direction: 'up', original: 44 } as const
+
+  it.each([
+    [undefined, []],
+    ['none', []],
+    ['searched', ['matched', 'roll']],
+    ['unsearched', ['extra']],
+  ] as const)('%s tints %j', (highlight, tinted) => {
+    render(
+      <>
+        <ModLine text="extra" color="#fff" comparison="extra" highlight={highlight} />
+        <ModLine text="matched" color="#fff" comparison="matched" highlight={highlight} />
+        <ModLine text="roll" color="#fff" comparison={roll} highlight={highlight} />
+        <ModLine text="unknown" color="#fff" highlight={highlight} />
+      </>,
+    )
+    const names = ['extra', 'matched', 'roll', 'unknown']
+    expect(names.filter((n) => screen.getByText(n).parentElement?.style.background)).toEqual([...tinted])
+  })
+})
 
 describe('TradeListings trade action button', () => {
   afterEach(cleanup)

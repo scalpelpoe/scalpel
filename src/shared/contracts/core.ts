@@ -40,3 +40,6 @@ export type AffixesPrechecked = 'default' | 'base' | 'all'
 /** PoE1 Timeless Jewel chip a price check opens on: 'seed' = the seed under any of
  *  the jewel's leaders, 'leader' = the jewel's own leader at any seed, 'both' = seed + leader. */
 export type TimelessSearch = 'seed' | 'leader' | 'both'
+
+/** Which mods an expanded trade listing highlights, relative to the search. */
+export type ModHighlight = 'searched' | 'unsearched' | 'none'

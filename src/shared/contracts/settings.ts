@@ -1,6 +1,6 @@
 import type { MacroScope } from '../macro-scope'
 import type { ThemePalette } from '../theme/palette'
-import type { AppLocale, TradePriceOption, AdaptiveMode, AffixesPrechecked, TimelessSearch } from './core'
+import type { AppLocale, TradePriceOption, AdaptiveMode, AffixesPrechecked, ModHighlight, TimelessSearch } from './core'
 import type { CheatSheetsSettings, OverlayAnchor } from './overlay'
 import type { RegexPreset } from './regex'
 import type { PoeProfile } from './profiles'
@@ -59,6 +59,14 @@ export interface AppSettings {
   priceCheckDefaultPercent: number
   tradeAffixesPrechecked: AffixesPrechecked
   tradePoe2CraftingReadyDefault?: boolean
+  /** Show Bonded rune bonuses (Shaman only) in expanded PoE2 trade listings. Default off. */
+  tradeShowBondedMods?: boolean
+  /** Show the -10% / Exact / +10% group under the stat list. Off, Exact is a chip-row chip. */
+  tradeShowNudger?: boolean
+  /** Label each section (Defences, Pseudos, ...) of the price-check stat list. Default on. */
+  tradeShowSearchLabels?: boolean
+  /** Which mods expanded trade listings highlight. Default 'none'. */
+  tradeModHighlight?: ModHighlight
   /** PoE1: which Timeless Jewel chip a price check opens on. Default 'seed'. */
   tradeTimelessSearch?: TimelessSearch
   tradeKeepUncheckedVisible?: boolean

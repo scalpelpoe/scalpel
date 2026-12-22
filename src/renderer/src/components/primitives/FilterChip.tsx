@@ -16,6 +16,8 @@ interface FilterChipProps {
    *  dim default. Used for the regex-tool Search/Save/Load action chips so they
    *  read as available rather than disabled. Does not affect the active state. */
   solidInactive?: boolean
+  /** Compact price-check layout with the current state inside the button. */
+  compact?: boolean
   /** Greyed-out, non-interactive state (e.g. Load when there is nothing to load).
    *  Takes precedence over active/solidInactive and swallows clicks. */
   disabled?: boolean
@@ -58,6 +60,7 @@ export function FilterChip({
   icon,
   mode = 'yesno',
   solidInactive = false,
+  compact = false,
   disabled = false,
   readOnly = false,
   title,
@@ -73,6 +76,8 @@ export function FilterChip({
     mode === 'minmax' ? color : state === 'yes' ? TERNARY_GREEN : state === 'no' ? TERNARY_RED : color
   const effectiveColor = ternary ? ternaryColor : color
   const effectiveActive = ternary ? state !== undefined : !!active
+  // Compact chips have no outline, so a stronger fill carries the active state.
+  const fill = compact ? { accent: 20, alpha: '33' } : { accent: 13, alpha: '22' }
   const isAccent = effectiveColor === 'var(--accent)'
 
   const handleClick = (): void => {
@@ -95,32 +100,36 @@ export function FilterChip({
       aria-pressed={ternary || active === undefined ? undefined : active}
       aria-disabled={readOnly || undefined}
       title={title}
-      className="flex items-center gap-1 px-[10px] py-1 rounded-full cursor-pointer text-[11px] leading-[1.5] font-semibold select-none relative overflow-visible focus-visible:ring-2 focus-visible:ring-accent"
+      className={`flex items-center gap-1 cursor-pointer text-[11px] leading-[1.5] font-semibold select-none relative overflow-visible focus-visible:ring-2 focus-visible:ring-accent ${compact ? 'min-h-6 px-2 py-0.5 rounded-md hover:brightness-125' : 'px-[10px] py-1 rounded-full'}`}
       style={{
         cursor: disabled || readOnly ? 'default' : undefined,
         background: disabled
           ? 'rgba(0,0,0,0.25)'
           : effectiveActive
             ? isAccent
-              ? 'color-mix(in srgb, var(--accent) 13%, transparent)'
-              : `${effectiveColor}22`
+              ? `color-mix(in srgb, var(--accent) ${fill.accent}%, transparent)`
+              : `${effectiveColor}${fill.alpha}`
             : solidInactive
               ? 'rgba(255,255,255,0.08)'
               : 'rgba(0,0,0,0.25)',
-        border: disabled
-          ? '2px solid var(--border)'
-          : effectiveActive
-            ? isAccent
-              ? '2px solid color-mix(in srgb, var(--accent) 40%, transparent)'
-              : `2px solid ${effectiveColor}66`
-            : solidInactive
-              ? '2px solid transparent'
-              : '2px solid var(--border)',
-        opacity: disabled ? 0.35 : effectiveActive || solidInactive ? 1 : 0.5,
+        border: compact
+          ? 'none'
+          : disabled
+            ? '2px solid var(--border)'
+            : effectiveActive
+              ? isAccent
+                ? '2px solid color-mix(in srgb, var(--accent) 40%, transparent)'
+                : `2px solid ${effectiveColor}66`
+              : solidInactive
+                ? '2px solid transparent'
+                : '2px solid var(--border)',
+        opacity: disabled ? 0.35 : effectiveActive || solidInactive || compact ? 1 : 0.5,
         color: disabled
           ? 'var(--text-dim)'
           : effectiveActive
-            ? effectiveColor
+            ? compact && ternary && mode === 'yesno'
+              ? 'var(--text)'
+              : effectiveColor
             : solidInactive
               ? 'var(--accent)'
               : 'var(--text-dim)',
@@ -135,21 +144,28 @@ export function FilterChip({
         />
       )}
       {icon && <img src={icon} alt="" className="relative -ml-[3px]" style={{ width: 14, height: 14 }} />}
-      <span className="relative flex items-center gap-1">{label}</span>
-      {ternary && state && (
-        <span
-          className="absolute -top-1.5 -right-1.5 px-1 rounded-full text-[8px] font-bold leading-[10px] select-none"
-          style={{
-            background: ternaryColor,
-            color: '#0a0a0a',
-            border: '1px solid rgba(0,0,0,0.4)',
-            minWidth: 16,
-            textAlign: 'center',
-          }}
-        >
-          {badgeLabel(state, mode)}
-        </span>
-      )}
+      {/* Compact badges sit inline, so they share the label's text baseline. */}
+      <span className={compact ? 'relative flex items-baseline gap-1' : 'contents'}>
+        <span className="relative flex items-center gap-1">{label}</span>
+        {ternary && state && (
+          <span
+            className={
+              compact
+                ? 'px-1 rounded text-[10px] font-bold leading-[15px]'
+                : 'absolute -top-1.5 -right-1.5 px-1 rounded-full text-[8px] font-bold leading-[10px] select-none'
+            }
+            style={{
+              background: ternaryColor,
+              color: '#0a0a0a',
+              border: compact ? 'none' : '1px solid rgba(0,0,0,0.4)',
+              minWidth: 16,
+              textAlign: 'center',
+            }}
+          >
+            {badgeLabel(state, mode)}
+          </span>
+        )}
+      </span>
     </button>
   )
 }

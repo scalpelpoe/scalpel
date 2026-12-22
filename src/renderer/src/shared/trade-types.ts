@@ -38,6 +38,8 @@ export interface Listing {
     memoryStrands?: number
     /** Allflame crafting (3.29) fail chance, whole percent. Lower is better. */
     intangibility?: number
+    /** Trade stat ids by mod domain and displayed line, independent of tier and sort order. */
+    modStatIds?: Record<string, Record<string, string>>
     modTiers?: Record<string, { tier: string; name: string; ranges: string }>
     grantedSkills?: Array<{ text: string; icon?: string }>
     /** Mercenary Warrant kit: each skill with the supports linked to it, in the

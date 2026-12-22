@@ -7943,6 +7943,8 @@ describe('PoE2 attribute and total resistance pseudos (end to end)', () => {
     const total = filters.find((f) => f.id === TOTAL_RES)
     expect(total?.value).toBe(27)
     expect(total?.enabled).toBe(false)
+    expect(total?.weightFilters).toContainEqual({ id: 'explicit.stat_fire_res' })
+    expect(total?.weightFilters).toContainEqual({ id: 'explicit.stat_chaos_res' })
     // The existing totals keep their defaults.
     expect(filters.find((f) => f.id === 'pseudo.pseudo_total_elemental_resistance')?.enabled).toBe(true)
     expect(filters.find((f) => f.id === 'pseudo.pseudo_total_chaos_resistance')?.enabled).toBe(true)
