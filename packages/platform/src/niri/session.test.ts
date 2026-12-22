@@ -50,7 +50,7 @@ describe('niri session detection', () => {
 
   it('points at the socket niri creates for the session', () => {
     expect(niriSocketPath(env({ XDG_RUNTIME_DIR: '/run/user/1000', XDG_SESSION_ID: '2' }))).toBe(
-      '/run/user/1000/niri.wayland-2',
+      join('/run/user/1000', 'niri.wayland-2'),
     )
     expect(niriSocketPath(env({ XDG_RUNTIME_DIR: '/run/user/1000' }))).toBeNull()
   })

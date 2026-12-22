@@ -33,6 +33,7 @@ import { x11PointerRoot } from './x11-pointer'
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubGlobal('process', { ...process, platform: 'linux' })
   mock.pointer = { ok: true, x: -10, y: 20 }
   mock.openDisplay.mockReturnValue({})
 })
