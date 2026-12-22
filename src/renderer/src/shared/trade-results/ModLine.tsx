@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp } from '@icon-park/react'
+import { Down, Up } from '@icon-park/react'
+import type { ModHighlight } from '@shared/types'
 import { m } from '@shared/paraglide/messages.js'
 import { MOD_COLORS } from './constants'
 import type { ModComparison } from './listing-mods'
@@ -8,7 +9,8 @@ interface ModLineProps {
   text: string
   color: string
   comparison?: ModComparison
-  highlightRune?: boolean
+  /** Which side of the search to highlight. */
+  highlight?: ModHighlight
   tierInfo?: { tier: string; name: string; ranges: string }
 }
 
@@ -28,9 +30,11 @@ function formatHoverText(tierInfo: { tier: string; name: string; ranges: string 
   return parts.join(' ')
 }
 
-export function ModLine({ text, color, tierInfo, comparison, highlightRune }: ModLineProps): JSX.Element {
+export function ModLine({ text, color, tierInfo, comparison, highlight = 'none' }: ModLineProps): JSX.Element {
   const [hovered, setHovered] = useState(false)
-  const highlighted = highlightRune || comparison === 'extra'
+  const highlighted =
+    comparison != null &&
+    (highlight === 'unsearched' ? comparison === 'extra' : highlight === 'searched' && comparison !== 'extra')
   const roll = typeof comparison === 'object' ? comparison : undefined
   const padding = tierInfo?.tier ? 30 : roll ? 16 : highlighted ? 5 : 0
   let label: string | undefined
@@ -39,8 +43,7 @@ export function ModLine({ text, color, tierInfo, comparison, highlightRune }: Mo
       roll.direction === 'up'
         ? m.trade_better_roll({ value: roll.original })
         : m.trade_worse_roll({ value: roll.original })
-  } else if (highlightRune) label = m.trade_rune_mod()
-  else if (highlighted) label = m.trade_extra_mod()
+  } else if (highlighted) label = comparison === 'extra' ? m.trade_extra_mod() : m.trade_searched_mod()
 
   return (
     <div
@@ -81,9 +84,9 @@ export function ModLine({ text, color, tierInfo, comparison, highlightRune }: Mo
       {roll && (
         <span role="img" aria-label={label} className="absolute right-0 top-0 flex h-[15px] items-center">
           {roll.direction === 'up' ? (
-            <ArrowUp size={12} strokeWidth={5} fill="var(--match-hover)" />
+            <Up size={12} strokeWidth={5} fill="var(--match-hover)" />
           ) : (
-            <ArrowDown size={12} strokeWidth={5} fill="var(--danger)" />
+            <Down size={12} strokeWidth={5} fill="var(--danger)" />
           )}
         </span>
       )}

@@ -6,6 +6,7 @@ import type { TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { type TradeActionStatus, TradeListings } from './TradeListings'
 import { buildModSearch } from './listing-mods'
+import { ModLine } from './ModLine'
 
 const LISTING: Listing = {
   id: 'listing-1',
@@ -75,6 +76,7 @@ describe('TradeListings modifier display', () => {
     const props = {
       listings: [{ ...LISTING, itemData }],
       modSearch,
+      modHighlight: 'searched' as const,
       expandedListing: LISTING.id,
       setExpandedListing: () => {},
       total: 1,
@@ -86,12 +88,12 @@ describe('TradeListings modifier display', () => {
       league: 'Standard',
     }
     const { rerender } = render(<TradeListings {...props} />)
-    expect(screen.getByTitle('Rune modifier').textContent).toBe(rune)
-    expect(screen.getByTitle('Rune modifier').style.background).not.toBe('')
+    expect(screen.getByTitle('Included in this search').textContent).toBe(rune)
+    expect(screen.getByTitle('Included in this search').style.background).not.toBe('')
     for (const text of bonded) expect(screen.getByText(text).parentElement?.style.background).toBe('')
     rerender(<TradeListings {...props} hideBondedMods />)
     expect(screen.queryAllByText(/^Bonded:/)).toHaveLength(0)
-    expect(screen.getByTitle('Rune modifier').textContent).toBe(rune)
+    expect(screen.getByTitle('Included in this search').textContent).toBe(rune)
     rerender(<TradeListings {...props} hideBondedMods={false} />)
     expect(screen.getAllByText(/^Bonded:/)).toHaveLength(2)
   })
@@ -116,6 +118,7 @@ describe('TradeListings modifier display', () => {
       <TradeListings
         listings={[{ ...LISTING, itemData }]}
         modSearch={modSearch}
+        modHighlight="unsearched"
         resultsView={resultsView}
         expandedListing={resultsView === 'default' ? LISTING.id : null}
         setExpandedListing={() => {}}
@@ -133,6 +136,29 @@ describe('TradeListings modifier display', () => {
     expect(extra.textContent).toContain('+54 to maximum Life')
     fireEvent.mouseEnter(extra)
     expect(screen.getByText(/Prefix "Healthy"/).style.opacity).toBe('1')
+  })
+})
+
+describe('ModLine highlight', () => {
+  afterEach(cleanup)
+  const roll = { direction: 'up', original: 44 } as const
+
+  it.each([
+    [undefined, []],
+    ['none', []],
+    ['searched', ['matched', 'roll']],
+    ['unsearched', ['extra']],
+  ] as const)('%s tints %j', (highlight, tinted) => {
+    render(
+      <>
+        <ModLine text="extra" color="#fff" comparison="extra" highlight={highlight} />
+        <ModLine text="matched" color="#fff" comparison="matched" highlight={highlight} />
+        <ModLine text="roll" color="#fff" comparison={roll} highlight={highlight} />
+        <ModLine text="unknown" color="#fff" highlight={highlight} />
+      </>,
+    )
+    const names = ['extra', 'matched', 'roll', 'unknown']
+    expect(names.filter((n) => screen.getByText(n).parentElement?.style.background)).toEqual([...tinted])
   })
 })
 

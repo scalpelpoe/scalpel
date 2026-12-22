@@ -75,6 +75,8 @@ describe('adjustStatRange', () => {
       { type: 'implicit', text: '+6 to Level of all Skill Gems' },
       { text: '+6 to Level of all Projectile Skills (Fractured)' },
       { text: 'Socketed Gems are Supported by Level 20 Faster Attacks' },
+      { type: 'enchant', text: 'Adds 8 Passive Skills', min: null },
+      { type: 'explicit', text: '1 Added Passive Skill is a Jewel Socket' },
       { randomSupport: true },
       { type: 'map', id: 'map.map_tier' },
       { type: 'pseudo', id: 'misc.area_level' },
@@ -86,6 +88,11 @@ describe('adjustStatRange', () => {
     }
     const quality = row({ type: 'gem', id: 'misc.quality', min: 20, value: 20 })
     expect(adjustStatRange(quality, -1).min).toBe(18)
+  })
+
+  it('still scales the stats a cluster jewel grants', () => {
+    const stat = row({ text: 'Added Small Passive Skills also grant: +10 to Strength', value: 10, min: 10 })
+    expect(adjustStatRange(stat, -1).min).toBe(9)
   })
 
   it('returns to exact values without inverting a range or filling a max-only minimum', () => {

@@ -42,12 +42,21 @@ const discreteIds = new Set([
   'implicit.stat_3527617737',
 ])
 
+// Cluster jewel passive and socket counts. The matcher gives these exact brackets
+// (a Large 8 searches max 8), so scaling one would exclude the jewel itself.
+const PASSIVE_COUNT = /^(?:adds \d+ (?:small )?passive skills?|\d+ added passive skills?)\b/i
+
 function isDiscrete(f: StatFilter): boolean {
   // The matcher also routes item, requirement and mercenary levels through 'gem'.
   if (f.type === 'gem') return f.id !== 'misc.quality' && f.id !== 'misc.intangibility'
   if (f.type === 'skill' || f.type === 'heist' || f.type === 'mercenary' || f.type === 'ultimatum') return true
   // Level affixes can be implicit, explicit or crafted, with ordinary trade stat IDs.
-  return !!f.randomSupport || discreteIds.has(f.id) || /\b(?:levels? of |level \d+\b)/i.test(f.text)
+  return (
+    !!f.randomSupport ||
+    discreteIds.has(f.id) ||
+    PASSIVE_COUNT.test(f.text) ||
+    /\b(?:levels? of |level \d+\b)/i.test(f.text)
+  )
 }
 
 /** Scale the current search bounds, leaving the item's own roll untouched. */

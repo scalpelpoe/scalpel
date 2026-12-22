@@ -1,4 +1,4 @@
-import type { PoeItem, PriceInfo } from '@shared/types'
+import type { ModHighlight, PoeItem, PriceInfo } from '@shared/types'
 import type { ModTier } from '@shared/data/tiers/types'
 import type { ModSource } from '@shared/data/tiers/mod-sources'
 
@@ -69,6 +69,9 @@ export interface PriceCheckProps {
   priceInfo?: PriceInfo
   statFilters: StatFilter[]
   hideBondedMods?: boolean
+  modHighlight?: ModHighlight
+  showNudger?: boolean
+  showSearchLabels?: boolean
   league: string
   poeVersion: 1 | 2
   chaosPerDivine?: number

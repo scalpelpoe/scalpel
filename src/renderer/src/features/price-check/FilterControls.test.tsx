@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { ItemFilterChips, StatRangeButtons } from './FilterControls'
+import { ExactChip, ItemFilterChips, StatRangeButtons } from './FilterControls'
 import type { StatFilter } from './types'
 
 afterEach(cleanup)
@@ -54,7 +54,31 @@ describe('price-check filter controls', () => {
     expect(JSON.parse(getByRole('status').textContent!)[1]).toMatchObject({ enabled: true, min: null, max: 82 })
   })
 
-  it('adjusts only checked bounds and leaves the item roll available to Exact Values', () => {
+  it('keeps a collapsed chip while hovered so it can cycle past off, then hides it', () => {
+    const { getByRole, queryByRole } = render(
+      <Controls
+        initial={[
+          row('misc.corrupted', 'Corrupted', { chipState: 'no' }),
+          row('misc.mirrored', 'Mirrored'),
+          row('misc.veiled', 'Veiled'),
+        ]}
+      />,
+    )
+    const chip = (): HTMLElement => getByRole('button', { name: /Corrupted/ })
+    const state = (): unknown => JSON.parse(getByRole('status').textContent!)[0].chipState
+    fireEvent.mouseEnter(chip().parentElement!)
+    fireEvent.click(chip())
+    expect(state()).toBeUndefined()
+    fireEvent.click(chip())
+    expect(state()).toBe('yes')
+    fireEvent.click(chip())
+    fireEvent.click(chip())
+    expect(state()).toBeUndefined()
+    fireEvent.mouseLeave(chip().parentElement!)
+    expect(queryByRole('button', { name: /Corrupted/ })).toBeNull()
+  })
+
+  it('adjusts only checked bounds and leaves the item roll available to Exact', () => {
     const { getByRole, getByText } = render(
       <Controls
         initial={[
@@ -69,8 +93,26 @@ describe('price-check filter controls', () => {
     expect(mins()).toEqual([90, 70, 20])
     fireEvent.click(getByText('+10%'))
     expect(mins()).toEqual([99, 70, 20])
-    fireEvent.click(getByText('Exact Values'))
+    fireEvent.click(getByText('Exact'))
     expect(mins()[0]).toBe(118)
+  })
+
+  it('offers Exact as a chip that lights up once every checked stat is on its roll', () => {
+    function Chip(): JSX.Element {
+      const [filters, setFilters] = useState([row('explicit.life', 'Life', { value: 80, min: 70, enabled: true })])
+      return <ExactChip filters={filters} setFilters={setFilters} />
+    }
+    const chip = render(<Chip />).getByRole('button', { name: 'Exact Values' })
+    expect(chip.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(chip)
+    expect(chip.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('has no Exact chip when nothing has a roll', () => {
+    const { queryByRole } = render(
+      <ExactChip filters={[row('misc.ilvl', 'iLvl', { value: 82 })]} setFilters={() => {}} />,
+    )
+    expect(queryByRole('button')).toBeNull()
   })
 
   it('disables the steps when the only selected stat is a skill level', () => {

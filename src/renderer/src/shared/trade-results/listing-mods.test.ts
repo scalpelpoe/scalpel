@@ -154,4 +154,40 @@ describe('listing modifier comparisons', () => {
       { direction: 'up', original: -25 },
     ])
   })
+
+  const totalRow = (id: string, enabled = true): StatFilter => stat(id, id, 900, { type: id.split('.')[0], enabled })
+  const comparisons = (filters: StatFilter[], explicitMods: string[]): unknown[] =>
+    listingMods({ explicitMods }, buildModSearch([fire, ...filters])).explicit.map((line) => line.comparison)
+
+  it('counts local defence mods as searched when their total is enabled', () => {
+    const mods = [
+      '+44% to Fire Resistance',
+      '+120 to Evasion Rating',
+      '90% increased Armour and Evasion',
+      '+30 to maximum Energy Shield',
+      '+80 to maximum Life',
+    ]
+    // The matcher leaves the source row unchecked while its total is on.
+    const source = stat('explicit.stat_ev', '+100 to Evasion Rating', 100, { enabled: false })
+    expect(comparisons([totalRow('defence.evasion'), source], mods)).toEqual([
+      'matched',
+      'matched',
+      'matched',
+      'extra',
+      'extra',
+    ])
+    expect(comparisons([totalRow('defence.evasion', false), source], mods).slice(1, 3)).toEqual(['extra', 'extra'])
+  })
+
+  it('counts only the local weapon mods that feed the enabled DPS total', () => {
+    const mods = [
+      '+44% to Fire Resistance',
+      '170% increased Physical Damage',
+      'Adds 20 to 40 Cold Damage',
+      '15% increased Attack Speed',
+      'Adds 5 to 9 Cold Damage to Spells',
+    ]
+    expect(comparisons([totalRow('weapon.dps')], mods)).toEqual(['matched', 'matched', 'matched', 'matched', 'extra'])
+    expect(comparisons([totalRow('weapon.pdps')], mods)).toEqual(['matched', 'matched', 'extra', 'matched', 'extra'])
+  })
 })

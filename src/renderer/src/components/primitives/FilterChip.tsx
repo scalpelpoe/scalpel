@@ -76,7 +76,8 @@ export function FilterChip({
     mode === 'minmax' ? color : state === 'yes' ? TERNARY_GREEN : state === 'no' ? TERNARY_RED : color
   const effectiveColor = ternary ? ternaryColor : color
   const effectiveActive = ternary ? state !== undefined : !!active
-  const border = compact ? '1px solid' : '2px solid'
+  // Compact chips have no outline, so a stronger fill carries the active state.
+  const fill = compact ? { accent: 20, alpha: '33' } : { accent: 13, alpha: '22' }
   const isAccent = effectiveColor === 'var(--accent)'
 
   const handleClick = (): void => {
@@ -106,20 +107,22 @@ export function FilterChip({
           ? 'rgba(0,0,0,0.25)'
           : effectiveActive
             ? isAccent
-              ? 'color-mix(in srgb, var(--accent) 13%, transparent)'
-              : `${effectiveColor}22`
+              ? `color-mix(in srgb, var(--accent) ${fill.accent}%, transparent)`
+              : `${effectiveColor}${fill.alpha}`
             : solidInactive
               ? 'rgba(255,255,255,0.08)'
               : 'rgba(0,0,0,0.25)',
-        border: disabled
-          ? `${border} var(--border)`
-          : effectiveActive
-            ? isAccent
-              ? `${border} color-mix(in srgb, var(--accent) 40%, transparent)`
-              : `${border} ${effectiveColor}66`
-            : solidInactive
-              ? `${border} transparent`
-              : `${border} var(--border)`,
+        border: compact
+          ? 'none'
+          : disabled
+            ? '2px solid var(--border)'
+            : effectiveActive
+              ? isAccent
+                ? '2px solid color-mix(in srgb, var(--accent) 40%, transparent)'
+                : `2px solid ${effectiveColor}66`
+              : solidInactive
+                ? '2px solid transparent'
+                : '2px solid var(--border)',
         opacity: disabled ? 0.35 : effectiveActive || solidInactive || compact ? 1 : 0.5,
         color: disabled
           ? 'var(--text-dim)'
@@ -141,25 +144,28 @@ export function FilterChip({
         />
       )}
       {icon && <img src={icon} alt="" className="relative -ml-[3px]" style={{ width: 14, height: 14 }} />}
-      <span className="relative flex items-center gap-1">{label}</span>
-      {ternary && state && (
-        <span
-          className={
-            compact
-              ? 'px-1 rounded text-[10px] font-bold leading-[14px]'
-              : 'absolute -top-1.5 -right-1.5 px-1 rounded-full text-[8px] font-bold leading-[10px] select-none'
-          }
-          style={{
-            background: ternaryColor,
-            color: '#0a0a0a',
-            border: '1px solid rgba(0,0,0,0.4)',
-            minWidth: 16,
-            textAlign: 'center',
-          }}
-        >
-          {badgeLabel(state, mode)}
-        </span>
-      )}
+      {/* Compact badges sit inline, so they share the label's text baseline. */}
+      <span className={compact ? 'relative flex items-baseline gap-1' : 'contents'}>
+        <span className="relative flex items-center gap-1">{label}</span>
+        {ternary && state && (
+          <span
+            className={
+              compact
+                ? 'px-1 rounded text-[10px] font-bold leading-[15px]'
+                : 'absolute -top-1.5 -right-1.5 px-1 rounded-full text-[8px] font-bold leading-[10px] select-none'
+            }
+            style={{
+              background: ternaryColor,
+              color: '#0a0a0a',
+              border: compact ? 'none' : '1px solid rgba(0,0,0,0.4)',
+              minWidth: 16,
+              textAlign: 'center',
+            }}
+          >
+            {badgeLabel(state, mode)}
+          </span>
+        )}
+      </span>
     </button>
   )
 }

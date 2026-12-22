@@ -1,5 +1,5 @@
 import { Down, Up } from '@icon-park/react'
-import type { TradeActionResult } from '@shared/types'
+import type { ModHighlight, TradeActionResult } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { ExpandedListing } from './ExpandedListing'
 import type { ModSearch } from './listing-mods'
@@ -22,6 +22,7 @@ export function TradeListings({
   listings,
   modSearch,
   hideBondedMods,
+  modHighlight,
   total,
   itemClass,
   itemName,
@@ -42,6 +43,7 @@ export function TradeListings({
   listings: Listing[]
   modSearch?: ModSearch
   hideBondedMods?: boolean
+  modHighlight?: ModHighlight
   total: number | null
   itemClass: string
   itemName: string
@@ -344,6 +346,7 @@ export function TradeListings({
                   listing={l}
                   modSearch={modSearch}
                   hideBondedMods={hideBondedMods}
+                  modHighlight={modHighlight}
                   itemClass={itemClass}
                   itemName={itemName}
                   itemRarity={itemRarity}

@@ -24,6 +24,8 @@ export interface ModSearch {
   byId: Map<string, StatFilter>
   byText: Map<string, string>
   contributors: Set<string>
+  /** Local mods already counted by an enabled defence or weapon total. */
+  covered: RegExp[]
 }
 
 // For responses without a hash, match the whole line within its mod family.
@@ -35,6 +37,39 @@ function pattern(text: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase()
+}
+
+// Local mods that feed each defence / weapon total, in pattern() form. The matcher
+// leaves these rows unchecked because the total searches them, so a listing line
+// that feeds an enabled total is part of the search, not an extra.
+const increased = (stats: string): RegExp => new RegExp(`^#% (?:increased|reduced) (?:${stats})$`)
+const ATTACK_SPEED = increased('attack speed')
+const PHYSICAL_DAMAGE = [increased('physical damage'), /^adds # to # physical damage$/]
+const ELEMENTAL_DAMAGE = [/^adds # to # (?:fire|cold|lightning) damage$/]
+const CHAOS_DAMAGE = [/^adds # to # chaos damage$/]
+const ALL_DAMAGE = [...PHYSICAL_DAMAGE, ...ELEMENTAL_DAMAGE, ...CHAOS_DAMAGE]
+const TOTAL_SOURCES: Record<string, RegExp[]> = {
+  'defence.armour': [
+    /^# to armour$/,
+    increased('armour|armour and evasion|armour and energy shield|armour, evasion and energy shield'),
+  ],
+  'defence.evasion': [
+    /^# to evasion rating$/,
+    increased('evasion rating|armour and evasion|evasion and energy shield|armour, evasion and energy shield'),
+  ],
+  'defence.energy_shield': [
+    /^# to maximum energy shield$/,
+    increased('energy shield|armour and energy shield|evasion and energy shield|armour, evasion and energy shield'),
+  ],
+  'defence.ward': [/^# to (?:maximum )?(?:runic )?ward$/, increased('(?:maximum )?(?:runic )?ward')],
+  'defence.block': [increased('block chance|chance to block'), /^#% chance to block(?: \(shields\))?$/],
+  'weapon.damage': ALL_DAMAGE,
+  'weapon.pdps': [...PHYSICAL_DAMAGE, ATTACK_SPEED],
+  'weapon.edps': [...ELEMENTAL_DAMAGE, ATTACK_SPEED],
+  'weapon.cdps': [...CHAOS_DAMAGE, ATTACK_SPEED],
+  'weapon.dps': [...ALL_DAMAGE, ATTACK_SPEED],
+  'weapon.aps': [ATTACK_SPEED],
+  'weapon.crit': [increased('critical (?:strike|hit) chance'), /^#% to critical (?:strike|hit) chance$/],
 }
 
 /** Built once for a successful search. The user can edit the next query while
@@ -64,7 +99,8 @@ export function buildModSearch(filters: StatFilter[], dropped: string[] = []): M
       if (contributors.has(f.id) && !byId.has(f.id)) byId.set(f.id, f)
     }
   }
-  return byId.size || contributors.size ? { byId, byText, contributors } : undefined
+  const covered = filters.flatMap((f) => (f.enabled ? (TOTAL_SOURCES[f.id] ?? []) : []))
+  return byId.size || contributors.size ? { byId, byText, contributors, covered } : undefined
 }
 
 // Only compare simple rolls with a known direction. A larger number can be
@@ -89,6 +125,13 @@ function compareRoll(f: StatFilter, text: string): ModComparison {
 }
 
 function compareMod(search: ModSearch, domain: Domain, text: string, id?: string): ModComparison {
+  const result = compareSearchedMod(search, domain, text, id)
+  if (result !== 'extra') return result
+  const key = pattern(text)
+  return search.covered.some((re) => re.test(key)) ? 'matched' : 'extra'
+}
+
+function compareSearchedMod(search: ModSearch, domain: Domain, text: string, id?: string): ModComparison {
   // Foulborn and desecrated lines are searched as explicits. A fractured
   // line can carry the original explicit hash even on a fractured.* query.
   const family = domain === 'mutated' || domain === 'desecrated' ? 'explicit' : domain

@@ -18,9 +18,10 @@ import { ItemHeader } from './ItemHeader'
 import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
-import { ItemFilterChips, StatRangeButtons } from './FilterControls'
+import { ExactChip, ItemFilterChips, StatRangeButtons } from './FilterControls'
 import { isItemChip } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
+import { LABELED_LIST_STYLE, SectionLabel, groupBySection, statSection } from './StatSections'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
 import { buildModSearch, type ModSearch } from '../../shared/trade-results/listing-mods'
 import { BulkListings } from './BulkListings'
@@ -68,17 +69,14 @@ import {
   type SessionSettings,
 } from './filter-memory'
 
-function statGroup(type: string): string {
-  if (type === 'crafted' || type === 'fractured') return 'explicit'
-  if (type === 'enchant' || type === 'imbued') return 'implicit'
-  return type
-}
-
 export function PriceCheck({
   item,
   priceInfo,
   statFilters: initialFilters,
   hideBondedMods,
+  modHighlight,
+  showNudger,
+  showSearchLabels = true,
   league,
   poeVersion,
   chaosPerDivine,
@@ -738,7 +736,7 @@ export function PriceCheck({
         {!isBulk && filters.some((f) => isItemChip(f) || f.value != null || f.min != null || f.max != null) && (
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-1">
-              <StatRangeButtons filters={filters} setFilters={setFilters} />
+              {!showNudger && <ExactChip filters={filters} setFilters={setFilters} />}
               {/* Base chip -- hidden for mirrored items, which can't be crafted on.
                   Keyed off the item property, not the mirrored search chip's state,
                   so toggling that filter on a non-mirrored item doesn't drop the chip. */}
@@ -859,19 +857,24 @@ export function PriceCheck({
 
             // When collapsed, show filters that were enabled at time of search (snapshot)
             // Toggling a filter after search doesn't move it -- it stays in place
-            const visibleStats =
+            const shownStats =
               filtersCollapsed && collapsedVisibleIndices
                 ? statFilters.filter(({ i }) => collapsedVisibleIndices.has(i))
                 : statFilters
+            const visibleStats = showSearchLabels ? groupBySection(shownStats) : shownStats
 
             return (
-              <div className="bg-black/20 flex flex-col rounded-none mx-[-14px] p-0">
+              <div
+                className={`flex flex-col rounded-none mx-[-14px] p-0 ${showSearchLabels ? '' : 'bg-black/20'}`}
+                style={showSearchLabels ? LABELED_LIST_STYLE : undefined}
+              >
                 {/* Visible filters */}
                 {visibleStats.map(({ f, i }, rowIdx) => (
                   <Fragment key={i}>
-                    {rowIdx > 0 && statGroup(f.type) !== statGroup(visibleStats[rowIdx - 1].f.type) && (
-                      <hr className="mx-3 border-white/20" />
-                    )}
+                    {showSearchLabels &&
+                      (rowIdx === 0 || statSection(f.type) !== statSection(visibleStats[rowIdx - 1].f.type)) && (
+                        <SectionLabel rows={visibleStats} rowIdx={rowIdx} fadeUnchecked={!noFadeUnchecked} />
+                      )}
                     <StatFilterRow
                       fadeUnchecked={!noFadeUnchecked}
                       f={f}
@@ -926,39 +929,43 @@ export function PriceCheck({
                   </Fragment>
                 ))}
 
-                {/* Show more / hide toggle when collapsed after search */}
-                {filtersCollapsed && hiddenCount > 0 && (
-                  <div
-                    onClick={() => {
-                      setFiltersCollapsed(false)
-                      setCollapsedVisibleIndices(null)
-                    }}
-                    className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
-                  >
-                    <span className="text-[10px] text-text-dim">&#9654;</span>
-                    <span className="text-[11px] text-text-dim">
-                      {hiddenCount === 1
-                        ? m.price_check_more_filters_one({ count: hiddenCount })
-                        : m.price_check_more_filters_many({ count: hiddenCount })}
-                    </span>
-                  </div>
-                )}
+                {/* Footer: collapse toggle on the left, range steps on the right */}
+                <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
+                  {/* Show more / hide toggle when collapsed after search */}
+                  {filtersCollapsed && hiddenCount > 0 && (
+                    <div
+                      onClick={() => {
+                        setFiltersCollapsed(false)
+                        setCollapsedVisibleIndices(null)
+                      }}
+                      className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
+                    >
+                      <span className="text-[10px] text-text-dim">&#9654;</span>
+                      <span className="text-[11px] text-text-dim">
+                        {hiddenCount === 1
+                          ? m.price_check_more_filters_one({ count: hiddenCount })
+                          : m.price_check_more_filters_many({ count: hiddenCount })}
+                      </span>
+                    </div>
+                  )}
 
-                {/* Collapse toggle when expanded and has disabled */}
-                {!filtersCollapsed && searched && hiddenCount > 0 && (
-                  <div
-                    onClick={() => {
-                      setFiltersCollapsed(true)
-                      setCollapsedVisibleIndices(
-                        new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0)),
-                      )
-                    }}
-                    className="flex items-center gap-[6px] px-3 py-[6px] cursor-pointer select-none"
-                  >
-                    <span className="text-[10px] text-text-dim">&#9650;</span>
-                    <span className="text-[11px] text-text-dim">{m.price_check_hide_unused_filters()}</span>
-                  </div>
-                )}
+                  {/* Collapse toggle when expanded and has disabled */}
+                  {!filtersCollapsed && searched && hiddenCount > 0 && (
+                    <div
+                      onClick={() => {
+                        setFiltersCollapsed(true)
+                        setCollapsedVisibleIndices(
+                          new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0)),
+                        )
+                      }}
+                      className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
+                    >
+                      <span className="text-[10px] text-text-dim">&#9650;</span>
+                      <span className="text-[11px] text-text-dim">{m.price_check_hide_unused_filters()}</span>
+                    </div>
+                  )}
+                  {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
+                </div>
               </div>
             )
           })()}
@@ -1113,6 +1120,7 @@ export function PriceCheck({
             listings={listings}
             modSearch={modSearch}
             hideBondedMods={hideBondedMods}
+            modHighlight={modHighlight}
             total={total}
             itemClass={item.itemClass}
             itemName={item.name}

@@ -1,5 +1,6 @@
 import { Star } from '@icon-park/react'
 import { useMemo } from 'react'
+import type { ModHighlight } from '@shared/types'
 import type { Listing } from '../trade-types'
 import { ATZOATL_KEY_ROOMS } from '@shared/data/trade/atzoatl'
 import { ModLine } from './ModLine'
@@ -22,6 +23,7 @@ interface ExpandedListingProps {
   listing: Listing
   modSearch?: ModSearch
   hideBondedMods?: boolean
+  modHighlight?: ModHighlight
   itemClass: string
   itemName: string
   itemRarity: string
@@ -75,6 +77,7 @@ export function ExpandedListing({
   listing: l,
   modSearch,
   hideBondedMods,
+  modHighlight,
   itemClass,
   itemName,
   itemRarity,
@@ -287,7 +290,13 @@ export function ExpandedListing({
         {mods.enchant.length > 0 && (
           <div className="mt-1 pt-1 w-full" style={MOD_SEPARATOR}>
             {mods.enchant.map((mod, mi) => (
-              <ModLine key={mi} text={mod.text} color={MOD_COLORS.enchant} comparison={mod.comparison} />
+              <ModLine
+                key={mi}
+                text={mod.text}
+                color={MOD_COLORS.enchant}
+                comparison={mod.comparison}
+                highlight={modHighlight}
+              />
             ))}
           </div>
         )}
@@ -301,7 +310,7 @@ export function ExpandedListing({
                 text={mod.text}
                 color={MOD_COLORS.rune}
                 comparison={mod.comparison}
-                highlightRune={mod.domain === 'rune'}
+                highlight={modHighlight}
               />
             ))}
           </div>
@@ -360,6 +369,7 @@ export function ExpandedListing({
                 color={MOD_COLORS.implicit}
                 tierInfo={d.modTiers?.[mod.text]}
                 comparison={mod.comparison}
+                highlight={modHighlight}
               />
             ))}
           </div>
@@ -375,6 +385,7 @@ export function ExpandedListing({
                 color={MOD_COLORS[mod.domain === 'mutated' ? 'foulborn' : mod.domain]}
                 tierInfo={d.modTiers?.[mod.text]}
                 comparison={mod.comparison}
+                highlight={modHighlight}
               />
             ))}
             {/* Unrevealed veiled affixes, last like in game (#693) */}
