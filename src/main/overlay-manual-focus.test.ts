@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mock = vi.hoisted(() => ({
@@ -22,7 +23,13 @@ vi.mock('electron', () => ({
       return sender.id === 2 ? mock.secondary : window
     }
     setIgnoreMouseEvents = mock.ignore
-    webContents = { send: vi.fn(), id: 1 }
+    webContents = Object.assign(new EventEmitter(), {
+      ipc: new EventEmitter(),
+      send: vi.fn(),
+      reload: vi.fn(),
+      isLoadingMainFrame: () => false,
+      id: 1,
+    })
     on = vi.fn()
     loadFile = vi.fn()
     setAlwaysOnTop = vi.fn()
@@ -38,7 +45,9 @@ vi.mock('electron', () => ({
     on: (name: string, cb: any) => {
       mock.ipc[name] = cb
     },
-    handle: vi.fn(),
+    handle: (name: string, cb: (event: unknown) => void) => {
+      mock.ipc[name] = cb
+    },
   },
   screen: { getDisplayNearestPoint: () => ({ scaleFactor: 1 }), getPrimaryDisplay: () => ({ scaleFactor: 1 }) },
   webContents: {},
@@ -94,9 +103,93 @@ vi.mock('./windowing', () => ({
 }))
 vi.mock('./whiteboard', () => ({ getWhiteboardOverlay: () => null }))
 
-import { createOverlayWindow, hideOverlay, showOverlay, setCloseOnClickOutside } from './overlay'
+import {
+  createOverlayWindow,
+  hideOverlay,
+  showOverlay,
+  setCloseOnClickOutside,
+  setOverlayVisibilityListener,
+} from './overlay'
 import { desktop } from './desktop'
 let window: ReturnType<typeof createOverlayWindow>
+
+describe('failed game overlay', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.clearAllMocks()
+    mock.allowed = true
+    mock.overlayFocused = true
+  })
+  afterEach(() => {
+    setOverlayVisibilityListener(null)
+    hideOverlay()
+    vi.clearAllTimers()
+    vi.clearAllMocks()
+    vi.useRealTimers()
+    mock.compositorFocus = true
+  })
+
+  it.each([
+    true,
+    false,
+  ])('unmaps immediately, drops stale input and recovers while hidden (compositor focus %s)', (compositor) => {
+    mock.compositorFocus = compositor
+    window = createOverlayWindow(2)
+    const visibility = vi.fn()
+    setOverlayVisibilityListener(visibility)
+    showOverlay()
+    const sender = window.webContents
+    mock.ipc['report-panel-rect']({ sender }, { left: 100, top: 100, width: 200, height: 200 })
+    mock.ipc['lock-interactive']()
+    sender.ipc.emit('diagnostics:renderer-error', {}, { source: 'overlay', kind: 'react-boundary' })
+    expect(mock.unmap).toHaveBeenCalledOnce()
+    expect(mock.ignore).toHaveBeenLastCalledWith(true)
+    expect(mock.focus).toHaveBeenCalledOnce()
+    expect(visibility).toHaveBeenLastCalledWith(false)
+    expect(sender.send).not.toHaveBeenCalledWith('overlay-hide')
+    expect(sender.reload).toHaveBeenCalledOnce()
+
+    // Game focus events and another overlay's mount cannot revive a failed window.
+    mock.ipc['get-overlay-state']({ sender: { id: 2 } })
+    window.showInactive()
+    expect(window.isVisible()).toBe(false)
+    mock.ipc['get-overlay-state']({ sender })
+    showOverlay()
+    expect(window.isVisible()).toBe(true)
+    expect(visibility).toHaveBeenLastCalledWith(true)
+    if (!compositor) {
+      mock.mouse.mousemove({ x: 150, y: 150 })
+      expect(mock.ignore).toHaveBeenLastCalledWith(true)
+    }
+  })
+
+  it('handles native renderer loss without stealing focus or looping on another crash during reload', () => {
+    window = createOverlayWindow(2)
+    showOverlay()
+    mock.overlayFocused = false
+    const sender = window.webContents
+    sender.emit('render-process-gone', {}, { reason: 'crashed' })
+    sender.emit('render-process-gone', {}, { reason: 'oom' })
+    expect(mock.focus).not.toHaveBeenCalled()
+    expect(window.isVisible()).toBe(false)
+    expect(sender.reload).toHaveBeenCalledOnce()
+    showOverlay()
+    expect(sender.reload).toHaveBeenCalledTimes(2)
+    expect(window.isVisible()).toBe(false)
+    mock.overlayFocused = true
+  })
+
+  it('ignores a nonfatal error, an embedded plugin boundary and a clean renderer exit', () => {
+    window = createOverlayWindow(2)
+    showOverlay()
+    const sender = window.webContents
+    sender.ipc.emit('diagnostics:renderer-error', {}, { source: 'overlay', kind: 'action' })
+    sender.ipc.emit('diagnostics:renderer-error', {}, { source: 'plugin', kind: 'react-boundary' })
+    sender.emit('render-process-gone', {}, { reason: 'clean-exit' })
+    expect(mock.unmap).not.toHaveBeenCalled()
+    expect(sender.reload).not.toHaveBeenCalled()
+  })
+})
 
 describe('Hyprland manual dialog focus', () => {
   beforeEach(() => {

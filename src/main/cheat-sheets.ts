@@ -1,4 +1,5 @@
 import { desktop } from './desktop'
+import { onOverlayFailure } from './windowing/overlay-failure'
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
 import { platform } from '@scalpel/platform'
@@ -372,6 +373,7 @@ function ensurePreviewWindow(): BrowserWindow {
   // above PoE and the cheat-sheet grid window without fighting the taskbar.
   previewWin.setAlwaysOnTop(true, 'screen-saver')
   previewWin.setIgnoreMouseEvents(true)
+  onOverlayFailure(previewWin, (win) => win.destroy())
   previewWin.webContents.once('did-finish-load', () => {
     previewReady = true
     if (previewWin && !previewWin.isDestroyed() && pendingPreviewSrc !== null) {

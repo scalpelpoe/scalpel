@@ -1,4 +1,5 @@
 import { desktop } from '../desktop'
+import { onOverlayFailure } from './overlay-failure'
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
 import { createPassiveOverlayWindow } from './window'
@@ -58,6 +59,9 @@ function applyCanvasBounds(win: BrowserWindow): void {
 
 function ensureCanvasWindow(): BrowserWindow {
   if (canvasWin && !canvasWin.isDestroyed()) return canvasWin
+  // A replacement for a failed canvas has not been sized or shown yet.
+  canvasShown = false
+  lastCanvasDisplayId = null
   canvasWin = createPassiveOverlayWindow({
     focusable: false,
     webPreferences: {
@@ -71,6 +75,7 @@ function ensureCanvasWindow(): BrowserWindow {
   canvasWin.setAlwaysOnTop(true, 'screen-saver')
   applyCanvasBounds(canvasWin)
   canvasWin.setIgnoreMouseEvents(true)
+  onOverlayFailure(canvasWin, (win) => win.destroy())
   if (process.env.ELECTRON_RENDERER_URL) {
     void canvasWin.loadURL(`${process.env.ELECTRON_RENDERER_URL}/secondary-overlay-canvas.html`)
   } else {

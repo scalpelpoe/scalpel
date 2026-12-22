@@ -35,6 +35,9 @@ export default defineConfig({
   renderer: {
     resolve: { alias: resolveAlias },
     plugins: [react()],
+    // The renderer server also serves transparent, click-through game windows.
+    // Keep hot reload and console errors without a full-screen panel over PoE.
+    server: { hmr: { overlay: false } },
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
     },

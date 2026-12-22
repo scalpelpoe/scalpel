@@ -9,6 +9,7 @@ import { prewarmSnapCanvas, type Rect, setSnapGhost } from './snap-canvas'
 import { type FlushEdges, nearestMountTarget } from './snap-mounts'
 import { fireOnLeaveScalpel, type OverlayState, overlays } from './state'
 import { createOverlayWindow } from './window'
+import { onOverlayFailure } from './overlay-failure'
 import { trackLinuxBounds } from './linux-bounds'
 
 export type { OverlayAnchor } from '@shared/types'
@@ -101,6 +102,9 @@ export interface OverlaySpec {
    *  ensureWin's did-finish-load handler rather than showState, and a freshly
    *  loaded renderer has nothing to reset. Use `onFirstShow` for that edge. */
   onVisibilityChange?: (visible: boolean) => void
+  /** Optional: fired after a failed renderer's window was destroyed. For
+   *  overlays with no hotkey to reopen them, so the owner can recover. */
+  onFailure?: () => void
 }
 
 /** Multiply an anchor against a rect, returning a rect in the same coordinate
@@ -515,6 +519,17 @@ app.on('before-quit', () => {
 })
 
 function wireWindowEvents(state: OverlayState, win: BrowserWindow): void {
+  // Secondary windows are created on demand. Release their input policy
+  // now and let the next request create a fresh renderer.
+  onOverlayFailure(win, () => {
+    if (state.win !== win) return
+    try {
+      hideState(state)
+    } finally {
+      win.destroy()
+    }
+    if (!appQuitting) state.spec.onFailure?.()
+  })
   if (process.platform === 'linux') {
     trackLinuxBounds(
       win,
