@@ -152,7 +152,7 @@ export function SettingsPanel({
           >
             {m.settings_title()}
           </h2>
-          <span className="text-[9px] text-accent opacity-60">v{__APP_VERSION__}</span>
+          <span className="text-[9px] text-text-dim">v{__APP_VERSION__}</span>
         </div>
         <div className="flex flex-wrap gap-[6px]">
           {(TAB_KEYS as readonly TabKey[])

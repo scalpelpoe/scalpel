@@ -37,7 +37,7 @@ export const AFFIX_BADGES: Record<MapAffix, ModListBadge> = {
 export function RegexCheckbox({ checked, color }: { checked: boolean; color: string }): JSX.Element {
   return (
     <div
-      className="w-[14px] h-[14px] shrink-0 rounded-[3px] flex items-center justify-center transition-[background] duration-100"
+      className="w-[14px] h-[14px] min-w-[1em] min-h-[1em] shrink-0 rounded-[3px] flex items-center justify-center transition-[background] duration-100"
       style={{ background: checked ? color : 'rgba(255,255,255,0.1)' }}
     >
       {checked && <span className="text-[10px] text-[#171821] font-bold leading-none">&#10003;</span>}
@@ -293,10 +293,7 @@ export function TagSourceIcon({ source, size = 12 }: { source?: string; size?: n
 export function QualifierSection({ label, children }: { label: string; children: React.ReactNode }): JSX.Element {
   return (
     <div>
-      <div
-        className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]"
-        style={{ height: 39, boxSizing: 'border-box' }}
-      >
+      <div className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]">
         <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">{label}</span>
       </div>
       {children}

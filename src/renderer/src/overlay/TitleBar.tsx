@@ -10,6 +10,8 @@ import type { View } from './view'
 import { m } from '@shared/paraglide/messages.js'
 
 interface TitleBarProps {
+  panelWidth?: number
+  fontScale?: number
   view: View
   overlayData: OverlayData | null
   poeVersion: 1 | 2 | null
@@ -28,6 +30,8 @@ interface TitleBarProps {
 }
 
 export function TitleBar({
+  panelWidth = 540,
+  fontScale = 1,
   view,
   overlayData,
   poeVersion,
@@ -45,11 +49,8 @@ export function TitleBar({
   const fallbackIcon = getCurrencyIcons(poeVersion ?? 1).baseline
   const visiblePluginTabs = pluginTabs.filter((tab) => !hiddenPluginTabIds.has(tab.pluginId))
 
-  // Row 1 fits 11 30px buttons at the fixed 540px panel: 512px of content
-  // minus the brand block and its gap leaves ~415px, and 11 buttons at a
-  // 36px pitch take 390px while 12 would take 426px. Plugin tabs fill the
-  // slots the built-in buttons don't use; the rest wrap to a second row.
-  const ROW_CAPACITY = 11
+  // Reserve the brand, padding and gap, then count 30px tools at a 36px pitch.
+  const capacity = Math.floor((panelWidth - 66 - 62 * fontScale) / 36)
   const builtInCount = [
     view === 'tools',
     view === 'audit',
@@ -62,7 +63,7 @@ export function TitleBar({
     showLiveHits,
   ].filter(Boolean).length
   const rightCount = (hiddenTabs.has('extras') ? 0 : 1) + 2 // setup + close
-  const pluginSlots = Math.max(0, ROW_CAPACITY - builtInCount - rightCount)
+  const pluginSlots = Math.max(0, capacity - builtInCount - rightCount)
   const rowOnePluginTabs = visiblePluginTabs.slice(0, pluginSlots)
   const overflowPluginTabs = visiblePluginTabs.slice(pluginSlots)
 
@@ -86,17 +87,17 @@ export function TitleBar({
   }
 
   return (
-    <div className="px-3.5 py-2.5 border-b border-border cursor-grab" onMouseDown={onMouseDown}>
+    <div className="shrink-0 px-3.5 py-2.5 border-b border-border cursor-grab" onMouseDown={onMouseDown}>
       <div className="flex items-center gap-3">
         <span className="text-accent font-bold tracking-[1px] flex shrink-0 items-center gap-1.5">
           <img src={appIcon} alt="" className="w-4 h-4" />
           {/* Name over version, both flush to the icon's right edge */}
           <span className="flex flex-col items-start leading-none">
             Scalpel
-            <span className="text-[9px] font-medium tracking-normal opacity-60 mt-0.5">v{__APP_VERSION__}</span>
+            <span className="text-[9px] text-text-dim font-medium tracking-normal mt-0.5">v{__APP_VERSION__}</span>
           </span>
         </span>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap justify-end items-center gap-1.5">
           {/* Tools tab -- only visible when active */}
           {view === 'tools' && (
             <button
@@ -262,6 +263,7 @@ export function TitleBar({
           )}
           <button
             onClick={() => onSetView('setup')}
+            title={m.settings_title()}
             className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"
             style={{
               background: view === 'setup' ? 'var(--accent)' : undefined,

@@ -684,7 +684,7 @@ export function PriceCheck({
   const allIcons = iconMap as Record<string, string>
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 bg-bg">
+    <div className="price-workspace flex flex-col flex-1 min-h-0 bg-bg">
       {/* Item header */}
       <ItemHeader
         heroIcon={heroIcon}
@@ -1057,7 +1057,7 @@ export function PriceCheck({
 
         {/* Per-search settings row (Listed / Buyout currency / Trade listings) */}
         {showSettings && !isBulk && (
-          <div className="grid grid-cols-3 gap-[6px]">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(9em,1fr))] gap-[6px]">
             <SearchSettingDropdown value={listedTime} options={getListedTimeOptions()} onChange={setListedTime} />
             <SearchSettingDropdown
               value={priceOption}
@@ -1073,7 +1073,7 @@ export function PriceCheck({
             the listings it belongs with. An empty row would still count as a
             flex child of the parent's gap-[10px] stack and leave dead space. */}
         {!showExchangePanel && (
-          <div className="flex gap-[6px]">
+          <div className="flex flex-wrap gap-[6px]">
             <button
               onClick={() => (isBulk ? doBulkSearch() : doSearch())}
               onMouseEnter={() => {

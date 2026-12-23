@@ -51,7 +51,7 @@ export const SisterShell = forwardRef<HTMLDivElement, SisterShellProps>(function
   return (
     <div
       ref={ref}
-      className="absolute"
+      className="absolute readable-ui"
       style={{
         top,
         left,

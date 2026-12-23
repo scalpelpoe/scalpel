@@ -5,6 +5,7 @@
     url('./assets/fonts/Fontin-SmallCaps.woff') format('woff');
   font-weight: 400;
   font-style: normal;
+  font-display: swap;
 }
 
 @tailwind base;
@@ -241,6 +242,137 @@ input[type='range']::-webkit-slider-thumb {
 input[type='range']:focus {
   outline: none;
 }
+
+.readable-ui {
+  caret-color: var(--accent);
+}
+.readable-ui p {
+  text-wrap: pretty;
+}
+.readable-ui :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+.readable-ui :is(button, input, select, textarea, [role='button']):focus-visible,
+.readable-ui .setting-box:has(select:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.readable-ui :is(input, textarea)::placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+.readable-ui .setting-box .value.placeholder {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+/* The hit zones are inside the overlay's click-through rectangle. The grip
+   stays on the edge facing away from the game sidebar. */
+button.panel-resize {
+  position: absolute;
+  z-index: 5;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-dim);
+  touch-action: none;
+  user-select: none;
+}
+button.panel-resize-width {
+  top: 8px;
+  bottom: 12px;
+  width: 5px;
+  cursor: ew-resize;
+}
+button.panel-resize-height {
+  bottom: 0;
+  width: calc(100% - 24px);
+  height: 6px;
+  margin-inline: 12px;
+  cursor: ns-resize;
+}
+/* The whole edge can be dragged. Only a short two-line grip shows on it. */
+button.panel-resize:is(.panel-resize-width, .panel-resize-height)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+}
+button.panel-resize-width::after {
+  width: 4px;
+  height: 16px;
+  border-inline: 1px solid currentColor;
+}
+button.panel-resize-height::after {
+  width: 16px;
+  height: 4px;
+  border-block: 1px solid currentColor;
+}
+button.panel-resize:is(:hover, :active, :focus-visible)::after {
+  opacity: 1;
+}
+button.panel-resize-both {
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  display: grid;
+  place-items: center;
+  cursor: nwse-resize;
+}
+button.panel-resize-both.left-0 {
+  cursor: nesw-resize;
+}
+.panel-resize-both.left-0 svg {
+  transform: scaleX(-1);
+}
+
+/* Keep header controls and results in one scroll surface when a short
+   window or large type leaves too little room for a separate list. */
+.regex-workspace {
+  overflow-y: auto;
+}
+.regex-workspace .setting-box span.value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.regex-workspace .setting-box .value.select-all {
+  max-height: 4lh;
+  overflow-y: auto;
+}
+.compact-price .price-workspace {
+  overflow-y: auto;
+}
+.compact-price .price-workspace > .overflow-y-auto {
+  flex: none;
+  overflow: visible;
+}
+.compact-price .exchange-rate-chip:not(:hover) .exchange-rate-tooltip {
+  display: none !important;
+}
+.regex-workspace > .overflow-y-auto {
+  min-height: 12em;
+}
+.regex-workspace > :not(.flex-1) {
+  flex-shrink: 0;
+}
+.regex-workspace > div > div:has(> button[aria-pressed]) {
+  flex-wrap: wrap;
+}
+@container regex (height < 42em) {
+  .regex-workspace .sticky-group-header {
+    position: static;
+  }
+  .regex-workspace > .overflow-y-auto {
+    flex: none;
+    overflow: visible;
+  }
+}
+.readable-ui button.panel-resize:is(:hover, :active, :focus-visible) {
+  background: transparent;
+  color: var(--accent);
+  outline: none;
+}
 .range-thumb::-webkit-slider-thumb {
   pointer-events: auto;
 }
@@ -267,7 +399,7 @@ input[type='number']::-webkit-outer-spin-button {
   }
 
   .settings-section-title {
-    @apply text-[10px] text-accent tracking-[1.5px] uppercase font-bold;
+    @apply text-[10px] text-accent tracking-[0.15em] uppercase font-bold;
   }
 
   .setting-box {
@@ -321,6 +453,7 @@ input[type='number']::-webkit-outer-spin-button {
   }
 
   .sticky-group-header {
+    min-height: 39px;
     background: var(--bg-solid);
     border-bottom: 1px solid rgba(60, 70, 120, 0.4);
     box-shadow: 0 -2px 0 0 var(--bg-solid);

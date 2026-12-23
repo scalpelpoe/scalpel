@@ -66,7 +66,7 @@ export function ItemHeader({
   }
 
   return (
-    <div className="bg-bg-card border-b border-border px-[14px] py-[10px] flex gap-[10px] items-center">
+    <div className="bg-bg-card border-b border-border px-[14px] py-[10px] flex flex-wrap gap-[10px] items-center shrink-0">
       {heroIcon && (
         <IconGlow
           src={heroIcon}
@@ -76,8 +76,8 @@ export function ItemHeader({
           glowHeight={isDivCard ? 50 : 64}
         />
       )}
-      <div className="flex-1 min-w-0">
-        <div className="font-bold text-sm truncate" style={{ color }}>
+      <div className="grow basis-[10em] min-w-0 break-words">
+        <div className="font-bold text-sm" style={{ color }}>
           {heroName}
         </div>
         {heroName !== baseType && <div className="text-text-dim text-[11px]">{baseType}</div>}
@@ -96,7 +96,7 @@ export function ItemHeader({
           </div>
         )}
       </div>
-      <div className="flex flex-col gap-1 items-end shrink-0">
+      <div className="flex flex-col gap-1 items-end max-w-full ml-auto">
         {/* Dust + Ninja price + stack pricing chips */}
         {(showPrice || showDust) && (
           <div className="flex items-center gap-1 flex-wrap justify-end">
@@ -134,7 +134,7 @@ export function ItemHeader({
           </div>
         )}
         {/* Exchange rate row -- "Open in" chip sits to the left of the chaos/divine rate */}
-        <div className="flex items-center gap-1 justify-end">
+        <div className="flex flex-wrap items-center gap-1 justify-end">
           {(onOpenWiki || onOpenPoeDb || onOpenNinja || craftUrl) && (
             <InfoChip className="!px-[3px]">
               {onOpenWiki && (

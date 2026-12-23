@@ -3,6 +3,7 @@ import { SortFour } from '@icon-park/react'
 import { placeholderRangeMidpoint, scrubAccumulate } from './scrub-math'
 
 interface ScrubInputProps {
+  label?: string
   value: number | null
   onChange: (val: number | null) => void
   placeholder?: string
@@ -22,6 +23,7 @@ interface ScrubInputProps {
 }
 
 export function ScrubInput({
+  label,
   value,
   onChange,
   placeholder = '0',
@@ -121,7 +123,7 @@ export function ScrubInput({
     window.addEventListener('mouseup', onUp)
   }
 
-  const handleClick = (_e: React.MouseEvent) => {
+  const handleClick = () => {
     if (!scrubRef.current) {
       if (value == null && defaultValue != null) {
         onChange(defaultValue)
@@ -139,11 +141,19 @@ export function ScrubInput({
   const widthPx = max > 99999 ? Math.min(120, 20 + String(max).length * 9) : 70
   return (
     <div
+      role={label && !editing ? 'button' : undefined}
+      tabIndex={label && !editing ? 0 : undefined}
+      aria-label={label && !editing ? `${label} ${value ?? placeholder}${suffix ?? ''}` : undefined}
+      onKeyDown={(event) => {
+        if (!label || editing || (event.key !== 'Enter' && event.key !== ' ')) return
+        event.preventDefault()
+        handleClick()
+      }}
       onMouseDown={editing ? undefined : startScrub}
       onClick={editing ? undefined : handleClick}
-      className="h-7 flex items-center justify-between px-2 rounded-[3px] text-[13px] select-none"
+      className="min-h-7 flex items-center justify-between px-2 rounded-[3px] text-[13px] tabular-nums select-none"
       style={{
-        width: widthPx,
+        width: `max(${widthPx}px, calc(5ch + 30px))`,
         background: 'rgba(0,0,0,0.3)',
         cursor: editing ? 'text' : 'ew-resize',
         color: color ?? (value != null ? 'var(--text)' : 'var(--text-dim)'),
@@ -153,6 +163,7 @@ export function ScrubInput({
       {editing ? (
         <input
           ref={inputRef}
+          aria-label={label}
           type="number"
           value={editText}
           onChange={(e) => setEditText(e.target.value)}
@@ -167,7 +178,7 @@ export function ScrubInput({
           max={max}
         />
       ) : (
-        <span style={value == null ? { opacity: 0.4 } : undefined}>
+        <span>
           {value != null ? formatValue(value) : placeholder}
           {suffix}
         </span>

@@ -24,6 +24,8 @@ import { ExtraFeaturesPanel } from '../components/extra-features/ExtraFeaturesPa
 import { PriceCheck } from '../features/price-check'
 import { PriceCheckSkeleton } from '../features/price-check/PriceCheckSkeleton'
 import { SnapGhosts } from './SnapGhosts'
+import { PanelResize } from './PanelResize'
+import { panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
 import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { UpdateBanner } from './UpdateBanner'
@@ -59,9 +61,6 @@ interface ScalpelGlobal {
   divCardArtMap: Map<string, string>
 }
 
-const PANEL_WIDTH = 540
-const PANEL_TOP = 8
-
 export default function App(): JSX.Element {
   const [view, setView] = useState<View>('idle')
   // External requests to focus a specific settings tab (e.g. cheat-sheets
@@ -80,11 +79,10 @@ export default function App(): JSX.Element {
   const [overlayData, setOverlayData] = useState<OverlayData | null>(null)
   const [searchId, setSearchId] = useState(0)
   const [settings, setSettings] = useState<RuntimeSettings | null>(null)
-  const [gameBounds, setGameBounds] = useState<{ gameWidth: number; gameHeight: number; sidebarWidth: number } | null>(
-    null,
-  )
+  const [gameBounds, setGameBounds] = useState<GameBounds | null>(null)
+  const [resizePreview, setResizePreview] = useState<PanelSize | null>(null)
   const [cursorSide, setCursorSide] = useState<'left' | 'right'>('right')
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
+  const [savedOffset, setDragOffset] = useState({ x: 0, y: 0 })
   const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
   const dragging = useRef<{ startX: number; startY: number; origOffsetX: number; origOffsetY: number } | null>(null)
   // Set while a titlebar drag is in flight; called to tear it down if the overlay
@@ -92,8 +90,14 @@ export default function App(): JSX.Element {
   // ghost stays painted at the mount point after the panel disappears.
   const cancelDragRef = useRef<(() => void) | null>(null)
   const wrapperRef = useRef<HTMLDivElement>(null)
-  const sisterRef = useRef<HTMLDivElement>(null)
-  const tierSisterRef = useRef<HTMLDivElement>(null)
+  // Price and tier siblings are mutually exclusive and can render nothing.
+  // Only reserve width when an actual companion panel is mounted.
+  const sisterRef = useRef<HTMLDivElement | null>(null)
+  const [hasSister, setHasSister] = useState(false)
+  const attachSister = useCallback((node: HTMLDivElement | null) => {
+    sisterRef.current = node
+    setHasSister(!!node)
+  }, [])
   const [tierSisterOpen, setTierSisterOpen] = useState(false)
 
   // Lifted breakpoint selection -- persists across tier-move refreshes
@@ -461,10 +465,17 @@ export default function App(): JSX.Element {
     window.api.closeOverlay()
   }
 
-  // Mount positions for both sides
-  const leftMountX = gameBounds ? gameBounds.sidebarWidth - 1 : 0
-  const rightMountX = gameBounds ? gameBounds.gameWidth - gameBounds.sidebarWidth - PANEL_WIDTH + 1 : 0
-  const basePanelLeft = gameBounds ? (cursorSide === 'left' ? leftMountX : rightMountX) : undefined
+  const bounds = gameBounds ?? { gameWidth: window.innerWidth, gameHeight: window.innerHeight, sidebarWidth: 0 }
+  const layout = panelLayout(
+    bounds,
+    cursorSide,
+    resizePreview ?? settings?.overlaySize ?? {},
+    settings?.overlayScale ?? 1,
+    settings?.fontScale ?? 1,
+    savedOffset,
+    hasSister,
+  )
+  const { leftMountX, rightMountX, basePanelLeft, offset: dragOffset, zoom, sisterLeft } = layout
 
   const skipAnimRef = useRef(false)
   const isMounted = dragOffset.x === 0 && dragOffset.y === 0
@@ -511,15 +522,6 @@ export default function App(): JSX.Element {
       if (sister && sister.width > 0 && sister.height > 0) {
         rects.push({ left: sister.left, top: sister.top, width: sister.width, height: sister.height })
       }
-      const tierSister = tierSisterRef.current?.getBoundingClientRect()
-      if (tierSister && tierSister.width > 0 && tierSister.height > 0) {
-        rects.push({
-          left: tierSister.left,
-          top: tierSister.top,
-          width: tierSister.width,
-          height: tierSister.height,
-        })
-      }
       // Context menus portal to document.body to escape the wrapper's transform,
       // which also removes them from the rects above - collect them so an open
       // menu stays clickable even where it juts past the panel edge.
@@ -532,8 +534,13 @@ export default function App(): JSX.Element {
       window.api.reportPanelRect(rects)
     }
     tick()
+    const observer = new ResizeObserver(tick)
+    if (wrapperRef.current) observer.observe(wrapperRef.current)
     const interval = setInterval(tick, 100)
-    return () => clearInterval(interval)
+    return () => {
+      observer.disconnect()
+      clearInterval(interval)
+    }
   }, [isHidden])
 
   // Suppress slide-in animation when cursorSide changes due to a snap
@@ -542,19 +549,19 @@ export default function App(): JSX.Element {
       panelRef.current.style.animation = 'none'
       skipAnimRef.current = false
     }
-  }, [cursorSide, dragOffset])
+  }, [cursorSide, savedOffset])
 
   const handleTitleBarMouseDown = (e: React.MouseEvent): void => {
     if ((e.target as HTMLElement).closest('button')) return
     dragging.current = {
       startX: e.clientX,
       startY: e.clientY,
-      origOffsetX: dragOffsetRef.current.x,
-      origOffsetY: dragOffsetRef.current.y,
+      origOffsetX: dragOffset.x,
+      origOffsetY: dragOffset.y,
     }
     document.body.classList.add('dragging')
     const SNAP_RANGE = 60
-    const scaleStr = settings?.overlayScale && settings.overlayScale !== 1 ? ` scale(${settings.overlayScale})` : ''
+    const scaleStr = zoom === 1 ? '' : ` scale(${zoom})`
     const setTranslate = (el: HTMLElement | null, x: number, y: number): void => {
       if (!el) return
       // Zoom already sizes the main panel. The sister panels still need their scale transform during drag and snap.
@@ -572,17 +579,20 @@ export default function App(): JSX.Element {
         panelRef.current?.classList.add('panel-unmounted')
       }
       if (!dragging.current || !gameBounds) return
-      const nx = dragging.current.origOffsetX + ev.clientX - dragging.current.startX
-      const ny = dragging.current.origOffsetY + ev.clientY - dragging.current.startY
+      const nx = Math.min(
+        layout.maxOffsetX,
+        Math.max(layout.minOffsetX, dragging.current.origOffsetX + ev.clientX - dragging.current.startX),
+      )
+      const ny = Math.max(
+        0,
+        Math.min(layout.maxOffsetY, dragging.current.origOffsetY + ev.clientY - dragging.current.startY),
+      )
       dragOffsetRef.current = { x: nx, y: ny }
       setTranslate(wrapperRef.current, nx, ny)
       // Follow the drag live so the sister overlay stays glued to the main panel.
-      // sister vs. tier-sister are mounted under different views and are never
-      // both present at once, but applying to both is safe (setTranslate null-guards).
       setTranslate(sisterRef.current, nx, ny)
-      setTranslate(tierSisterRef.current, nx, ny)
       // Check snap proximity to mount points
-      const currentLeft = (basePanelLeft ?? 0) + nx
+      const currentLeft = basePanelLeft + nx
       const currentTop = PANEL_TOP + ny
       const leftDist = Math.hypot(currentLeft - leftMountX, currentTop - PANEL_TOP)
       const rightDist = Math.hypot(currentLeft - rightMountX, currentTop - PANEL_TOP)
@@ -599,7 +609,6 @@ export default function App(): JSX.Element {
       setSnapTarget(null)
       resetToIdentity(wrapperRef.current)
       resetToIdentity(sisterRef.current)
-      resetToIdentity(tierSisterRef.current)
       dragOffsetRef.current = { x: 0, y: 0 }
       setDragOffset({ x: 0, y: 0 })
       cancelDragRef.current = null
@@ -615,17 +624,16 @@ export default function App(): JSX.Element {
       const snap = snapTargetRef.current
       if (snap && wrapperRef.current) {
         const targetMountX = snap === 'left' ? leftMountX : rightMountX
-        const targetDx = targetMountX - (basePanelLeft ?? 0)
+        const targetDx = targetMountX - basePanelLeft
         const el = wrapperRef.current
         // Whichever sister is currently mounted (price-check or tier) rides the
         // same transition so it stays glued to the main panel during snap.
-        const sEls = [sisterRef.current, tierSisterRef.current]
+        const sister = sisterRef.current
         el.style.transition = 'transform 0.2s ease-out'
         setTranslate(el, targetDx, 0)
-        for (const sEl of sEls) {
-          if (!sEl) continue
-          sEl.style.transition = 'transform 0.2s ease-out'
-          setTranslate(sEl, targetDx, 0)
+        if (sister) {
+          sister.style.transition = 'transform 0.2s ease-out'
+          setTranslate(sister, targetDx, 0)
         }
         let settled = false
         const settle = (): void => {
@@ -637,7 +645,7 @@ export default function App(): JSX.Element {
           // transform update if the value matches what it last rendered
           el.style.left = `${targetMountX}px`
           resetToIdentity(el)
-          for (const sEl of sEls) resetToIdentity(sEl)
+          resetToIdentity(sister)
           dragOffsetRef.current = { x: 0, y: 0 }
           setDragOffset({ x: 0, y: 0 })
           panelRef.current?.classList.remove('panel-unmounted')
@@ -686,28 +694,18 @@ export default function App(): JSX.Element {
     view === 'livehits' ||
     view.startsWith('plugin:')
 
-  // Sister overlay pinned immediately adjacent to the main panel on the opposite side
-  // of where the main panel is mounted.
-  const SISTER_WIDTH = 130
-  const SISTER_GAP = 6
-  // Line the sister top with the main panel's content area: 30px nav row + 10px vertical
-  // padding + 1px border ~= 51px below the panel top.
-  const SISTER_NAV_OFFSET = 51
-  // Panel and sister both scale inward (toward each other) from opposite outer edges, so
-  // overlayScale > 1 eats into the gap from both sides. Add (S-1)*(PANEL+SISTER) worth of
-  // CSS px so the post-scale visible gap stays at SISTER_GAP regardless of scale.
-  const overlayScale = settings?.overlayScale ?? 1
-  const sisterScaleOffset = (overlayScale - 1) * (PANEL_WIDTH + SISTER_WIDTH)
-  const sisterLeft =
-    cursorSide === 'left'
-      ? (basePanelLeft ?? 0) + PANEL_WIDTH + SISTER_GAP + sisterScaleOffset
-      : (basePanelLeft ?? 0) - SISTER_WIDTH - SISTER_GAP - sisterScaleOffset
-  // Bound the sister to the game window the same way the main panel is, minus the
-  // SISTER_NAV_OFFSET it already sits below. Scale divides out so the post-scale
-  // visual height fits within the game bounds.
-  const sisterMaxHeight = gameBounds
-    ? (gameBounds.gameHeight - PANEL_TOP * 2 - 23 - SISTER_NAV_OFFSET) / (settings?.overlayScale ?? 1)
-    : undefined
+  const [navHeight, setNavHeight] = useState(51)
+  useLayoutEffect(() => {
+    const title = panelRef.current?.firstElementChild
+    if (!hasSister || !(title instanceof HTMLElement)) return
+    const measure = () => setNavHeight(title.offsetHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(title)
+    return () => observer.disconnect()
+  }, [hasSister])
+  const sisterMaxHeight = layout.maxHeight - navHeight
+  const compactPrice = view === 'pricecheck' && (layout.height ?? layout.maxHeight) < 460 * (settings?.fontScale ?? 1)
 
   // Compute baseTypes for the tier sister on the filter page. Uses the shared
   // getActiveMatch so the sister's items match whatever tier FilterPanel is showing.
@@ -791,7 +789,7 @@ export default function App(): JSX.Element {
       <CurrencyLabelsProvider value={settings?.currencyLabelsAsText ?? false}>
         {view === 'item' && tierSisterOpen && overlayData && !isHidden && (
           <TierItemsSister
-            ref={tierSisterRef}
+            ref={attachSister}
             baseTypes={tierSisterData?.baseTypes ?? []}
             itemClass={tierSisterData?.itemClass ?? overlayData.item.itemClass}
             currentBaseType={overlayData.item.baseType}
@@ -799,10 +797,10 @@ export default function App(): JSX.Element {
             league={settings?.activeProfile?.league ?? ''}
             uniqueTier={tierSisterData?.uniqueTier}
             left={sisterLeft}
-            top={PANEL_TOP + SISTER_NAV_OFFSET}
+            top={PANEL_TOP + navHeight * zoom}
             width={SISTER_WIDTH}
             dragOffset={dragOffset}
-            scale={settings?.overlayScale}
+            scale={zoom}
             scaleOrigin={cursorSide === 'left' ? 'top right' : 'top left'}
             maxHeight={sisterMaxHeight}
             onDrillDown={() => {
@@ -812,16 +810,16 @@ export default function App(): JSX.Element {
         )}
         {view === 'pricecheck' && priceCheckData && !isHidden && (
           <SisterOverlay
-            ref={sisterRef}
+            ref={attachSister}
             itemName={priceCheckData.item.name}
             poeVersion={poeVersion ?? 1}
             league={priceCheckData.league}
             chaosPerDivine={priceCheckData.chaosPerDivine}
             left={sisterLeft}
-            top={PANEL_TOP + SISTER_NAV_OFFSET}
+            top={PANEL_TOP + navHeight * zoom}
             width={SISTER_WIDTH}
             dragOffset={dragOffset}
-            scale={settings?.overlayScale}
+            scale={zoom}
             scaleOrigin={cursorSide === 'left' ? 'top right' : 'top left'}
             maxHeight={sisterMaxHeight}
           />
@@ -830,26 +828,24 @@ export default function App(): JSX.Element {
           leftMountX={leftMountX}
           rightMountX={rightMountX}
           panelTop={PANEL_TOP}
-          panelWidth={PANEL_WIDTH}
-          panelHeight={isHidden ? 0 : (panelRef.current?.offsetHeight ?? 0)}
+          panelWidth={layout.mountWidth}
+          panelHeight={isHidden ? 0 : (wrapperRef.current?.offsetHeight ?? 0)}
           snapTarget={isHidden ? null : snapTarget}
-          overlayScale={settings?.overlayScale}
         />
         <div
           ref={wrapperRef}
-          className="absolute"
+          className="absolute readable-ui"
+          data-testid="overlay-panel"
           style={{
             top: PANEL_TOP,
-            left: basePanelLeft ?? 0,
-            // The right mount uses the unscaled width. Offset the width difference to keep the right edge anchored.
-            marginLeft: cursorSide === 'left' ? 0 : PANEL_WIDTH * (1 - overlayScale),
-            width: PANEL_WIDTH * overlayScale,
+            left: basePanelLeft,
+            width: layout.visualWidth,
             display: isHidden ? 'none' : 'block',
             transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`,
           }}
         >
           {/* Size content at its final scale before Chromium animates the panel (#337). */}
-          <div style={{ zoom: overlayScale, width: PANEL_WIDTH }}>
+          <div style={{ zoom, width: layout.width }}>
             <div
               ref={panelRef}
               key={isHidden ? 'hidden' : `show-${showCountRef.current}`}
@@ -873,10 +869,11 @@ export default function App(): JSX.Element {
                           ? 'panel-slide-in-left 0.2s ease-out'
                           : 'panel-slide-in 0.2s ease-out'
                         : 'panel-fade-in 0.15s ease-out',
-                width: PANEL_WIDTH,
-                maxHeight: gameBounds
-                  ? (gameBounds.gameHeight - PANEL_TOP * 2 - 23) / (settings?.overlayScale ?? 1)
-                  : 'calc(100vh - 16px)',
+                height: layout.height ?? (view === 'regex' ? layout.maxHeight : undefined),
+                maxHeight: layout.maxHeight,
+                // Room for the resize grips.
+                paddingBottom: settings?.overlayResizable ? 6 : 0,
+                paddingRight: settings?.overlayResizable && cursorSide === 'left' ? 5 : 0,
                 borderRadius: isMounted ? (cursorSide === 'left' ? '0 10px 10px 0' : '10px 0 0 10px') : '10px',
                 borderLeft: isMounted && cursorSide === 'left' ? 'none' : '1px solid var(--border)',
                 borderRight: isMounted && cursorSide === 'right' ? 'none' : '1px solid var(--border)',
@@ -884,6 +881,8 @@ export default function App(): JSX.Element {
               }}
             >
               <TitleBar
+                panelWidth={layout.width}
+                fontScale={settings?.fontScale}
                 view={view}
                 overlayData={overlayData}
                 poeVersion={poeVersion}
@@ -949,9 +948,10 @@ export default function App(): JSX.Element {
               {/* Content */}
               <div
                 ref={contentRef}
+                style={view === 'regex' ? { containerType: 'size', containerName: 'regex' } : undefined}
                 className={
                   (isFullHeightView ? 'flex flex-col flex-1 overflow-hidden' : 'flex-1 overflow-y-auto p-3') +
-                  ' relative'
+                  (compactPrice ? ' relative compact-price' : ' relative')
                 }
               >
                 <PluginErrorBanner broken={brokenPlugins} onDismiss={dismissBrokenPlugin} />
@@ -1133,6 +1133,15 @@ export default function App(): JSX.Element {
               </div>
             </div>
           </div>
+          {!isHidden && !closing && settings?.overlayResizable && (
+            <PanelResize
+              side={cursorSide}
+              layout={layout}
+              size={settings.overlaySize ?? {}}
+              preview={setResizePreview}
+              commit={(size) => updateSetting('overlaySize', size)}
+            />
+          )}
         </div>
         <PluginHost
           ready={poeVersion !== null}

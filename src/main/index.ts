@@ -161,6 +161,7 @@ const store = new Store<AppSettings>({
     priceCheckHotkey: 'CommandOrControl+A',
     overlayOpacity: 0.95,
     overlayScale: 1,
+    overlayResizable: false,
     openSide: 'both',
     closeOnClickOutside: false,
     currencyLabelsAsText: false,

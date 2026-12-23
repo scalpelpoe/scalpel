@@ -19,7 +19,8 @@ interface Props {
 }
 
 const SCALE_PRESETS = [0.75, 1, 1.25, 1.5, 2] as const
-const FONT_SCALE_PRESETS = [1, 1.1, 1.25, 1.5] as const
+const FONT_SCALE_PRESETS = [1, 1.1, 1.25, 1.5, 2] as const
+const SCALE_BUTTON = 'text-[11px] px-3 py-1.5 text-text-dim aria-pressed:bg-accent aria-pressed:text-bg-solid'
 
 const TAB_BUTTON_BASE = 'w-[30px] h-[30px] flex items-center justify-center'
 // Three button states for the Show/Hide Tabs preview, communicated by fill color.
@@ -36,6 +37,7 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
     !(SCALE_PRESETS as readonly number[]).includes(settings.overlayScale),
   )
   const fontScale = settings.fontScale ?? 1
+  const { width, height } = settings.overlaySize ?? {}
   const [customFontScale, setCustomFontScale] = useState<boolean>(
     !(FONT_SCALE_PRESETS as readonly number[]).includes(fontScale),
   )
@@ -121,7 +123,7 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
 
       <section>
         <label>{m.settings_show_hide_tabs()}</label>
-        <div className="flex gap-1.5 mt-[6px] items-center">
+        <div className="flex flex-wrap gap-1.5 mt-[6px] items-center">
           {TOGGLEABLE.filter((t) => t.show).map((t) => {
             const isHidden = hidden.has(t.key)
             // poere logo is a fixed-color SVG, so we darken it via a brightness filter
@@ -181,32 +183,48 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
         </div>
       </section>
 
+      {/* Turning this off hides the grips but keeps the saved size. */}
+      <SettingToggleBox
+        inlineLabel
+        label={m.settings_overlay_drag_resize()}
+        checked={settings.overlayResizable ?? false}
+        onChange={(val) => update('overlayResizable', val)}
+        action={
+          (width || height) && (
+            <button type="button" className="text-[11px] px-3 py-1" onClick={() => update('overlaySize', {})}>
+              {m.settings_overlay_reset()}
+            </button>
+          )
+        }
+      />
+
       {/* Overlay scale */}
       <section>
         <label>{m.settings_overlay_scale()}</label>
-        <div className="flex items-center gap-1.5 mt-[6px]">
+        <div
+          role="group"
+          aria-label={m.settings_overlay_scale()}
+          className="flex flex-wrap items-center gap-1.5 mt-[6px]"
+        >
           {SCALE_PRESETS.map((scale) => (
             <button
               key={scale}
+              aria-pressed={!customScale && settings.overlayScale === scale}
               onClick={() => {
                 setCustomScale(false)
                 update('overlayScale', scale)
               }}
-              className={`text-[11px] px-3 py-1.5 ${
-                !customScale && settings.overlayScale === scale ? 'bg-accent text-bg-solid' : 'text-text-dim'
-              }`}
+              className={SCALE_BUTTON}
             >
               {Math.round(scale * 100)}%
             </button>
           ))}
-          <button
-            onClick={() => setCustomScale(true)}
-            className={`text-[11px] px-3 py-1.5 ${customScale ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
-          >
+          <button onClick={() => setCustomScale(true)} aria-pressed={customScale} className={SCALE_BUTTON}>
             {m.common_custom()}
           </button>
           {customScale && (
             <ScrubInput
+              label={m.settings_overlay_scale()}
               value={Math.round(settings.overlayScale * 100)}
               onChange={(v) => {
                 if (v != null) update('overlayScale', v / 100)
@@ -220,32 +238,29 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
         </div>
       </section>
 
-      {/* Font scale (accessibility): multiplies text size only, layout stays put */}
+      {/* Font scale is independent of panel zoom. */}
       <section>
         <label>{m.settings_font_scale()}</label>
-        <div className="flex items-center gap-1.5 mt-[6px]">
+        <div role="group" aria-label={m.settings_font_scale()} className="flex flex-wrap items-center gap-1.5 mt-[6px]">
           {FONT_SCALE_PRESETS.map((scale) => (
             <button
               key={scale}
+              aria-pressed={!customFontScale && fontScale === scale}
               onClick={() => {
                 setCustomFontScale(false)
                 setFontScale(scale)
               }}
-              className={`text-[11px] px-3 py-1.5 ${
-                !customFontScale && fontScale === scale ? 'bg-accent text-bg-solid' : 'text-text-dim'
-              }`}
+              className={SCALE_BUTTON}
             >
               {Math.round(scale * 100)}%
             </button>
           ))}
-          <button
-            onClick={() => setCustomFontScale(true)}
-            className={`text-[11px] px-3 py-1.5 ${customFontScale ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
-          >
+          <button onClick={() => setCustomFontScale(true)} aria-pressed={customFontScale} className={SCALE_BUTTON}>
             {m.common_custom()}
           </button>
           {customFontScale && (
             <ScrubInput
+              label={m.settings_font_scale()}
               value={Math.round(fontScale * 100)}
               onChange={(v) => {
                 if (v != null) setFontScale(v / 100)

@@ -5,7 +5,6 @@ interface SnapGhostsProps {
   panelWidth: number
   panelHeight: number
   snapTarget: 'left' | 'right' | null
-  overlayScale: number | undefined
 }
 
 export function SnapGhosts({
@@ -15,10 +14,7 @@ export function SnapGhosts({
   panelWidth,
   panelHeight,
   snapTarget,
-  overlayScale,
 }: SnapGhostsProps): JSX.Element {
-  const scaleStyle = overlayScale && overlayScale !== 1 ? { transform: `scale(${overlayScale})` } : {}
-
   return (
     <>
       <div
@@ -30,8 +26,6 @@ export function SnapGhosts({
           height: panelHeight,
           borderRadius: '0 10px 10px 0',
           opacity: snapTarget === 'left' ? 1 : 0,
-          ...scaleStyle,
-          ...(overlayScale && overlayScale !== 1 ? { transformOrigin: 'top left' } : {}),
         }}
       />
       <div
@@ -43,8 +37,6 @@ export function SnapGhosts({
           height: panelHeight,
           borderRadius: '10px 0 0 10px',
           opacity: snapTarget === 'right' ? 1 : 0,
-          ...scaleStyle,
-          ...(overlayScale && overlayScale !== 1 ? { transformOrigin: 'top right' } : {}),
         }}
       />
     </>
