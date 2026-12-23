@@ -6,10 +6,10 @@ import {
   generateBoundedValueRegex as upstreamBounded,
 } from './__fixtures__/poe2re/GenerateNumberRegexCurrent'
 
-/** Parity against poe2.re's reference number-regex. We sweep representative values
+/** Parity with poe2.re up to 100. Above that, the reference can match a different minimum. We sweep representative values
  *  across every round10 / over100 combination and assert byte-for-byte equality. */
 describe('generateNumberRegex: parity with poe2.re reference', () => {
-  const values = [0, 1, 5, 9, 10, 15, 20, 24, 25, 30, 90, 99, 100, 101, 110, 150, 175, 199, 200, 250, 300]
+  const values = [0, 1, 5, 9, 10, 15, 20, 24, 25, 30, 90, 99, 100]
   for (const round10 of [false, true]) {
     for (const over100 of [false, true]) {
       for (const v of values) {
@@ -22,6 +22,16 @@ describe('generateNumberRegex: parity with poe2.re reference', () => {
 })
 
 const toMatcher = (regex: string) => new RegExp(`^(?:${regex.replace(/\./g, '\\d')})$`)
+
+it('honors every three-digit minimum across hundreds', () => {
+  for (let min = 100; min <= 999; min++) {
+    const matcher = toMatcher(generateNumberRegex(String(min), false, false))
+    for (let n = 99; n <= 999; n++) {
+      if (matcher.test(String(n)) !== n >= min) throw new Error(`minimum ${min} vs ${n}`)
+    }
+  }
+  expect(generateNumberRegex('267', true, true)).toBe(generateNumberRegex('260', false, false))
+})
 
 describe('generateNumberRangeRegex', () => {
   const cases: [string, string, string][] = [
@@ -94,7 +104,22 @@ describe('generateBoundedValueRegex', () => {
     expect(generateBoundedValueRegex('30', '59', false, false)).toBe(upstreamBounded('30', '59', false))
     expect(generateBoundedValueRegex('8', '10', true, false)).toBe(upstreamBounded('8', '10', true))
   })
-  it('falls back to our scalar >= regex for 3-digit input (over100-aware, deviates from upstream)', () => {
-    expect(generateBoundedValueRegex('100', '200', false, false)).toBe(`${generateNumberRegex('100', false, false)}\\(`)
+  it.each([
+    [70, 100],
+    [50, 110],
+    [60, 130],
+    [80, 300],
+  ])('matches the full %i–%i roll range independently of the scalar over100 toggle', (lo, hi) => {
+    for (const round10 of [false, true]) {
+      for (const over100 of [false, true]) {
+        for (let min = lo; min <= hi; min++) {
+          const matcher = toMatcher(generateBoundedValueRegex(String(min), String(hi), round10, over100))
+          const floor = round10 ? Math.floor(min / 10) * 10 : min
+          for (let n = lo - 1; n <= hi + 1; n++) {
+            if (matcher.test(`${n}(`) !== (n >= floor && n <= hi)) throw new Error(`[${floor}-${hi}] vs ${n}`)
+          }
+        }
+      }
+    }
   })
 })
