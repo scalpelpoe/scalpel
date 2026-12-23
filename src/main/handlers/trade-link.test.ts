@@ -19,12 +19,21 @@ const fakeService = {
   stop: vi.fn(async () => {}),
   handoff: vi.fn(),
   openSearch: vi.fn(async () => true),
+  disconnect: vi.fn(),
 }
 let onOff: () => void = () => {}
 let onLive: (b: LiveBatch) => void = () => {}
 let onLinked: () => void = () => {}
 let settings: Record<string, unknown> = {}
-const store = { get: (key: string) => settings[key] }
+const store = {
+  get: (key: string) => settings[key],
+  set: (key: string, value: unknown) => {
+    settings[key] = value
+  },
+}
+const askAboutFirefox = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
+vi.mock('../trade-link/ask-firefox', () => ({ askAboutFirefox }))
+let allowOrigin: (origin: string | undefined) => boolean | Promise<boolean> = () => false
 let poeVersion: 1 | 2 = 2
 let gameActive = true
 
@@ -52,9 +61,19 @@ vi.mock('../profiles/profile-settings', () => ({
 vi.mock('../trade-link/foreground', () => ({ allowForeground: vi.fn() }))
 vi.mock('../app-window', () => ({ getAppWindow: () => appWin }))
 vi.mock('../overlay', () => ({ getOverlayWindow: () => overlayWin, isGameActive: () => gameActive }))
-vi.mock('../trade-link/server', () => ({ createLinkServer: vi.fn() }))
+vi.mock('../trade-link/server', () => ({
+  createLinkServer: (deps: { allowOrigin: typeof allowOrigin }) => {
+    allowOrigin = deps.allowOrigin
+  },
+}))
 vi.mock('../trade-link/service', () => ({
-  createTradeLinkService: (deps: { onOff: () => void; onLive: (b: LiveBatch) => void; onLinked: () => void }) => {
+  createTradeLinkService: (deps: {
+    createServer: (h: object) => void
+    onOff: () => void
+    onLive: (b: LiveBatch) => void
+    onLinked: () => void
+  }) => {
+    deps.createServer({})
     onOff = deps.onOff
     onLive = deps.onLive
     onLinked = deps.onLinked
@@ -117,6 +136,51 @@ describe('trade link handlers', () => {
     setTradeLinkEnabled(false)
     setTradeLinkEnabled(true)
     expect(fakeService.setEnabled.mock.calls).toEqual([[true], [false], [true]])
+  })
+
+  describe('Firefox installs', () => {
+    const FF = 'moz-extension://5ca1be1f-0000-4000-8000-00000000f1fe'
+
+    it('Allow is saved, and the open settings tab hears of it', async () => {
+      askAboutFirefox.mockResolvedValue(true)
+      expect(await allowOrigin(FF)).toBe(true)
+      expect(settings.tradeLinkFirefoxOrigins).toEqual([FF])
+      expect(sent.map((s) => [s.win, s.channel])).toEqual([
+        ['app', 'setting-updated'],
+        ['overlay', 'setting-updated'],
+      ])
+      expect(await allowOrigin(FF)).toBe(true)
+      expect(askAboutFirefox).toHaveBeenCalledOnce()
+    })
+
+    it('Deny saves nothing, and turning the link off and on asks again', async () => {
+      const { setTradeLinkEnabled, startTradeLink } = await import('./trade-link')
+      startTradeLink(store as never)
+      askAboutFirefox.mockResolvedValue(false)
+      expect(await allowOrigin(FF)).toBe(false)
+      expect(await allowOrigin(FF)).toBe(false)
+      expect(settings.tradeLinkFirefoxOrigins).toBeUndefined()
+      setTradeLinkEnabled(false)
+      setTradeLinkEnabled(true)
+      await allowOrigin(FF)
+      expect(askAboutFirefox).toHaveBeenCalledTimes(2)
+    })
+
+    it('removing one drops its connection, and it is not asked about straight away', async () => {
+      const { syncFirefoxOrigins } = await import('./trade-link')
+      settings.tradeLinkFirefoxOrigins = []
+      syncFirefoxOrigins([FF, 'moz-extension://other'], ['moz-extension://other'])
+      expect(fakeService.disconnect.mock.calls).toEqual([[FF]])
+      expect(await allowOrigin(FF)).toBe(false)
+      expect(askAboutFirefox).not.toHaveBeenCalled()
+    })
+
+    it('a broken setting counts as an empty list', async () => {
+      settings.tradeLinkFirefoxOrigins = 'junk'
+      askAboutFirefox.mockResolvedValue(true)
+      expect(await allowOrigin(FF)).toBe(true)
+      expect(settings.tradeLinkFirefoxOrigins).toEqual([FF])
+    })
   })
 
   it('stopTradeLink stops the service', async () => {

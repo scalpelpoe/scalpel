@@ -20,10 +20,7 @@ export default defineContentScript({
       loadSidebar: () => requestSidebar(send),
       requestSelectors: () => requestSelectors(send),
       rebuildQuery: (game, title) => requestRebuild(send, game, title),
-      // Firefox has no link yet, so its build leaves the port code out.
-      connectLink: import.meta.env.FIREFOX
-        ? undefined
-        : () => toPagePort(chrome.runtime.connect({ name: LINK_PORT_NAME })),
+      connectLink: () => toPagePort(chrome.runtime.connect({ name: LINK_PORT_NAME })),
     })
   },
 })

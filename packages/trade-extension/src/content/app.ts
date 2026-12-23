@@ -112,8 +112,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   }))
 
   // Only trade pages link to Scalpel: the link starts when the route reaches one and stops when it leaves.
-  // Firefox has no link yet: its store review questions are open, and Scalpel refuses its origin anyway.
-  const connectLink = import.meta.env.FIREFOX ? undefined : deps.connectLink
+  const { connectLink } = deps
   let link: ReturnType<typeof startPageLink> | null = null
   let live: ReturnType<typeof createLiveReporter> | null = null
   if (connectLink) {

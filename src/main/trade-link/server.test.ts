@@ -349,6 +349,22 @@ describe('createLinkServer', () => {
     expect(await server.start()).toBe(a)
   })
 
+  it('disconnect() drops only the connections from that origin', async () => {
+    const OTHER = 'moz-extension://5ca1be1f-0000-4000-8000-00000000f1fe'
+    const { server, onConnect, onDisconnect } = make({ allowOrigin: () => true })
+    const port = (await server.start())!
+    const a = connect(port)
+    const b = connect(port, OTHER)
+    await Promise.all([a.opened, b.opened])
+    a.ws.send(HELLO)
+    b.ws.send(HELLO.replace('c1', 'c2'))
+    await until(() => onConnect.mock.calls.length === 2)
+    server.disconnect(OTHER)
+    await b.closed
+    expect(onDisconnect.mock.calls.map(([c]) => c.clientId)).toEqual(['c2'])
+    expect(server.clients().map((c) => c.clientId)).toEqual(['c1'])
+  })
+
   it('survives a client that vanishes while allowOrigin is pending', async () => {
     let release: (ok: boolean) => void = () => {}
     const allowOrigin = vi.fn(() => new Promise<boolean>((resolve) => (release = resolve)))

@@ -3,6 +3,7 @@ import { createCacheBlobStore } from '../background/blob-store'
 import { acceptLinkPort, createMessageHandler } from '../background/handler'
 import { createIconLoader } from '../background/search-icons'
 import { LEGACY_TIER_DATA_KEYS } from '../background/tiers'
+import { hasLinkConsent } from '../link/consent'
 import { createClientIdReader, createLinkClient, type SocketLike } from '../link/client'
 import { openInTradeTab } from '../link/open-tab'
 import { toPagePort } from '../link/page'
@@ -25,9 +26,7 @@ export default defineBackground(() => {
   void chrome.storage.local.remove([...LEGACY_TIER_DATA_KEYS]).catch(() => {})
   // Packaged with the extension (wxt.config), and read only when something needs search icons.
   const icons = { loadIcons: createIconLoader((game) => fetchJson(chrome.runtime.getURL(`item-icons/${game}.json`))) }
-  // Firefox has no link yet: its store review questions about a local socket are open, and Scalpel refuses
-  // moz-extension origins anyway. The build drops the link code entirely there.
-  const checkLink = import.meta.env.FIREFOX ? async () => false : startLink(kv)
+  const checkLink = startLink(kv)
   chrome.runtime.onMessage.addListener(
     createMessageHandler({
       runtimeId: chrome.runtime.id,
@@ -51,7 +50,22 @@ function startLink(kv: KeyValueStore): () => Promise<boolean> {
     version: chrome.runtime.getManifest().version,
     openUrl: (url) =>
       openInTradeTab(url, chrome.tabs, (windowId) => chrome.windows.update(windowId, { focused: true })),
+    ...(import.meta.env.FIREFOX
+      ? {
+          allowed: hasLinkConsent,
+          // Firefox stops the background after 30 s without an extension API call, socket or not.
+          keepAlive: () => void chrome.runtime.getPlatformInfo(),
+          // Scalpel holds the connection while it asks the user about a new Firefox. Shorter than those 30 s.
+          welcomeMs: 25_000,
+        }
+      : {}),
   })
+  if (import.meta.env.FIREFOX) {
+    chrome.permissions.onAdded.addListener(() => void link.checkConnected())
+    chrome.permissions.onRemoved.addListener(() => {
+      void hasLinkConsent().then((ok) => ok || link.close())
+    })
+  }
   chrome.runtime.onConnect.addListener((port) => {
     acceptLinkPort(port, chrome.runtime.id, (p) => link.addPage(toPagePort(p)))
   })

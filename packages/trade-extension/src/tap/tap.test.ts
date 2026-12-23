@@ -337,15 +337,6 @@ describe('installTap live socket', () => {
     expect(post.mock.calls).toEqual([[message()]])
   })
 
-  it("leaves the page's WebSocket alone in the Firefox build, which has no link to Scalpel", () => {
-    vi.stubEnv('FIREFOX', 'true')
-    const { win, Socket, post, open } = setup()
-    vi.unstubAllEnvs()
-    expect(win.WebSocket).toBe(Socket)
-    open(LIVE)
-    expect(post).not.toHaveBeenCalled()
-  })
-
   it('also takes a URL object and the PoE1 path', () => {
     const { post, open } = setup()
     open(new URL('wss://www.pathofexile.com/api/trade/live/Standard/Ab12'))

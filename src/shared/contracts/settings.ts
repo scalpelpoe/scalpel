@@ -75,6 +75,8 @@ export interface AppSettings {
   tradeNeverAutoSearch?: boolean
   /** Talk to the Scalpel Trade browser extension over a loopback link. */
   tradeLinkEnabled: boolean
+  /** The Firefox installs the user allowed: `moz-extension://` origins, one random id per install. */
+  tradeLinkFirefoxOrigins: string[]
   /** Take the new live-search results the extension reports. */
   liveNotifyEnabled: boolean
   liveNotifySound: boolean

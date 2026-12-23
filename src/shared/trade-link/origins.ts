@@ -10,3 +10,11 @@ const PINNED = new Set([DEV_EXTENSION_ID, ...STORE_EXTENSION_IDS].map((id) => `c
 export function isPinnedOrigin(origin: string | undefined): boolean {
   return origin !== undefined && PINNED.has(origin)
 }
+
+/** An extension in Firefox, which gives every install its own random id. Any extension there has one. */
+export function isFirefoxOrigin(origin: string | undefined): origin is string {
+  return (
+    origin !== undefined &&
+    /^moz-extension:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(origin)
+  )
+}

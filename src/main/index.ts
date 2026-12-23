@@ -177,6 +177,7 @@ const store = new Store<AppSettings>({
     wheelClickEnabled: false,
     wheelClickToggleKey: 'CapsLock',
     tradeLinkEnabled: true,
+    tradeLinkFirefoxOrigins: [],
     liveNotifyEnabled: true,
     liveNotifySound: true,
     liveNotifyVolume: LIVE_VOLUME_DEFAULT,

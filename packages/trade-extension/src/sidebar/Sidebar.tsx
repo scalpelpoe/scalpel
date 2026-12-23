@@ -110,7 +110,7 @@ function Panel({ page, bookmarks }: { page: SidebarPage; bookmarks?: BookmarksPa
         </h1>
       </header>
       {/* Firefox has no link to Scalpel. */}
-      {!import.meta.env.FIREFOX && <LiveSearchMute />}
+      <LiveSearchMute />
       {failing.length > 0 && (
         <div className="px-4 pt-[8px]">
           <Banner tone="warn">{t('health_banner', { features: failing.map(featureName).join(', ') })}</Banner>

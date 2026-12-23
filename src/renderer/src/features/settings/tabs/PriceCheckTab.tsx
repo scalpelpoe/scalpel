@@ -12,6 +12,7 @@ import {
   getStatusOptions,
   getTimelessSearchOptions,
 } from '@renderer/shared/trade-settings'
+import { RemoveButton } from '@renderer/components/RemoveButton'
 import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectBox'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { m } from '@shared/paraglide/messages.js'
@@ -27,6 +28,7 @@ interface Props {
 export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Props): JSX.Element {
   // Each of these only does something while the ones before it are on.
   const linkOn = settings.tradeLinkEnabled ?? true
+  const firefoxOrigins = settings.tradeLinkFirefoxOrigins ?? []
   const notifyOn = linkOn && (settings.liveNotifyEnabled ?? true)
   const soundOn = notifyOn && (settings.liveNotifySound ?? true)
   const volume = clampLiveVolume(settings.liveNotifyVolume)
@@ -175,6 +177,28 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           checked={linkOn}
           onChange={(val) => update('tradeLinkEnabled', val)}
         />
+        {firefoxOrigins.length > 0 && (
+          <ul className="flex flex-col gap-[4px] list-none m-0 p-0">
+            {firefoxOrigins.map((origin) => {
+              // Firefox's own random id for the install. The start is enough to tell two apart.
+              const id = origin.replace('moz-extension://', '').slice(0, 8)
+              return (
+                <li key={origin} className="setting-box !cursor-default">
+                  {m.settings_pc_trade_link_firefox({ id })}
+                  <RemoveButton
+                    label={m.settings_pc_trade_link_disconnect({ id })}
+                    onClick={() =>
+                      update(
+                        'tradeLinkFirefoxOrigins',
+                        firefoxOrigins.filter((o) => o !== origin),
+                      )
+                    }
+                  />
+                </li>
+              )
+            })}
+          </ul>
+        )}
         <SettingToggleBox
           label={m.settings_pc_live_notify()}
           checked={settings.liveNotifyEnabled ?? true}

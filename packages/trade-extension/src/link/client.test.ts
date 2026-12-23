@@ -1,7 +1,7 @@
 import { type Handoff, LINK_PING_MS, LINK_PORTS, LINK_VERSION, type LiveListing } from '@shared/trade-link/protocol'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryStorage } from '../storage/memory-kv'
-import { createClientIdReader, createLinkClient, type PagePort, type SocketLike } from './client'
+import { createClientIdReader, createLinkClient, type LinkClientDeps, type PagePort, type SocketLike } from './client'
 
 const WELCOME = JSON.stringify({ type: 'welcome', app: 'scalpel', v: LINK_VERSION, version: '1.0.0' })
 const OPEN_URL = 'https://www.pathofexile2.com/trade/search/Dawn/abc'
@@ -47,7 +47,7 @@ function fakePage() {
 
 const flush = () => vi.advanceTimersByTimeAsync(0)
 
-function setup() {
+function setup(over: Partial<LinkClientDeps> = {}) {
   const sockets: FakeSocket[] = []
   const deps = {
     openSocket: vi.fn((url: string): SocketLike => {
@@ -59,7 +59,7 @@ function setup() {
     version: '0.1.0',
     openUrl: vi.fn(async () => true),
   }
-  const client = createLinkClient(deps)
+  const client = createLinkClient({ ...deps, ...over })
   const last = () => sockets[sockets.length - 1]
   const welcome = async (s = last()) => {
     s.onmessage?.({ data: WELCOME })
@@ -85,6 +85,62 @@ async function refuseAll(sockets: FakeSocket[]) {
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
+
+describe('link client: in Firefox', () => {
+  it('opens no socket until the user allows it', async () => {
+    let ok = false
+    const { client, sockets, welcome } = setup({ allowed: async () => ok })
+    client.addPage(fakePage().port)
+    await flush()
+    expect(await client.checkConnected()).toBe(false)
+    expect(sockets).toHaveLength(0)
+    ok = true
+    const check = client.checkConnected()
+    await flush()
+    await welcome()
+    expect(await check).toBe(true)
+  })
+
+  it('a check that fails counts as no', async () => {
+    const { client, sockets } = setup({ allowed: () => Promise.reject(new Error('gone')) })
+    expect(await client.checkConnected()).toBe(false)
+    expect(sockets).toHaveLength(0)
+  })
+
+  it('an OK taken back while Scalpel asks its question: no hello', async () => {
+    let ok = true
+    const { client, last, welcome } = setup({ allowed: async () => ok })
+    client.addPage(fakePage().port)
+    await flush()
+    ok = false
+    const first = await welcome(last())
+    expect(first.sent).toEqual([])
+    expect(first.closed).toBe(true)
+  })
+
+  it('close() drops the link', async () => {
+    const { client, linked } = setup()
+    const { socket } = await linked()
+    client.close()
+    expect(socket.closed).toBe(true)
+  })
+
+  it('waits as long as welcomeMs for the user to answer Scalpel', async () => {
+    const { client, sockets, welcome } = setup({ welcomeMs: 25_000 })
+    client.addPage(fakePage().port)
+    await vi.advanceTimersByTimeAsync(24_000)
+    expect(sockets).toHaveLength(1)
+    expect((await welcome()).types()).toEqual(['hello'])
+  })
+
+  it('keeps the background awake with every ping', async () => {
+    const keepAlive = vi.fn()
+    const { linked } = setup({ keepAlive })
+    await linked()
+    await vi.advanceTimersByTimeAsync(LINK_PING_MS * 2)
+    expect(keepAlive).toHaveBeenCalledTimes(2)
+  })
+})
 
 describe('link client: connecting', () => {
   it('connects when the first trade page opens and says hello', async () => {

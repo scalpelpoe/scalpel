@@ -32,14 +32,22 @@ export interface LinkClientDeps {
   version: string
   openUrl(url: string): Promise<boolean>
   ports?: readonly number[]
+  /** Whether the user lets us link (Firefox asks first). Nothing connects until it says so. Absent = yes. */
+  allowed?(): Promise<boolean>
+  /** Called with every ping, for a browser that doesn't count an open socket as activity. */
+  keepAlive?(): void
+  /** How long a port gets to say `welcome` (default 1.5 s). */
+  welcomeMs?: number
 }
 export interface TradeLinkClient {
   addPage(port: PagePort): void
   /** Connects if needed and answers once it knows (at most 2 s). */
   checkConnected(): Promise<boolean>
+  /** Drops the link, for when the user takes their OK back. */
+  close(): void
 }
 
-/** How long a port gets to say `welcome`. */
+/** How long a port gets to say `welcome`, unless `welcomeMs` says otherwise. */
 const WELCOME_MS = 1_500
 /** Shortest time between two attempts that a page asks for. */
 const RETRY_MS = 5_000
@@ -101,6 +109,7 @@ export function createLinkClient(deps: LinkClientDeps): TradeLinkClient {
   /** Live results not sent yet, by search. The timer is null once their time is up and they only wait for a link. */
   const live = new Map<string, { batch: LiveBatch; timer: ReturnType<typeof setTimeout> | null }>()
 
+  const allowed = async () => !deps.allowed || (await deps.allowed().catch(() => false))
   const wanted = () => pages.size > 0 || checks > 0 || lingerTimer !== null
 
   function stopLinger(): void {
@@ -215,7 +224,10 @@ export function createLinkClient(deps: LinkClientDeps): TradeLinkClient {
   function adopt(socket: SocketLike): void {
     const l: Link = {
       socket,
-      ping: setInterval(() => send(l, encode({ type: 'ping' })), LINK_PING_MS),
+      ping: setInterval(() => {
+        deps.keepAlive?.()
+        send(l, encode({ type: 'ping' }))
+      }, LINK_PING_MS),
     }
     link = l
     socket.onclose = () => drop(l)
@@ -247,13 +259,15 @@ export function createLinkClient(deps: LinkClientDeps): TradeLinkClient {
         discard(socket)
         resolve(false)
       }
-      let timer = setTimeout(fail, WELCOME_MS)
+      let timer = setTimeout(fail, deps.welcomeMs ?? WELCOME_MS)
 
       const sayHello = async () => {
         try {
           const clientId = await deps.clientId()
+          // Again, as the answer may have changed while Scalpel asked its own question.
+          const ok = await allowed()
           if (settled) return
-          if (!wanted()) {
+          if (!ok || !wanted()) {
             fail()
             return
           }
@@ -282,6 +296,7 @@ export function createLinkClient(deps: LinkClientDeps): TradeLinkClient {
   }
 
   async function tryPorts(): Promise<boolean> {
+    if (deps.allowed && !(await allowed())) return false
     for (const port of ports) {
       if (!wanted()) return false
       if (await tryPort(port)) return link !== null
@@ -360,6 +375,10 @@ export function createLinkClient(deps: LinkClientDeps): TradeLinkClient {
         checks--
         dropIfUnwanted()
       }
+    },
+
+    close() {
+      if (link) drop(link)
     },
   }
 }

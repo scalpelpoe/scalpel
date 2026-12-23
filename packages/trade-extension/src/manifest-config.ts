@@ -19,13 +19,14 @@ export function originPatterns(matches: readonly string[]): string[] {
 }
 
 /**
- * AMO requires `data_collection_permissions` on new extensions (Firefox 140+ reads it). The extension
- * sends nothing about the user anywhere: it only fetches public price and tier data.
+ * AMO requires `data_collection_permissions` on new extensions (Firefox 140+ reads it). Nothing leaves the
+ * computer. `websiteContent` is for the link to the Scalpel app: Mozilla counts data passed to another program
+ * too. It is optional, so the user says yes in the popup first (src/link/consent.ts).
  */
 export const FIREFOX_GECKO = {
   id: 'scalpel-trade@fourth.party',
   strict_min_version: '140.0',
-  data_collection_permissions: { required: ['none'] },
+  data_collection_permissions: { required: ['none'], optional: ['websiteContent'] },
 } as const
 
 /**
@@ -35,6 +36,12 @@ export const FIREFOX_GECKO = {
  */
 export const DEV_MANIFEST_KEY =
   'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxeOF65rKi2qnHwb59+HkmosuudWs5uShg6N+eGj12Ib3dq/DGh427pjhVP7EMEyep8cAgnCJ3WqbmSDCzSn9eAdTGii3+u/d7a5hd9/aOuPk52cA4IhHeX8iG2X1ZZ8d8yGXJ0rHQXM2TE3oiWCs3mtqsYioFv8G2m2QQ9Bo2Grzx0zC8MfJY7GhwzxU7UZ924uA9q5WI363k1sgch2RrbAZkOkJTVUWy/oRtN7SyvnnKeONyuQM+Rr9iDLoqAx2ISHaVYIjFkAnhikonOhOEr3FYIRjR3X8twEb8CoyCqTTb1LRKPaKWqg71vMel48K2z1b6tCttx5MODNmR5sdNQIDAQAB'
+
+/**
+ * Firefox's default policy adds `upgrade-insecure-requests`, which turns the link's ws://127.0.0.1 into wss://
+ * and breaks it. This is that default without it.
+ */
+export const FIREFOX_CSP = "script-src 'self'; object-src 'self';"
 
 /** The manifest fields wxt.config adds (WXT fills in name, version, entrypoints). */
 export function manifestFor(browser: string, mode: string) {
@@ -52,6 +59,11 @@ export function manifestFor(browser: string, mode: string) {
     ],
     ...(browser !== 'firefox' ? { minimum_chrome_version: '116' } : {}),
     ...(browser !== 'firefox' && mode !== 'store' ? { key: DEV_MANIFEST_KEY } : {}),
-    ...(browser === 'firefox' ? { browser_specific_settings: { gecko: FIREFOX_GECKO } } : {}),
+    ...(browser === 'firefox'
+      ? {
+          browser_specific_settings: { gecko: FIREFOX_GECKO },
+          content_security_policy: { extension_pages: FIREFOX_CSP },
+        }
+      : {}),
   }
 }

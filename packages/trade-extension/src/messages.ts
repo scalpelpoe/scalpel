@@ -206,6 +206,8 @@ export const messages = {
   popup_open_poe2: 'Open the PoE2 trade site',
   popup_connected: 'Connected to Scalpel',
   popup_not_connected: 'Works with the Scalpel app',
+  popup_connect: 'Connect to Scalpel',
+  popup_allow_hint: 'Start Scalpel. If it asks about Firefox, click Allow.',
 } as const
 
 export type MessageKey = keyof typeof messages

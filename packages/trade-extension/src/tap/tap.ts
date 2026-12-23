@@ -165,8 +165,7 @@ export function installTap(win: Window, rawPost: (m: TapMessage | LookupAnswer) 
 
   // A Proxy keeps the statics, instanceof and subclassing of the real constructor.
   const sockets = win as Window & typeof globalThis
-  // Only the link to Scalpel uses it, and the Firefox build has none.
-  const OrigSocket = import.meta.env.FIREFOX ? undefined : sockets.WebSocket
+  const OrigSocket = sockets.WebSocket
   // Not the socket's own method: a page subclass may override it, and its constructor hasn't finished yet.
   const listen = sockets.EventTarget?.prototype.addEventListener
   /** The newest live socket, open or not. */

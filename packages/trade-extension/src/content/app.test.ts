@@ -234,19 +234,6 @@ describe('content app lifecycle (R31)', () => {
     expect(linkPort.postMessage).toHaveBeenCalledOnce()
   })
 
-  it('never links on Firefox, which has no link yet', async () => {
-    vi.stubEnv('FIREFOX', 'true')
-    history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
-    connectLink.mockClear()
-    start(fakeBundle().load)
-    await flush()
-    history.pushState({}, '', '/trade/search/poe2/Standard/def')
-    window.dispatchEvent(new Event('focus'))
-    expect(connectLink).not.toHaveBeenCalled()
-    // The rest of the page still runs.
-    expect(host()).not.toBeNull()
-  })
-
   describe('live search', () => {
     const SOCKET_PATH = '/api/trade2/live/poe2/Standard/abc'
     /** The page-world tap speaking. */
@@ -415,18 +402,6 @@ describe('content app lifecycle (R31)', () => {
         expect(posted()).toHaveLength(1)
         expect(posted()[0].listings).toMatchObject([{ id: 'd' }])
       })
-    })
-
-    it('says nothing on Firefox', async () => {
-      vi.stubEnv('FIREFOX', 'true')
-      history.replaceState({}, '', '/trade/search/poe2/Standard/abc/live')
-      linkPort.postMessage.mockClear()
-      start(fakeBundle().load)
-      await flush()
-      socketOpens()
-      fetched('c')
-      await flush()
-      expect(linkPort.postMessage).not.toHaveBeenCalled()
     })
   })
 

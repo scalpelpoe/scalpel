@@ -25,6 +25,8 @@ export interface TradeLinkService {
   handoff(h: Handoff): void
   /** Opens a search URL built in main, in any linked browser. False when nothing could open it. */
   openSearch(url: string): Promise<boolean>
+  /** Drops the browser with this origin. It can come back if its origin is still allowed. */
+  disconnect(origin: string): void
 }
 
 /** How long the linked browser gets to say it opened the search before the default browser does. */
@@ -175,5 +177,6 @@ export function createTradeLinkService(deps: TradeLinkServiceDeps): TradeLinkSer
 
     handoff,
     openSearch,
+    disconnect: (origin) => server?.disconnect(origin),
   }
 }

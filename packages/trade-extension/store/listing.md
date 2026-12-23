@@ -23,8 +23,6 @@ Chrome and Edge take this from the manifest. Paste it into Firefox.
 
 ### Description
 
-Leave out the "With the Scalpel app" part for Firefox. The Firefox version doesn't have it yet.
-
 ```
 Scalpel Trade adds a sidebar and extra listing info to the official Path of Exile trade site. It works with PoE1 and PoE2.
 
@@ -102,7 +100,7 @@ While a trade page or the popup is open, the extension also tries to connect to 
 
 ## Firefox
 
-- **Data collection:** none. It's set in the manifest. The Firefox build has no link to the Scalpel app.
+- **Data collection:** none required, website content optional. It's set in the manifest.
 - **Source code:** required, because the code is bundled. Upload the whole repository: `git archive --format=zip -o source.zip HEAD`.
 
 **Notes for the reviewer**
@@ -120,4 +118,9 @@ How to test:
 2. The Scalpel Trade bar shows at the right edge of the page. Click the bookmark icon to open the sidebar.
 3. Make a folder, then click "Add current search".
 4. Click Pin on a listing. It shows up in the Pinned tab.
+
+Connection to our desktop app (optional, off by default):
+The popup has a "Connect to Scalpel" button. It asks for the optional "website content" data permission. Until the user agrees, the extension opens no connection.
+After that it connects to ws://127.0.0.1 (ports 37146 to 37149), where the Scalpel app listens on the same computer. It sends the new listings from the user's live searches, so Scalpel can show them in game. Nothing goes over the network. The connection is why the manifest sets its own content_security_policy: the default one would turn ws:// into wss://, and a local app has no certificate for that.
+Scalpel also asks the user before it accepts a new Firefox install. You don't need Scalpel to test the rest.
 ```

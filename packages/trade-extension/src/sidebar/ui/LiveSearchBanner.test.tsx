@@ -87,11 +87,4 @@ describe('live search banner', () => {
     go(POE1_URL)
     expect(screen.queryByText(ON)).toBeNull()
   })
-
-  it('is not in the Firefox build, which has no link to Scalpel', () => {
-    vi.stubEnv('FIREFOX', 'true')
-    render(<Sidebar env={makeStoryEnv({ url: LIVE_URL })} />)
-    expect(screen.queryByText(ON)).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Mute' })).toBeNull()
-  })
 })

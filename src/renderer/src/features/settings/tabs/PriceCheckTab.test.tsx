@@ -35,6 +35,22 @@ beforeEach(() => {
   }
 })
 
+describe('PriceCheckTab Firefox installs', () => {
+  const [a, b] = ['5ca1be1f', '6db2cf20'].map((s) => `moz-extension://${s}-0000-4000-8000-00000000f1fe`)
+
+  it('shows nothing until one is allowed', async () => {
+    await renderTab()
+    expect(screen.queryByText(/^Firefox/)).toBeNull()
+  })
+
+  it('lists each one, and its button removes only that one', async () => {
+    await renderTab({ tradeLinkFirefoxOrigins: [a, b] })
+    expect(screen.getByText('Firefox (5ca1be1f)')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect Firefox (6db2cf20)' }))
+    expect(update).toHaveBeenCalledExactlyOnceWith('tradeLinkFirefoxOrigins', [a])
+  })
+})
+
 describe('PriceCheckTab live notifications', () => {
   it('are on by default, right under the link toggle', async () => {
     await renderTab()

@@ -32,6 +32,8 @@ export interface LinkServer {
   start(): Promise<number | null>
   stop(): Promise<void>
   clients(): LinkClient[]
+  /** Drops every connection from this origin. */
+  disconnect(origin: string): void
 }
 
 const HELLO_MS = 5_000
@@ -54,6 +56,7 @@ function safe(fn: () => void): void {
 
 interface Conn {
   ws: WebSocket
+  origin: string
   client: LinkClient | null
   gone: boolean
 }
@@ -86,7 +89,7 @@ export function createLinkServer(deps: LinkServerDeps): LinkServer {
   }
 
   function attach(ws: WebSocket, origin: string): void {
-    const conn: Conn = { ws, client: null, gone: false }
+    const conn: Conn = { ws, origin, client: null, gone: false }
     conns.add(conn)
     ws.on('error', () => ws.terminate())
 
@@ -275,6 +278,14 @@ export function createLinkServer(deps: LinkServerDeps): LinkServer {
 
     clients() {
       return [...conns].flatMap((c) => (c.client && !c.gone ? [c.client] : []))
+    },
+
+    disconnect(origin) {
+      for (const conn of [...conns]) {
+        if (conn.origin !== origin) continue
+        conn.ws.terminate()
+        release(conn)
+      }
     },
   }
 }

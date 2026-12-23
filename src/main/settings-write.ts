@@ -26,7 +26,7 @@ import { dropLiveNotifyCards, getLiveNotifyOverlay, prepareLiveNotify } from './
 import { updateOnlineSyncDir } from './online-sync'
 import { refreshPrices } from './trade/prices'
 import { setUpdateChannel } from './update/updater'
-import { setTradeLinkEnabled } from './handlers/trade-link'
+import { setTradeLinkEnabled, syncFirefoxOrigins } from './handlers/trade-link'
 import { clampLiveVolume } from '@shared/trade-link/live-volume'
 import type { AppSettings, CheatSheetsSettings, GameVariant, PoeProfile, RuntimeSettings } from '@shared/types'
 import {
@@ -116,6 +116,8 @@ function sideEffect(setting: ProfileChangedSetting, prevAppSettings?: AppSetting
     setOpenSide(value as AppSettings['openSide'])
   } else if (key === 'tradeLinkEnabled') {
     setTradeLinkEnabled(value)
+  } else if (key === 'tradeLinkFirefoxOrigins') {
+    syncFirefoxOrigins(prevAppSettings?.tradeLinkFirefoxOrigins, value)
   } else if (key === 'liveNotifyEnabled') {
     if (value === false) dropLiveNotifyCards()
     else prepareLiveNotify()

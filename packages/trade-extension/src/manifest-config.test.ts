@@ -29,16 +29,23 @@ describe('manifest', () => {
     expect(manifestFor('chrome', 'production').permissions).toEqual(['storage', 'unlimitedStorage', 'scripting'])
   })
 
-  it('firefox carries the AMO gecko id and declares that it collects no data; chrome has no gecko block', () => {
+  it('firefox carries the AMO gecko id and declares the link data as optional; chrome has no gecko block', () => {
     const gecko = (
       manifestFor('firefox', 'production') as { browser_specific_settings?: { gecko: Record<string, unknown> } }
     ).browser_specific_settings?.gecko
     expect(gecko).toMatchObject({
       id: 'scalpel-trade@fourth.party',
       strict_min_version: '140.0',
-      data_collection_permissions: { required: ['none'] },
+      data_collection_permissions: { required: ['none'], optional: ['websiteContent'] },
     })
     expect('browser_specific_settings' in manifestFor('chrome', 'production')).toBe(false)
+  })
+
+  it('firefox may open the ws:// link to Scalpel: its policy never upgrades it to wss://', () => {
+    const csp = (manifestFor('firefox', 'production') as { content_security_policy?: { extension_pages: string } })
+      .content_security_policy?.extension_pages
+    expect(csp).toBe("script-src 'self'; object-src 'self';")
+    expect('content_security_policy' in manifestFor('chrome', 'production')).toBe(false)
   })
 
   it('raw.githubusercontent access is limited to the Scalpel repo, which holds every remote file we fetch', () => {

@@ -13,7 +13,12 @@ function client(clientId: string): LinkClient {
 
 function setup() {
   let handlers!: Handlers
-  const server: LinkServer = { start: vi.fn(async () => 1), stop: vi.fn(async () => {}), clients: () => [] }
+  const server: LinkServer = {
+    start: vi.fn(async () => 1),
+    stop: vi.fn(async () => {}),
+    clients: () => [],
+    disconnect: vi.fn(),
+  }
   const createServer = vi.fn((h: Handlers) => {
     handlers = h
     return server
