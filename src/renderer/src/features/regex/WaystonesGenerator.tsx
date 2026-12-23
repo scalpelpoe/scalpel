@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { AddOne, Forbid, CheckOne, Search, CloseSmall, Buy, Left } from '@icon-park/react'
 import {
+  AFFIX_BADGES,
   TAB_COLORS,
   formatModText,
   RegexCheckbox,
@@ -13,6 +14,10 @@ import {
 } from './mapmods-helpers'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { ModList } from './ModList'
+import { MapModToolbar, useMapModView } from './MapModToolbar'
+import { arrangeMapMods, groupByDanger } from './map-mod-groups'
+import { formatRewards } from './map-reward-plan'
+import type { MapAffix } from '@shared/data/regex/map-mods'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { InfoChip } from '../../shared/InfoChip'
 import { WAYSTONE_MODS, getWaystoneMods } from '@shared/data/regex/waystone-mods'
@@ -57,8 +62,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 ) {
   const key = useRegexKey()
   const activeMods = useMemo(() => getWaystoneMods(regexLang), [regexLang])
-  const prefixMods = useMemo(() => activeMods.filter((m) => m.affix === 'PREFIX'), [activeMods])
-  const suffixMods = useMemo(() => activeMods.filter((m) => m.affix === 'SUFFIX'), [activeMods])
+  const view = useMapModView()
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
   const waystoneRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
@@ -311,44 +315,56 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
     [tagState, wantMode, round10, over100],
   )
 
-  // Mod row helpers
-  // ModList runs `formatModText` on every row's text, so we pass `mod.text` through
-  // verbatim and let the canonical formatter handle both the number-collapse and
-  // the `|` -> ` - ` separator. The search filter uses the same formatter so
-  // typed substrings match the rendered text.
-  //
-  // A mod already selected in the opposite column is hidden here: a token can't be
-  // both wanted (positive match) and avoided (negated) at once, so once it's picked
-  // on one side it drops out of the other side's list. `tab === 'qualifiers'` falls
-  // through to hiding `want`, but that branch never renders a ModList so it's moot.
+  // Only the list is reordered. The regex, trade request and saved IDs keep their original order.
   const oppositeSet = tab === 'avoid' ? want : avoid
-  const visible = (m: (typeof activeMods)[number]): boolean =>
-    !oppositeSet.has(m.id) &&
-    matchesLocalizedSearch(search, formatModText(m.text), m.searchText, ENGLISH_TEXT_BY_ID.get(m.id))
-  const filteredPrefixes = prefixMods.filter(visible)
-  const filteredSuffixes = suffixMods.filter(visible)
-
   const tabColor = tab === 'avoid' ? TAB_COLORS.avoid : TAB_COLORS.want
-  const toModItem = (m: (typeof activeMods)[number]) => ({
-    id: m.id,
-    text: m.text,
-    ...(regexLang === 'tr' && m.translated === false && m.searchText
-      ? { detail: m.searchText, detailTitle: 'Türkçe arama / açıklama' }
-      : {}),
-  })
-  const prefixesGroup = {
-    label: m.regex_group_prefixes(),
-    key: 'prefixes',
-    mods: filteredPrefixes.map(toModItem),
-    color: tabColor,
+  const rewardLabels: Record<keyof WaystoneQuantities, string> = {
+    packSize: m.regex_waystone_pack_size(),
+    monsterEffectiveness: m.regex_waystone_monster_eff(),
+    monsterRarity: m.regex_waystone_monster_rarity(),
+    itemRarity: m.regex_maps_qual_rarity(),
+    dropChance: m.regex_waystone_drop_chance(),
   }
-  const suffixesGroup = {
-    label: m.regex_group_suffixes(),
-    key: 'suffixes',
-    mods: filteredSuffixes.map(toModItem),
-    color: tabColor,
-  }
-  const modGroups = [prefixesGroup, suffixesGroup].filter((g) => g.mods.length > 0)
+  const visibleMods = activeMods
+    .filter((mod) => !oppositeSet.has(mod.id))
+    .map((mod) => {
+      const affix: MapAffix = mod.affix === 'PREFIX' ? 'prefix' : 'suffix'
+      const bonuses = formatRewards(mod.rewards, rewardLabels)
+      const subtitle = regexLang === 'tr' && mod.translated === false && mod.searchText
+      return {
+        ...mod,
+        affix,
+        bonuses,
+        badges: [AFFIX_BADGES[affix]],
+        detail: subtitle ? (
+          <>
+            <span className="block" title="Türkçe arama / açıklama">
+              {subtitle}
+            </span>
+            {bonuses}
+          </>
+        ) : (
+          bonuses
+        ),
+        detailTitle: m.regex_waystone_base_bonuses_title(),
+      }
+    })
+    .filter((mod) =>
+      matchesLocalizedSearch(
+        search,
+        formatModText(mod.text),
+        mod.searchText,
+        ENGLISH_TEXT_BY_ID.get(mod.id),
+        mod.bonuses,
+        mod.rewards.itemRarity ? m.regex_waystone_iir() : undefined,
+      ),
+    )
+  const modGroups = arrangeMapMods(
+    groupByDanger(visibleMods, tab === 'want'),
+    view.grouping,
+    view.sortByReward,
+    tagState.quantities,
+  )
 
   const collapsed = tab === 'avoid' ? avoidCollapsed : wantCollapsed
   const setCollapsedForTab = tab === 'avoid' ? setAvoidCollapsed : setWantCollapsed
@@ -406,11 +422,11 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 
   // "Quantity & yield" rows: label + current value + setter. 0 = no constraint.
   const quantityRows: Array<[string, number, (n: number) => void]> = [
-    [m.regex_waystone_pack_size(), packSize, setPackSize],
-    [m.regex_waystone_monster_eff(), monsterEffectiveness, setMonsterEffectiveness],
-    [m.regex_waystone_monster_rarity(), monsterRarity, setMonsterRarity],
+    [rewardLabels.packSize, packSize, setPackSize],
+    [rewardLabels.monsterEffectiveness, monsterEffectiveness, setMonsterEffectiveness],
+    [rewardLabels.monsterRarity, monsterRarity, setMonsterRarity],
     [m.regex_waystone_iir(), itemRarity, setItemRarity],
-    [m.regex_waystone_drop_chance(), dropChance, setDropChance],
+    [rewardLabels.dropChance, dropChance, setDropChance],
   ]
 
   return (
@@ -585,27 +601,13 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
             })}
           </div>
 
-          {tab === 'want' && (
-            <div
-              className="flex items-center gap-[6px] px-3 py-[6px] border-b border-border"
-              style={{ background: 'var(--bg-solid)' }}
-            >
-              <div className="flex-1" />
-              <div className="flex justify-end gap-[6px]">
-                <FilterChip
-                  label={m.regex_match_any()}
-                  active={wantMode === 'any'}
-                  onClick={() => setWantMode('any')}
-                  color={TAB_COLORS.want}
-                />
-                <FilterChip
-                  label={m.regex_match_all()}
-                  active={wantMode === 'all'}
-                  onClick={() => setWantMode('all')}
-                  color={TAB_COLORS.want}
-                />
-              </div>
-            </div>
+          {(tab === 'avoid' || tab === 'want') && (
+            <MapModToolbar
+              {...view}
+              dangerTitle={m.regex_waystone_danger_title()}
+              wantMode={tab === 'want' ? wantMode : undefined}
+              setWantMode={setWantMode}
+            />
           )}
 
           {tab === 'qualifiers' && (

@@ -16,6 +16,10 @@ Scalpel includes the following third-party software and data:
 
 - Scalpel matches the [RePoE modifier data](https://repoe-fork.github.io/) to poe.re modifier IDs to display base map bonuses. The bundled table is `src/shared/data/regex/map-rewards.json`.
 
+### ExileData waystone modifiers
+
+- Scalpel matches [ExileData PoE2 modifiers](https://docs.exiledata.dev/downloads) to poe2.re affixes to display base waystone bonuses. The bundled table is `src/shared/data/regex/waystone-rewards.json`. Scalpel assigns its own danger estimates.
+
 ### poe.ninja
 
 - Source: https://poe.ninja

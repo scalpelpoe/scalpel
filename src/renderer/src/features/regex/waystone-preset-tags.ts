@@ -1,6 +1,8 @@
 import type { WaystoneMod } from '@shared/data/regex/waystone-mods'
 import { WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
+import { DANGER_COLORS } from '@shared/data/regex/map-mods'
 import type { RegexPresetTag } from '@shared/types'
+import type { WaystoneQuantities } from './waystone-engine'
 import { TAB_COLORS } from './mapmods-helpers'
 
 /** Hand-curated short tag names per waystone mod, keyed by the unique regex token
@@ -75,13 +77,7 @@ interface PresetTagState {
   delirious: boolean
   anyPack: boolean
   /** "Quantity & yield" thresholds (0/null = unset). */
-  quantities: {
-    packSize: number | null
-    monsterEffectiveness: number | null
-    monsterRarity: number | null
-    itemRarity: number | null
-    dropChance: number | null
-  }
+  quantities: WaystoneQuantities
   wantValues: Record<number, number>
   avoidValues: Record<number, number>
 }
@@ -155,22 +151,17 @@ export function generateWaystonePresetTags(state: PresetTagState): RegexPresetTa
     tags.push({ text: '+pack', color: TAB_COLORS.qualifiers, source: 'qualifier', sourceId: 'anyPack' })
   }
 
-  // Avoid (suffix) tags
-  for (const id of state.avoid) {
-    const mod = WAYSTONE_MODS.find((m) => m.id === id)
-    if (!mod) continue
-    const v = state.avoidValues[id]
-    const text = v ? `${getWaystoneModTag(mod)}>=${v}` : getWaystoneModTag(mod)
-    tags.push({ text, color: TAB_COLORS.avoid, source: 'avoid', sourceId: id })
-  }
-
-  // Want (prefix) tags
-  for (const id of state.want) {
-    const mod = WAYSTONE_MODS.find((m) => m.id === id)
-    if (!mod) continue
-    const v = state.wantValues[id]
-    const text = v ? `${getWaystoneModTag(mod)}>=${v}` : getWaystoneModTag(mod)
-    tags.push({ text, color: TAB_COLORS.want, source: 'want', sourceId: id })
+  // Either affix can be selected on either tab. Match the danger colours in the picker.
+  for (const source of ['avoid', 'want'] as const) {
+    const values = source === 'avoid' ? state.avoidValues : state.wantValues
+    for (const id of state[source]) {
+      const mod = WAYSTONE_MODS.find((m) => m.id === id)
+      if (!mod) continue
+      const v = values[id]
+      const text = v ? `${getWaystoneModTag(mod)}>=${v}` : getWaystoneModTag(mod)
+      const color = mod.danger ? DANGER_COLORS[mod.danger] : TAB_COLORS[source]
+      tags.push({ text, color, source, sourceId: id })
+    }
   }
 
   return tags

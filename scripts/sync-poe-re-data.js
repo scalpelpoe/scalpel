@@ -23,6 +23,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { syncMapRewards } = require('./build-map-rewards')
+const { syncWaystoneRewards } = require('./build-waystone-rewards')
 
 const ORIGIN = 'https://data.poe.re'
 const OUTPUT_DIR = path.join(__dirname, '..', 'src', 'shared', 'data', 'regex', 'vendor')
@@ -414,6 +415,7 @@ export const relicRegex: RelicRegex[] = ${JSON.stringify(mods, null, 2)}
   },
 }
 
+const WAYSTONE_SOURCE = 'waystone/Generated.Waystone.ENGLISH.min.json'
 const TARGETS = [
   ...LANGUAGES.map(mapModsTarget),
   gemsTarget,
@@ -424,7 +426,7 @@ const TARGETS = [
     dir: 'waystones',
     typeName: 'WaystoneRegex',
     constName: 'waystoneRegex',
-    from: 'waystone/Generated.Waystone.ENGLISH.min.json',
+    from: WAYSTONE_SOURCE,
   }),
   affixTokenTarget({
     dir: 'tablets',
@@ -514,6 +516,18 @@ async function sync() {
       sha256: english.sha256,
       force: FORCE,
       userAgent: USER_AGENT,
+      get,
+    })
+  }
+  const waystones = files[`poe2/${WAYSTONE_SOURCE}`]
+  if (waystones) {
+    const pinned = existingIds('waystones/Waystone.Gen.ts')
+    await syncWaystoneRewards({
+      patch: waystones.patch,
+      tokenUrl: `${ORIGIN}/generated/poe2/${waystones.patch}/${WAYSTONE_SOURCE}`,
+      sha256: waystones.sha256,
+      pinnedId: (token) => pinned.get(collapse(parseAffixToken(token).name)),
+      force: FORCE,
       get,
     })
   }
