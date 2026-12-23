@@ -2,7 +2,7 @@ import { getPoeVersion } from '@main/game-state'
 import { isBossInvitation } from './maps'
 import { isPremiumMod } from './premium'
 import { attachTierLadder } from './tier-attach'
-import { BENEFICIAL_NEGATIVE_KEYWORDS } from '@shared/data/trade/beneficial-negatives'
+import { isBeneficialNegativeMod } from '@shared/data/trade/beneficial-negatives'
 import { isClusterJewel } from '@shared/poe-item'
 import type { ModTier } from '@shared/data/tiers/types'
 import { modSourceForAffix } from '@shared/data/tiers/mod-sources'
@@ -414,7 +414,7 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
       // while truly negative mods (e.g. "-50% to Lightning Resistance") use max. Some keywords mark
       // the negative as beneficial (more negative = better, use max). Shared with buildTabletFilters.
       const isNegative = matched.value != null && matched.value < 0
-      const isBeneficialNegative = isNegative && BENEFICIAL_NEGATIVE_KEYWORDS.some((p) => p.test(mod))
+      const isBeneficialNegative = isNegative && isBeneficialNegativeMod(mod)
       const bounds = computeValueBounds({ value: matched.value, pct, isBeneficialNegative, isFixedValue })
       let minValue = bounds.min
       // For uniques, don't default below the mod's minimum possible roll unless the item's actual

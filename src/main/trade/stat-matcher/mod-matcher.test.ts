@@ -7,7 +7,7 @@ vi.mock('electron', () => ({
   },
 }))
 
-import { _setStatEntriesForTests, matchModToStat } from '../stat-matcher'
+import { _setStatEntriesForTests, matchItemMods, matchModToStat } from '../stat-matcher'
 
 describe('matchModToStat result cache', () => {
   it('returns the correct match and isolates callers from mutating the cached copy', () => {
@@ -119,5 +119,54 @@ describe('matchModToStat PoE2 wording differences', () => {
       ['stat_3386297724', 'Notable Passive Skills in Radius also grant #% of Skill Mana Costs Converted to Life Costs'],
     )
     expect(matchModToStat('Skill Mana Costs Converted to Life Costs')?.statId).toBe('explicit.stat_2480498143')
+  })
+
+  it.each([4, 10])('keeps the fixed number apart when a 100%% roll is not printed (%i seconds)', (seconds) => {
+    seed(
+      ['stat_4', '#% chance to gain Onslaught for 4 seconds on Kill'],
+      ['stat_10', '#% chance to gain Onslaught for 10 seconds on Kill'],
+    )
+    expect(matchModToStat(`Gain Onslaught for ${seconds} seconds on Kill`)?.statId).toBe(`explicit.stat_${seconds}`)
+  })
+
+  it('negates a "Lose N" roll when the stat only mentions "lose" later on', () => {
+    seed(['stat_305634887', 'Recover #% of Life when you lose a Spirit Charge'])
+    expect(matchModToStat('Lose 5% of Life when you lose a Spirit Charge')?.value).toBe(-5)
+  })
+})
+
+describe('negative roll search bounds', () => {
+  const rowFor = (text: string, mod: string) => {
+    _setStatEntriesForTests([{ id: 'explicit.stat_row', text, type: 'explicit' }])
+    return matchItemMods([mod], [], undefined, {
+      sockets: '',
+      linkedSockets: 0,
+      quality: 0,
+      itemLevel: 80,
+      baseType: '',
+      rarity: 'Unique',
+      itemClass: 'Wands',
+      gemLevel: 0,
+      corrupted: false,
+      mirrored: false,
+    }).find((f) => f.id === 'explicit.stat_row')
+  }
+
+  it('treats "Lose N Life per enemy killed" as a downside despite the word "enemy"', () => {
+    expect(rowFor('Gain # Life per enemy killed', 'Lose 10 Life per enemy killed')).toMatchObject({
+      value: -10,
+      min: -11,
+      max: null,
+      enabled: false,
+    })
+  })
+
+  it('treats "Take N% less Damage" as a benefit', () => {
+    expect(
+      rowFor(
+        'Alternating every 5 seconds:\nTake #% more Damage from Hits\nTake #% more Damage over time',
+        'Alternating every 5 seconds:\nTake 40% less Damage from Hits\nTake 40% less Damage over time',
+      ),
+    ).toMatchObject({ value: -40, min: null, max: -40, enabled: true })
   })
 })

@@ -3,7 +3,7 @@
  * Mods matching these go in `max` in the trade query.
  * Everything else negative defaults to `min` (less negative = better).
  */
-export const BENEFICIAL_NEGATIVE_KEYWORDS = [
+const BENEFICIAL_NEGATIVE_KEYWORDS = [
   /\bon you\b/i,
   /\bto you\b/i,
   /\byou take\b/i,
@@ -18,4 +18,15 @@ export const BENEFICIAL_NEGATIVE_KEYWORDS = [
   // so a "reduced Tribute" cost roll is a beneficial negative (more reduction = better).
   // Scoped to "costs ... Tribute" so "grant reduced Tribute" (detrimental) is excluded.
   /\bcosts\b[^\n]*\btribute\b/i,
+  // Keeper of the Arc: "Take 40% less Damage from Hits". Multi-line, so any line may start it.
+  /^take \d+(?:\.\d+)?% less\b/im,
 ]
+
+/** "Lose N ..." is always a downside, even when it names an enemy: Cursecarver's
+ *  "Lose 10 Life per enemy killed" would otherwise hit the enemy keyword above. */
+const LOSE_MOD = /^lose \d/i
+
+/** True when a negative roll of this mod is good for the player. */
+export function isBeneficialNegativeMod(modText: string): boolean {
+  return !LOSE_MOD.test(modText) && BENEFICIAL_NEGATIVE_KEYWORDS.some((p) => p.test(modText))
+}
