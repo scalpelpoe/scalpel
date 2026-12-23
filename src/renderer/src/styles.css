@@ -350,7 +350,10 @@ button.panel-resize-both.left-0 {
 .compact-price .exchange-rate-chip:not(:hover) .exchange-rate-tooltip {
   display: none !important;
 }
+/* Positioned so the badges' screen-reader text scrolls with its row. Otherwise
+   it counts towards the workspace, which then gets a second scrollbar. */
 .regex-workspace > .overflow-y-auto {
+  position: relative;
   min-height: 12em;
 }
 .regex-workspace > :not(.flex-1) {
@@ -359,14 +362,12 @@ button.panel-resize-both.left-0 {
 .regex-workspace > div > div:has(> button[aria-pressed]) {
   flex-wrap: wrap;
 }
-@container regex (height < 42em) {
-  .regex-workspace .sticky-group-header {
-    position: static;
-  }
-  .regex-workspace > .overflow-y-auto {
-    flex: none;
-    overflow: visible;
-  }
+.compact-regex .regex-workspace .sticky-group-header {
+  position: static;
+}
+.compact-regex .regex-workspace > .overflow-y-auto {
+  flex: none;
+  overflow: visible;
 }
 .readable-ui button.panel-resize:is(:hover, :active, :focus-visible) {
   background: transparent;
