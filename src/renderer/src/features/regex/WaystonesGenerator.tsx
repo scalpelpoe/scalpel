@@ -15,7 +15,8 @@ import {
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { ModList } from './ModList'
 import { MapModToolbar, useMapModView } from './MapModToolbar'
-import { allMapMods, arrangeMapMods, groupByDanger } from './map-mod-groups'
+import { allMapMods, arrangeMapMods } from './map-mod-groups'
+import { WaystoneRiskBadge } from './WaystoneRiskBadge'
 import { formatRewards } from './map-reward-plan'
 import type { MapAffix } from '@shared/data/regex/map-mods'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
@@ -62,7 +63,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 ) {
   const key = useRegexKey()
   const activeMods = useMemo(() => getWaystoneMods(regexLang), [regexLang])
-  const view = useMapModView({ danger: false, affix: true })
+  const view = useMapModView('waystones')
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
   const waystoneRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
@@ -335,6 +336,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         ...mod,
         affix,
         bonuses,
+        indicator: <WaystoneRiskBadge label={formatModText(mod.text)} risk={mod.risk} />,
         badges: [AFFIX_BADGES[affix]],
         detail: subtitle ? (
           <>
@@ -359,12 +361,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         mod.rewards.itemRarity ? m.regex_waystone_iir() : undefined,
       ),
     )
-  const modGroups = arrangeMapMods(
-    view.grouping.danger ? groupByDanger(visibleMods, tab === 'want') : allMapMods(visibleMods),
-    view.grouping,
-    view.sortByReward,
-    tagState.quantities,
-  )
+  const modGroups = arrangeMapMods(allMapMods(visibleMods), view.grouping, view.sortByReward, tagState.quantities)
 
   const collapsed = tab === 'avoid' ? avoidCollapsed : wantCollapsed
   const setCollapsedForTab = tab === 'avoid' ? setAvoidCollapsed : setWantCollapsed
@@ -602,12 +599,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
           </div>
 
           {(tab === 'avoid' || tab === 'want') && (
-            <MapModToolbar
-              {...view}
-              dangerTitle={m.regex_waystone_danger_title()}
-              wantMode={tab === 'want' ? wantMode : undefined}
-              setWantMode={setWantMode}
-            />
+            <MapModToolbar {...view} wantMode={tab === 'want' ? wantMode : undefined} setWantMode={setWantMode} />
           )}
 
           {tab === 'qualifiers' && (

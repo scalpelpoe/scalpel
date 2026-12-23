@@ -11,6 +11,8 @@ export interface ModListMod {
   /** Secondary line for map reward percentages or localized subtitle. */
   detail?: React.ReactNode
   detailTitle?: string
+  /** Optional control between the roll editor and the badges. */
+  indicator?: React.ReactNode
   /** Short labels rendered on the right, in order (e.g. "NM" for nightmare, "P"/"S"
    *  for a map mod's affix). `title` is the hover text spelling out the label. */
   badges?: ModListBadge[]
@@ -153,6 +155,7 @@ export function ModList({
                         />
                       </span>
                     )}
+                    {mod.indicator}
                     {mod.badges?.map((b) => (
                       // Same dark pill as InfoChip; the fixed min width keeps one-letter
                       // badges (P/S) stacked in a straight column down the list.

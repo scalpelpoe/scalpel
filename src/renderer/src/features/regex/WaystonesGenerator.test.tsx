@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { createRef } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
 import { DANGER_COLORS } from '@shared/data/regex/map-mods'
 import { PoeVersionProvider } from '../../shared/poe-version-context'
@@ -63,12 +63,17 @@ describe('Waystone modifier lists', () => {
     vi.stubGlobal('api', { onRateLimit: () => () => {} })
   })
 
-  it('opens both lists in the original prefix/suffix order until danger grouping is enabled', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('opens both lists in prefix/suffix order with inline risk indicators', () => {
     openWaystones()
     const expected = ['PREFIX', 'SUFFIX'].flatMap((affix) => WAYSTONE_MODS.filter((mod) => mod.affix === affix))
     for (const tab of ['Avoid', 'Want']) {
       click(tab)
-      expect(screen.getByTitle(/estimated danger/)).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.queryByRole('button', { name: 'Danger' })).toBeNull()
+      expect(screen.getAllByRole('button', { name: /risk —/ })).toHaveLength(expected.length)
       expect(screen.getByRole('button', { name: 'P/S' })).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getAllByRole('button', { expanded: true }).map((el) => el.textContent)).toEqual([
         'Prefixes',
@@ -78,15 +83,13 @@ describe('Waystone modifier lists', () => {
       expect(badges).toHaveLength(expected.length)
       expected.forEach((mod, i) => expect(badges[i].parentElement).toHaveTextContent(formatModText(mod.text)))
     }
-    click('Danger')
-    expect(screen.getByText('Lethal prefixes')).toBeVisible()
   })
 
-  it('shows rewards and affixes and reverses the danger order on Want', () => {
-    localStorage.setItem('scalpel:regex:poe2:map-grouping', 'danger')
+  it.each(['danger', 'danger,affix'])('migrates %s grouping to P/S and preserves rewards and badges', (saved) => {
+    localStorage.setItem('scalpel:regex:poe2:map-grouping', saved)
     openWaystones()
     click('Avoid')
-    expect(screen.getByTitle(/estimated danger/)).toHaveAttribute('aria-pressed', 'true')
+    expect(localStorage.getItem('scalpel:regex:poe2:map-grouping')).toBe('affix')
     expect(screen.queryByText('Nightmare')).toBeNull()
     expect(bonuses()).toHaveLength(WAYSTONE_MODS.filter((mod) => Object.keys(mod.rewards).length).length)
     expect(screen.getAllByTitle('Prefix')).toHaveLength(WAYSTONE_MODS.filter((mod) => mod.affix === 'PREFIX').length)
@@ -98,23 +101,80 @@ describe('Waystone modifier lists', () => {
     expect(fire.getByTitle('Base waystone bonuses')).toHaveTextContent(
       '+16% Monster Effectiveness · +15% Waystone Drop Chance',
     )
-    const headings = () => screen.getAllByRole('button', { expanded: true }).map((el) => el.textContent)
-    expect(headings()).toEqual(['Lethal', 'Dangerous', 'Annoying', 'Mild', 'Unrated'])
     click('Want')
-    expect(headings()).toEqual(['Mild', 'Annoying', 'Dangerous', 'Lethal', 'Unrated'])
-    click('P/S')
-    expect(screen.getByText('Lethal prefixes')).toBeVisible()
-    click('Lethal suffixes')
+    click('Suffixes')
     expect(screen.queryByText(/maximum Player Resistances/)).toBeNull()
     click('Avoid')
     expect(screen.getByText(/maximum Player Resistances/)).toBeVisible()
   })
 
+  it('respects an explicitly flat list and leaves PoE1 danger grouping alone', () => {
+    localStorage.setItem('scalpel:regex:poe1:map-grouping', 'danger')
+    localStorage.setItem('scalpel:regex:poe2:map-grouping', 'none')
+    openWaystones()
+    click('Avoid')
+    expect(screen.getByRole('button', { name: 'P/S' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /Dangerous risk .*Temporal Chains/ })).toBeVisible()
+    expect(localStorage.getItem('scalpel:regex:poe1:map-grouping')).toBe('danger')
+  })
+
+  it('shows delayed risk details and dismisses them without changing the filter', () => {
+    vi.useFakeTimers()
+    const { ref, regex } = openWaystones()
+    click('Avoid')
+    const original = regex()
+    const preset = ref.current!.getPresetPayload()
+    const chains = screen.getByRole('button', { name: /Dangerous risk .*Temporal Chains/ })
+    fireEvent.mouseEnter(chains)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    act(() => vi.advanceTimersByTime(250))
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/Chilled Ground can be lethal/)
+    expect(chains).toHaveAccessibleDescription(/Curse immunity/)
+    fireEvent.mouseLeave(chains)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    fireEvent.click(chains)
+    expect(screen.getByRole('tooltip')).toBeVisible()
+    fireEvent.keyDown(chains, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(regex()).toBe(original)
+    expect(ref.current!.getPresetPayload()).toEqual(preset)
+  })
+
+  it('uses keyboard focus and stable types even with localized client text on Want', () => {
+    openWaystones('tr')
+    click('Want')
+    const chill = screen.getByRole('button', { name: /Annoying risk .*Soğumuş Zemin/ })
+    fireEvent.focus(chill)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/Temporal Chains can be lethal/)
+    fireEvent.blur(chill)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    expect(screen.getByRole('button', { name: /Mild risk .*isabet oranı/ })).toBeVisible()
+  })
+
+  it('distinguishes the risk levels and explains build-specific exceptions', () => {
+    openWaystones()
+    click('Avoid')
+    const recovery = screen.getByRole('button', { name: /Lethal risk .*less Recovery Rate of Life/ })
+    expect(recovery.querySelectorAll('svg')).toHaveLength(2)
+    fireEvent.focus(recovery)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/flask charges/)
+    fireEvent.blur(recovery)
+    const crit = screen.getByRole('button', { name: /Dangerous risk .*Critical Hit Chance/ })
+    expect(crit.querySelectorAll('svg')).toHaveLength(1)
+    fireEvent.focus(crit)
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/monster accuracy/)
+    fireEvent.blur(crit)
+    fireEvent.focus(screen.getByRole('button', { name: /Annoying risk .*Stun Threshold/ }))
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/Cast on Elemental Ailment/)
+  })
+
   it('keeps unreviewed modifiers selectable with only their known bonuses', () => {
     const { regex } = openWaystones()
     click('Avoid')
-    click('Danger')
-    const group = within(screen.getByRole('button', { name: 'Unrated prefixes' }).parentElement!)
+    const group = within(screen.getByRole('button', { name: 'Prefixes' }).parentElement!)
+    fireEvent.focus(group.getByRole('button', { name: /Unrated risk .*New affix/ }))
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/hasn't been rated/)
+    expect(group.getByRole('button', { name: /Unrated risk .*Pending affix/ })).toBeVisible()
     expect(group.getByText('New affix')).toHaveTextContent('+5% Waystone Drop Chance')
     expect(group.getByText('Pending affix')).toHaveTextContent(/^Pending affix$/)
     fireEvent.click(group.getByText('Pending affix'))
@@ -142,11 +202,7 @@ describe('Waystone modifier lists', () => {
     click('Avoid')
     expect(screen.queryByText(/as Extra Fire/)).toBeNull()
     click('P/S')
-    click('Danger')
     click('Sort by reward')
-    expect(screen.getByText('Lethal · by reward')).toBeVisible()
-    expect(bonuses()[0]).toHaveTextContent('+10% Pack Size')
-    click('Danger')
     expect(screen.getByText('Sorted by Rewards')).toBeVisible()
     expect(screen.getByText('Other modifiers')).toBeVisible()
     expect(bonuses()[0]).toHaveTextContent('+10% Pack Size')
@@ -180,7 +236,7 @@ describe('Waystone modifier lists', () => {
     fireEvent.change(input, { target: { value: '17' } })
     fireEvent.blur(input)
     expect(regex()).not.toBe(anyRoll)
-    click('Danger')
+    click('P/S')
     expect(screen.getByText('17')).toBeVisible()
     expect(ref.current!.getPresetPayload()).toMatchObject({ avoid: [457744569], avoidValues: { 457744569: 17 } })
     expect(tags()).toEqual([expect.objectContaining({ color: DANGER_COLORS.dangerous, sourceId: 457744569 })])

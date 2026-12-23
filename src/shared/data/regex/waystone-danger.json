@@ -1,0 +1,170 @@
+{
+  "MapPlayerMaximumResists": {
+    "level": "lethal",
+    "reason": "regex_waystone_risk_max_res",
+    "combination": "regex_waystone_risk_resist_loss_combo"
+  },
+  "MapMonstersElementalPenetration": {
+    "level": "lethal",
+    "reason": "regex_waystone_risk_pen",
+    "combination": "regex_waystone_risk_pen_combo"
+  },
+  "MapPlayerRecoveryRate": {
+    "level": "lethal",
+    "reason": "regex_waystone_risk_recovery",
+    "combination": "regex_waystone_risk_recovery_combo"
+  },
+  "MapMonsterSpeedIncrease": {
+    "level": "lethal",
+    "reason": "regex_waystone_risk_speed",
+    "combination": "regex_waystone_risk_speed_combo"
+  },
+  "MapMonsterCritIncrease": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_crits",
+    "combination": "regex_waystone_risk_crits_combo"
+  },
+  "MapMonsterDamageIncrease": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_damage",
+    "combination": "regex_waystone_risk_damage_combo"
+  },
+  "MapMonsterDamageAsChaos": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_chaos",
+    "combination": "regex_waystone_risk_chaos_combo",
+    "mitigation": "regex_waystone_risk_chaos_help"
+  },
+  "MapMonsterDamageAsCold": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_cold",
+    "combination": "regex_waystone_risk_elemental_combo"
+  },
+  "MapMonsterDamageAsFire": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_fire",
+    "combination": "regex_waystone_risk_elemental_combo"
+  },
+  "MapMonsterDamageAsLightning": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_lightning",
+    "combination": "regex_waystone_risk_elemental_combo"
+  },
+  "MapPlayerElementalWeakness": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_weakness",
+    "combination": "regex_waystone_risk_resist_loss_combo",
+    "mitigation": "regex_waystone_risk_weakness_help"
+  },
+  "MapPlayerTemporalChains": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_chains",
+    "combination": "regex_waystone_risk_chains_combo",
+    "mitigation": "regex_waystone_risk_chains_help"
+  },
+  "MapSpreadShockedGround": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_shock",
+    "combination": "regex_waystone_risk_shock_combo",
+    "mitigation": "regex_waystone_risk_shock_help"
+  },
+  "MapMonsterArmourBreak": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_armour_break",
+    "combination": "regex_waystone_risk_armour_break_combo"
+  },
+  "MapMonsterElementAilmentChance": {
+    "level": "dangerous",
+    "reason": "regex_waystone_risk_ailments",
+    "combination": "regex_waystone_risk_ailments_combo"
+  },
+  "MapPlayerEnfeeble": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_enfeeble",
+    "combination": "regex_waystone_risk_enfeeble_combo"
+  },
+  "MapPlayerCooldownRecovery": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_cooldown",
+    "combination": "regex_waystone_risk_cooldown_combo"
+  },
+  "MapPlayerFlaskChargeGain": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_flasks",
+    "combination": "regex_waystone_risk_with_recovery"
+  },
+  "MapSpreadChilledGround": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_chill",
+    "combination": "regex_waystone_risk_chill_combo",
+    "mitigation": "regex_waystone_risk_chill_help"
+  },
+  "MapSpreadBurningGround": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_ignite",
+    "combination": "regex_waystone_risk_with_recovery"
+  },
+  "MapMonsterStunBuildup": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_stun",
+    "combination": "regex_waystone_risk_stun_combo"
+  },
+  "MapMonsterPoisoning": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_poison",
+    "combination": "regex_waystone_risk_poison_combo",
+    "mitigation": "regex_waystone_risk_poison_help"
+  },
+  "MapMonsterBleeding": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_bleed",
+    "combination": "regex_waystone_risk_bleed_combo",
+    "mitigation": "regex_waystone_risk_bleed_help"
+  },
+  "MapMonsterElementalResistances": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_resists",
+    "combination": "regex_waystone_risk_resists_combo"
+  },
+  "MapMonsterEvasive": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_evasion",
+    "combination": "regex_waystone_risk_evasion_combo"
+  },
+  "MapMonsterStunAilmentThreshold": {
+    "level": "annoying",
+    "reason": "regex_waystone_risk_threshold",
+    "combination": "regex_waystone_risk_threshold_combo"
+  },
+  "MapMonsterAccuracy": {
+    "level": "mild",
+    "reason": "regex_waystone_risk_accuracy",
+    "combination": "regex_waystone_risk_accuracy_combo"
+  },
+  "MapMonsterArmoured": {
+    "level": "mild",
+    "reason": "regex_waystone_risk_armour",
+    "combination": "regex_waystone_risk_armour_combo",
+    "mitigation": "regex_waystone_risk_armour_help"
+  },
+  "MapMonsterLifeIncrease": {
+    "level": "mild",
+    "reason": "regex_waystone_risk_life",
+    "combination": "regex_waystone_risk_life_combo"
+  },
+  "MapMonsterEnergyShield": {
+    "level": "mild",
+    "reason": "regex_waystone_risk_es",
+    "combination": "regex_waystone_risk_es_combo"
+  },
+  "MapMonstersBaseSelfCriticalMultiplier": {
+    "level": "mild",
+    "reason": "regex_waystone_risk_crit_defence",
+    "combination": "regex_waystone_risk_crit_defence_combo"
+  },
+  "MapMonstersCurseEffectOnSelf": {
+    "level": "mild",
+    "reason": "regex_waystone_risk_curse",
+    "combination": "regex_waystone_risk_curse_combo"
+  }
+}
