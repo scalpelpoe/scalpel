@@ -20,13 +20,16 @@ export function ErrorBanner({
   const positioning = inline ? '' : 'absolute left-0 right-0 top-0 z-10'
   return (
     <div
-      className={`overflow-hidden transition-all duration-200 ${positioning}`}
+      className={`grid transition-all duration-200 ${positioning}`}
+      // Animating the row instead of a max-height lets messages that wrap show in full.
       style={{
-        maxHeight: message ? 32 : 0,
+        gridTemplateRows: message ? '1fr' : '0fr',
         opacity: message ? 1 : 0,
       }}
     >
-      <div className={`${bg} text-white text-[11px] font-semibold px-3 py-[7px] text-center`}>{message}</div>
+      <div className="min-h-0 overflow-hidden">
+        <div className={`${bg} text-white text-[11px] font-semibold px-3 py-[7px] text-center`}>{message}</div>
+      </div>
     </div>
   )
 }
