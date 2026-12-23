@@ -2976,6 +2976,28 @@ Corrupted`)
       expect(filters.find((f) => f.id === 'explicit.stat_2777224821')).toBeUndefined()
     })
 
+    // The trade stat text hard-codes the count of the reference roll ("1 Vaal Relic")
+    // where every other count mod carries a "#", but these roll 1-2 and the clipboard
+    // prints the real count with a plural noun. min 2 is honoured by the live search.
+    it.each([
+      ['Expeditions contain 1 Vaal Relic in Map', 'Expeditions contain 2 Vaal Relics in Map'],
+      [
+        'Expeditions contain 1 Additional Verisium Sentry in Map',
+        'Expeditions contain 2 Additional Verisium Sentries in Map',
+      ],
+    ])('matches a 2-roll against the hard-coded count in "%s"', (statText, clipboard) => {
+      _setStatEntriesForTests([{ id: 'explicit.stat_1', text: statText, type: 'explicit' }])
+      const search = (line: string) =>
+        matchItemMods(
+          [line],
+          [],
+          undefined,
+          makeItemInfo({ rarity: 'Rare', itemClass: 'Tablet', baseType: 'Expedition Tablet' }),
+        ).find((f) => f.id === 'explicit.stat_1')
+      expect(search(clipboard)).toMatchObject({ value: 2, min: 2, max: null, enabled: true })
+      expect(search(statText)).toMatchObject({ enabled: true })
+    })
+
     // The tablet's defining implicit is a two-line combined stat the trade API
     // stores singular ("Adds Abysses to a Map \n# use remaining"); the advanced
     // clipboard rebuild feeds the matcher the per-line fragments plus the joined

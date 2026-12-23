@@ -33,7 +33,7 @@ function StaticValueBox({ value }: { value: string }): JSX.Element {
   const tint = getStaticValueColor(value)
   return (
     <div
-      className="h-7 flex items-center px-2 rounded-[3px] text-[13px] select-none"
+      className="min-h-7 flex items-center px-2 rounded-[3px] text-[13px] select-none"
       style={{
         width: 170,
         background: 'rgba(0,0,0,0.3)',
@@ -42,7 +42,7 @@ function StaticValueBox({ value }: { value: string }): JSX.Element {
       }}
       title={value}
     >
-      <span className="truncate">{value}</span>
+      <span className="min-w-0 break-words">{value}</span>
     </div>
   )
 }
@@ -188,7 +188,7 @@ export function StatFilterRow({
 
   return (
     <div
-      className="flex items-center gap-2 px-3 py-[2px] text-xs"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-[2px] text-xs"
       style={{
         opacity: f.enabled || !fadeUnchecked ? 1 : 0.4,
         background: zebraRowBg(rowIdx),
@@ -206,21 +206,25 @@ export function StatFilterRow({
         onRowContextMenu(i, e.clientX, e.clientY, scale)
       }}
     >
-      <div
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={f.enabled}
+        aria-label={f.text}
         onClick={(e) => {
           e.stopPropagation()
           toggleFilter(i)
         }}
-        className="w-4 h-4 shrink-0 rounded-[3px] cursor-pointer flex items-center justify-center transition-[background] duration-100"
+        className="w-4 h-4 min-w-[1.1em] min-h-[1.1em] p-0 shrink-0 rounded-[3px] cursor-pointer flex items-center justify-center transition-[background] duration-100"
         style={{
           background: f.enabled ? 'var(--accent)' : 'rgba(255,255,255,0.14)',
         }}
       >
         {f.enabled && <span className="text-[11px] text-[#171821] font-bold leading-none">&#10003;</span>}
-      </div>
+      </button>
       <span
         onClick={() => toggleFilter(i)}
-        className="flex-1 text-[11px] cursor-pointer select-none flex items-center gap-1"
+        className="min-w-0 grow basis-[min(12em,80%)] text-[11px] break-words cursor-pointer select-none flex flex-wrap items-center gap-1"
         style={{
           color: getModColor(f.type, f.foulborn),
           // A warrant support belongs to the skill above it -- indent so the rows
@@ -288,8 +292,9 @@ export function StatFilterRow({
         // API id like "Exterminate") directly via the query builder.
         <StaticValueBox value={f.displayValue ?? (typeof f.option === 'string' ? f.option : '')} />
       ) : presenceOnly ? null : (
-        <>
+        <div className="ml-auto flex gap-2">
           <ScrubInput
+            label={`${f.text} ${m.price_check_min()}`}
             value={f.min}
             placeholder={m.price_check_min()}
             min={-MAX_VALUE}
@@ -300,6 +305,7 @@ export function StatFilterRow({
             decimals={decimals}
           />
           <ScrubInput
+            label={`${f.text} ${m.price_check_max()}`}
             value={f.max}
             placeholder={m.price_check_max()}
             min={-MAX_VALUE}
@@ -309,7 +315,7 @@ export function StatFilterRow({
             color={maxTint ?? undefined}
             decimals={decimals}
           />
-        </>
+        </div>
       )}
     </div>
   )

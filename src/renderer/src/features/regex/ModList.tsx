@@ -11,6 +11,8 @@ export interface ModListMod {
   /** Secondary line for map reward percentages or localized subtitle. */
   detail?: React.ReactNode
   detailTitle?: string
+  /** Optional control between the roll editor and the badges. */
+  indicator?: React.ReactNode
   /** Short labels rendered on the right, in order (e.g. "NM" for nightmare, "P"/"S"
    *  for a map mod's affix). `title` is the hover text spelling out the label. */
   badges?: ModListBadge[]
@@ -80,7 +82,6 @@ export function ModList({
               tabIndex={0}
               aria-expanded={!isCollapsed}
               className="flex items-center gap-2 px-3 py-[8px] sticky-group-header cursor-pointer select-none sticky top-0 z-[1]"
-              style={{ height: 39, boxSizing: 'border-box' }}
               onClick={() => toggleCollapse(key)}
               onKeyDown={(event) => {
                 if (event.key === ' ' || event.key === 'Enter') {
@@ -127,7 +128,7 @@ export function ModList({
                     }}
                   >
                     <RegexCheckbox checked={isSelected} color={tabColor} />
-                    <span className={`${ROW_LABEL_CLASS} flex-1`}>
+                    <span className={`${ROW_LABEL_CLASS} min-w-0 flex-1 break-words`}>
                       {formatModText(mod.text)}
                       {mod.detail && (
                         <span
@@ -153,12 +154,13 @@ export function ModList({
                         />
                       </span>
                     )}
+                    {mod.indicator}
                     {mod.badges?.map((b) => (
                       // Same dark pill as InfoChip; the fixed min width keeps one-letter
                       // badges (P/S) stacked in a straight column down the list.
                       <span
                         key={b.label}
-                        className="inline-flex items-center justify-center h-4 min-w-[16px] px-[3px] rounded-[4px] bg-black/30 text-[10px] font-bold leading-none shrink-0"
+                        className="inline-flex items-center justify-center min-h-4 min-w-[16px] px-[3px] rounded-[4px] bg-black/30 text-[10px] font-bold leading-none shrink-0"
                         style={{ color: b.color }}
                         title={b.title}
                       >

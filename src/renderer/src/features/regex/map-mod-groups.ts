@@ -137,7 +137,7 @@ export function parseMapModGrouping(raw: string, fallback = DEFAULT_MAP_MOD_GROU
   return grouping.danger || grouping.affix ? grouping : fallback
 }
 
-function localizeDangerLabel(danger: string): string {
+export function localizeDangerLabel(danger: string): string {
   switch (danger) {
     case 'lethal':
       return m.regex_maps_danger_lethal()

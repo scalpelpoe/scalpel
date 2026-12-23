@@ -1,0 +1,107 @@
+import type { AppSettings } from '@shared/types'
+
+export type PanelSize = NonNullable<AppSettings['overlaySize']>
+export type GameBounds = { gameWidth: number; gameHeight: number; sidebarWidth: number }
+export type Side = 'left' | 'right'
+
+export const PANEL_TOP = 8
+export const SISTER_WIDTH = 130
+const SISTER_GAP = 6
+const DEFAULT_WIDTH = 540
+const MIN_WIDTH = 440
+const MIN_HEIGHT = 300
+
+const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
+
+/** Pointer coordinates and mount positions are in the game's CSS pixels.
+ * Only panel dimensions are stored in unzoomed units. A temporary fit on a
+ * smaller monitor must never overwrite the player's preferred dimensions. */
+export function panelLayout(
+  game: GameBounds,
+  side: Side,
+  size: PanelSize,
+  scale: number,
+  fontScale: number,
+  offset: { x: number; y: number },
+  hasSister = false,
+) {
+  const gameWidth = Math.max(1, game.gameWidth)
+  const availableHeight = Math.max(1, game.gameHeight - PANEL_TOP * 2 - 23)
+  const fitWidth = hasSister ? (gameWidth - SISTER_GAP) / (MIN_WIDTH + SISTER_WIDTH) : gameWidth / MIN_WIDTH
+  const zoom = Math.min(
+    Number.isFinite(scale) && scale > 0 ? scale : 1,
+    Math.max(1 / MIN_WIDTH, fitWidth),
+    availableHeight / MIN_HEIGHT,
+  )
+  const sisterSpace = hasSister ? SISTER_WIDTH * zoom + SISTER_GAP : 0
+  const maxInset = Math.max(0, gameWidth - MIN_WIDTH * zoom - sisterSpace)
+  const sidebar = clamp(game.sidebarWidth - 1, 0, maxInset)
+  const sideOffset = side === 'left' ? offset.x : -offset.x
+  const inset = clamp(sidebar + sideOffset, 0, maxInset)
+  const maxOffsetY = Math.max(0, availableHeight - MIN_HEIGHT * zoom)
+  const dy = clamp(offset.y, 0, maxOffsetY)
+  const maxWidth = Math.max(MIN_WIDTH, Math.floor((gameWidth - inset - sisterSpace) / zoom))
+  const maxHeight = Math.max(MIN_HEIGHT, Math.floor((availableHeight - dy) / zoom))
+  // Keep a similar reading measure at larger text sizes. A dragged width
+  // stays stable when the player changes font size.
+  const textScale = Number.isFinite(fontScale) ? Math.max(1, fontScale) : 1
+  const autoWidth = Math.round(DEFAULT_WIDTH * textScale ** 0.6)
+  const width = clamp(size.width ?? autoWidth, MIN_WIDTH, maxWidth)
+  const height = size.height == null ? undefined : clamp(size.height, MIN_HEIGHT, maxHeight)
+  const visualWidth = width * zoom
+  // Keep the floating offset relative to the sidebar even when a large
+  // panel would have to shrink to dock again.
+  const basePanelLeft = side === 'left' ? sidebar : gameWidth - sidebar - visualWidth
+  const dx = side === 'left' ? inset - sidebar : sidebar - inset
+  // Drag limits keep the panel and its sister on screen at their current width.
+  const minOffsetX = (side === 'right' ? sisterSpace : 0) - basePanelLeft
+  const maxOffsetX = gameWidth - basePanelLeft - visualWidth - (side === 'left' ? sisterSpace : 0)
+  const mountWidth = Math.min(visualWidth, gameWidth - sidebar - sisterSpace)
+  const leftMountX = sidebar
+  const rightMountX = gameWidth - sidebar - mountWidth
+  // The sister scales towards the main panel from its far edge.
+  const sisterLeft =
+    side === 'left'
+      ? basePanelLeft + visualWidth + SISTER_GAP + SISTER_WIDTH * (zoom - 1)
+      : basePanelLeft - SISTER_GAP - SISTER_WIDTH * zoom
+  return {
+    width,
+    height,
+    zoom,
+    visualWidth,
+    basePanelLeft,
+    leftMountX,
+    rightMountX,
+    mountWidth,
+    sisterLeft,
+    minOffsetX,
+    maxOffsetX,
+    maxOffsetY,
+    offset: { x: dx, y: dy },
+    minWidth: MIN_WIDTH,
+    minHeight: MIN_HEIGHT,
+    maxWidth,
+    maxHeight,
+  }
+}
+
+export type PanelLayout = ReturnType<typeof panelLayout>
+
+export function resizePanel(
+  size: PanelSize,
+  layout: PanelLayout,
+  side: Side,
+  startHeight: number,
+  dx: number,
+  dy: number,
+): PanelSize {
+  const next = { ...size }
+  if (dx) {
+    const width = layout.width + (side === 'left' ? dx : -dx) / layout.zoom
+    next.width = clamp(Math.round(width), layout.minWidth, layout.maxWidth)
+  }
+  if (dy) {
+    next.height = clamp(Math.round((startHeight + dy) / layout.zoom), layout.minHeight, layout.maxHeight)
+  }
+  return next
+}

@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { panelLayout, resizePanel, SISTER_WIDTH } from './size'
+
+const hd = { gameWidth: 1280, gameHeight: 720, sidebarWidth: 444 }
+const full = { gameWidth: 1920, gameHeight: 1080, sidebarWidth: 666 }
+const dock = { x: 0, y: 0 }
+
+describe('overlay layout', () => {
+  it('keeps the default width across game sizes, grows it with text scale, but preserves a custom width', () => {
+    const small = panelLayout(hd, 'right', {}, 1, 1, dock)
+    expect(small.width).toBe(540)
+    expect(small.height).toBeUndefined()
+    expect(panelLayout(full, 'right', {}, 1, 1, dock).width).toBe(540)
+    expect(panelLayout(hd, 'right', {}, 1, 2, dock).width).toBeGreaterThan(small.width)
+    expect(panelLayout(hd, 'right', { width: 550 }, 1, 2, dock).width).toBe(550)
+  })
+
+  it.each(['left', 'right'] as const)('resizes from the free edge on the %s dock at 150%% zoom', (side) => {
+    const start = panelLayout(full, side, {}, 1.5, 1, dock)
+    const dx = side === 'left' ? 150 : -150
+    const size = resizePanel({}, start, side, 750, dx, 0)
+    expect(size).toEqual({ width: start.width + 100 })
+    expect(resizePanel({}, start, side, 750, 0, 75)).toEqual({ height: 550 })
+    expect(resizePanel({}, start, side, 750, dx, 75)).toEqual({ ...size, height: 550 })
+    const next = panelLayout(full, side, size, 1.5, 1, dock)
+    expect(next.zoom).toBe(start.zoom)
+    expect(next.visualWidth - start.visualWidth).toBe(150)
+    const anchor = (panel: typeof start) => panel.basePanelLeft + (side === 'right' ? panel.visualWidth : 0)
+    expect(anchor(next)).toBe(anchor(start))
+  })
+
+  it('fits to a smaller window without persisting the temporary limits', () => {
+    const size = { width: 940, height: 850 }
+    const fit = panelLayout(hd, 'left', size, 1, 1, { x: 120, y: 75 })
+    expect(fit.width + fit.basePanelLeft + fit.offset.x).toBe(hd.gameWidth)
+    expect(fit.height! + fit.offset.y).toBe(681)
+    expect(resizePanel(size, fit, 'left', fit.height!, -50, 0).height).toBe(850)
+    expect(panelLayout(full, 'left', size, 1, 1, dock)).toMatchObject({ width: 940, height: 850 })
+  })
+
+  it('preserves the floating anchor when the panel grows wider than its dock', () => {
+    const offset = { x: -300, y: 120 }
+    const first = panelLayout(hd, 'left', {}, 1, 1, offset)
+    const next = panelLayout(hd, 'left', { width: 1050 }, 1, 1, offset)
+    expect(next.basePanelLeft + next.offset.x).toBe(first.basePanelLeft + first.offset.x)
+    expect(next.leftMountX + next.mountWidth).toBeLessThanOrEqual(hd.gameWidth)
+  })
+
+  it.each(['left', 'right'] as const)('keeps room for a scaled companion on the %s dock', (side) => {
+    const layout = panelLayout(full, side, { width: 2000 }, 1.25, 1, dock, true)
+    const width = SISTER_WIDTH * layout.zoom
+    const left = layout.sisterLeft - (side === 'left' ? width - SISTER_WIDTH : 0)
+    expect(left).toBeGreaterThanOrEqual(0)
+    expect(left + width).toBeLessThanOrEqual(full.gameWidth)
+    const gap = side === 'left' ? left - layout.basePanelLeft - layout.visualWidth : layout.basePanelLeft - left - width
+    expect(gap).toBe(6)
+  })
+
+  it.each(['left', 'right'] as const)('stops a %s-dock drag at the companion without narrowing the panel', (side) => {
+    for (const hasSister of [false, true]) {
+      const start = panelLayout(hd, side, {}, 1.25, 1, dock, hasSister)
+      const space = hasSister ? SISTER_WIDTH * start.zoom + 6 : 0
+      const x = side === 'left' ? start.maxOffsetX : start.minOffsetX
+      const end = panelLayout(hd, side, {}, 1.25, 1, { x, y: 0 }, hasSister)
+      expect(end.width).toBe(start.width)
+      expect(end.offset.x).toBeCloseTo(x)
+      const left = end.basePanelLeft + end.offset.x
+      expect(side === 'left' ? hd.gameWidth - left - end.visualWidth : left).toBeCloseTo(space)
+      expect(side === 'left' ? end.maxOffsetX : end.minOffsetX).toBeCloseTo(x)
+    }
+  })
+
+  it('limits dragging and extreme zoom even when the game is smaller than the minimum panel', () => {
+    const tiny = { gameWidth: 400, gameHeight: 260, sidebarWidth: 300 }
+    const fit = panelLayout(tiny, 'right', {}, 3, 2, { x: 560, y: 700 })
+    expect(fit.visualWidth).toBeLessThanOrEqual(tiny.gameWidth)
+    expect(fit.maxHeight * fit.zoom + fit.offset.y).toBeLessThanOrEqual(tiny.gameHeight - 39)
+    expect(resizePanel({}, fit, 'right', 200, 1000, -500)).toEqual({ width: 440, height: 300 })
+  })
+})

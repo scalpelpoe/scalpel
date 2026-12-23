@@ -100,6 +100,7 @@ export function buildTabletFilters(ctx: MatchContext): StatFilter[] {
     let value: number | null
 
     let aggregated: boolean | undefined
+    let isFixedValue = false
     const key = normalizeTabletModKey(cleaned)
     const mappedId = TABLET_MODS[key]
     if (mappedId) {
@@ -125,6 +126,9 @@ export function buildTabletFilters(ctx: MatchContext): StatFilter[] {
       id = matched.statId
       value = matched.value
       aggregated = matched.aggregated
+      // A count the stat text hard-codes ("Expeditions contain 1 Vaal Relic in Map")
+      // rolls 1-2, so the percent floor would turn a 2 into min 1 and filter nothing.
+      isFixedValue = value != null && !statTextById(id).includes('#')
     }
 
     // The shared-text boss-pool mod is identified by its suffix name; see BOSS_POOL_TABLET_MODS.
@@ -162,7 +166,7 @@ export function buildTabletFilters(ctx: MatchContext): StatFilter[] {
       max = null
     } else {
       const isBeneficialNegative = value != null && value < 0 && isBeneficialNegativeMod(cleaned)
-      ;({ min, max } = computeValueBounds({ value, pct, isBeneficialNegative }))
+      ;({ min, max } = computeValueBounds({ value, pct, isBeneficialNegative, isFixedValue }))
     }
 
     out.push({

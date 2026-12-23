@@ -47,6 +47,25 @@ export const Warn: Story = {
   args: { message: 'poe.ninja prices may be a few hours stale.', tone: 'warn' },
 }
 
+export const LongMessage: Story = {
+  render: (args) => (
+    <div className="w-[420px]">
+      <ErrorBanner {...args} />
+    </div>
+  ),
+  args: {
+    message:
+      'Linux support is best-effort. Overlay and input hooks may be unstable under Wayland, some compositors, and tiling window managers.',
+    tone: 'warn',
+    inline: true,
+  },
+  parameters: {
+    docs: {
+      description: { story: 'The banner grows with a message that wraps.' },
+    },
+  },
+}
+
 export const Inline: Story = {
   args: { message: 'A custom tag with the word "macro" already exists for this generator.', inline: true },
   parameters: {

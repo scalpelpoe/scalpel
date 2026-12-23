@@ -123,7 +123,7 @@ export function FilterChip({
               : solidInactive
                 ? '2px solid transparent'
                 : '2px solid var(--border)',
-        opacity: disabled ? 0.35 : effectiveActive || solidInactive || compact ? 1 : 0.5,
+        opacity: disabled ? 0.35 : 1,
         color: disabled
           ? 'var(--text-dim)'
           : effectiveActive
@@ -152,7 +152,7 @@ export function FilterChip({
             className={
               compact
                 ? 'px-1 rounded text-[10px] font-bold leading-[15px]'
-                : 'absolute -top-1.5 -right-1.5 px-1 rounded-full text-[8px] font-bold leading-[10px] select-none'
+                : 'absolute -top-1.5 -right-1.5 px-1 rounded-full text-[8px] font-bold leading-[1.2] select-none'
             }
             style={{
               background: ternaryColor,

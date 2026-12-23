@@ -15,7 +15,8 @@ import {
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { ModList } from './ModList'
 import { MapModToolbar, useMapModView } from './MapModToolbar'
-import { allMapMods, arrangeMapMods, groupByDanger } from './map-mod-groups'
+import { allMapMods, arrangeMapMods } from './map-mod-groups'
+import { WaystoneRiskBadge } from './WaystoneRiskBadge'
 import { formatRewards } from './map-reward-plan'
 import type { MapAffix } from '@shared/data/regex/map-mods'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
@@ -62,7 +63,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 ) {
   const key = useRegexKey()
   const activeMods = useMemo(() => getWaystoneMods(regexLang), [regexLang])
-  const view = useMapModView({ danger: false, affix: true })
+  const view = useMapModView('waystones')
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
   const waystoneRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
@@ -335,6 +336,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         ...mod,
         affix,
         bonuses,
+        indicator: <WaystoneRiskBadge label={formatModText(mod.text)} risk={mod.risk} />,
         badges: [AFFIX_BADGES[affix]],
         detail: subtitle ? (
           <>
@@ -359,12 +361,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         mod.rewards.itemRarity ? m.regex_waystone_iir() : undefined,
       ),
     )
-  const modGroups = arrangeMapMods(
-    view.grouping.danger ? groupByDanger(visibleMods, tab === 'want') : allMapMods(visibleMods),
-    view.grouping,
-    view.sortByReward,
-    tagState.quantities,
-  )
+  const modGroups = arrangeMapMods(allMapMods(visibleMods), view.grouping, view.sortByReward, tagState.quantities)
 
   const collapsed = tab === 'avoid' ? avoidCollapsed : wantCollapsed
   const setCollapsedForTab = tab === 'avoid' ? setAvoidCollapsed : setWantCollapsed
@@ -547,7 +544,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
       {!showTradeResults && (
         <>
           {/* Tab strip */}
-          <div className="flex gap-1 px-2 pt-1 pb-0 bg-bg-card">
+          <div className="flex flex-wrap gap-1 px-2 pt-1 pb-0 bg-bg-card">
             {(['qualifiers', 'avoid', 'want'] as const).map((t) => {
               const isActive = tab === t
               const color = TAB_COLORS[t]
@@ -602,12 +599,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
           </div>
 
           {(tab === 'avoid' || tab === 'want') && (
-            <MapModToolbar
-              {...view}
-              dangerTitle={m.regex_waystone_danger_title()}
-              wantMode={tab === 'want' ? wantMode : undefined}
-              setWantMode={setWantMode}
-            />
+            <MapModToolbar {...view} wantMode={tab === 'want' ? wantMode : undefined} setWantMode={setWantMode} />
           )}
 
           {tab === 'qualifiers' && (
@@ -724,10 +716,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 function QualifierSection({ label, children }: { label: string; children: React.ReactNode }): JSX.Element {
   return (
     <div>
-      <div
-        className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]"
-        style={{ height: 39, boxSizing: 'border-box' }}
-      >
+      <div className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]">
         <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">{label}</span>
       </div>
       {children}

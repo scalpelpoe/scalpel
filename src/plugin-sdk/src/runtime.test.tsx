@@ -85,11 +85,13 @@ describe('SDK runtime exports', () => {
 
   it('renders ErrorBanner when a message is provided', () => {
     const { container, rerender } = render(<SDK.ErrorBanner message={null} tone="error" />)
-    // null message: outer div is present but collapsed (maxHeight 0, opacity 0)
+    // null message: outer div is present but collapsed (0fr row, opacity 0)
     const outer = container.firstChild as HTMLElement
     expect(outer).toBeTruthy()
-    expect((outer as HTMLElement).style.maxHeight).toBe('0px')
+    expect(outer.style.gridTemplateRows).toBe('0fr')
     rerender(<SDK.ErrorBanner message="boom" tone="error" />)
+    // 1fr follows the content, so a message that wraps is not cut off
+    expect(outer.style.gridTemplateRows).toBe('1fr')
     expect(container.textContent).toContain('boom')
   })
 

@@ -37,7 +37,7 @@ function BeastStateBox({ mode }: { mode: RowMode }): JSX.Element {
   const background = mode === 'pin' ? TAB_COLORS.want : mode === 'mute' ? TAB_COLORS.avoid : 'rgba(255,255,255,0.1)'
   return (
     <div
-      className="w-[14px] h-[14px] shrink-0 rounded-[3px] flex items-center justify-center transition-[background] duration-100"
+      className="w-[14px] h-[14px] min-w-[1em] min-h-[1em] shrink-0 rounded-[3px] flex items-center justify-center transition-[background] duration-100"
       style={{ background }}
     >
       {mode === 'pin' && <span className="text-[10px] text-[#171821] font-bold leading-none">&#10003;</span>}
@@ -61,8 +61,8 @@ function RecipeLine({ recipe }: { recipe: string }): JSX.Element | null {
   if (parts.length === 0) return null
   const line = (
     <div className="flex items-center gap-1 pl-[22px] min-w-0">
-      <span className="text-[10px] text-text-dim leading-snug truncate">{parts[0]}</span>
-      {parts.length > 1 && <span className="text-[9px] text-text-dim opacity-70 shrink-0">+{parts.length - 1}</span>}
+      <span className="text-[10px] text-text-dim leading-snug min-w-0 break-words">{parts[0]}</span>
+      {parts.length > 1 && <span className="text-[9px] text-text-dim shrink-0">+{parts.length - 1}</span>}
     </div>
   )
   if (parts.length === 1) return line
@@ -107,7 +107,7 @@ function BeastRow({
         <BeastStateBox mode={mode} />
         {/* Every name reads at full brightness. Whether a beast is in the regex
             is conveyed by the "N in regex" chip, not per-row styling. */}
-        <span className="text-[11px] flex-1 min-w-0 truncate" style={{ color: 'var(--text)' }}>
+        <span className="text-[11px] flex-1 min-w-0 break-words" style={{ color: 'var(--text)' }}>
           {row.name}
         </span>
         {row.chaosValue > 0 ? (
