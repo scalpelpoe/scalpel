@@ -260,6 +260,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       id,
       name: presetName.trim() || deriveName() || nextCustomName(),
       color: presetColor,
+      favorite: existing?.favorite,
       generator,
       // Auto-tags are no longer shown, but generators (Maps/Waystones) still
       // match-by-tag for save-as-update dedup, so persist them. Fall back to the
@@ -325,6 +326,10 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     const copy = duplicatePreset(preset, presets)
     setPresets(await window.api.saveRegexPreset(copy))
     loadPreset(copy)
+  }
+
+  const toggleFavorite = async (preset: RegexPreset): Promise<void> => {
+    setPresets(await window.api.saveRegexPreset({ ...preset, favorite: !preset.favorite }))
   }
 
   const deletePreset = async (id: string): Promise<void> => {
@@ -495,6 +500,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       loadPreset={loadPreset}
       deletePreset={deletePreset}
       duplicatePreset={(preset) => void duplicate(preset)}
+      toggleFavorite={(preset) => void toggleFavorite(preset)}
       boundHotkeyFor={(preset) =>
         (settings.appMacros ?? []).find((m) => m.action === 'useSavedRegex' && m.presetId === preset.id)?.hotkey
       }

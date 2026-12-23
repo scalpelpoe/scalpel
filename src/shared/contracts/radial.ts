@@ -16,12 +16,18 @@ export interface RadialSlice {
    *  tab registry), attached when the open payload is built. Never persisted to
    *  settings - the registry is live, so a stored copy would go stale. */
   iconSvg?: string
+  /** Saved preset colour on the dynamically built regex ring. */
+  color?: string
   label: string
   action: RadialAction
 }
 
+export type RegexRadialMode = 'all' | 'favorites'
+
 export interface RadialMenuSettings {
   slices: RadialSlice[]
+  /** The separate regex ring defaults to all presets in the active profile. */
+  regexMode?: RegexRadialMode
   /** Overall size of the drawn ring. 1 = default size; clamped to 0.6-1.4.
    *  Every geometric quantity (bubble, ring radius, deadzone, puck, backdrop
    *  disc, goo blur) derives from it, so the liquid stays proportional. */
@@ -95,6 +101,8 @@ export function clampRadialScale(n: number | undefined): number {
 export interface RadialOpenPayload {
   center: { x: number; y: number }
   slices: RadialSlice[]
+  /** Present only on the regex picker, including when its filter is empty. */
+  regexMode?: RegexRadialMode
   /** Resolved (already clamped) size scale, so the overlay window needs no
    *  settings access of its own. Optional for older payload shapes; the view
    *  re-clamps, and undefined lands on 1. */
@@ -121,6 +129,10 @@ export interface RadialOpenPayload {
  *  and a test in the ring's geometry suite pins it - that file is the only
  *  place that can see both this and the renderer-side geometry. */
 export const RADIAL_BACKDROP_HALF_PX = 230
+
+/** The text labels on the regex picker move its centre further in from
+ *  the game edge. Include the label margin in the crop for this ring only. */
+export const REGEX_RADIAL_BACKDROP_HALF_PX = 400
 
 /** A one-shot blurred capture of the game behind the menu, sent after the menu
  *  is already up so the open never waits on the screen grab. `origin`/`width`/
@@ -192,7 +204,7 @@ export interface RadialPendingState {
   backdrop: RadialBackdropEvent | null
 }
 
-/** The app-macro action id that toggles the radial menu. Deliberately absent
- *  from APP_MACRO_DEFS: the Radial Menu settings section owns its recorder,
- *  and the generic Scalpel Hotkeys list filters this entry out. */
+/** The tools ring has its own recorder. The regex picker is a Scalpel
+ *  Hotkeys action. Neither menu is offered as a slice on the tools ring. */
 export const RADIAL_MACRO_ACTION = 'openRadialMenu'
+export const REGEX_RADIAL_MACRO_ACTION = 'openRegexRadialMenu'

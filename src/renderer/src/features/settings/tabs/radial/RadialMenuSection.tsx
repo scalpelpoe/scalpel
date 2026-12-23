@@ -10,6 +10,7 @@ import {
   RADIAL_MAX_SLICES,
   RADIAL_SCALE_MAX,
   RADIAL_SCALE_MIN,
+  REGEX_RADIAL_MACRO_ACTION,
   type RadialAction,
   type RadialMenuSettings,
   type RadialSlice,
@@ -25,6 +26,8 @@ import { APP_MACRO_DEFS } from '../utils'
 import { buildDefaultSlices, newSliceId } from './seed'
 import { IconPicker } from './IconPicker'
 import { m } from '@shared/paraglide/messages.js'
+
+const SLICE_ACTIONS = APP_MACRO_DEFS.filter((d) => d.id !== REGEX_RADIAL_MACRO_ACTION)
 
 /** Serialize a slice action into a single <select> value. Chat commands live on
  *  the slice by value, so the select only carries the kind; the command text is
@@ -58,6 +61,7 @@ interface Props {
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
   updateMany: (patch: Partial<AppSettings>) => void
   tryHotkey: (hotkey: string, slot: HotkeySlot) => boolean
+  regexRadialBound: boolean
   presetOptions: Array<{ id: string; label: string }>
   pluginHotkeys: Array<{ action: string; pluginId: string; label: string }>
   getPluginName: (id: string) => string
@@ -75,6 +79,7 @@ export function RadialMenuSection({
   update,
   updateMany,
   tryHotkey,
+  regexRadialBound,
   presetOptions,
   pluginHotkeys,
   getPluginName,
@@ -157,7 +162,7 @@ export function RadialMenuSection({
       case 'appmacro': {
         const preset = action.presetId ? presetOptions.find((p) => p.id === action.presetId) : undefined
         if (preset) return preset.label
-        return APP_MACRO_DEFS.find((d) => d.id === action.action)?.label ?? pluginNameForAction(action.action)
+        return SLICE_ACTIONS.find((d) => d.id === action.action)?.label ?? pluginNameForAction(action.action)
       }
     }
   }
@@ -225,7 +230,7 @@ export function RadialMenuSection({
     'pricecheck',
     'chat',
     'cheatsheet',
-    ...APP_MACRO_DEFS.map((d) => `appmacro:${d.id}`),
+    ...SLICE_ACTIONS.map((d) => `appmacro:${d.id}`),
     ...pluginHotkeys.map((p) => `appmacro:${p.action}`),
     ...categories.map((c) => `cheatsheet:${c.id}`),
   ])
@@ -243,7 +248,7 @@ export function RadialMenuSection({
         </div>
       </section>
 
-      {(hotkey !== '' || slices.length > 0) && (
+      {(hotkey || regexRadialBound || slices.length > 0) && (
         <>
           {/* One knob for the whole ring: main resolves it into the open payload
               and every radius, the backdrop disc and the goo blur derive from
@@ -263,7 +268,10 @@ export function RadialMenuSection({
               <span className="text-[13px] font-semibold text-text min-w-[36px] text-right">{scalePercent}%</span>
             </div>
           </section>
-
+        </>
+      )}
+      {(hotkey || slices.length > 0) && (
+        <>
           <ReactSortable
             list={slices.map((s) => ({ ...s }))}
             setList={onSort}
@@ -301,7 +309,7 @@ export function RadialMenuSection({
                         <option value="pricecheck">{m.settings_pc_hotkey()}</option>
                       </optgroup>
                       <optgroup label={m.settings_radial_group_actions()}>
-                        {APP_MACRO_DEFS.map((d) => (
+                        {SLICE_ACTIONS.map((d) => (
                           <option key={d.id} value={`appmacro:${d.id}`}>
                             {d.label}
                           </option>

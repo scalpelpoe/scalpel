@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   clampRadialScale,
   isRadialBackdrop,
+  RADIAL_MAX_SLICES,
   RADIAL_PLUGIN_ICON,
   type RadialBackdrop,
   type RadialBackdropEvent,
   type RadialBackdropFailure,
   type RadialOpenPayload,
 } from '@shared/contracts/radial'
+import { m } from '@shared/paraglide/messages.js'
 // The leaf, not shared/constants (which re-exports it): constants carries the
 // item/div-card JSON, and this window has no use for a megabyte of it.
 import { IP } from '@renderer/shared/icon-config'
@@ -43,6 +45,8 @@ import {
   slicePosition,
 } from './geometry'
 import { RadialDevPanel } from './RadialDevPanel'
+import { labelIndex, presetInitial, RegexInitialBadge, regexLayout, RegexRadialLabels } from './RegexRadialLabels'
+import { newWheelPager, stepPage, wheelNotches } from './wheel-paging'
 
 /** Goo blur sigma, at the shipped ring radius. The liquid bridge survives a gap
  *  of ~1.35 sigma before the alpha threshold snaps it, so this has to travel
@@ -261,7 +265,13 @@ export function RadialMenuView({
   onFire,
   onCancel,
 }: RadialMenuViewProps): JSX.Element {
-  const count = payload.slices.length
+  const [page, setPage] = useState(0)
+  const pages = payload.regexMode ? Math.ceil(payload.slices.length / RADIAL_MAX_SLICES) : 1
+  const slices = useMemo(
+    () => (pages > 1 ? payload.slices.slice(page * RADIAL_MAX_SLICES, (page + 1) * RADIAL_MAX_SLICES) : payload.slices),
+    [page, pages, payload.slices],
+  )
+  const count = slices.length
   // The user's size knob, resolved by main but re-clamped here: this view also
   // renders from stories and tests, and one clamp beats three. EVERY length
   // below derives from it, so the goo physics stay proportional at any size -
@@ -321,9 +331,15 @@ export function RadialMenuView({
   // Once per mount: the drawn centre never moves while the menu is open. The
   // edge margin is the scaled ring plus the UNSCALED icon halo - the glyphs keep
   // their size, so the room they need off the ring does not shrink with it.
+  const labels = useMemo(
+    () => (payload.regexMode ? regexLayout(payload.center, ringRadius, pages > 1) : null),
+    [payload.center, payload.regexMode, ringRadius, pages],
+  )
   const center = useMemo(
-    () => clampCenter(payload.center, { width: window.innerWidth, height: window.innerHeight }, ringRadius + ICON_HALO),
-    [payload.center, ringRadius],
+    () =>
+      labels?.center ??
+      clampCenter(payload.center, { width: window.innerWidth, height: window.innerHeight }, ringRadius + ICON_HALO),
+    [labels, payload.center, ringRadius],
   )
   // useId can emit colons, which are not legal in a bare url(#...) reference.
   const gooId = `radial-goo-${useId().replace(/:/g, '')}`
@@ -407,10 +423,27 @@ export function RadialMenuView({
       if (firingRef.current != null) return
       // Deadzone IS the drawn bubble's edge (see DEADZONE_PX), so it scales with
       // the bubble or the ring would pick before the cursor had left the goo.
-      setHovered(pickSlice(center, mouseRef.current, count, centerRadius))
+      setHovered((labels && labelIndex(e.target)) ?? pickSlice(center, mouseRef.current, count, centerRadius))
     },
-    [center, count, centerRadius, discRadius],
+    [center, count, centerRadius, discRadius, labels],
   )
+
+  const wheelPager = useRef(newWheelPager())
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>): void => {
+    if (pages <= 1 || firingRef.current != null) return
+    const step = stepPage(wheelPager.current, e.deltaY, wheelNotches(e.nativeEvent), e.timeStamp)
+    if (step) setPage((current) => Math.max(0, Math.min(pages - 1, current + step)))
+  }
+
+  // A new page can change both the angles and the label under a stationary
+  // pointer. Hit-test after its labels mount so hover and click agree.
+  useLayoutEffect(() => {
+    if (pages <= 1) return
+    arrivedRef.current = null
+    const pointer = mouseRef.current
+    const underPointer = document.elementFromPoint?.(pointer.x, pointer.y)
+    setHovered(labelIndex(underPointer) ?? pickSlice(center, pointer, count, centerRadius))
+  }, [page, pages, count, center, centerRadius])
 
   const fireTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(
@@ -420,27 +453,30 @@ export function RadialMenuView({
     [],
   )
 
-  const handleClick = useCallback((): void => {
-    if (firingRef.current != null) return
-    // Hold open: neither fire nor cancel, so the ring survives a stray click
-    // while the developer panel is being worked. Deliberately not a close path
-    // of its own - the hotkey re-press and Escape both close from main, and
-    // neither one comes through here.
-    if (dev && holdRef.current) return
-    // Picked fresh off the live cursor rather than read out of `hoveredRef`,
-    // which a passive effect only syncs after a commit: under concurrent
-    // rendering a click can land before the pointermove's render lands, and
-    // reading the ref there would cancel the menu instead of firing.
-    const target = pickSlice(center, mouseRef.current, count, centerRadius)
-    if (target == null) {
-      onCancel()
-      return
-    }
-    setFiring(target)
-    firingRef.current = target
-    const id = payload.slices[target].id
-    fireTimer.current = setTimeout(() => onFire(id), SNAP_MS)
-  }, [center, count, centerRadius, dev, onCancel, onFire, payload.slices])
+  const handleClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>): void => {
+      if (firingRef.current != null) return
+      // Hold open: neither fire nor cancel, so the ring survives a stray click
+      // while the developer panel is being worked. Deliberately not a close path
+      // of its own - the hotkey re-press and Escape both close from main, and
+      // neither one comes through here.
+      if (dev && holdRef.current) return
+      // Picked fresh off the live cursor rather than read out of `hoveredRef`,
+      // which a passive effect only syncs after a commit: under concurrent
+      // rendering a click can land before the pointermove's render lands, and
+      // reading the ref there would cancel the menu instead of firing.
+      const target = (labels && labelIndex(e.target)) ?? pickSlice(center, mouseRef.current, count, centerRadius)
+      if (target == null) {
+        onCancel()
+        return
+      }
+      setFiring(target)
+      firingRef.current = target
+      const id = slices[target].id
+      fireTimer.current = setTimeout(() => onFire(id), SNAP_MS)
+    },
+    [center, count, centerRadius, dev, labels, onCancel, onFire, slices],
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -678,6 +714,20 @@ export function RadialMenuView({
     return () => cancelAnimationFrame(frame)
   }, [center, count, ringRadius, centerRadius, blobRadius, gooSigma])
 
+  if (labels && count === 0) {
+    return (
+      <div className="fixed inset-0" onClick={onCancel}>
+        <button
+          className="absolute flex items-center gap-3 w-[260px] -translate-x-1/2 -translate-y-1/2 rounded border border-border bg-bg-solid px-3 py-2 text-left text-xs leading-relaxed text-text"
+          style={{ left: center.x, top: center.y }}
+        >
+          {payload.regexMode === 'favorites' ? m.regex_radial_no_favorites() : m.regex_radial_empty()}
+          <CloseGlyph size={16} {...IP} />
+        </button>
+      </div>
+    )
+  }
+
   // Encloses the whole menu: the icon ring plus its halo plus a little breathing
   // room, so no glyph or label chip sits on the disc's edge. Same split as the
   // clamp margin - scaled ring, unscaled halo, because the glyphs keep their px.
@@ -708,9 +758,10 @@ export function RadialMenuView({
       style={{ cursor: cursorOutside ? undefined : 'none' }}
       onPointerMove={handlePointerMove}
       onClick={handleClick}
+      onWheel={handleWheel}
     >
-      {/* Everything below is decoration: all pointer handling lives on the root
-          so the hit test is one clean polar lookup, never per-element hover. */}
+      {/* The root handles pointer input. Only regex labels need their own hit
+          areas, since long names can overlap a neighbouring sector. */}
       <div
         className="radial-pop absolute inset-0 pointer-events-none"
         style={{ transformOrigin: `${center.x}px ${center.y}px` }}
@@ -889,7 +940,7 @@ export function RadialMenuView({
           </div>
         </div>
 
-        {payload.slices.map((slice, i) => {
+        {slices.map((slice, i) => {
           const pos = slicePosition(center, i, count, ringRadius)
           // The sentinel is not a glyph name, so it must never reach radialIcon
           // (which would silently hand back its AllApplication fallback rather
@@ -897,6 +948,7 @@ export function RadialMenuView({
           const wantsPluginArt = slice.icon === RADIAL_PLUGIN_ICON
           const pluginArt = wantsPluginArt ? slice.iconSvg : undefined
           const Icon = radialIcon(wantsPluginArt ? 'Components' : slice.icon)
+          const initial = labels ? presetInitial(slice.label) : null
           const lit = firing === i
           const on = hovered === i || lit
           return (
@@ -938,7 +990,9 @@ export function RadialMenuView({
                     moment the accent puck landed. The badge's stroke and the
                     IconPark branch keep inheriting, which is what that flip is
                     for. */}
-                {pluginArt ? (
+                {initial ? (
+                  <RegexInitialBadge initial={initial} color={slice.color} />
+                ) : pluginArt ? (
                   <PluginIconBadge icon={pluginArt} size={24} testId="radial-plugin-badge" />
                 ) : (
                   <Icon size={20} {...IP} />
@@ -948,7 +1002,7 @@ export function RadialMenuView({
                   filled chip rather than bare text: the label can land on the
                   accent goo (diagonal slices) or on any patch of the game, and
                   bare text survives neither. */}
-              {on && (
+              {on && !labels && (
                 <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-[3px] border border-border bg-bg-solid px-1.5 py-[3px] text-[10px] leading-none text-text">
                   {slice.label}
                 </div>
@@ -956,6 +1010,9 @@ export function RadialMenuView({
             </div>
           )
         })}
+        {labels && (
+          <RegexRadialLabels layout={labels} slices={slices} selected={firing ?? hovered} page={page} pages={pages} />
+        )}
       </div>
 
       {/* Outside the `radial-pop` layer, which is pointer-events-none and

@@ -10,7 +10,7 @@ import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectB
 import { chatCommandEffectiveScope, appMacroEffectiveScope, appMacroScope, scopeAppliesTo } from '@shared/macro-scope'
 import { narrowScopeForCrossGameConflict, type HotkeySlot } from '@renderer/components/primitives/hotkey-collisions'
 import { usePoeVersion } from '@renderer/shared/poe-version-context'
-import { RADIAL_MACRO_ACTION } from '@shared/contracts/radial'
+import { RADIAL_MACRO_ACTION, REGEX_RADIAL_MACRO_ACTION } from '@shared/contracts/radial'
 import { RadialMenuSection } from './radial/RadialMenuSection'
 import { m } from '@shared/paraglide/messages.js'
 
@@ -132,6 +132,22 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
     .filter(({ macro }) => macro.action !== RADIAL_MACRO_ACTION)
     .filter(({ macro }) => scopeAppliesTo(appMacroEffectiveScope(macro), currentGame))
 
+  const regexRadial = visibleAppMacros.find(({ macro }) => macro.action === REGEX_RADIAL_MACRO_ACTION)
+  const usedActions = new Set((settings.appMacros ?? []).map((macro) => macro.action))
+  // A picker bound only in the other game leaves this game's slot free.
+  if (!regexRadial) usedActions.delete(REGEX_RADIAL_MACRO_ACTION)
+
+  const scopeForEdit = (action: string, hotkey: string, index: number) => {
+    // Keep separate PoE1 and PoE2 bindings disjoint when either is rebound.
+    if (
+      action === REGEX_RADIAL_MACRO_ACTION &&
+      settings.appMacros?.some((m, i) => i !== index && m.action === action)
+    ) {
+      return currentGame === 1 ? 'poe1' : 'poe2'
+    }
+    return narrowScopeForCrossGameConflict(settings, hotkey, { kind: 'appmacro', index }, currentGame)
+  }
+
   // Plugin-hotkey rows: entries in appMacros whose action begins with 'plugin:' or 'plugin-overlay:'.
   const visiblePluginMacros = (settings.appMacros ?? [])
     .map((macro, i) => ({ macro, i }))
@@ -149,6 +165,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
           update={update}
           updateMany={updateMany}
           tryHotkey={tryHotkey}
+          regexRadialBound={!!regexRadial?.macro.hotkey}
           presetOptions={presetOptions}
           pluginHotkeys={pluginHotkeys}
           getPluginName={getPluginName}
@@ -245,42 +262,38 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
             }}
           />
           {visibleAppMacros.map(({ macro, i }) => {
-            const usedActions = new Set((settings.appMacros ?? []).map((m, j) => (j !== i ? m.action : '')))
             const availableActions = APP_MACRO_DEFS.filter(
               (d) =>
                 scopeAppliesTo(appMacroScope(d.id), currentGame) &&
                 (d.id === 'useSavedRegex' || d.id === macro.action || !usedActions.has(d.id)),
             )
             const hasPresetDropdown = macro.action === 'useSavedRegex'
+            const isRegexRadial = macro.action === REGEX_RADIAL_MACRO_ACTION
             const showNoPresetsHint = hasPresetDropdown && presetOptions.length === 0
             return (
               <div key={i} className="flex flex-col gap-[4px] bg-black/15 rounded p-[5px] min-w-0">
-                <div className="flex gap-[6px] items-center min-w-0">
+                <div className={`flex gap-[6px] items-center min-w-0 ${isRegexRadial ? 'flex-wrap' : ''}`}>
                   <HotkeyRecorder
                     value={macro.hotkey}
                     onChange={(hotkey) => {
                       if (!tryHotkey(hotkey, { kind: 'appmacro', index: i })) return
-                      const scope = narrowScopeForCrossGameConflict(
-                        settings,
-                        hotkey,
-                        { kind: 'appmacro', index: i },
-                        currentGame,
-                      )
+                      const scope = scopeForEdit(macro.action, hotkey, i)
                       const macros = [...(settings.appMacros ?? [])]
                       macros[i] = { ...macros[i], hotkey, scope }
                       update('appMacros', macros)
                     }}
-                    className={hasPresetDropdown ? 'flex-1 min-w-0' : 'w-[200px] shrink-0'}
+                    className={
+                      isRegexRadial
+                        ? 'flex-[1_1_100px] min-w-0'
+                        : hasPresetDropdown
+                          ? 'flex-1 min-w-0'
+                          : 'w-[200px] shrink-0'
+                    }
                   />
                   <select
                     value={macro.action}
                     onChange={(e) => {
-                      const scope = narrowScopeForCrossGameConflict(
-                        settings,
-                        macro.hotkey,
-                        { kind: 'appmacro', index: i },
-                        currentGame,
-                      )
+                      const scope = scopeForEdit(e.target.value, macro.hotkey, i)
                       const macros = [...(settings.appMacros ?? [])]
                       macros[i] = {
                         ...macros[i],
@@ -291,7 +304,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
                       }
                       update('appMacros', macros)
                     }}
-                    className="text-[11px] flex-1 min-w-0 rounded h-[34px] box-border"
+                    className={`text-[11px] min-w-0 rounded h-[34px] box-border ${isRegexRadial ? 'flex-auto' : 'flex-1'}`}
                     style={{ padding: '4px 24px 4px 8px' }}
                   >
                     {availableActions.map((d) => (
@@ -323,30 +336,53 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
                       ))}
                     </select>
                   )}
-                  <RemoveButton
-                    onClick={() =>
-                      update(
-                        'appMacros',
-                        (settings.appMacros ?? []).filter((_, j) => j !== i),
-                      )
-                    }
-                  />
+                  <div className={isRegexRadial ? 'flex flex-auto items-center gap-[6px] min-w-0' : 'contents'}>
+                    {isRegexRadial && (
+                      <select
+                        aria-label={m.settings_regex_radial_show()}
+                        value={settings.radialMenu?.regexMode ?? 'all'}
+                        onChange={(e) =>
+                          update('radialMenu', {
+                            slices: [],
+                            ...settings.radialMenu,
+                            regexMode: e.target.value === 'favorites' ? 'favorites' : 'all',
+                          })
+                        }
+                        className="text-[11px] flex-auto min-w-0 rounded h-[34px] box-border"
+                        style={{ padding: '4px 24px 4px 8px' }}
+                      >
+                        <option value="all">{m.settings_regex_radial_all()}</option>
+                        <option value="favorites">{m.settings_regex_radial_favorites()}</option>
+                      </select>
+                    )}
+                    <RemoveButton
+                      onClick={() =>
+                        update(
+                          'appMacros',
+                          (settings.appMacros ?? []).filter((_, j) => j !== i),
+                        )
+                      }
+                    />
+                  </div>
                 </div>
                 {showNoPresetsHint && (
                   <div className="text-[10px] text-accent px-[2px]">{m.settings_mac_no_presets_hint()}</div>
+                )}
+                {isRegexRadial && (
+                  <div className="text-[11px] text-text-dim px-[2px]">{m.settings_regex_radial_hint()}</div>
                 )}
               </div>
             )
           })}
           <button
             onClick={() => {
-              const used = new Set((settings.appMacros ?? []).map((m) => m.action))
               // useSavedRegex can be added multiple times; otherwise pick the first unused action
               // that applies to the current game
               const next =
                 APP_MACRO_DEFS.find(
                   (d) =>
-                    scopeAppliesTo(appMacroScope(d.id), currentGame) && (d.id === 'useSavedRegex' || !used.has(d.id)),
+                    scopeAppliesTo(appMacroScope(d.id), currentGame) &&
+                    (d.id === 'useSavedRegex' || !usedActions.has(d.id)),
                 ) ?? APP_MACRO_DEFS.find((d) => d.id === 'useSavedRegex')
               if (next) update('appMacros', [...(settings.appMacros ?? []), { action: next.id, hotkey: '' }])
             }}

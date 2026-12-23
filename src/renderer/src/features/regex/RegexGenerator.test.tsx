@@ -39,7 +39,7 @@ function installApi(): void {
   }
 }
 
-describe('RegexGenerator duplicate', () => {
+describe('RegexGenerator saved presets', () => {
   beforeEach(() => {
     stored = [structuredClone(original)]
     const storage = new Map<string, string>([
@@ -59,6 +59,30 @@ describe('RegexGenerator duplicate', () => {
       },
     })
     installApi()
+  })
+
+  it('stars and unstars a saved preset without a binding and keeps its star through edits', async () => {
+    const update = vi.fn()
+    render(
+      <RegexGenerator
+        settings={{ appMacros: [] } as unknown as RuntimeSettings}
+        update={update}
+        tryHotkey={() => true}
+      />,
+    )
+    const star = await screen.findByRole('button', { name: 'Add to favourites' })
+    fireEvent.click(star)
+    await screen.findByRole('button', { name: 'Remove from favourites' })
+    expect(stored).toEqual([{ ...original, favorite: true }])
+    fireEvent.click(screen.getByText('Vendor rares'))
+    await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    fireEvent.change(screen.getByPlaceholderText('Paste your custom regex here'), { target: { value: 'rare|magic' } })
+    await waitFor(() => expect(stored[0].regex).toBe('rare|magic'))
+    expect(stored[0].favorite).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from favourites' }))
+    await screen.findByRole('button', { name: 'Add to favourites' })
+    expect(stored[0]).toMatchObject({ id: original.id, favorite: false, regex: 'rare|magic' })
+    expect(update).not.toHaveBeenCalled()
   })
 
   it('saves a copy, then writes later edits to the copy and leaves the original alone', async () => {

@@ -126,6 +126,7 @@ describe('profile-settings', () => {
     const preset = {
       id: 'preset-1',
       regex: '"reflect"',
+      favorite: true,
       tags: [],
       avoid: [],
       want: [],

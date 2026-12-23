@@ -113,7 +113,12 @@ import { captureRadialBackdrop } from './radial-backdrop'
 import { warpCursorTo } from './cursor-warp'
 import { getGameCursorPosition } from './screen-capture/cursor'
 import { desktop } from './desktop'
-import { pluginSliceIcon, RADIAL_MACRO_ACTION, type RadialMenuSettings } from '@shared/contracts/radial'
+import {
+  pluginSliceIcon,
+  RADIAL_MACRO_ACTION,
+  REGEX_RADIAL_MACRO_ACTION,
+  type RadialMenuSettings,
+} from '@shared/contracts/radial'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
 import type { AppSettings, CheatSheetsSettings, GameVariant, LegacyAppSettings, RegexPreset } from '@shared/types'
 import { initProfileStore } from './profiles/store'
@@ -399,7 +404,7 @@ app.whenReady().then(() => {
     resolvePresetRegex(preset, getProfileBackedSetting(store, 'league'), beastPresetDeps)
 
   const REGEX_REMOTE_FLUSH_EPS = 0.01
-  /** Active game version and its presets; the one source for the pads. */
+  /** Active game version and presets shared by the remote, radial and direct bindings. */
   const activeRegexRemote = (): { version: 1 | 2; presets: RegexPreset[] } => {
     const version = store.get(PROFILE_VERSION_KEY) === 2 ? 2 : 1
     return { version, presets: store.get(version === 2 ? 'regexPresetsPoe2' : 'regexPresetsPoe1') ?? [] }
@@ -480,6 +485,13 @@ app.whenReady().then(() => {
       toggleRadialMenu()
       return
     }
+    if (action === REGEX_RADIAL_MACRO_ACTION) {
+      toggleRadialMenu({
+        presets: activeRegexRemote().presets,
+        mode: store.get('radialMenu')?.regexMode ?? 'all',
+      })
+      return
+    }
     if (action === 'streamUpdateSlot') {
       // One copy of the hovered item, read privately (no overlay, no evaluation).
       void getStreamRuntime()?.patchFromHoveredItem(() =>
@@ -493,8 +505,7 @@ app.whenReady().then(() => {
     }
     if (action === 'useSavedRegex') {
       if (!tag && !presetId) return
-      const key = store.get(PROFILE_VERSION_KEY) === 2 ? 'regexPresetsPoe2' : 'regexPresetsPoe1'
-      const presets = store.get(key) ?? []
+      const { presets } = activeRegexRemote()
       const preset = presetId
         ? presets.find((p) => p.id === presetId)
         : presets.find((p) => p.tags?.some((t) => t.text === tag && (!t.source || t.source === 'custom')))

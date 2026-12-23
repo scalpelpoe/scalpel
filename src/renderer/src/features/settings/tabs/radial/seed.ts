@@ -1,6 +1,12 @@
 import type { AppSettings } from '@shared/types'
 import type { CheatSheetsSettings } from '@shared/contracts/overlay'
-import { RADIAL_MACRO_ACTION, RADIAL_MAX_SLICES, type RadialAction, type RadialSlice } from '@shared/contracts/radial'
+import {
+  RADIAL_MACRO_ACTION,
+  RADIAL_MAX_SLICES,
+  REGEX_RADIAL_MACRO_ACTION,
+  type RadialAction,
+  type RadialSlice,
+} from '@shared/contracts/radial'
 import { defaultSliceIcon } from '@renderer/shared/radial-icons'
 import { APP_MACRO_DEFS } from '../utils'
 
@@ -29,7 +35,7 @@ export function buildDefaultSlices(input: {
   if (input.hotkey) out.push(makeSlice({ kind: 'filter' }, 'Filter Check'))
   if (input.priceCheckHotkey) out.push(makeSlice({ kind: 'pricecheck' }, 'Price Check'))
   for (const macro of input.appMacros ?? []) {
-    if (!macro.hotkey || macro.action === RADIAL_MACRO_ACTION) continue
+    if (!macro.hotkey || macro.action === RADIAL_MACRO_ACTION || macro.action === REGEX_RADIAL_MACRO_ACTION) continue
     const label =
       APP_MACRO_DEFS.find((d) => d.id === macro.action)?.label ?? input.pluginName?.(macro.action) ?? macro.action
     out.push(makeSlice({ kind: 'appmacro', action: macro.action, presetId: macro.presetId }, label))
