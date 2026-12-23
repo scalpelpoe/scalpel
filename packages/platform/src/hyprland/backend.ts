@@ -1,5 +1,6 @@
 import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
 import { controllerTracker } from '../controller'
+import { nameOverlayWindow } from '../overlay-identity'
 import { electronGameWindowSource } from '../native/window-source'
 import type { Backend } from '../types'
 import { captureHyprlandGame } from './capture'
@@ -10,7 +11,6 @@ import {
   getHyprlandGameBounds,
   getHyprlandPointerPhysical,
   hyprlandInputAllowed,
-  nameHyprlandOverlay,
   warpHyprlandCursor,
 } from './tracker'
 
@@ -18,7 +18,7 @@ import {
  *  the pointer, and `grim` for capture. Requires `grim` on PATH. */
 export function createHyprlandBackend(): Backend {
   return {
-    traits: { compositorFocus: true, dipCoordinates: false, commandKey: false },
+    traits: { compositorFocus: true, dipCoordinates: false, commandKey: false, captureExcludesOverlays: false },
     capture: { captureGame: captureHyprlandGame, gameWindowSource: electronGameWindowSource },
     cursor: {
       screenPoint: getHyprlandCursorDip,
@@ -44,7 +44,7 @@ export function createHyprlandBackend(): Backend {
       // The title is advertised before the renderer loads the one used by the
       // user's overlay window rule.
       overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS, type: 'utility', title: 'Scalpel Overlay' }),
-      adoptOverlay: nameHyprlandOverlay,
+      adoptOverlay: nameOverlayWindow,
       beforeOverlayShow: () => {},
     }),
   }

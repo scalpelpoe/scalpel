@@ -272,6 +272,92 @@ describe('backdrop capture', () => {
     cancelRadialMenu()
   })
 
+  it('waits for the grab before opening when the capture cannot leave the ring out', async () => {
+    // A capture that takes what is on screen would come back with the ring's
+    // own tint in it, and the renderer tints that a second time. So the ring
+    // stays off the screen until the grab is done.
+    let land: (img: RadialBackdropImage | null) => void = () => {}
+    const captureBackdrop = vi.fn(
+      () =>
+        new Promise<RadialBackdropImage | null>((r) => {
+          land = r
+        }),
+    )
+    registerRadialMenuOverlay(makeDeps({ captureBackdrop, captureExcludesOverlays: () => false }))
+    toggleRadialMenu()
+
+    expect(fakeOverlay.show).not.toHaveBeenCalled()
+
+    land(image)
+    await vi.waitFor(() => expect(fakeOverlay.show).toHaveBeenCalledOnce())
+    cancelRadialMenu()
+  })
+
+  it('opens anyway when the grab takes too long', async () => {
+    const captureBackdrop = vi.fn(() => new Promise<RadialBackdropImage | null>(() => {}))
+    registerRadialMenuOverlay(makeDeps({ captureBackdrop, captureExcludesOverlays: () => false }))
+    toggleRadialMenu()
+
+    await vi.waitFor(() => expect(fakeOverlay.show).toHaveBeenCalledOnce(), { timeout: 1000 })
+    cancelRadialMenu()
+  })
+
+  it('shows the ring before the grab when the capture can leave it out', () => {
+    const order: string[] = []
+    fakeOverlay.show.mockImplementationOnce(() => {
+      order.push('show')
+    })
+    const captureBackdrop = vi.fn(async () => {
+      order.push('grab')
+      return null
+    })
+    registerRadialMenuOverlay(makeDeps({ captureBackdrop, captureExcludesOverlays: () => true }))
+    toggleRadialMenu()
+
+    // The ring has to be on screen and protected before the grab starts, or
+    // the capture takes it in.
+    expect(order).toEqual(['show', 'grab'])
+  })
+
+  it('does not reopen the ring when the user closed it while the grab was pending', async () => {
+    let land: (img: RadialBackdropImage | null) => void = () => {}
+    const captureBackdrop = vi.fn(
+      () =>
+        new Promise<RadialBackdropImage | null>((r) => {
+          land = r
+        }),
+    )
+    registerRadialMenuOverlay(makeDeps({ captureBackdrop, captureExcludesOverlays: () => false }))
+    toggleRadialMenu()
+    cancelRadialMenu()
+
+    land(image)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fakeOverlay.show).not.toHaveBeenCalled()
+    expect(fakeOverlay.send).not.toHaveBeenCalledWith('radial:open', null)
+  })
+
+  it('does not open a menu that a newer open already replaced', async () => {
+    const lands: Array<(img: RadialBackdropImage | null) => void> = []
+    const captureBackdrop = vi.fn(
+      () =>
+        new Promise<RadialBackdropImage | null>((r) => {
+          lands.push(r)
+        }),
+    )
+    registerRadialMenuOverlay(makeDeps({ captureBackdrop, captureExcludesOverlays: () => false }))
+    toggleRadialMenu()
+    toggleRadialMenu()
+
+    lands[0](image)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fakeOverlay.show).not.toHaveBeenCalled()
+
+    lands[1](image)
+    await vi.waitFor(() => expect(fakeOverlay.show).toHaveBeenCalledOnce())
+    cancelRadialMenu()
+  })
+
   it('releases content protection even when the capture rejects', async () => {
     const setContentProtection = vi.fn()
     fakeOverlay.getWindow.mockReturnValue({ setContentProtection } as never)

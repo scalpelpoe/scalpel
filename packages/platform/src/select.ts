@@ -1,4 +1,5 @@
 import { hyprlandVersionAtLeast, MIN_HYPRLAND } from './hyprland/policy'
+import { niriSession } from './niri/session'
 import type { BackendId, PlatformEnv } from './types'
 
 export function currentEnv(): PlatformEnv {
@@ -22,7 +23,11 @@ export function relaunchArgs(env: PlatformEnv): string[] | null {
 export function selectBackend(env: PlatformEnv, hyprlandVersion: () => string): BackendId {
   if (env.platform === 'win32') return 'windows'
   if (env.platform === 'darwin') return 'macos'
-  if (env.platform !== 'linux' || !env.env.HYPRLAND_INSTANCE_SIGNATURE) return 'x11'
+  if (env.platform !== 'linux') return 'x11'
+  // niri exports its socket to the processes it starts, which is what tells
+  // it apart from the other Wayland compositors.
+  if (niriSession(env)) return 'niri'
+  if (!env.env.HYPRLAND_INSTANCE_SIGNATURE) return 'x11'
   try {
     if (hyprlandVersionAtLeast(hyprlandVersion())) return 'hyprland'
     console.warn(`[hyprland] older than ${MIN_HYPRLAND.join('.')}; using the X11 overlay tracker`)

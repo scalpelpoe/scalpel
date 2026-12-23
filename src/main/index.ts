@@ -636,6 +636,10 @@ app.whenReady().then(() => {
         getInstalledPlugins().find((p) => p.manifest.id === pluginId)?.manifest.iconUrl,
       ),
     captureBackdrop: captureRadialBackdrop,
+    // A capture that takes what is on screen would come back with the ring's
+    // own tint in it, so the ring waits for the grab instead of sitting on
+    // top of it. See RadialMenuDeps.captureExcludesOverlays.
+    captureExcludesOverlays: () => platform().traits.captureExcludesOverlays,
     warpTo: warpCursorTo,
     focusGame: () => desktop.focusGame(),
     defer: (fn) => setTimeout(fn, 50),

@@ -1,15 +1,12 @@
 import type { BrowserWindow } from 'electron'
 import { expect, it, vi } from 'vitest'
 
-vi.mock('electron', () => ({ app: {}, screen: {} }))
-vi.mock('electron-overlay-window', () => ({ OverlayController: {} }))
-
-import { nameHyprlandOverlay } from './tracker'
+import { nameOverlayWindow } from './overlay-identity'
 
 it('keeps compositor titles unique when annotation windows load or update the same page title', () => {
   const windows = [1, 2].map((id) => {
     const win = { id, setTitle: vi.fn(), on: vi.fn() }
-    nameHyprlandOverlay(win as unknown as BrowserWindow)
+    nameOverlayWindow(win as unknown as BrowserWindow)
     return win
   })
   const titles = () => windows.map((win) => win.setTitle.mock.lastCall![0])

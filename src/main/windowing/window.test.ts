@@ -5,6 +5,7 @@ const mock = vi.hoisted(() => ({
   release: vi.fn(),
   construct: vi.fn(),
   beforeShow: vi.fn(),
+  placeOverlay: vi.fn(),
   compositorFocus: true,
 }))
 vi.mock('../desktop', () => ({ desktop: { applyInteraction: mock.apply, releaseOverlay: mock.release } }))
@@ -15,7 +16,12 @@ vi.mock('@scalpel/platform', () => ({
         return mock.compositorFocus
       },
     },
-    windowTracker: { overlayWindowOptions: () => ({}), adoptOverlay: vi.fn(), beforeOverlayShow: mock.beforeShow },
+    windowTracker: {
+      overlayWindowOptions: () => ({}),
+      adoptOverlay: vi.fn(),
+      beforeOverlayShow: mock.beforeShow,
+      placeOverlay: mock.placeOverlay,
+    },
   }),
 }))
 vi.mock('../game-state', () => ({ getPoeVersion: () => 2 }))
@@ -128,10 +134,14 @@ it.each(['linux', 'win32'])('uses native hiding only on Linux without compositor
   win.show()
   expect(win.isVisible()).toBe(true)
   expect(mock.apply).toHaveBeenLastCalledWith(win, 'panel')
-  if (platform === 'linux') expect(win.setBounds).toHaveBeenLastCalledWith(win.getBounds())
+  if (platform === 'linux') {
+    expect(win.setBounds).toHaveBeenLastCalledWith(win.getBounds())
+    expect(mock.placeOverlay).toHaveBeenCalledWith(win, { x: 200, y: 300, width: 400, height: 500 })
+  }
   if (platform === 'win32') {
     expect(win.moveTop).not.toHaveBeenCalled()
     expect(win.setBounds).not.toHaveBeenCalled()
+    expect(mock.placeOverlay).not.toHaveBeenCalled()
   }
 })
 

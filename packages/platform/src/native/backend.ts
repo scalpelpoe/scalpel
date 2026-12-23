@@ -2,6 +2,7 @@ import { type BrowserWindow, screen } from 'electron'
 import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
 import { controllerTracker } from '../controller'
 import type { Backend, BackendId, WindowTracker } from '../types'
+import { x11GameBounds } from './bounds'
 import { captureElectronGame } from './capture'
 import { adoptMacOverlay, focusMacGame, trackContentBounds } from './macos'
 import { electronGameWindowSource } from './window-source'
@@ -11,21 +12,11 @@ import { linkX11Transient } from './x11-transient'
 
 /** Game bounds in Electron DIP from the native tracker's physical bounds. */
 function gameBounds(id: BackendId, win: BrowserWindow | null): Electron.Rectangle | null {
+  if (id === 'x11') return x11GameBounds()
   const tb = OverlayController.targetBounds
   if (!tb || tb.width <= 0 || tb.height <= 0) return null
   if (id === 'windows') return screen.screenToDipRect(win, tb)
-  if (id !== 'x11') return { x: tb.x, y: tb.y, width: tb.width, height: tb.height }
-  // Electron 32 exposes neither screenToDipPoint nor screenToDipRect on Linux.
-  // Match the native overlay tracker's Linux conversion so secondary windows
-  // and cursor hit testing use the same DIP rectangle as the main overlay.
-  const display = screen.getDisplayNearestPoint({ x: tb.x, y: tb.y })
-  const scaleFactor = display.scaleFactor || 1
-  return {
-    x: Math.round(tb.x / scaleFactor),
-    y: Math.round(tb.y / scaleFactor),
-    width: Math.round(tb.width / scaleFactor),
-    height: Math.round(tb.height / scaleFactor),
-  }
+  return { x: tb.x, y: tb.y, width: tb.width, height: tb.height }
 }
 
 /** Native X11 focus requests followed by the `_NET_ACTIVE_WINDOW` handoff that
@@ -83,9 +74,17 @@ function macOverlay(): Pick<
 
 /** electron-overlay-window's native tracker with Electron capture. Cursor
  *  warping is implemented on Windows only. */
-export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend {
+export function createNativeBackend(id: Exclude<BackendId, 'hyprland' | 'niri'>): Backend {
   return {
-    traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
+    // Windows (WDA_EXCLUDEFROMCAPTURE) and macOS (NSWindowSharingNone) can
+    // mark a window as unrecordable, so a screen capture leaves it out.
+    // Everywhere else the capture takes what is on screen, ring included.
+    traits: {
+      compositorFocus: false,
+      dipCoordinates: id === 'macos',
+      commandKey: id === 'macos',
+      captureExcludesOverlays: id === 'windows' || id === 'macos',
+    },
     capture: { captureGame: captureElectronGame, gameWindowSource: electronGameWindowSource },
     cursor: {
       screenPoint: () => screen.getCursorScreenPoint(),

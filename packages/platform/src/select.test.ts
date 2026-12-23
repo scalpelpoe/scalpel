@@ -8,6 +8,7 @@ const env = (platform: NodeJS.Platform, vars: Record<string, string> = {}): Plat
   argv: ['scalpel'],
 })
 const hyprland = env('linux', { HYPRLAND_INSTANCE_SIGNATURE: 'abc' })
+const niri = env('linux', { NIRI_SOCKET: '/run/user/1000/niri.wayland-2' })
 
 describe('selectBackend', () => {
   beforeEach(() => {
@@ -45,6 +46,16 @@ describe('selectBackend', () => {
         throw new Error('hyprctl: command not found')
       }),
     ).toBe('x11')
+  })
+
+  it('selects niri from the socket it exports, without querying a compositor', () => {
+    const version = vi.fn(() => '{"tag":"v0.56.0"}')
+    expect(selectBackend(niri, version)).toBe('niri')
+    expect(version).not.toHaveBeenCalled()
+  })
+
+  it('keeps the X11 tracker when a niri socket leaks in on another platform', () => {
+    expect(selectBackend(env('win32', { NIRI_SOCKET: '/run/user/1000/niri.wayland-2' }), () => '')).toBe('windows')
   })
 })
 

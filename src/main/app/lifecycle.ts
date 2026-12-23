@@ -31,16 +31,36 @@ export interface LiveServicesDeps {
 export function startLiveServices(deps: LiveServicesDeps): void {
   const { store } = deps
 
+  // The overlay that opens takes the focus from the game, and the game takes
+  // it straight back: the window manager hands a newly mapped window the focus
+  // and the game claims it again a moment later. The tracker sees that as a
+  // blur followed by a focus, and hiding on the blur would close the overlay
+  // that had just opened - the menu would only appear on the second press.
+  //
+  // So the hide waits for the focus to settle: if the game comes back,
+  // nothing happened and the overlays stay. A real focus loss (alt-tab)
+  // never comes back, so it still hides - just a beat later.
+  const BLUR_SETTLE_MS = 150
+  let pendingHide: ReturnType<typeof setTimeout> | null = null
+
   setGameFocusHandlers(
     () => {
+      if (pendingHide) {
+        clearTimeout(pendingHide)
+        pendingHide = null
+      }
       resumeHotkeysForFocusReturn()
       restoreAllOnPoeFocus()
       showLiveNotifyCards()
     },
     () => {
       if (isAnyScalpelWindowFocused()) return
-      suspendHotkeysForFocusAway()
-      hideAllOnPoeBlur()
+      if (pendingHide) clearTimeout(pendingHide)
+      pendingHide = setTimeout(() => {
+        pendingHide = null
+        suspendHotkeysForFocusAway()
+        hideAllOnPoeBlur()
+      }, BLUR_SETTLE_MS)
     },
   )
 
