@@ -140,6 +140,59 @@ describe('Waystone modifier lists', () => {
     expect(ref.current!.getPresetPayload()).toEqual(preset)
   })
 
+  it('keeps the focused description when tabbing scrolls the list', () => {
+    openWaystones()
+    click('Avoid')
+    const chains = screen.getByRole('button', { name: /Dangerous risk .*Temporal Chains/ })
+    act(() => chains.focus())
+    const list = chains.closest('.overflow-y-auto')!
+    fireEvent.scroll(list)
+    expect(chains).toHaveFocus()
+    expect(chains).toHaveAccessibleDescription(/Curse immunity/)
+    expect(screen.getByRole('tooltip')).toHaveAttribute('id', chains.getAttribute('aria-describedby'))
+  })
+
+  it('shows one risk tooltip when the pointer moves to another badge during keyboard focus', () => {
+    vi.useFakeTimers()
+    openWaystones()
+    click('Avoid')
+    const chains = screen.getByRole('button', { name: /Dangerous risk .*Temporal Chains/ })
+    const crit = screen.getByRole('button', { name: /Dangerous risk .*Critical Hit Chance/ })
+    act(() => chains.focus())
+    fireEvent.mouseEnter(crit)
+    act(() => vi.advanceTimersByTime(250))
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/monster accuracy/)
+    expect(chains).not.toHaveAttribute('aria-describedby')
+    act(() => chains.blur())
+    expect(crit).toHaveAccessibleDescription(/monster accuracy/)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('lets a long explanation scroll without losing keyboard focus or closing on its own scroll', () => {
+    openWaystones()
+    click('Avoid')
+    const chains = screen.getByRole('button', { name: /Dangerous risk .*Temporal Chains/ })
+    act(() => chains.focus())
+    const tip = screen.getByRole('tooltip')
+    const row = new DOMRect(0, window.innerHeight / 2 - 40, window.innerWidth, 80)
+    chains.parentElement!.getBoundingClientRect = () => row
+    tip.getBoundingClientRect = () => new DOMRect(0, 0, 290, window.innerHeight)
+    Object.defineProperties(tip, {
+      scrollHeight: { value: window.innerHeight },
+      clientHeight: { value: window.innerHeight / 2 },
+    })
+    fireEvent.resize(window)
+    expect(Number.parseFloat(tip.style.maxHeight)).toBeLessThan(window.innerHeight / 2)
+    fireEvent.keyDown(chains, { key: 'ArrowDown' })
+    expect(tip.scrollTop).toBeGreaterThan(0)
+    fireEvent.scroll(tip)
+    expect(chains).toHaveFocus()
+    expect(tip).toBeVisible()
+    fireEvent.keyDown(chains, { key: 'ArrowUp' })
+    expect(tip.scrollTop).toBe(0)
+  })
+
   it('uses keyboard focus and stable types even with localized client text on Want', () => {
     openWaystones('tr')
     click('Want')

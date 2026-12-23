@@ -16,7 +16,7 @@ import { FilterChip } from '../../components/primitives/FilterChip'
 import { ModList } from './ModList'
 import { MapModToolbar, useMapModView } from './MapModToolbar'
 import { allMapMods, arrangeMapMods } from './map-mod-groups'
-import { WaystoneRiskBadge } from './WaystoneRiskBadge'
+import { WaystoneRiskBadge, WaystoneRiskGroup } from './WaystoneRiskBadge'
 import { formatRewards } from './map-reward-plan'
 import type { MapAffix } from '@shared/data/regex/map-mods'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
@@ -690,18 +690,20 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
           )}
 
           {(tab === 'avoid' || tab === 'want') && (
-            <ModList
-              grouped={modGroups}
-              selected={selected as Set<string | number>}
-              collapsed={collapsed}
-              tabColor={tabColor}
-              selectedTint={tab === 'avoid' ? 'rgba(239,83,80,0.08)' : 'rgba(129,199,132,0.08)'}
-              toggle={toggle}
-              toggleCollapse={toggleCollapse}
-              values={values}
-              rangeHint={waystoneRangeHint}
-              onValueChange={onValueChange}
-            />
+            <WaystoneRiskGroup>
+              <ModList
+                grouped={modGroups}
+                selected={selected as Set<string | number>}
+                collapsed={collapsed}
+                tabColor={tabColor}
+                selectedTint={tab === 'avoid' ? 'rgba(239,83,80,0.08)' : 'rgba(129,199,132,0.08)'}
+                toggle={toggle}
+                toggleCollapse={toggleCollapse}
+                values={values}
+                rangeHint={waystoneRangeHint}
+                onValueChange={onValueChange}
+              />
+            </WaystoneRiskGroup>
           )}
         </>
       )}
