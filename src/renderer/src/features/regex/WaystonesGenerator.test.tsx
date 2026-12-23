@@ -7,6 +7,25 @@ import { DANGER_COLORS } from '@shared/data/regex/map-mods'
 import { PoeVersionProvider } from '../../shared/poe-version-context'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 import { WaystonesGenerator } from './WaystonesGenerator'
+import { formatModText } from './mapmods-helpers'
+
+// Exercise a patch with one new type and one token still awaiting ExileData.
+vi.mock(import('@shared/data/regex/vendor/waystones/Waystone.Gen'), async (original) => {
+  const { waystoneRegex } = await original()
+  const prefix = { prefix: true, ranges: [], values: [], tags: [] }
+  return {
+    waystoneRegex: [
+      ...waystoneRegex,
+      { ...prefix, id: 101, name: 'New affix', regex: 'new affix' },
+      { ...prefix, id: 102, name: 'Pending affix', regex: 'pending affix' },
+    ],
+  }
+})
+
+vi.mock(import('@shared/data/regex/waystone-rewards.json'), async (original) => {
+  const { default: data } = await original()
+  return { default: { ...data, byId: { ...data.byId, 101: { type: 'FutureType', rewards: { dropChance: 5 } } } } }
+})
 
 function openWaystones(regexLang: GeneratorProps['regexLang'] = 'en') {
   const ref = createRef<GeneratorHandle>()
@@ -44,12 +63,32 @@ describe('Waystone modifier lists', () => {
     vi.stubGlobal('api', { onRateLimit: () => () => {} })
   })
 
-  it('shows each modifier with its own rewards and affix, reversing danger order on Want', () => {
+  it('opens both lists in the original prefix/suffix order until danger grouping is enabled', () => {
+    openWaystones()
+    const expected = ['PREFIX', 'SUFFIX'].flatMap((affix) => WAYSTONE_MODS.filter((mod) => mod.affix === affix))
+    for (const tab of ['Avoid', 'Want']) {
+      click(tab)
+      expect(screen.getByTitle(/estimated danger/)).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('button', { name: 'P/S' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getAllByRole('button', { expanded: true }).map((el) => el.textContent)).toEqual([
+        'Prefixes',
+        'Suffixes',
+      ])
+      const badges = screen.getAllByTitle(/^(Prefix|Suffix)$/)
+      expect(badges).toHaveLength(expected.length)
+      expected.forEach((mod, i) => expect(badges[i].parentElement).toHaveTextContent(formatModText(mod.text)))
+    }
+    click('Danger')
+    expect(screen.getByText('Lethal prefixes')).toBeVisible()
+  })
+
+  it('shows rewards and affixes and reverses the danger order on Want', () => {
+    localStorage.setItem('scalpel:regex:poe2:map-grouping', 'danger')
     openWaystones()
     click('Avoid')
     expect(screen.getByTitle(/estimated danger/)).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByText('Nightmare')).toBeNull()
-    expect(bonuses()).toHaveLength(WAYSTONE_MODS.length)
+    expect(bonuses()).toHaveLength(WAYSTONE_MODS.filter((mod) => Object.keys(mod.rewards).length).length)
     expect(screen.getAllByTitle('Prefix')).toHaveLength(WAYSTONE_MODS.filter((mod) => mod.affix === 'PREFIX').length)
     const maxRes = within(screen.getByText(/maximum Player Resistances/).parentElement!)
     expect(maxRes.getByTitle('Suffix')).toHaveTextContent('S')
@@ -60,15 +99,26 @@ describe('Waystone modifier lists', () => {
       '+16% Monster Effectiveness · +15% Waystone Drop Chance',
     )
     const headings = () => screen.getAllByRole('button', { expanded: true }).map((el) => el.textContent)
-    expect(headings()).toEqual(['Lethal', 'Dangerous', 'Annoying', 'Mild'])
+    expect(headings()).toEqual(['Lethal', 'Dangerous', 'Annoying', 'Mild', 'Unrated'])
     click('Want')
-    expect(headings()).toEqual(['Mild', 'Annoying', 'Dangerous', 'Lethal'])
+    expect(headings()).toEqual(['Mild', 'Annoying', 'Dangerous', 'Lethal', 'Unrated'])
     click('P/S')
     expect(screen.getByText('Lethal prefixes')).toBeVisible()
     click('Lethal suffixes')
     expect(screen.queryByText(/maximum Player Resistances/)).toBeNull()
     click('Avoid')
     expect(screen.getByText(/maximum Player Resistances/)).toBeVisible()
+  })
+
+  it('keeps unreviewed modifiers selectable with only their known bonuses', () => {
+    const { regex } = openWaystones()
+    click('Avoid')
+    click('Danger')
+    const group = within(screen.getByRole('button', { name: 'Unrated prefixes' }).parentElement!)
+    expect(group.getByText('New affix')).toHaveTextContent('+5% Waystone Drop Chance')
+    expect(group.getByText('Pending affix')).toHaveTextContent(/^Pending affix$/)
+    fireEvent.click(group.getByText('Pending affix'))
+    expect(regex()).toBe('"!pending affix"')
   })
 
   it('ranks contributors against the loaded minimum and keeps views out of regexes and presets', () => {
@@ -91,6 +141,8 @@ describe('Waystone modifier lists', () => {
     const preset = ref.current!.getPresetPayload()
     click('Avoid')
     expect(screen.queryByText(/as Extra Fire/)).toBeNull()
+    click('P/S')
+    click('Danger')
     click('Sort by reward')
     expect(screen.getByText('Lethal · by reward')).toBeVisible()
     expect(bonuses()[0]).toHaveTextContent('+10% Pack Size')
@@ -118,7 +170,7 @@ describe('Waystone modifier lists', () => {
   it('sorts by the sum without minimums and keeps the roll editor and danger tag on the selected mod', () => {
     const { ref, regex, tags } = openWaystones()
     click('Avoid')
-    click('Danger')
+    click('P/S')
     click('Sort by reward')
     expect(bonuses()[0]).toHaveTextContent('+25% Monster Rarity · +20% Waystone Drop Chance')
     fireEvent.click(screen.getByText(/increased Monster Damage/))

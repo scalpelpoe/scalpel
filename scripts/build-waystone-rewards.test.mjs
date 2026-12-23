@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { waystoneBonuses } from './build-waystone-rewards.js'
+import { createHash } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { syncWaystoneRewards, waystoneBonuses } from './build-waystone-rewards.js'
 
 const options = { name: 'Infernal', prefix: true, tags: ['map_key_low', 'map_key_high'] }
 const tier = (tag, min, max = min) => ({
@@ -34,5 +38,52 @@ describe('waystone reward sync', () => {
   it('rejects incomplete and ambiguous joins', () => {
     expect(() => waystoneBonuses(options, [low])).toThrow(/Missing waystone tier/)
     expect(() => waystoneBonuses(options, [low, { ...high, type: 'AnotherMod' }])).toThrow(/Ambiguous/)
+  })
+
+  it('retains the previous file during a publishing delay and retries with unchanged tokens', async () => {
+    const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
+    const tokens = JSON.stringify({ tokens: [{ options }] })
+    const mods = JSON.stringify({ low: { ...low, domain: 'area' }, high: { ...high, domain: 'area' } })
+    const manifest = JSON.stringify({ files: [{ min: { path: 'mods.min.json', sha256: sha(mods) } }] })
+    const files = new Map([['tokens', tokens]])
+    const dir = mkdtempSync(join(tmpdir(), 'scalpel-waystone-rewards-'))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const dest = join(dir, 'rewards.json')
+      const previous = JSON.stringify({ byId: { 1: { type: 'Old', rewards: { packSize: 8 } } } })
+      writeFileSync(dest, previous)
+      const sync = () =>
+        syncWaystoneRewards({
+          patch: 'next',
+          tokenUrl: 'tokens',
+          sha256: sha(tokens),
+          pinnedId: () => 42,
+          dest,
+          get: async (url) => {
+            const file = files.get(url.split('/').at(-1))
+            if (!file) throw new Error('HTTP 404')
+            return Buffer.from(file)
+          },
+        })
+      for (const published of [null, '{"files":[]}', manifest]) {
+        if (published) files.set('manifest.json', published)
+        await sync()
+        expect(readFileSync(dest, 'utf8')).toBe(previous)
+        expect(warn).toHaveBeenCalledWith(expect.stringMatching(/next.*Keeping previous waystone rewards/))
+        warn.mockClear()
+      }
+
+      files.set('mods.min.json', 'corrupt')
+      await expect(sync()).rejects.toThrow(/Checksum mismatch/)
+      expect(readFileSync(dest, 'utf8')).toBe(previous)
+      files.set('mods.min.json', mods)
+      await sync()
+      expect(JSON.parse(readFileSync(dest, 'utf8')).byId).toEqual({
+        42: { type: low.type, rewards: { dropChance: 15, monsterEffectiveness: 16 } },
+      })
+    } finally {
+      warn.mockRestore()
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })

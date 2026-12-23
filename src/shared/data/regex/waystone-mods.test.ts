@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { getWaystoneMods, WAYSTONE_MODS } from './waystone-mods'
+import { waystoneRegex } from './vendor/waystones/Waystone.Gen'
 import bonusData from './waystone-rewards.json'
 
 describe('Waystone modifier metadata', () => {
-  it('covers the pinned IDs and has a reviewed rating and both base bonuses for every current mod', () => {
-    const ids = new Set(WAYSTONE_MODS.map((mod) => mod.id))
-    expect(ids.size).toBe(WAYSTONE_MODS.length)
-    expect(new Set(Object.keys(bonusData.byId).map(Number))).toEqual(ids)
+  it('preserves every pinned ID and displays only the bonuses available for that ID', () => {
+    const ids = WAYSTONE_MODS.map((mod) => mod.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids).toEqual(waystoneRegex.map((mod) => mod.id))
+    const bonuses = new Map(Object.entries(bonusData.byId))
     for (const mod of WAYSTONE_MODS) {
-      expect(mod.danger, mod.text).toBeDefined()
-      expect(mod.rewards.dropChance, mod.text).toBeGreaterThan(0)
-      expect(Object.keys(mod.rewards), mod.text).toHaveLength(2)
+      const entry = bonuses.get(String(mod.id))
+      expect(mod.rewards, mod.text).toEqual(entry?.rewards ?? {})
+      if (!entry) expect(mod.danger, mod.text).toBeUndefined()
+      for (const value of Object.values(mod.rewards)) expect(value, mod.text).toBeGreaterThan(0)
     }
   })
 

@@ -15,7 +15,7 @@ import {
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { ModList } from './ModList'
 import { MapModToolbar, useMapModView } from './MapModToolbar'
-import { arrangeMapMods, groupByDanger } from './map-mod-groups'
+import { allMapMods, arrangeMapMods, groupByDanger } from './map-mod-groups'
 import { formatRewards } from './map-reward-plan'
 import type { MapAffix } from '@shared/data/regex/map-mods'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
@@ -62,7 +62,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 ) {
   const key = useRegexKey()
   const activeMods = useMemo(() => getWaystoneMods(regexLang), [regexLang])
-  const view = useMapModView()
+  const view = useMapModView({ danger: false, affix: true })
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
   const waystoneRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
 
@@ -360,7 +360,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
       ),
     )
   const modGroups = arrangeMapMods(
-    groupByDanger(visibleMods, tab === 'want'),
+    view.grouping.danger ? groupByDanger(visibleMods, tab === 'want') : allMapMods(visibleMods),
     view.grouping,
     view.sortByReward,
     tagState.quantities,

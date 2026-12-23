@@ -31,25 +31,39 @@ function waystoneBonuses({ name, prefix, tags }, areaMods) {
   return { type: matches[0].type, rewards }
 }
 
-async function verifiedJson(url, sha256, get) {
-  const bytes = await get(url)
+function verifiedJson(url, sha256, bytes) {
   if (createHash('sha256').update(bytes).digest('hex') !== sha256) throw new Error(`Checksum mismatch: ${url}`)
   return JSON.parse(bytes)
 }
 
-async function syncWaystoneRewards({ patch, tokenUrl, sha256, pinnedId, force, get }) {
-  const dest = path.join(__dirname, '../src/shared/data/regex/waystone-rewards.json')
+const rewardsPath = path.join(__dirname, '../src/shared/data/regex/waystone-rewards.json')
+
+async function syncWaystoneRewards({ patch, tokenUrl, sha256, pinnedId, force, get, dest = rewardsPath }) {
   const root = `https://data.exiledata.dev/poe2/${patch}`
-  const manifest = JSON.parse(await get(`${root}/manifest.json`))
+  const previous = fs.existsSync(dest) ? JSON.parse(fs.readFileSync(dest, 'utf8')) : null
+
+  // ExileData can lag behind poe2.re on patch day. Retry on every sync, even
+  // when the vendor tokens are already current. Never suppress validation errors.
+  function unavailable(error) {
+    if (!previous) throw error
+    console.warn(
+      `[sync-regex] ExileData unavailable for PoE2 ${patch}: ${error.message}. Keeping previous waystone rewards.`,
+    )
+    return null
+  }
+  const manifestBytes = await get(`${root}/manifest.json`).catch(unavailable)
+  if (!manifestBytes) return
+  const manifest = JSON.parse(manifestBytes)
   const mods = manifest.files.find((file) => file.min?.path === 'mods.min.json')?.min
-  if (!mods) throw new Error(`Missing ExileData mods for PoE2 ${patch}`)
-  const previous = fs.existsSync(dest) ? JSON.parse(fs.readFileSync(dest, 'utf8')) : {}
-  if (!force && previous.tokenSha256 === sha256 && previous.modsSha256 === mods.sha256) return
+  if (!mods) return unavailable(new Error('Missing mods.min.json'))
   const modsUrl = `${root}/${mods.path}`
-  const [{ tokens }, gameMods] = await Promise.all([
-    verifiedJson(tokenUrl, sha256, get),
-    verifiedJson(modsUrl, mods.sha256, get),
-  ])
+  if (!force && previous?.mods === modsUrl && previous.tokenSha256 === sha256 && previous.modsSha256 === mods.sha256) {
+    return
+  }
+  const modsBytes = await get(modsUrl).catch(unavailable)
+  if (!modsBytes) return
+  const gameMods = verifiedJson(modsUrl, mods.sha256, modsBytes)
+  const { tokens } = verifiedJson(tokenUrl, sha256, await get(tokenUrl))
   const areaMods = Object.values(gameMods).filter((mod) => mod.domain === 'area')
   const byId = {}
   for (const token of tokens) {

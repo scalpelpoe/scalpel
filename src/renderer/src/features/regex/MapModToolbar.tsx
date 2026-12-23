@@ -11,12 +11,12 @@ import {
 type WantMode = 'any' | 'all'
 
 /** View preferences belong to the game, independent of the current preset and tab. */
-export function useMapModView() {
+export function useMapModView(defaultGrouping = DEFAULT_MAP_MOD_GROUPING) {
   const key = useRegexKey()
   const groupingKey = key('map-grouping')
   const [grouping, setGrouping] = usePersistedStorage(
     groupingKey,
-    () => loadStorage(groupingKey, DEFAULT_MAP_MOD_GROUPING, parseMapModGrouping),
+    () => loadStorage(groupingKey, defaultGrouping, (raw) => parseMapModGrouping(raw, defaultGrouping)),
     serializeMapModGrouping,
   )
   const [sortByReward, setSortByReward] = usePersistedBool(key('reward-sort'), false)

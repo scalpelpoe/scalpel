@@ -22,6 +22,10 @@ export interface MapModGroup<T = MapMod> {
 
 const DANGER_ORDER: Danger[] = ['lethal', 'dangerous', 'annoying', 'mild', 'harmless', 'beneficial']
 
+export function allMapMods<T>(mods: T[]): MapModGroup<T>[] {
+  return mods.length ? [{ key: 'all', label: 'All modifiers', color: 'var(--accent)', mods }] : []
+}
+
 export function groupByDanger<T extends { danger: Danger | undefined }>(mods: T[], want: boolean): MapModGroup<T>[] {
   const order = want ? [...DANGER_ORDER].reverse() : DANGER_ORDER
   const groups: MapModGroup<T>[] = order.map((danger) => ({
@@ -56,7 +60,7 @@ export function groupMapMods<T extends { affix: MapAffix }>(
   if (grouping.danger && !grouping.affix) return dangerGroups
   const mods = dangerGroups.flatMap((g) => g.mods)
   if (!grouping.danger && !grouping.affix) {
-    return mods.length ? [{ key: 'all', label: 'All modifiers', color: 'var(--accent)', mods }] : []
+    return allMapMods(mods)
   }
   if (!grouping.danger) {
     return AFFIX_GROUPS.map(({ affix, label }) => ({
@@ -126,11 +130,11 @@ export function serializeMapModGrouping(grouping: MapModGrouping): string {
 
 /** Reads `danger`, `affix`, `danger,affix` or `none`. A single value is what the
  *  one-axis switch stored before both could be on; anything else is the default. */
-export function parseMapModGrouping(raw: string): MapModGrouping {
+export function parseMapModGrouping(raw: string, fallback = DEFAULT_MAP_MOD_GROUPING): MapModGrouping {
   if (raw === 'none') return { danger: false, affix: false }
   const axes = new Set(raw.split(','))
   const grouping = { danger: axes.has('danger'), affix: axes.has('affix') }
-  return grouping.danger || grouping.affix ? grouping : DEFAULT_MAP_MOD_GROUPING
+  return grouping.danger || grouping.affix ? grouping : fallback
 }
 
 function localizeDangerLabel(danger: string): string {
