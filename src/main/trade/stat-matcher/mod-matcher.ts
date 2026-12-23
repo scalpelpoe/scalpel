@@ -129,6 +129,8 @@ function _matchModToStat(
   const isFewerMod = /\bfewer\b/i.test(modText)
   // "slower" is the negative inverse of a "faster" stat, matched the same way.
   const isSlowerMod = /\bslower\b/i.test(modText)
+  // "Lose N ..." is the negative roll of a "Gain # ..." / "Recover # ..." stat.
+  const isLoseMod = /^Lose \d/i.test(modText)
   // Detect if we flipped increased->reduced or more->less (value needs negation)
   const isFlippedToNegative = /\bincreased\b/i.test(modText) || /\bmore\b/i.test(modText)
 
@@ -212,6 +214,8 @@ function _matchModToStat(
         if (isFewerMod && !statHasFewer && value != null && value > 0) value = -value
         const statHasSlower = /\bslower\b/i.test(entry.text)
         if (isSlowerMod && !statHasSlower && value != null && value > 0) value = -value
+        const statHasLose = /\blose\b/i.test(entry.text)
+        if (isLoseMod && !statHasLose && value != null && value > 0) value = -value
         // "increased" matched as "reduced" (or "more" as "less") -- negate
         if (variantFlipped && value != null && value > 0) value = -value
         // For option-based stats (like "Map contains #'s Citadel"), resolve the option ID
@@ -369,7 +373,10 @@ function _matchModToStat(
       if (statPlain.endsWith(variantPlain)) dropped = statPlain.slice(0, statPlain.length - variantPlain.length)
       else if (statPlain.startsWith(variantPlain)) dropped = statPlain.slice(variantPlain.length)
       if (dropped !== null && dropped.includes('%')) {
-        if (!bestMatch || entry.text.length > bestMatch._textLen) {
+        // Shortest wins: it hides the least. The Burden of Shadows' "Skill Mana Costs
+        // Converted to Life Costs" is "#% of Skill Mana Costs ...", not the jewel-only
+        // "Notable Passive Skills in Radius also grant #% of Skill Mana Costs ...".
+        if (!bestMatch || entry.text.length < bestMatch._textLen) {
           bestMatch = { statId: entry.id, value: null, _textLen: entry.text.length }
         }
       }
