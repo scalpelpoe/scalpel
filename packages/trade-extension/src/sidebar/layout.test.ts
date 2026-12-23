@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest'
-import { applyPageOffset, clampSidebarWidth, MAX_WIDTH, MIN_WIDTH, offsetFor, RAIL_WIDTH } from './layout'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  applyPageOffset,
+  clampSidebarWidth,
+  MAX_WIDTH,
+  MIN_WIDTH,
+  OVERLAY_SCROLLBAR,
+  offsetFor,
+  RAIL_WIDTH,
+  scrollbarRoom,
+} from './layout'
 
 const doc = () => document
 
@@ -89,5 +98,15 @@ describe('sizes', () => {
     expect(offsetFor(340, true)).toBe(RAIL_WIDTH)
     expect(offsetFor(340, false)).toBe(340)
     expect(offsetFor(10, false)).toBe(MIN_WIDTH)
+  })
+  it('scrollbarRoom is needed only when the scrollbar takes no space of its own', () => {
+    const inner = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(50)
+    const client = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(50)
+    expect(scrollbarRoom(document)).toBe(OVERLAY_SCROLLBAR)
+    client.mockReturnValue(33)
+    expect(scrollbarRoom(document)).toBe(0)
+    expect(document.body.childElementCount).toBe(0)
+    inner.mockRestore()
+    client.mockRestore()
   })
 })

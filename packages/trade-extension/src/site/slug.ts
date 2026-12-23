@@ -23,14 +23,13 @@ function base64UrlToBytes(slug: string): Uint8Array<ArrayBuffer> {
   return bytes
 }
 
-/** A one-chunk stream. Not Blob.stream(): jsdom's Blob lacks it, and this works everywhere. */
+/**
+ * The bytes as a stream. Not `new ReadableStream({ start })`: Firefox content scripts get the page's
+ * constructor, which may not read our object ("Permission denied to access property"). Not
+ * Blob.stream() either: jsdom's Blob lacks it.
+ */
 function streamOf(bytes: BufferSource): ReadableStream<BufferSource> {
-  return new ReadableStream<BufferSource>({
-    start(c) {
-      c.enqueue(bytes)
-      c.close()
-    },
-  })
+  return new Response(bytes).body as ReadableStream<BufferSource>
 }
 
 async function pipe(bytes: BufferSource, transform: TransformStream<BufferSource, Uint8Array>): Promise<Uint8Array> {

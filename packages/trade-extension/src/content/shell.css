@@ -23,6 +23,8 @@
 }
 .st-shell[data-side='right'] {
   flex-direction: row-reverse;
+  /* Firefox's scrollbar lies over the page; sidebar-host.ts sets this. */
+  padding-right: var(--st-scrollbar-room, 0px);
 }
 
 .st-rail {

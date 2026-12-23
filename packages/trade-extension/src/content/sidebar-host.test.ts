@@ -13,7 +13,7 @@ import { createMemoryStorage } from '../storage/memory-kv'
 import { featureHealth } from './health'
 import { SIDEBAR_HOST_ID, type SidebarController, startSidebar } from './sidebar-host'
 
-async function setup(collapsed: boolean, load: () => Promise<MountSidebar>) {
+async function setup(collapsed: boolean, load: () => Promise<MountSidebar>, scrollbarRoom?: number) {
   const mem = createMemoryStorage()
   const settings = createSettingsStore({ kv: mem.kv, hub: mem.hub })
   await settings.hydrate()
@@ -32,6 +32,7 @@ async function setup(collapsed: boolean, load: () => Promise<MountSidebar>) {
     onRoute: () => () => {},
     selectors: () => bundled as SelectorTable,
     load,
+    scrollbarRoom,
   })
   return { settings, layout, ctl }
 }
@@ -218,6 +219,20 @@ describe('startSidebar', () => {
     s.layout.getState().set({ side: 'left', width: 420 })
     await flush()
     expect(otherTab.getState()).toMatchObject({ side: 'left', width: 420, collapsed: true })
+  })
+
+  it('leaves room for an overlay scrollbar on the right only', async () => {
+    const s = await setup(true, async () => () => () => {}, 12)
+    ctl = s.ctl
+    expect(host().style.width).toBe(`${RAIL_WIDTH + 12}px`)
+    expect(document.body.style.marginRight).toBe(`${RAIL_WIDTH + 12}px`)
+    expect(host().style.getPropertyValue('--st-scrollbar-room')).toBe('12px')
+
+    s.layout.getState().set({ side: 'left' })
+    await flush()
+    expect(host().style.width).toBe(`${RAIL_WIDTH}px`)
+    expect(document.body.style.marginLeft).toBe(`${RAIL_WIDTH}px`)
+    expect(host().style.getPropertyValue('--st-scrollbar-room')).toBe('0px')
   })
 
   it('stop() removes the host and restores the page', async () => {

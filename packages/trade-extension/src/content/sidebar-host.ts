@@ -9,6 +9,8 @@ export const SIDEBAR_HOST_ID = 'scalpel-trade-sidebar'
 export interface SidebarControllerDeps extends Omit<SidebarHost, 'root' | 'container'> {
   /** Loads the sidebar bundle (React and pages) and returns its mount function. */
   load(): Promise<MountSidebar>
+  /** Space the page's scrollbar needs beside the sidebar on the right (Firefox). */
+  scrollbarRoom?: number
 }
 
 export interface SidebarController {
@@ -35,8 +37,9 @@ export function startSidebar(deps: SidebarControllerDeps): SidebarController {
 
   const place = () => {
     const { side, width, collapsed } = deps.layout.getState()
+    const room = side === 'right' ? (deps.scrollbarRoom ?? 0) : 0
     undoOffset()
-    undoOffset = applyPageOffset(doc, side, width, collapsed)
+    undoOffset = applyPageOffset(doc, side, width, collapsed, room)
     const other = side === 'right' ? 'left' : 'right'
     host.setAttribute(
       'style',
@@ -46,7 +49,8 @@ export function startSidebar(deps: SidebarControllerDeps): SidebarController {
         'bottom: 0',
         `${side}: 0`,
         `${other}: auto`,
-        `width: ${offsetFor(width, collapsed)}px`,
+        `width: ${offsetFor(width, collapsed) + room}px`,
+        `--st-scrollbar-room: ${room}px`,
         'height: 100vh',
         'z-index: 2147483000',
         'display: block',

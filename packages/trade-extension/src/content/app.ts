@@ -13,6 +13,7 @@ import { createPinsStore, type PinsState } from '../pins/store'
 import { createSettingsStore } from '../settings/store'
 import { type ThemeId, themeFor } from '../settings/theme'
 import type { FromScalpelState, MountSidebar } from '../sidebar/contract'
+import { scrollbarRoom } from '../sidebar/layout'
 import { createLayoutState } from '../sidebar/layout-state'
 import { type Game, parseTradeLocation } from '../site/location'
 import { recoverDeadSlug } from '../site/open'
@@ -233,6 +234,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
         },
         selectors: () => table,
         load: deps.loadSidebar,
+        scrollbarRoom: import.meta.env.FIREFOX ? scrollbarRoom(win.document) : 0,
       })
     } else if (!onTrade && sidebar) {
       sidebar.stop()

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { decodeQuerySlug, encodeQuerySlug, isQuerySlug, MAX_DECODED_BYTES } from './slug'
 
 const EXAMPLE_SLUG =
@@ -21,6 +21,26 @@ describe('query slug codec', () => {
   it('round-trips a query', async () => {
     const slug = await encodeQuerySlug(QUERY)
     expect(await decodeQuerySlug(slug)).toEqual(QUERY)
+  })
+
+  it('works where a script may not build its own stream (Firefox content scripts)', async () => {
+    const Real = ReadableStream as new (...args: unknown[]) => object
+    vi.stubGlobal(
+      'ReadableStream',
+      class extends Real {
+        constructor(...args: unknown[]) {
+          // Only for a caller in slug.ts: Node's own Response builds one too.
+          if (/slug\.ts/.test(new Error().stack?.split('\n')[2] ?? ''))
+            throw new Error('Permission denied to access property "autoAllocateChunkSize"')
+          super(...args)
+        }
+      },
+    )
+    try {
+      expect(await decodeQuerySlug(await encodeQuerySlug(QUERY))).toEqual(QUERY)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('encodes as base64url gzip', async () => {
