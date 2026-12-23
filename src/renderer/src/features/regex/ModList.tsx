@@ -1,6 +1,7 @@
-import { Down, Right } from '@icon-park/react'
+import { Caution, Down, Right } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { InfoChip } from '../../shared/InfoChip'
+import { IP } from '../../shared/icon-config'
 import { formatModText, RegexCheckbox, ROW_LABEL_CLASS } from './mapmods-helpers'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { zebraRowBg } from '../../shared/utils'
@@ -11,6 +12,7 @@ export interface ModListMod {
   /** Secondary line for map reward percentages or localized subtitle. */
   detail?: React.ReactNode
   detailTitle?: string
+  warning?: string
   /** Short labels rendered on the right, in order (e.g. "NM" for nightmare, "P"/"S"
    *  for a map mod's affix). `title` is the hover text spelling out the label. */
   badges?: ModListBadge[]
@@ -135,6 +137,12 @@ export function ModList({
                           title={mod.detailTitle ?? m.regex_maps_base_bonuses_title()}
                         >
                           {mod.detail}
+                        </span>
+                      )}
+                      {mod.warning && (
+                        <span className="flex items-start gap-1 text-accent">
+                          <Caution aria-hidden="true" className="shrink-0 mt-[2px]" size={12} {...IP} />
+                          {mod.warning}
                         </span>
                       )}
                     </span>

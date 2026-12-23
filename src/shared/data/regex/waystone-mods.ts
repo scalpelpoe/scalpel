@@ -11,26 +11,26 @@ export type WaystoneRewardId = 'packSize' | 'monsterEffectiveness' | 'monsterRar
 export type WaystoneRewards = Partial<Record<WaystoneRewardId, number>>
 const bonuses: Readonly<Record<number, { type: string; rewards: WaystoneRewards }>> = bonusData.byId
 
-// poe2.re doesn't rate waystones. These estimates assume high rolls and no build-specific
-// counters. A new modifier stays unrated until reviewed, regardless of its rewards.
+// Rate each modifier on its own at high rolls. The picker calls out risky pairs
+// and build-specific effects separately. New types stay unrated until reviewed.
 const dangerByType: Partial<Record<string, Danger>> = {
   MapPlayerMaximumResists: 'lethal',
   MapMonstersElementalPenetration: 'lethal',
-  MapMonsterCritIncrease: 'lethal',
+  MapPlayerRecoveryRate: 'lethal',
   MapMonsterSpeedIncrease: 'lethal',
 
+  MapMonsterCritIncrease: 'dangerous',
   MapMonsterDamageIncrease: 'dangerous',
   MapMonsterDamageAsChaos: 'dangerous',
   MapMonsterDamageAsCold: 'dangerous',
   MapMonsterDamageAsFire: 'dangerous',
   MapMonsterDamageAsLightning: 'dangerous',
-  MapPlayerRecoveryRate: 'dangerous',
   MapPlayerElementalWeakness: 'dangerous',
+  MapPlayerTemporalChains: 'dangerous',
   MapSpreadShockedGround: 'dangerous',
   MapMonsterArmourBreak: 'dangerous',
   MapMonsterElementAilmentChance: 'dangerous',
 
-  MapPlayerTemporalChains: 'annoying',
   MapPlayerEnfeeble: 'annoying',
   MapPlayerCooldownRecovery: 'annoying',
   MapPlayerFlaskChargeGain: 'annoying',
@@ -60,6 +60,8 @@ export interface WaystoneMod {
    *  renderer splits on it. */
   text: string
   affix: WaystoneAffix
+  /** ExileData type stays the same across client languages and roll tiers. */
+  modType?: string
   danger: Danger | undefined
   rewards: WaystoneRewards
   /** Roll ranges per `#` placeholder in the mod text. Empty when the mod has no
@@ -90,6 +92,7 @@ function tokensToMods(data: WaystoneRegex[]): WaystoneMod[] {
     regex: m.regex,
     text: formatText(m.name),
     affix: m.prefix ? 'PREFIX' : 'SUFFIX',
+    modType: bonuses[m.id]?.type,
     danger: dangerByType[bonuses[m.id]?.type],
     rewards: bonuses[m.id]?.rewards ?? {},
     ranges: m.ranges,

@@ -110,6 +110,40 @@ describe('Waystone modifier lists', () => {
     expect(screen.getByText(/maximum Player Resistances/)).toBeVisible()
   })
 
+  it('rates individual rolls and flags risky combinations without requiring a selection', () => {
+    const { ref, regex } = openWaystones()
+    click('Avoid')
+    const group = (name: string) => within(screen.getByRole('button', { name }).parentElement!)
+    expect(screen.queryByText(/if both slows apply/)).toBeNull()
+    click('Danger')
+    expect(group('Lethal suffixes').getByText(/less Recovery Rate of Life/)).toHaveTextContent(/flask charges/)
+    expect(group('Dangerous prefixes').getByText(/increased Critical Hit Chance/)).toHaveTextContent(/elemental damage/)
+    const chains = group('Dangerous suffixes').getByText(/Cursed with Temporal Chains/)
+    expect(chains).toHaveTextContent(/lethal with Chilled Ground/)
+    expect(group('Annoying suffixes').getByText(/patches of Chilled Ground/)).toHaveTextContent(
+      /lethal with Temporal Chains/,
+    )
+    const mild = group('Mild suffixes')
+    expect(mild.getByText(/less effect of Curses/)).toHaveTextContent(/rely on curses/)
+    expect(mild.getByText(/reduced Extra Damage/)).toHaveTextContent(/rely on critical hits/)
+    fireEvent.click(chains)
+    const selected = regex()
+    const preset = ref.current!.getPresetPayload()
+    click('Danger')
+    expect(screen.queryByText(/if both slows apply/)).toBeNull()
+    expect(regex()).toBe(selected)
+    expect(ref.current!.getPresetPayload()).toEqual(preset)
+  })
+
+  it('attaches warnings to the same modifiers on Want with localized client text', () => {
+    openWaystones('tr')
+    click('Want')
+    click('Danger')
+    expect(screen.getByText(/Soğumuş Zemin/)).toHaveTextContent(/lethal with Temporal Chains/)
+    expect(screen.getByText(/Şoklanmış Zemin/)).toHaveTextContent(/monsters with increased damage/)
+    expect(screen.getByText(/maksimum oyuncu dirençleri/)).toHaveTextContent(/Elemental penetration/)
+  })
+
   it('keeps unreviewed modifiers selectable with only their known bonuses', () => {
     const { regex } = openWaystones()
     click('Avoid')

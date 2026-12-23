@@ -11,6 +11,7 @@ describe('Waystone modifier metadata', () => {
     const bonuses = new Map(Object.entries(bonusData.byId))
     for (const mod of WAYSTONE_MODS) {
       const entry = bonuses.get(String(mod.id))
+      expect(mod.modType, mod.text).toBe(entry?.type)
       expect(mod.rewards, mod.text).toEqual(entry?.rewards ?? {})
       if (!entry) expect(mod.danger, mod.text).toBeUndefined()
       for (const value of Object.values(mod.rewards)) expect(value, mod.text).toBeGreaterThan(0)
@@ -19,7 +20,7 @@ describe('Waystone modifier metadata', () => {
 
   it('keeps the same affix, risk and rewards when the client language changes', () => {
     const metadata = (mods: typeof WAYSTONE_MODS) =>
-      mods.map(({ id, affix, danger, rewards }) => ({ id, affix, danger, rewards }))
+      mods.map(({ id, affix, modType, danger, rewards }) => ({ id, affix, modType, danger, rewards }))
     expect(metadata(getWaystoneMods('tr'))).toEqual(metadata(WAYSTONE_MODS))
     expect(WAYSTONE_MODS.find((mod) => mod.id === -1486983403)).toMatchObject({
       affix: 'PREFIX',

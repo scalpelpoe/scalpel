@@ -46,6 +46,25 @@ type TradePanel = 'picker' | 'results' | null
 
 const ENGLISH_TEXT_BY_ID = new Map(WAYSTONE_MODS.map((m) => [m.id, formatModText(m.text)]))
 
+// These describe possible rolls on the same Waystone. Want and Avoid selections
+// are filter criteria, so they don't tell us which modifiers an item has.
+const DANGER_NOTES: Partial<Record<string, () => string>> = {
+  MapPlayerTemporalChains: m.regex_waystone_with_chilled_ground,
+  MapSpreadChilledGround: m.regex_waystone_with_temporal_chains,
+  MapPlayerMaximumResists: m.regex_waystone_with_penetration,
+  MapMonstersElementalPenetration: m.regex_waystone_with_lower_resists,
+  MapMonsterCritIncrease: m.regex_waystone_with_extra_elemental,
+  MapMonsterDamageAsCold: m.regex_waystone_with_monster_crits,
+  MapMonsterDamageAsFire: m.regex_waystone_with_monster_crits,
+  MapMonsterDamageAsLightning: m.regex_waystone_with_monster_crits,
+  MapPlayerRecoveryRate: m.regex_waystone_with_fewer_charges,
+  MapPlayerFlaskChargeGain: m.regex_waystone_with_less_recovery,
+  MapSpreadShockedGround: m.regex_waystone_with_monster_damage,
+  MapMonsterDamageIncrease: m.regex_waystone_with_shocked_ground,
+  MapMonstersCurseEffectOnSelf: m.regex_waystone_curse_build,
+  MapMonstersBaseSelfCriticalMultiplier: m.regex_waystone_crit_build,
+}
+
 export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function WaystonesGenerator(
   {
     onRegexChange,
@@ -335,6 +354,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         ...mod,
         affix,
         bonuses,
+        warning: view.grouping.danger && mod.modType ? DANGER_NOTES[mod.modType]?.() : undefined,
         badges: [AFFIX_BADGES[affix]],
         detail: subtitle ? (
           <>
