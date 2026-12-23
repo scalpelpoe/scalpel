@@ -2,6 +2,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
   {
     version: '1.1.0',
     notes: [
+      'Added live search functionality which will make sense when the Scalpel Trade extension is accepted to the chrome store.',
       'Updated the regex tool with the latest from poe.re and poe2.re.',
       'Added colored link, Divination Card and Buckler options to the regex tool.',
       'Added an "All" option to the PoE2 buyout currency chip.',
@@ -21,7 +22,13 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Unused item filters in price checks now fold into an expandable row.',
       'PoE2 Bonded rune mods are now hidden on listings by default.',
       'PoE2 rune sockets are now only pre-checked on corrupted items or above the regular max.',
+      'PoE2 trade listings now show socketed runes, with their mods on hover.',
+      'Price check sections now collapse when you click their label, which also unticks their stats.',
+      'Unticked rune stats now fold away with the other unused filters after a search.',
+      'Scalpel Stream setup is now laid out as numbered steps.',
+      'Travel to Hideout and Whisper now tell you when you need to be online in game.',
       'Fixed the PoE2 vendor regex physical damage option highlighting every physical weapon.',
+      'Fixed Reset in price checks leaving some default stats hidden.',
       'Fixed Regex Remote pads running off the screen when you have a lot of them.',
       'Fixed Travel to Hideout and Whisper often doing nothing while showing "Success".',
       'Fixed Travel to Hideout and Whisper buttons sometimes not showing up while logged in.',
