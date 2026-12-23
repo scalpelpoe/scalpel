@@ -2,6 +2,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PluginsSection } from './PluginsSection'
+import { PoeVersionProvider } from '@renderer/shared/poe-version-context'
 import type { RuntimeSettings } from '@shared/types'
 
 function installApi(hotkeys: Array<{ action: string; pluginId: string; label: string }>): void {
@@ -198,7 +199,7 @@ describe('PluginsSection update button', () => {
 })
 
 describe('PluginsSection browse search', () => {
-  it('narrows the browse list to one game and clears when the chip is clicked again', async () => {
+  it('starts on the active game, follows a switch, and clears when the chip is clicked again', async () => {
     installApi([])
     const entry = { author: 'me', description: 'd', latestVersion: '1.0.0', scalpelMinVersion: '>=0.0.0' }
     window.api.pluginFetchRegistry = vi.fn(async () => ({
@@ -212,15 +213,26 @@ describe('PluginsSection browse search', () => {
         ],
       },
     })) as unknown as typeof window.api.pluginFetchRegistry
-    const { findByText, getByRole, queryByText } = render(
-      <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />,
+    const ui = (version: 1 | 2): JSX.Element => (
+      <PoeVersionProvider version={version}>
+        <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />
+      </PoeVersionProvider>
     )
-    await findByText('First')
+    const { findByText, getByRole, getByPlaceholderText, queryByText, rerender } = render(ui(2))
+    await findByText('Second')
+    expect(queryByText('First')).toBeNull()
+    expect(queryByText('Shared')).toBeTruthy()
 
-    fireEvent.click(getByRole('button', { name: 'PoE 1' }))
+    rerender(ui(1))
     expect(queryByText('First')).toBeTruthy()
     expect(queryByText('Second')).toBeNull()
-    expect(queryByText('Shared')).toBeTruthy()
+
+    // A game in the search replaces the chip, and the chips show it.
+    const input = getByPlaceholderText('Search plugins...')
+    fireEvent.change(input, { target: { value: 'poe 2' } })
+    expect(queryByText('Second')).toBeTruthy()
+    expect(getByRole('button', { name: 'PoE 2' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.change(input, { target: { value: '' } })
 
     fireEvent.click(getByRole('button', { name: 'PoE 2' }))
     expect(queryByText('First')).toBeNull()

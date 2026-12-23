@@ -1,7 +1,7 @@
 import type { RegistryEntry } from '@shared/plugin-registry-types'
 import type { GameVariant } from '@shared/types'
 
-type SearchableEntry = Pick<RegistryEntry, 'name' | 'description'>
+type SearchableEntry = Pick<RegistryEntry, 'name' | 'description' | 'poeVersions'>
 
 /** Name hits always outrank description hits: the gap is wider than the whole
  *  range `scoreWord` can return. */
@@ -18,6 +18,26 @@ function toWords(text: string): string[] {
       .replace(/ı/g, 'i')
       .match(/[\p{L}\p{N}]+/gu) ?? []
   )
+}
+
+/** Pull "poe1" / "poe 2" out of the query words. They name a game rather than
+ *  text to look for: as plain terms "poe1" is one typo away from "PoE2". */
+function splitGames(words: string[]): { games: GameVariant[]; terms: string[] } {
+  const games: GameVariant[] = []
+  const terms: string[] = []
+  for (let i = 0; i < words.length; i++) {
+    const spaced = words[i] === 'poe' && (words[i + 1] === '1' || words[i + 1] === '2')
+    const word = spaced ? words[i] + words[++i] : words[i]
+    if (word === 'poe1') games.push(1)
+    else if (word === 'poe2') games.push(2)
+    else terms.push(word)
+  }
+  return { games, terms }
+}
+
+/** Games named in the query. They take over from the game chips. */
+export function gamesInQuery(query: string): GameVariant[] {
+  return splitGames(toWords(query)).games
 }
 
 /** Typos forgiven for a term. Short terms get none, one edit there reaches
@@ -86,13 +106,19 @@ export function filterByGame<T extends Pick<RegistryEntry, 'poeVersions'>>(
 }
 
 /** Fuzzy-filter registry entries by name and description, best match first.
- *  Every word of the query has to match somewhere; ties keep registry order. */
-export function searchPlugins<T extends SearchableEntry>(entries: T[], query: string): T[] {
-  const terms = toWords(query)
-  if (terms.length === 0) return entries
+ *  Every word of the query has to match somewhere; ties keep registry order.
+ *  `game` is the active chip; a game in the query ("poe2 prices") replaces it. */
+export function searchPlugins<T extends SearchableEntry>(
+  entries: T[],
+  query: string,
+  game: GameVariant | null = null,
+): T[] {
+  const { games, terms } = splitGames(toWords(query))
+  const candidates = games.length > 0 ? games.reduce<T[]>(filterByGame, entries) : filterByGame(entries, game)
+  if (terms.length === 0) return candidates
 
   const ranked: Array<{ entry: T; score: number }> = []
-  for (const entry of entries) {
+  for (const entry of candidates) {
     const nameWords = toWords(entry.name)
     // Joined and initials forms cover "stashninja" and "cer".
     const nameForms = [...nameWords, nameWords.join(''), nameWords.map((w) => w[0]).join('')]

@@ -48,6 +48,24 @@ describe('searchPlugins', () => {
     expect(search('poe.ninja')).toContain('Stash Ninja')
   })
 
+  it('treats a game in the query as a game filter, not as text', () => {
+    const plugins: Array<{ name: string; description: string; poeVersions?: (1 | 2)[] }> = [
+      { name: 'Cluster Back', description: 'Cluster Jewel finder for PoE1.', poeVersions: [1] },
+      { name: 'Stash Ninja', description: 'poe.ninja prices in a PoE2 stash tab.', poeVersions: [2] },
+      { name: 'Calculator', description: 'Do math with.' },
+    ]
+    const names = (query: string): string[] => searchPlugins(plugins, query).map((p) => p.name)
+
+    for (const query of ['poe1', 'poe 1', 'PoE 1']) expect(names(query)).toEqual(['Cluster Back', 'Calculator'])
+    for (const query of ['poe2', 'poe 2', 'PoE 2']) expect(names(query)).toEqual(['Stash Ninja', 'Calculator'])
+    expect(names('poe 2 prices')).toEqual(['Stash Ninja'])
+    expect(names('prices poe1')).toEqual([])
+    // The query's game replaces the chip's instead of narrowing it further.
+    expect(searchPlugins(plugins, 'poe 1', 2).map((p) => p.name)).toEqual(['Cluster Back', 'Calculator'])
+    expect(searchPlugins(plugins, 'ninja', 1)).toEqual([])
+    expect(names('poe')).toEqual(['Stash Ninja', 'Cluster Back'])
+  })
+
   it('does not match unrelated text', () => {
     expect(search('zzz')).toEqual([])
     expect(search('tap')).toEqual([])
