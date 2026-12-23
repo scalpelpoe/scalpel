@@ -1138,10 +1138,6 @@ export const api = {
     ipcRenderer.invoke(IPC_CHANNELS.STREAM.DELETE_PROFILE),
   streamPairingCode: (): Promise<import('@shared/contracts/stream').PairingCodeResponse> =>
     ipcRenderer.invoke(IPC_CHANNELS.STREAM.PAIRING_CODE),
-  streamSetState: (
-    state: import('@shared/contracts/stream').ProfileState,
-  ): Promise<import('@shared/contracts/stream').StreamOverview> =>
-    ipcRenderer.invoke(IPC_CHANNELS.STREAM.SET_STATE, state),
   streamUpdateSettings: (
     patch: import('@shared/contracts/stream').StreamSettingsPatch,
   ): Promise<import('@shared/contracts/stream').StreamOverview> =>

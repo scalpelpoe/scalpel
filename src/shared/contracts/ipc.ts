@@ -327,7 +327,6 @@ export const IPC_CHANNELS = {
     DISABLE: 'stream:disable',
     DELETE_PROFILE: 'stream:delete-profile',
     PAIRING_CODE: 'stream:pairing-code',
-    SET_STATE: 'stream:set-state',
     UPDATE_SETTINGS: 'stream:update-settings',
     PUSH_NOW: 'stream:push-now',
     LIST_CHARACTERS: 'stream:list-characters',

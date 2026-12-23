@@ -1,10 +1,4 @@
-import type {
-  PairingCodeResponse,
-  PriceCheck,
-  ProfileState,
-  ProfileStatus,
-  StreamSnapshot,
-} from '@scalpel/stream-contract'
+import type { PairingCodeResponse, PriceCheck, ProfileStatus, StreamSnapshot } from '@scalpel/stream-contract'
 import {
   DEFAULT_STREAM_SETTINGS,
   type StreamCharacterOption,
@@ -63,6 +57,7 @@ import {
 export const STREAM_LIVE_BASE = 'https://live.scalpel.fourth.party'
 
 // Dev overrides so the whole loop can run against `wrangler dev` and a local viewer.
+import { patchVisibility } from './visibility'
 const API_BASE = process.env.SCALPEL_STREAM_API || STREAM_API
 const LIVE_BASE = process.env.SCALPEL_STREAM_LIVE || STREAM_LIVE_BASE
 const CHARACTERS_BASE = process.env.SCALPEL_STREAM_CHARACTERS || CHARACTER_ENDPOINT
@@ -91,7 +86,6 @@ export interface StreamRuntime {
   disable(): Promise<StreamOverview>
   deleteProfile(): Promise<StreamOverview>
   pairingCode(): Promise<PairingCodeResponse>
-  setState(state: ProfileState): Promise<StreamOverview>
   updateSettings(patch: StreamSettingsPatch): Promise<StreamOverview>
   pushNow(): Promise<StreamOverview>
   listCharacters(): Promise<StreamCharacterOption[]>
@@ -288,7 +282,7 @@ export function createStreamRuntime(
   }
 
   /** Server-side settings are best effort: publishing works without them. */
-  async function patchServer(patch: { state?: ProfileState; hideCharacterName?: boolean }): Promise<void> {
+  async function patchServer(patch: { hideCharacterName: boolean }): Promise<void> {
     try {
       const { profileId, token } = await requireIdentity()
       profile = { value: await client.patchProfile(profileId, token, patch), error: null, at: Date.now() }
@@ -316,15 +310,27 @@ export function createStreamRuntime(
         token = created.publishToken
         settings.profileId = created.profileId
       }
-      saveSettings({ ...settings, enabled: true })
-      await patchServer({ state: 'live', hideCharacterName: settings.hideCharacterName })
+      // Keep a new profile's id even if going live fails, so the next try reuses it.
+      saveSettings(settings)
+      const status = await patchVisibility(
+        client,
+        { profileId: settings.profileId, token },
+        { state: 'live', hideCharacterName: settings.hideCharacterName },
+      )
+      if (status) profile = { value: status, error: null, at: Date.now() }
+      saveSettings({ ...getSettings(), enabled: true })
       void publisher.pushNow()
       return fresh()
     },
 
     async disable() {
+      const { profileId } = getSettings()
+      const token = await loadStreamToken()
+      if (profileId && token) {
+        const status = await patchVisibility(client, { profileId, token }, { state: 'hidden' })
+        if (status) profile = { value: status, error: null, at: Date.now() }
+      }
       saveSettings({ ...getSettings(), enabled: false })
-      await patchServer({ state: 'paused' })
       publisher.refresh()
       return fresh()
     },
@@ -351,14 +357,6 @@ export function createStreamRuntime(
     async pairingCode() {
       const { profileId, token } = await requireIdentity()
       return client.pairingCode(profileId, token)
-    },
-
-    async setState(state) {
-      const { profileId, token } = await requireIdentity()
-      profile = { value: await client.patchProfile(profileId, token, { state }), error: null, at: Date.now() }
-      const overview = overviewNow()
-      onOverview(overview)
-      return overview
     },
 
     async updateSettings(patch) {

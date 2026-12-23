@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useRef } from 'react'
-import type { ProfileState } from '@scalpel/stream-contract'
 import { normalizePoeAccount } from '@shared/poe-account'
 import {
   DEFAULT_STREAM_SETTINGS,
@@ -59,6 +58,10 @@ const unlinked = (patch: Partial<StreamOverview> = {}): StreamOverview => ({
   ...patch,
 })
 
+/** Just turned on: no key, no account and no Twitch link. */
+const empty = (): StreamOverview =>
+  unlinked({ settings: { ...DEFAULT_STREAM_SETTINGS, enabled: true, profileId: PROFILE_ID } })
+
 /** Linked to a Twitch channel and publishing. */
 const live = (patch: Partial<StreamPublisherStatus> = {}): StreamOverview =>
   unlinked({
@@ -95,7 +98,7 @@ function installStreamApi(initial: StreamOverview): void {
     streamGetOverview: async () => current,
     onStreamOverview: () => () => undefined,
     streamEnable: async () =>
-      set(current.settings.profileId ? { ...current, settings: { ...current.settings, enabled: true } } : unlinked()),
+      set(current.settings.profileId ? { ...current, settings: { ...current.settings, enabled: true } } : empty()),
     streamDisable: async () =>
       set({ ...current, settings: { ...current.settings, enabled: false }, publisher: publisher() }),
     streamDeleteProfile: async () => set(off()),
@@ -109,8 +112,6 @@ function installStreamApi(initial: StreamOverview): void {
           poeAccount: normalizePoeAccount(patch.poeAccount ?? current.settings.poeAccount),
         },
       }),
-    streamSetState: async (state: ProfileState) =>
-      set({ ...current, profile: current.profile && { ...current.profile, state } }),
     streamPushNow: async () =>
       set({ ...current, publisher: { ...current.publisher, phase: 'idle', error: null, lastPushUtc: ago(0) } }),
     streamListCharacters: async () => CHARACTERS,
@@ -153,10 +154,13 @@ export default meta
 
 type Story = StoryObj<typeof Board>
 
-/** Fresh install: one toggle and the explanation. */
+/** Fresh install: the first step is open and the rest are locked. */
 export const Off: Story = { args: { initial: off } }
 
-/** Just enabled; PoE2 isn't running and no Twitch channel is linked. Click "Get pairing code". */
+/** Sharing is on and nothing else is filled in: steps 2 to 4 are still to do. */
+export const Empty: Story = { args: { initial: empty } }
+
+/** Has an account; PoE2 isn't running and no Twitch channel is linked. Click "Get pairing code". */
 export const WaitingForGame: Story = { args: { initial: () => unlinked() } }
 
 export const Live: Story = { args: { initial: () => live() } }

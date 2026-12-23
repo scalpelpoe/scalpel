@@ -56,7 +56,6 @@ beforeEach(() => {
     ]),
     streamPairingCode: vi.fn(async () => ({ code: 'AB3D5F7H', expiresUtc: '2026-09-29T12:10:00Z' })),
     streamUpdateSettings: vi.fn(async () => enabled()),
-    streamSetState: vi.fn(async () => enabled()),
     streamPushNow: vi.fn(async () => enabled()),
     streamDeleteProfile: vi.fn(async () => overview()),
     streamClearCapturedGear: vi.fn(async () => enabled()),
@@ -125,13 +124,74 @@ describe('character key', () => {
 })
 
 describe('StreamSection', () => {
-  it('shows one toggle and the explanation while off', async () => {
+  it('shows the steps in order while off, with the later ones locked and no optional settings', async () => {
     render(<StreamSection />)
     await screen.findByText(/Share my PoE2 gear/)
-    expect(
-      screen.getByText(/Connect your Path of Exile account with a Scalpel key from ExileCompass/),
-    ).toBeInTheDocument()
+    const steps = screen.getAllByRole('listitem')
+    expect(steps.map((s) => s.querySelector('fieldset > div')?.textContent)).toEqual([
+      'Turn on Scalpel Stream',
+      'Connect your Path of Exile account',
+      'Add the Twitch extension',
+      'Link your channel',
+    ])
+    expect(screen.getByText('Get a key')).toBeDisabled()
+    expect(screen.getByText('Open extension')).toBeDisabled()
+    expect(screen.getByText('Get pairing code')).toBeDisabled()
+    expect(screen.queryByText('Optional')).toBeNull()
     expect(screen.queryByText('Path of Exile account')).toBeNull()
+  })
+
+  it('checks off each finished step', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    const { unmount } = render(<StreamSection />)
+    await screen.findByText('Optional')
+    expect(screen.getAllByLabelText('Done')).toHaveLength(1)
+    unmount()
+
+    api.streamGetOverview.mockResolvedValue(
+      enabled({
+        characterKeySet: true,
+        profile: {
+          profileId: 'p1',
+          state: 'live',
+          hideCharacterName: false,
+          slug: 'aer0__',
+          twitch: { channelId: '123', login: 'aer0__' },
+          head: null,
+        },
+      }),
+    )
+    render(<StreamSection />)
+    await screen.findByText('Optional')
+    expect(screen.getAllByLabelText('Done')).toHaveLength(4)
+  })
+
+  it('opens the extension on Twitch', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    render(<StreamSection />)
+    fireEvent.click(await screen.findByText('Open extension'))
+    expect(api.openExternal).toHaveBeenCalledWith(
+      expect.stringContaining('https://dashboard.twitch.tv/extensions/0z0lbczjyn280fg37qzfd8fjbcs53d'),
+    )
+  })
+
+  it('keeps sharing on and says why when the gear could not be hidden', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    api.streamDisable.mockRejectedValue(new Error("Couldn't hide your gear, so sharing is still on: unreachable"))
+    render(<StreamSection />)
+    fireEvent.click(await screen.findByText(/Share my PoE2 gear/))
+    const error = await screen.findByText(/Couldn't hide your gear/)
+    expect(screen.getAllByRole('listitem')[0]).toContainElement(error)
+    expect(screen.getByText('Optional')).toBeInTheDocument()
+  })
+
+  it('shows an error inside the step that failed', async () => {
+    api.streamGetOverview.mockResolvedValue(enabled())
+    api.streamPairingCode.mockRejectedValue(new Error('Scalpel Stream unreachable'))
+    render(<StreamSection />)
+    fireEvent.click(await screen.findByText('Get pairing code'))
+    const error = await screen.findByText('Scalpel Stream unreachable')
+    expect(screen.getAllByRole('listitem')[3]).toContainElement(error)
   })
 
   it('enables and then offers pairing', async () => {
@@ -141,7 +201,7 @@ describe('StreamSection', () => {
     await screen.findByText('Path of Exile account')
     fireEvent.click(screen.getByText('Get pairing code'))
     await screen.findByText('AB3D5F7H')
-    expect(screen.getByText(/enter this code/)).toBeInTheDocument()
+    expect(screen.getByText('This code expires in 10 minutes.')).toBeInTheDocument()
   })
 
   it('shows the linked channel and copyable links once paired', async () => {

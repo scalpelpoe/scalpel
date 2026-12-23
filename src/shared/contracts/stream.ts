@@ -1,4 +1,4 @@
-import type { PairingCodeResponse, ProfileState, ProfileStatus, Slot } from '@scalpel/stream-contract'
+import type { PairingCodeResponse, ProfileStatus, Slot } from '@scalpel/stream-contract'
 
 /** Scalpel Stream preferences, persisted as `AppSettings.stream`. Per-machine
  *  (not profile-backed): the stream identity belongs to the PC, not a filter. */
@@ -71,4 +71,4 @@ export interface StreamOverview {
   obsUrl: string | null
 }
 
-export type { PairingCodeResponse, ProfileState }
+export type { PairingCodeResponse }
