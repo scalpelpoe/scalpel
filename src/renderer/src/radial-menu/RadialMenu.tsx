@@ -45,7 +45,7 @@ import {
   slicePosition,
 } from './geometry'
 import { RadialDevPanel } from './RadialDevPanel'
-import { labelIndex, regexLayout, RegexRadialLabels } from './RegexRadialLabels'
+import { labelIndex, presetInitial, RegexInitialBadge, regexLayout, RegexRadialLabels } from './RegexRadialLabels'
 import { newWheelPager, stepPage, wheelNotches } from './wheel-paging'
 
 /** Goo blur sigma, at the shipped ring radius. The liquid bridge survives a gap
@@ -948,6 +948,7 @@ export function RadialMenuView({
           const wantsPluginArt = slice.icon === RADIAL_PLUGIN_ICON
           const pluginArt = wantsPluginArt ? slice.iconSvg : undefined
           const Icon = radialIcon(wantsPluginArt ? 'Components' : slice.icon)
+          const initial = labels ? presetInitial(slice.label) : null
           const lit = firing === i
           const on = hovered === i || lit
           return (
@@ -989,7 +990,9 @@ export function RadialMenuView({
                     moment the accent puck landed. The badge's stroke and the
                     IconPark branch keep inheriting, which is what that flip is
                     for. */}
-                {pluginArt ? (
+                {initial ? (
+                  <RegexInitialBadge initial={initial} color={slice.color} />
+                ) : pluginArt ? (
                   <PluginIconBadge icon={pluginArt} size={24} testId="radial-plugin-badge" />
                 ) : (
                   <Icon size={20} {...IP} />

@@ -1,5 +1,6 @@
 import type { RadialSlice } from '@shared/contracts/radial'
 import { m } from '@shared/paraglide/messages.js'
+import { textColorForBg } from '@renderer/shared/regex-preset-colors'
 import { clampCenter, type Pt, slicePosition } from './geometry'
 
 /** Leave room for the longest visible label on either side, and enough
@@ -20,6 +21,30 @@ export function labelIndex(target: EventTarget | null): number | null {
   const index =
     target instanceof HTMLElement ? target.closest<HTMLElement>('[data-regex-index]')?.dataset.regexIndex : undefined
   return index === undefined ? null : Number(index)
+}
+
+/** First letter or number of a preset name. Null when it has neither. */
+export function presetInitial(name: string): string | null {
+  return name.match(/[\p{L}\p{N}]/u)?.[0].toLocaleUpperCase() ?? null
+}
+
+/** The preset's initial on its saved colour. The stroke inherits so it still
+ *  flips with the other ring icons when the puck arrives. */
+export function RegexInitialBadge({ initial, color }: { initial: string; color?: string }): JSX.Element {
+  return (
+    <span
+      data-testid="regex-initial"
+      className="flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px] border-current bg-bg-card"
+      style={{ backgroundColor: color }}
+    >
+      <span
+        className="text-[12px] leading-none font-bold"
+        style={{ color: color ? textColorForBg(color) : 'var(--text)' }}
+      >
+        {initial}
+      </span>
+    </span>
+  )
 }
 
 export function RegexRadialLabels({
@@ -46,18 +71,12 @@ export function RegexRadialLabels({
           <div
             key={slice.id}
             data-regex-index={i}
-            className={`absolute pointer-events-auto flex items-center gap-1.5 rounded border bg-bg-solid px-2 py-1 text-[11px] leading-[14px] font-semibold text-text ${
+            className={`absolute pointer-events-auto rounded border bg-bg-solid px-2 py-1 text-[11px] leading-[14px] font-semibold text-text ${
               active ? 'z-10 border-accent' : 'border-border'
             }`}
             style={{ left: x, top: y, transform: `translate(${align}, -50%)`, width: 'max-content', maxWidth: width }}
           >
-            {slice.color && (
-              <span
-                className="size-2 shrink-0 rounded-full border border-white/20"
-                style={{ backgroundColor: slice.color }}
-              />
-            )}
-            <span className={active ? 'line-clamp-3 break-words' : 'truncate'}>{slice.label}</span>
+            <span className={active ? 'line-clamp-3 break-words' : 'block truncate'}>{slice.label}</span>
           </div>
         )
       })}

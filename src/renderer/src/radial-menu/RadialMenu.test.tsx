@@ -92,6 +92,20 @@ describe('Regex radial', () => {
     expect(screen.getByText(/2 \/ 5/)).toBeVisible()
   })
 
+  it('draws the first letter or number of each name on the preset colour', () => {
+    const [a, b, c] = presets.slices
+    const slices = [
+      { ...a, label: '"life" flask', color: '#ffee58' },
+      { ...b, label: '6 mod maps' },
+      { ...c, label: '!!!' },
+    ]
+    render(<RadialMenuView payload={{ ...presets, slices }} onFire={vi.fn()} onCancel={vi.fn()} />)
+    const badges = screen.getAllByTestId('regex-initial')
+    expect(badges.map((el) => el.textContent)).toEqual(['L', '6'])
+    expect(badges[0]).toHaveStyle({ backgroundColor: '#ffee58' })
+    expect(screen.getAllByTestId('radial-slice')[2].querySelector('svg')).not.toBeNull()
+  })
+
   it('explains how to fill an empty favourites ring and allows dismissal', () => {
     const onCancel = vi.fn()
     const onFire = vi.fn()
