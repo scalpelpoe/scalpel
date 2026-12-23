@@ -20,7 +20,7 @@ interface Props {
 
 const SCALE_PRESETS = [0.75, 1, 1.25, 1.5, 2] as const
 const FONT_SCALE_PRESETS = [1, 1.1, 1.25, 1.5, 2] as const
-const SCALE_BUTTON = 'text-[13px] px-3 py-1.5 text-text-dim aria-pressed:bg-accent aria-pressed:text-bg-solid'
+const SCALE_BUTTON = 'text-[11px] px-3 py-1.5 text-text-dim aria-pressed:bg-accent aria-pressed:text-bg-solid'
 
 const TAB_BUTTON_BASE = 'w-[30px] h-[30px] flex items-center justify-center'
 // Three button states for the Show/Hide Tabs preview, communicated by fill color.
@@ -183,26 +183,20 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
         </div>
       </section>
 
-      <section>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-semibold">{m.settings_overlay_size()}</span>
-          {(width || height) && (
-            <span className="tabular-nums text-text-dim">
-              {width ? `${width} px` : m.settings_overlay_auto()} ×{' '}
-              {height ? `${height} px` : m.settings_overlay_auto()}
-            </span>
-          )}
-          <button
-            type="button"
-            className="ml-auto px-3 py-1.5 aria-pressed:bg-accent aria-pressed:text-bg-solid"
-            aria-pressed={!width && !height}
-            onClick={() => update('overlaySize', {})}
-          >
-            {m.settings_overlay_auto()}
-          </button>
-        </div>
-        <p className="mt-1 text-text-dim text-[13px]">{m.settings_overlay_resize_hint()}</p>
-      </section>
+      {/* Turning this off hides the grips but keeps the saved size. */}
+      <SettingToggleBox
+        inlineLabel
+        label={m.settings_overlay_drag_resize()}
+        checked={settings.overlayResizable ?? false}
+        onChange={(val) => update('overlayResizable', val)}
+        action={
+          (width || height) && (
+            <button type="button" className="text-[11px] px-3 py-1" onClick={() => update('overlaySize', {})}>
+              {m.settings_overlay_reset()}
+            </button>
+          )
+        }
+      />
 
       {/* Overlay scale */}
       <section>

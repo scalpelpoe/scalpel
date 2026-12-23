@@ -580,8 +580,8 @@ export default function App(): JSX.Element {
       }
       if (!dragging.current || !gameBounds) return
       const nx = Math.min(
-        bounds.gameWidth - basePanelLeft - layout.visualWidth,
-        Math.max(-basePanelLeft, dragging.current.origOffsetX + ev.clientX - dragging.current.startX),
+        layout.maxOffsetX,
+        Math.max(layout.minOffsetX, dragging.current.origOffsetX + ev.clientX - dragging.current.startX),
       )
       const ny = Math.max(
         0,
@@ -871,8 +871,9 @@ export default function App(): JSX.Element {
                         : 'panel-fade-in 0.15s ease-out',
                 height: layout.height ?? (view === 'regex' ? layout.maxHeight : undefined),
                 maxHeight: layout.maxHeight,
-                paddingBottom: 6,
-                paddingRight: cursorSide === 'left' ? 5 : 0,
+                // Room for the resize grips.
+                paddingBottom: settings?.overlayResizable ? 6 : 0,
+                paddingRight: settings?.overlayResizable && cursorSide === 'left' ? 5 : 0,
                 borderRadius: isMounted ? (cursorSide === 'left' ? '0 10px 10px 0' : '10px 0 0 10px') : '10px',
                 borderLeft: isMounted && cursorSide === 'left' ? 'none' : '1px solid var(--border)',
                 borderRight: isMounted && cursorSide === 'right' ? 'none' : '1px solid var(--border)',
@@ -1132,7 +1133,7 @@ export default function App(): JSX.Element {
               </div>
             </div>
           </div>
-          {!isHidden && !closing && settings && (
+          {!isHidden && !closing && settings?.overlayResizable && (
             <PanelResize
               side={cursorSide}
               layout={layout}

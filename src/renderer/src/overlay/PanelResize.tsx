@@ -76,8 +76,6 @@ export function PanelResize({ side, layout, size, preview, commit }: Props): JSX
       <button
         type="button"
         aria-label={label}
-        aria-description={m.settings_overlay_resize_hint()}
-        title={m.settings_overlay_resize_hint()}
         className={`panel-resize panel-resize-${axis} ${side === 'left' ? 'right-0' : 'left-0'}`}
         onPointerDown={(e) => start(e, axis)}
         onPointerMove={(e) => {
@@ -92,8 +90,8 @@ export function PanelResize({ side, layout, size, preview, commit }: Props): JSX
         onKeyDown={(e) => key(e, axis)}
       >
         {axis === 'both' && (
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M2 12 12 2M8 12 12 8" stroke="currentColor" strokeWidth="1.5" />
+          <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+            <path d="M1 7 7 1M4.5 7 7 4.5" stroke="currentColor" />
           </svg>
         )}
       </button>

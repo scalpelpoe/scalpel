@@ -94,7 +94,7 @@ export function TitleBar({
           {/* Name over version, both flush to the icon's right edge */}
           <span className="flex flex-col items-start leading-none">
             Scalpel
-            <span className="text-[12px] text-text-dim font-medium tracking-normal mt-0.5">v{__APP_VERSION__}</span>
+            <span className="text-[9px] text-text-dim font-medium tracking-normal mt-0.5">v{__APP_VERSION__}</span>
           </span>
         </span>
         <div className="ml-auto flex flex-wrap justify-end items-center gap-1.5">

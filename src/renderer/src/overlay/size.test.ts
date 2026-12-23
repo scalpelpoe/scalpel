@@ -6,11 +6,11 @@ const full = { gameWidth: 1920, gameHeight: 1080, sidebarWidth: 666 }
 const dock = { x: 0, y: 0 }
 
 describe('overlay layout', () => {
-  it('adapts the default width to the game and text scale, but preserves a custom width', () => {
+  it('keeps the default width across game sizes, grows it with text scale, but preserves a custom width', () => {
     const small = panelLayout(hd, 'right', {}, 1, 1, dock)
     expect(small.width).toBe(540)
     expect(small.height).toBeUndefined()
-    expect(panelLayout(full, 'right', {}, 1, 1, dock).width).toBeGreaterThan(small.width)
+    expect(panelLayout(full, 'right', {}, 1, 1, dock).width).toBe(540)
     expect(panelLayout(hd, 'right', {}, 1, 2, dock).width).toBeGreaterThan(small.width)
     expect(panelLayout(hd, 'right', { width: 550 }, 1, 2, dock).width).toBe(550)
   })
@@ -54,6 +54,20 @@ describe('overlay layout', () => {
     expect(left + width).toBeLessThanOrEqual(full.gameWidth)
     const gap = side === 'left' ? left - layout.basePanelLeft - layout.visualWidth : layout.basePanelLeft - left - width
     expect(gap).toBe(6)
+  })
+
+  it.each(['left', 'right'] as const)('stops a %s-dock drag at the companion without narrowing the panel', (side) => {
+    for (const hasSister of [false, true]) {
+      const start = panelLayout(hd, side, {}, 1.25, 1, dock, hasSister)
+      const space = hasSister ? SISTER_WIDTH * start.zoom + 6 : 0
+      const x = side === 'left' ? start.maxOffsetX : start.minOffsetX
+      const end = panelLayout(hd, side, {}, 1.25, 1, { x, y: 0 }, hasSister)
+      expect(end.width).toBe(start.width)
+      expect(end.offset.x).toBeCloseTo(x)
+      const left = end.basePanelLeft + end.offset.x
+      expect(side === 'left' ? hd.gameWidth - left - end.visualWidth : left).toBeCloseTo(space)
+      expect(side === 'left' ? end.maxOffsetX : end.minOffsetX).toBeCloseTo(x)
+    }
   })
 
   it('limits dragging and extreme zoom even when the game is smaller than the minimum panel', () => {

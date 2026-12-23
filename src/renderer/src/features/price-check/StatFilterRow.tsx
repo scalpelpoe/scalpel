@@ -224,7 +224,7 @@ export function StatFilterRow({
       </button>
       <span
         onClick={() => toggleFilter(i)}
-        className="min-w-0 grow basis-[min(12em,80%)] text-[14px] leading-snug break-words cursor-pointer select-none flex flex-wrap items-center gap-1"
+        className="min-w-0 grow basis-[min(12em,80%)] text-[11px] break-words cursor-pointer select-none flex flex-wrap items-center gap-1"
         style={{
           color: getModColor(f.type, f.foulborn),
           // A warrant support belongs to the skill above it -- indent so the rows

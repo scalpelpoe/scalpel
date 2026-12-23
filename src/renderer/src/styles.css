@@ -243,12 +243,7 @@ input[type='range']:focus {
   outline: none;
 }
 
-/* Keep text enlargement independent of rem-based spacing, icons and game art. */
 .readable-ui {
-  --ui-meta: 12px;
-  --ui-label: 13px;
-  font-size: 14px;
-  line-height: 1.45;
   caret-color: var(--accent);
 }
 .readable-ui p {
@@ -285,21 +280,42 @@ button.panel-resize {
 }
 button.panel-resize-width {
   top: 8px;
-  bottom: 18px;
+  bottom: 12px;
   width: 5px;
   cursor: ew-resize;
 }
 button.panel-resize-height {
   bottom: 0;
-  width: calc(100% - 26px);
+  width: calc(100% - 24px);
   height: 6px;
-  margin-inline: 18px;
+  margin-inline: 12px;
   cursor: ns-resize;
+}
+/* The whole edge can be dragged. Only a short two-line grip shows on it. */
+button.panel-resize:is(.panel-resize-width, .panel-resize-height)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+}
+button.panel-resize-width::after {
+  width: 4px;
+  height: 16px;
+  border-inline: 1px solid currentColor;
+}
+button.panel-resize-height::after {
+  width: 16px;
+  height: 4px;
+  border-block: 1px solid currentColor;
+}
+button.panel-resize:is(:hover, :active, :focus-visible)::after {
+  opacity: 1;
 }
 button.panel-resize-both {
   bottom: 0;
-  width: 18px;
-  height: 18px;
+  width: 12px;
+  height: 12px;
   display: grid;
   place-items: center;
   cursor: nwse-resize;
@@ -353,9 +369,9 @@ button.panel-resize-both.left-0 {
   }
 }
 .readable-ui button.panel-resize:is(:hover, :active, :focus-visible) {
-  background: var(--accent-dim);
+  background: transparent;
   color: var(--accent);
-  outline-offset: -2px;
+  outline: none;
 }
 .range-thumb::-webkit-slider-thumb {
   pointer-events: auto;
@@ -383,7 +399,7 @@ input[type='number']::-webkit-outer-spin-button {
   }
 
   .settings-section-title {
-    @apply text-[10px] text-accent tracking-[0.08em] uppercase font-bold;
+    @apply text-[10px] text-accent tracking-[0.15em] uppercase font-bold;
   }
 
   .setting-box {

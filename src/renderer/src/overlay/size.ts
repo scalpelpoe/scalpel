@@ -7,6 +7,7 @@ export type Side = 'left' | 'right'
 export const PANEL_TOP = 8
 export const SISTER_WIDTH = 130
 const SISTER_GAP = 6
+const DEFAULT_WIDTH = 540
 const MIN_WIDTH = 440
 const MIN_HEIGHT = 300
 
@@ -44,7 +45,7 @@ export function panelLayout(
   // Keep a similar reading measure at larger text sizes. A dragged width
   // stays stable when the player changes font size.
   const textScale = Number.isFinite(fontScale) ? Math.max(1, fontScale) : 1
-  const autoWidth = Math.round(clamp((game.gameHeight / zoom) * 0.55, 540, 700) * textScale ** 0.6)
+  const autoWidth = Math.round(DEFAULT_WIDTH * textScale ** 0.6)
   const width = clamp(size.width ?? autoWidth, MIN_WIDTH, maxWidth)
   const height = size.height == null ? undefined : clamp(size.height, MIN_HEIGHT, maxHeight)
   const visualWidth = width * zoom
@@ -52,6 +53,9 @@ export function panelLayout(
   // panel would have to shrink to dock again.
   const basePanelLeft = side === 'left' ? sidebar : gameWidth - sidebar - visualWidth
   const dx = side === 'left' ? inset - sidebar : sidebar - inset
+  // Drag limits keep the panel and its sister on screen at their current width.
+  const minOffsetX = (side === 'right' ? sisterSpace : 0) - basePanelLeft
+  const maxOffsetX = gameWidth - basePanelLeft - visualWidth - (side === 'left' ? sisterSpace : 0)
   const mountWidth = Math.min(visualWidth, gameWidth - sidebar - sisterSpace)
   const leftMountX = sidebar
   const rightMountX = gameWidth - sidebar - mountWidth
@@ -70,6 +74,8 @@ export function panelLayout(
     rightMountX,
     mountWidth,
     sisterLeft,
+    minOffsetX,
+    maxOffsetX,
     maxOffsetY,
     offset: { x: dx, y: dy },
     minWidth: MIN_WIDTH,

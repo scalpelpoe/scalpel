@@ -4,7 +4,7 @@ import { launchScalpelE2E, type ScalpelE2EApp } from './helpers/electron'
 
 // Use the real renderer and preload with synthetic game geometry. E2E runs
 // without the native tracker, so no game or user settings are needed.
-async function openOverlay({ app }: ScalpelE2EApp) {
+async function openOverlay({ app }: ScalpelE2EApp, resizable = true) {
   const opening = app.waitForEvent('window')
   await app.evaluate(
     async ({ BrowserWindow }, dir) => {
@@ -27,7 +27,7 @@ async function openOverlay({ app }: ScalpelE2EApp) {
   await send('game-bounds', { gameWidth: 1280, gameHeight: 720, sidebarWidth: 444 })
   await send('poe-version', 2)
   await send('open-view', 'regex')
-  await expect(panel.getByRole('button', { name: 'Overlay width' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: 'Overlay width' })).toHaveCount(resizable ? 1 : 0)
   const saved = () => page.evaluate(async () => (await window.api.getSettings()).overlaySize)
   return { page, panel, send, saved }
 }
@@ -43,14 +43,20 @@ async function drag(page: Page, name: string, dx: number, dy: number) {
   await page.mouse.up()
 }
 
-const seedConfig = { onboardingCompleted: true, startInTray: true, poeVersion: 2, overlayScale: 1 }
+const seedConfig = {
+  onboardingCompleted: true,
+  startInTray: true,
+  poeVersion: 2,
+  overlayScale: 1,
+  overlayResizable: true,
+}
 
 test('edge and corner drags reflow at stable text size and preserve the dock anchor', async () => {
   const scalpel = await launchScalpelE2E({ seedConfig })
   try {
     const { page, panel, send, saved } = await openOverlay(scalpel)
     const avoid = panel.getByRole('button', { name: 'Avoid', exact: true })
-    await expect(avoid).toHaveCSS('font-size', '13px')
+    await expect(avoid).toHaveCSS('font-size', '11px')
     const start = (await panel.boundingBox())!
     await drag(page, 'Resize overlay', -100, -150)
     await expect.poll(saved).toEqual({ width: start.width + 100, height: start.height - 150 })
@@ -61,7 +67,7 @@ test('edge and corner drags reflow at stable text size and preserve the dock anc
     await drag(page, 'Overlay width', 80, 0)
     await expect.poll(saved).toEqual({ width: start.width + 180, height: start.height - 150 })
     expect((await panel.boundingBox())!.x).toBe(443)
-    await expect(avoid).toHaveCSS('font-size', '13px')
+    await expect(avoid).toHaveCSS('font-size', '11px')
     await panel.getByRole('button', { name: 'Overlay height' }).press('ArrowUp')
     await expect.poll(saved).toEqual({ width: start.width + 180, height: start.height - 160 })
     await panel.getByRole('button', { name: 'Resize overlay' }).dblclick()
@@ -112,7 +118,7 @@ test('200% text keeps the waystone list and custom font control usable in a shor
     await expect(panel.getByLabel('Saved regex name')).toBeVisible()
     await panel.getByRole('button', { name: 'Avoid', exact: true }).click()
     const row = panel.locator('.sticky-group-header + div').first()
-    await expect(row.locator('span').first()).toHaveCSS('font-size', '28px')
+    await expect(row.locator('span').first()).toHaveCSS('font-size', '24px')
     await row.click()
     await expect(panel.getByRole('button', { name: 'Copy', exact: true })).toBeEnabled()
     const workspace = panel.locator('.regex-workspace')
@@ -125,9 +131,75 @@ test('200% text keeps the waystone list and custom font control usable in a shor
     await expect(input).toBeFocused()
     await input.fill('125')
     await input.press('Enter')
-    await expect(fonts.getByRole('button', { name: 'Custom' })).toHaveCSS('font-size', '16.25px')
-    await panel.getByRole('button', { name: 'Automatic' }).click()
+    await expect(fonts.getByRole('button', { name: 'Custom' })).toHaveCSS('font-size', '13.75px')
+    await panel.getByRole('button', { name: 'Reset', exact: true }).click()
     await expect.poll(saved).toEqual({})
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
+test('resizing is off by default, and turning it off keeps the saved size', async () => {
+  const scalpel = await launchScalpelE2E({
+    seedConfig: { ...seedConfig, overlayResizable: undefined, overlaySize: { width: 600 } },
+  })
+  try {
+    const { page, panel, send, saved } = await openOverlay(scalpel, false)
+    const grip = panel.getByRole('button', { name: 'Overlay width' })
+    await expect(panel).toHaveCSS('width', '600px')
+    await expect(grip).toHaveCount(0)
+    await send('open-view', 'setup', 'view')
+    const toggle = panel.getByRole('switch', { name: 'Drag edges to resize' })
+    await toggle.click()
+    await expect(grip).toBeVisible()
+    await toggle.click()
+    await expect(grip).toHaveCount(0)
+    await expect(panel).toHaveCSS('width', '600px')
+    const reset = panel.getByRole('button', { name: 'Reset', exact: true })
+    await page.screenshot({ path: test.info().outputPath('reset.png') })
+    await reset.press('Enter')
+    await expect.poll(saved).toEqual({})
+    await expect(panel).toHaveCSS('width', '540px')
+    await expect(reset).toHaveCount(0)
+    // Using Reset must not also flip the toggle around it.
+    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
+test('dragging the panel keeps the related items on screen and the panel at full width', async () => {
+  const scalpel = await launchScalpelE2E({ seedConfig: { ...seedConfig, poeVersion: 1, tradeNeverAutoSearch: true } })
+  try {
+    const { page, panel, send } = await openOverlay(scalpel)
+    await send('poe-version', 1)
+    await send('price-check-open')
+    await send('price-check', {
+      item: {
+        ...{ itemClass: 'Map Fragments', rarity: 'Normal', name: 'Mortal Hope', baseType: 'Mortal Hope' },
+        ...{ itemLevel: 84, quality: 0, sockets: '', linkedSockets: 0, stackSize: 1, identified: true },
+        ...{ influence: [], explicits: [], implicits: [], enchants: [], imbues: [] },
+      },
+      statFilters: [],
+      league: 'Standard',
+      chaosPerDivine: 200,
+      sessionId: 1,
+      learnedDecisions: {},
+    })
+    const related = page.getByText('Mortal Hope', { exact: true }).first()
+    await expect(related).toBeVisible()
+    // Right dock: 130px of related items plus a 6px gap stay to the left.
+    for (let i = 0; i < 2; i++) {
+      const box = (await panel.boundingBox())!
+      await page.mouse.move(box.x + 200, box.y + 20)
+      await page.mouse.down()
+      await page.mouse.move(box.x - 1500, box.y + 80, { steps: 8 })
+      await page.mouse.up()
+      await expect.poll(async () => (await panel.boundingBox())!.x).toBeCloseTo(136)
+      expect((await panel.boundingBox())!.width).toBeCloseTo(540)
+      expect((await related.boundingBox())!.x).toBeGreaterThanOrEqual(0)
+    }
+    await page.screenshot({ path: test.info().outputPath('dragged.png') })
   } finally {
     await scalpel.cleanup()
   }

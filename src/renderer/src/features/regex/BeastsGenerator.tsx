@@ -61,8 +61,8 @@ function RecipeLine({ recipe }: { recipe: string }): JSX.Element | null {
   if (parts.length === 0) return null
   const line = (
     <div className="flex items-center gap-1 pl-[22px] min-w-0">
-      <span className="text-[12px] text-text-dim leading-snug min-w-0 break-words">{parts[0]}</span>
-      {parts.length > 1 && <span className="text-[10px] text-text-dim shrink-0">+{parts.length - 1}</span>}
+      <span className="text-[10px] text-text-dim leading-snug min-w-0 break-words">{parts[0]}</span>
+      {parts.length > 1 && <span className="text-[9px] text-text-dim shrink-0">+{parts.length - 1}</span>}
     </div>
   )
   if (parts.length === 1) return line
@@ -107,7 +107,7 @@ function BeastRow({
         <BeastStateBox mode={mode} />
         {/* Every name reads at full brightness. Whether a beast is in the regex
             is conveyed by the "N in regex" chip, not per-row styling. */}
-        <span className="text-[14px] flex-1 min-w-0 break-words" style={{ color: 'var(--text)' }}>
+        <span className="text-[11px] flex-1 min-w-0 break-words" style={{ color: 'var(--text)' }}>
           {row.name}
         </span>
         {row.chaosValue > 0 ? (
