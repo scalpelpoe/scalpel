@@ -63,6 +63,29 @@ function statTextToPattern(text: string): RegExp {
   return pattern
 }
 
+/** Same idea for a count the stat text hard-codes instead of publishing as a `#`:
+ *  "Expeditions contain 1 Vaal Relic in Map" also indexes the 2-roll, which the
+ *  clipboard prints as "2 Vaal Relics". Unlike the `#` case this has to cover
+ *  "-ies" and "-es" too ("1 Additional Verisium Sentry" -> "2 ... Sentries").
+ *  A percentage never matches here, since "%" sits between it and the next word. */
+function relaxHardcodedCountPlural(escaped: string): string {
+  const count = '(\\d+(?:\\.\\d+)?)'
+  return escaped
+    .split(count)
+    .map((part, i) =>
+      i === 0
+        ? part
+        : part.replace(/^(?: [A-Za-z]+(?= |$))+/, (run) =>
+            run.replace(/[A-Za-z]+/g, (word) =>
+              /(?:y|ies)$/i.test(word)
+                ? word.replace(/(?:y|ies)$/i, '(?:y|ies)')
+                : `${word.replace(/e?s$/i, '')}(?:e?s)?`,
+            ),
+          ),
+    )
+    .join(count)
+}
+
 /** Validates a `(.+?)` capture as a numeric value worth parsing. Allows an
  *  optional leading sign because PoE2's trade stat texts omit the "+" that
  *  PoE2 item clipboard text includes ("# to maximum Life" vs "+50 to maximum
@@ -83,7 +106,7 @@ function statTextToRelaxedPattern(text: string): RegExp {
   // Using (.+?) here let "Has 1 Socket" match "Has 1 Abyssal Socket" by swallowing
   // "1 Abyssal" -- wrong trade id for Stygian Vise and zero results.
   escaped = escaped.replace(/\d+(?:\\\.\d+)?/g, '(\\d+(?:\\.\\d+)?)')
-  const pattern = new RegExp(`^${relaxNumberGovernedPlural(escaped)}$`, 'i')
+  const pattern = new RegExp(`^${relaxHardcodedCountPlural(relaxNumberGovernedPlural(escaped))}$`, 'i')
   RELAXED_PATTERN_CACHE.set(text, pattern)
   return pattern
 }

@@ -75,6 +75,22 @@ describe('statTextToRelaxedPattern', () => {
     expect(match?.[1]).toBe('3')
   })
 
+  it.each([
+    ['Expeditions contain 1 Vaal Relic in Map', 'Expeditions contain 2 Vaal Relics in Map'],
+    [
+      'Expeditions contain 1 Additional Verisium Sentry in Map',
+      'Expeditions contain 2 Additional Verisium Sentries in Map',
+    ],
+    ['Expeditions contain 1 buried Strongbox in Map', 'Expeditions contain 2 buried Strongboxes in Map'],
+    ['Expeditions contain 2 buried Strongboxes in Map', 'Expeditions contain 1 buried Strongbox in Map'],
+  ])('lets the noun a hardcoded count governs change plurality: %s', (statText, clipboard) => {
+    expect(clipboard.match(statTextToRelaxedPattern(statText))?.[1]).toBe(/\d/.exec(clipboard)?.[0])
+  })
+
+  it('does not relax the words after a hardcoded percentage', () => {
+    expect('Gain 20% of Charge'.match(statTextToRelaxedPattern('Gain 10% of Charges'))).toBeNull()
+  })
+
   it('returns the same instance on repeat calls', () => {
     const a = statTextToRelaxedPattern('Has 1 Socket')
     const b = statTextToRelaxedPattern('Has 1 Socket')
