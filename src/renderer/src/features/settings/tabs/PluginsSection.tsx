@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
+import { CloseSmall, Refresh } from '@icon-park/react'
 import type { RegistryEntry, RegistrySnapshot } from '@shared/plugin-registry-types'
 import type { PluginManifest } from '../../../../../plugin-sdk/src/types'
-import type { AppSettings, RuntimeSettings } from '@shared/types'
+import type { AppSettings, GameVariant, RuntimeSettings } from '@shared/types'
 import type { HotkeySlot } from '@renderer/components/primitives/hotkey-collisions'
 import { Button } from '@renderer/components/primitives/Button'
+import { FilterChip } from '@renderer/components/primitives/FilterChip'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { HotkeyRecorder } from '@renderer/components/primitives/HotkeyRecorder'
 import { pluginHotkeyBinding } from './plugin-hotkey-binding'
+import { gamesInQuery, searchPlugins } from './plugin-search'
 import { m } from '@shared/paraglide/messages.js'
 import { latestVersionFor } from '@renderer/plugins/plugin-update-check'
+import { usePoeVersion } from '@renderer/shared/poe-version-context'
 
 interface Props {
   onError: (msg: string, tone?: 'error' | 'warn') => void
@@ -346,6 +350,11 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [activeShot, setActiveShot] = useState(0)
+  const [query, setQuery] = useState('')
+  // Undefined until a chip is clicked, so the filter follows the active game; null is "no filter".
+  const [pickedGame, setPickedGame] = useState<GameVariant | null | undefined>(undefined)
+  const currentGame = usePoeVersion()
+  const gameFilter = pickedGame === undefined ? currentGame : pickedGame
   const [registeredHotkeys, setRegisteredHotkeys] = useState<
     Array<{ action: string; pluginId: string; label: string }>
   >([])
@@ -427,6 +436,8 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
   }
 
   const browseEntries = (registry?.plugins ?? []).filter((e) => !isInstalled(e.id))
+  const visibleEntries = searchPlugins(browseEntries, query, gameFilter)
+  const queryGames = gamesInQuery(query)
 
   const toggleExpand = (id: string): void => {
     setExpandedId((cur) => (cur === id ? null : id))
@@ -475,11 +486,46 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
       </section>
 
       <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <div className="settings-section-title mt-3">{m.settings_plg_browse()}</div>
-          <button onClick={() => void refreshRegistry()} className="text-[11px] text-text-dim hover:text-text">
-            {m.common_refresh()}
-          </button>
+        <div className="settings-section-title mt-3">{m.settings_plg_browse()}</div>
+        <div className="flex items-center gap-[6px]">
+          <div className="relative flex-1 min-w-0">
+            <input
+              type="text"
+              value={query}
+              placeholder={m.settings_plg_search_placeholder()}
+              aria-label={m.settings_plg_search_placeholder()}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full text-[11px] bg-black/30 rounded px-2 py-[5px] border-none pr-6"
+            />
+            {query && (
+              <div
+                onClick={() => setQuery('')}
+                className="absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer text-text-dim hover:text-text"
+              >
+                <CloseSmall size={14} theme="outline" fill="currentColor" />
+              </div>
+            )}
+          </div>
+          {([1, 2] as const).map((game) => (
+            <FilterChip
+              key={game}
+              compact
+              label={`PoE ${game}`}
+              title={m.settings_plg_filter_game({ version: game })}
+              active={queryGames.length > 0 ? queryGames.includes(game) : gameFilter === game}
+              onClick={() => setPickedGame(gameFilter === game ? null : game)}
+            />
+          ))}
+          <FilterChip
+            compact
+            solidInactive
+            label={
+              <>
+                <Refresh size={12} theme="outline" fill="currentColor" /> {m.common_refresh()}
+              </>
+            }
+            onClick={() => void refreshRegistry()}
+          />
         </div>
         {registryError ? (
           <div className="text-xs text-red-400">{m.settings_plg_registry_unavailable({ error: registryError })}</div>
@@ -487,9 +533,11 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
           <div className="text-xs text-zinc-500">{m.common_loading()}</div>
         ) : browseEntries.length === 0 ? (
           <div className="text-xs text-zinc-500">{m.settings_plg_all_installed()}</div>
+        ) : visibleEntries.length === 0 ? (
+          <div className="text-xs text-zinc-500">{m.settings_plg_no_match()}</div>
         ) : (
           <div className="flex flex-col gap-1">
-            {browseEntries.map((entry) => (
+            {visibleEntries.map((entry) => (
               <BrowseRow
                 key={entry.id}
                 entry={entry}

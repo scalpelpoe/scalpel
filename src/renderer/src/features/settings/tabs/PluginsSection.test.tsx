@@ -2,6 +2,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { PluginsSection } from './PluginsSection'
+import { PoeVersionProvider } from '@renderer/shared/poe-version-context'
 import type { RuntimeSettings } from '@shared/types'
 
 function installApi(hotkeys: Array<{ action: string; pluginId: string; label: string }>): void {
@@ -194,5 +195,83 @@ describe('PluginsSection update button', () => {
     const btn = await findByText('Update to v2.0.0')
     fireEvent.click(btn)
     await waitFor(() => expect(pluginUpdateFromRegistry).toHaveBeenCalled())
+  })
+})
+
+describe('PluginsSection browse search', () => {
+  it('starts on the active game, follows a switch, and clears when the chip is clicked again', async () => {
+    installApi([])
+    const entry = { author: 'me', description: 'd', latestVersion: '1.0.0', scalpelMinVersion: '>=0.0.0' }
+    window.api.pluginFetchRegistry = vi.fn(async () => ({
+      ok: true,
+      snapshot: {
+        schemaVersion: 1,
+        plugins: [
+          { ...entry, id: 'one', name: 'First', poeVersions: [1] },
+          { ...entry, id: 'two', name: 'Second', poeVersions: [2] },
+          { ...entry, id: 'both', name: 'Shared' },
+        ],
+      },
+    })) as unknown as typeof window.api.pluginFetchRegistry
+    const ui = (version: 1 | 2): JSX.Element => (
+      <PoeVersionProvider version={version}>
+        <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />
+      </PoeVersionProvider>
+    )
+    const { findByText, getByRole, getByPlaceholderText, queryByText, rerender } = render(ui(2))
+    await findByText('Second')
+    expect(queryByText('First')).toBeNull()
+    expect(queryByText('Shared')).toBeTruthy()
+
+    rerender(ui(1))
+    expect(queryByText('First')).toBeTruthy()
+    expect(queryByText('Second')).toBeNull()
+
+    // A game in the search replaces the chip, and the chips show it.
+    const input = getByPlaceholderText('Search plugins...')
+    fireEvent.change(input, { target: { value: 'poe 2' } })
+    expect(queryByText('Second')).toBeTruthy()
+    expect(getByRole('button', { name: 'PoE 2' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.change(input, { target: { value: '' } })
+
+    fireEvent.click(getByRole('button', { name: 'PoE 2' }))
+    expect(queryByText('First')).toBeNull()
+    expect(queryByText('Second')).toBeTruthy()
+
+    fireEvent.click(getByRole('button', { name: 'PoE 2' }))
+    expect(queryByText('First')).toBeTruthy()
+    expect(queryByText('Second')).toBeTruthy()
+  })
+
+  it('filters the browse list by name and description and reports when nothing matches', async () => {
+    installApi([])
+    const entry = { author: 'me', latestVersion: '1.0.0', scalpelMinVersion: '>=0.0.0' }
+    window.api.pluginFetchRegistry = vi.fn(async () => ({
+      ok: true,
+      snapshot: {
+        schemaVersion: 1,
+        plugins: [
+          { ...entry, id: 'calc', name: 'Calculator', description: 'Do math with.' },
+          { ...entry, id: 'now-playing', name: 'Now Playing', description: 'Controls Spotify.' },
+        ],
+      },
+    })) as unknown as typeof window.api.pluginFetchRegistry
+    const { findByText, getByPlaceholderText, queryByText } = render(
+      <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />,
+    )
+    await findByText('Calculator')
+    const input = getByPlaceholderText('Search plugins...')
+
+    fireEvent.change(input, { target: { value: 'spotfy' } })
+    expect(queryByText('Now Playing')).toBeTruthy()
+    expect(queryByText('Calculator')).toBeNull()
+
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    expect(queryByText('No matching plugins.')).toBeTruthy()
+
+    fireEvent.change(input, { target: { value: '' } })
+    expect(queryByText('Calculator')).toBeTruthy()
+    // Searching only narrows Browse; the installed list stays put.
+    expect(queryByText('Demo')).toBeTruthy()
   })
 })
