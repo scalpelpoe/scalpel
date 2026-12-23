@@ -1,6 +1,6 @@
 {
   "name": "@scalpel/trade-extension",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Browser extension for the Path of Exile trade site",
   "license": "AGPL-3.0-only",
