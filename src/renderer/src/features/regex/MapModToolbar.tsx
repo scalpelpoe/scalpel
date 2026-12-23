@@ -11,16 +11,23 @@ import {
 type WantMode = 'any' | 'all'
 
 /** View preferences belong to the game, independent of the current preset and tab. */
-export function useMapModView(defaultGrouping = DEFAULT_MAP_MOD_GROUPING) {
+export function useMapModView(kind: 'maps' | 'waystones' = 'maps') {
   const key = useRegexKey()
+  const canGroupByDanger = kind === 'maps'
+  const defaultGrouping = canGroupByDanger ? DEFAULT_MAP_MOD_GROUPING : { danger: false, affix: true }
   const groupingKey = key('map-grouping')
   const [grouping, setGrouping] = usePersistedStorage(
     groupingKey,
-    () => loadStorage(groupingKey, defaultGrouping, (raw) => parseMapModGrouping(raw, defaultGrouping)),
+    () =>
+      loadStorage(groupingKey, defaultGrouping, (raw) => {
+        const saved = parseMapModGrouping(raw, defaultGrouping)
+        // Migrate old Waystone danger groups to P/S while preserving an explicitly flat list.
+        return !canGroupByDanger && saved.danger ? defaultGrouping : saved
+      }),
     serializeMapModGrouping,
   )
   const [sortByReward, setSortByReward] = usePersistedBool(key('reward-sort'), false)
-  return { grouping, setGrouping, sortByReward, setSortByReward }
+  return { grouping, setGrouping, sortByReward, setSortByReward, canGroupByDanger }
 }
 
 /** Shared Avoid/Want controls. Maps adds its Nightmare filter between sorting and match mode. */
@@ -29,12 +36,11 @@ export function MapModToolbar({
   setGrouping,
   sortByReward,
   setSortByReward,
-  dangerTitle = m.regex_maps_danger_title(),
+  canGroupByDanger,
   children,
   wantMode,
   setWantMode,
 }: ReturnType<typeof useMapModView> & {
-  dangerTitle?: string
   children?: React.ReactNode
   /** Undefined on Avoid, which has no Match control. */
   wantMode: WantMode | undefined
@@ -54,12 +60,14 @@ export function MapModToolbar({
         <span aria-hidden="true" className={label}>
           {m.regex_maps_group_label()}
         </span>
-        <FilterChip
-          label={m.regex_maps_danger()}
-          active={grouping.danger}
-          onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'danger'))}
-          title={dangerTitle}
-        />
+        {canGroupByDanger && (
+          <FilterChip
+            label={m.regex_maps_danger()}
+            active={grouping.danger}
+            onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'danger'))}
+            title={m.regex_maps_danger_title()}
+          />
+        )}
         <FilterChip
           label={m.regex_maps_ps()}
           active={grouping.affix}

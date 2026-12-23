@@ -159,7 +159,7 @@ export function generateWaystonePresetTags(state: PresetTagState): RegexPresetTa
       if (!mod) continue
       const v = values[id]
       const text = v ? `${getWaystoneModTag(mod)}>=${v}` : getWaystoneModTag(mod)
-      const color = mod.danger ? DANGER_COLORS[mod.danger] : TAB_COLORS[source]
+      const color = mod.risk ? DANGER_COLORS[mod.risk.level] : TAB_COLORS[source]
       tags.push({ text, color, source, sourceId: id })
     }
   }
