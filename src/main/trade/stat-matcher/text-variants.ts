@@ -70,6 +70,10 @@ function generateTextVariants(text: string): string[] {
   // Life on Kill". Stats published as "Lose # ..." match the unmodified text first. The
   // matcher negates the value.
   if (/^Lose \d/i.test(text)) {
+    // "Lose N Life when you Block" belongs to "# Life gained when you Block", not to the
+    // separate "Recover # Life when you Block", so the "gained" wording goes first.
+    const gained = text.replace(/^Lose (\S+) (Life|Mana|Energy Shield) /i, '$1 $2 gained ')
+    if (gained !== text) variants.push(gained)
     variants.push(text.replace(/^Lose /i, 'Gain '), text.replace(/^Lose /i, 'Recover '))
   }
   // Common PoE plural -> singular transformations

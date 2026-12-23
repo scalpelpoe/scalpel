@@ -53,6 +53,14 @@ describe('matchModToStat PoE2 wording differences', () => {
     expect(matchModToStat(mod)).toMatchObject({ statId: `explicit.${id}`, value })
   })
 
+  it('prefers "# Life gained" over the separate "Recover # Life" stat', () => {
+    seed(['stat_1678831767', 'Recover # Life when you Block'], ['stat_762600725', '# Life gained when you Block'])
+    expect(matchModToStat('Lose 7 Life when you Block')).toMatchObject({
+      statId: 'explicit.stat_762600725',
+      value: -7,
+    })
+  })
+
   it('keeps the value positive for a stat published as "Lose #"', () => {
     seed(
       ['stat_1661347488', 'Lose #% of maximum Life per second'],
