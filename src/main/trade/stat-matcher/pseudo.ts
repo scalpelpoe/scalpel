@@ -39,10 +39,12 @@ export const PSEUDO_CONTRIBUTIONS: Record<string, PseudoContribution[]> = {}
 export const PSEUDO_WEIGHT_GROUPS: Record<string, Array<{ id: string }>> = {}
 
 function buildPseudoMap(): void {
-  // Attribute -> resource conversions baked into PoE1: each Strength gives
-  // 0.5 Life, each Intelligence gives 0.5 Mana. Hybrid attribute mods (Str+Int,
+  // Attribute -> resource conversions: each Strength gives Life and each
+  // Intelligence gives Mana, 0.5 per point in PoE1 and 2 per point in PoE2 (trade2's
+  // own totals use 2, checked against live listings). Hybrid attribute mods (Str+Int,
   // all attributes) contribute via both halves. Anchored patterns so "+# to
   // Strength" doesn't also match "+# to Strength and Intelligence".
+  const perAttribute = getPoeVersion() === 2 ? 2 : 0.5
   type Mapping = [
     RegExp,
     string,
@@ -86,21 +88,39 @@ function buildPseudoMap(): void {
     [/to maximum life/i, 'pseudo.pseudo_total_life', 'Total Life'],
     [/to maximum mana/i, 'pseudo.pseudo_total_mana', 'Total Mana'],
     // Strength: +# Str alone, +# Str+Dex hybrid, +# Str+Int hybrid, +# all Attrs
-    [/^\+?# to Strength$/i, 'pseudo.pseudo_total_life', 'Total Life', 0.5, { attributeDerived: true }],
-    [/^\+?# to Strength and Dexterity$/i, 'pseudo.pseudo_total_life', 'Total Life', 0.5, { attributeDerived: true }],
-    [/^\+?# to Strength and Intelligence$/i, 'pseudo.pseudo_total_life', 'Total Life', 0.5, { attributeDerived: true }],
-    [/^\+?# to all Attributes$/i, 'pseudo.pseudo_total_life', 'Total Life', 0.5, { attributeDerived: true }],
+    [/^\+?# to Strength$/i, 'pseudo.pseudo_total_life', 'Total Life', perAttribute, { attributeDerived: true }],
+    [
+      /^\+?# to Strength and Dexterity$/i,
+      'pseudo.pseudo_total_life',
+      'Total Life',
+      perAttribute,
+      { attributeDerived: true },
+    ],
+    [
+      /^\+?# to Strength and Intelligence$/i,
+      'pseudo.pseudo_total_life',
+      'Total Life',
+      perAttribute,
+      { attributeDerived: true },
+    ],
+    [/^\+?# to all Attributes$/i, 'pseudo.pseudo_total_life', 'Total Life', perAttribute, { attributeDerived: true }],
     // Intelligence: +# Int alone, +# Dex+Int hybrid, +# Str+Int hybrid, +# all Attrs
-    [/^\+?# to Intelligence$/i, 'pseudo.pseudo_total_mana', 'Total Mana', 0.5, { attributeDerived: true }],
+    [/^\+?# to Intelligence$/i, 'pseudo.pseudo_total_mana', 'Total Mana', perAttribute, { attributeDerived: true }],
     [
       /^\+?# to Dexterity and Intelligence$/i,
       'pseudo.pseudo_total_mana',
       'Total Mana',
-      0.5,
+      perAttribute,
       { attributeDerived: true },
     ],
-    [/^\+?# to Strength and Intelligence$/i, 'pseudo.pseudo_total_mana', 'Total Mana', 0.5, { attributeDerived: true }],
-    [/^\+?# to all Attributes$/i, 'pseudo.pseudo_total_mana', 'Total Mana', 0.5, { attributeDerived: true }],
+    [
+      /^\+?# to Strength and Intelligence$/i,
+      'pseudo.pseudo_total_mana',
+      'Total Mana',
+      perAttribute,
+      { attributeDerived: true },
+    ],
+    [/^\+?# to all Attributes$/i, 'pseudo.pseudo_total_mana', 'Total Mana', perAttribute, { attributeDerived: true }],
   ]
 
   // Added elemental damage rolls -- consolidated into the trade pseudo when 2+

@@ -7892,6 +7892,8 @@ describe('PoE2 attribute and total resistance pseudos (end to end)', () => {
     { id: 'explicit.stat_fire_res', text: '+#% to Fire Resistance', type: 'explicit' },
     { id: 'explicit.stat_all_ele_res', text: '+#% to all Elemental Resistances', type: 'explicit' },
     { id: 'explicit.stat_chaos_res', text: '+#% to Chaos Resistance', type: 'explicit' },
+    { id: 'explicit.stat_life', text: '+# to maximum Life', type: 'explicit' },
+    { id: 'explicit.stat_mana', text: '+# to maximum Mana', type: 'explicit' },
   ]
 
   function poe2Filters(explicits: string[], implicits: string[] = [], itemClass = 'Amulets') {
@@ -7936,6 +7938,18 @@ describe('PoE2 attribute and total resistance pseudos (end to end)', () => {
     expect(filters.find((f) => f.id === TOTAL_STR)).toMatchObject({ value: 10, enabled: true })
     expect(filters.find((f) => f.id === 'explicit.stat_str_dex')?.enabled).toBe(false)
     expect(filters.find((f) => f.id === 'explicit.stat_dex')?.enabled).toBe(false)
+  })
+
+  it('counts 2 Life per Strength and 2 Mana per Intelligence', () => {
+    const filters = poe2Filters([
+      '+30 to Strength',
+      '+20 to Intelligence',
+      '+10 to all Attributes',
+      '+60 to maximum Life',
+      '+50 to maximum Mana',
+    ])
+    expect(filters.find((f) => f.id === 'pseudo.pseudo_total_life')?.value).toBe(60 + 2 * (30 + 10))
+    expect(filters.find((f) => f.id === 'pseudo.pseudo_total_mana')?.value).toBe(50 + 2 * (20 + 10))
   })
 
   it('adds an unchecked Total Resistance when the item has elemental and chaos resistance', () => {

@@ -16,7 +16,7 @@ export function emitPseudoFilters(
       // has its own filter row and the pseudo would just duplicate it.
       .filter(([, data]) => data.count >= data.minCount)
       .map(([id, data]) => {
-        // Attribute contributions use a 0.5 multiplier (2 Str = 1 Life, 2 Int = 1 Mana),
+        // PoE1 attribute contributions use a 0.5 multiplier (2 Str = 1 Life, 2 Int = 1 Mana),
         // so the running total can be fractional. Floor at emission rather than per-
         // contribution so two odd-Str sources still pool to the same Life the game
         // would compute (game pools Str first, then halves).
