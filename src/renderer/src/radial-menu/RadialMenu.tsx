@@ -46,6 +46,7 @@ import {
 } from './geometry'
 import { RadialDevPanel } from './RadialDevPanel'
 import { labelIndex, regexLayout, RegexRadialLabels } from './RegexRadialLabels'
+import { newWheelPager, stepPage, wheelNotches } from './wheel-paging'
 
 /** Goo blur sigma, at the shipped ring radius. The liquid bridge survives a gap
  *  of ~1.35 sigma before the alpha threshold snaps it, so this has to travel
@@ -427,9 +428,11 @@ export function RadialMenuView({
     [center, count, centerRadius, discRadius, labels],
   )
 
+  const wheelPager = useRef(newWheelPager())
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>): void => {
-    if (pages <= 1 || !e.deltaY || firingRef.current != null) return
-    setPage((current) => Math.max(0, Math.min(pages - 1, current + Math.sign(e.deltaY))))
+    if (pages <= 1 || firingRef.current != null) return
+    const step = stepPage(wheelPager.current, e.deltaY, wheelNotches(e.nativeEvent), e.timeStamp)
+    if (step) setPage((current) => Math.max(0, Math.min(pages - 1, current + step)))
   }
 
   // A new page can change both the angles and the label under a stationary

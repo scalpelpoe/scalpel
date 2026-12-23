@@ -84,6 +84,14 @@ describe('Regex radial', () => {
     expect(onFire).toHaveBeenCalledWith('regex:9')
   })
 
+  it('turns one page for a small trackpad scroll instead of jumping to the last', () => {
+    const slices = Array.from({ length: 40 }, (_, i) => ({ ...presets.slices[0], id: `regex:${i}` }))
+    render(<RadialMenuView payload={{ ...presets, slices }} onFire={vi.fn()} onCancel={vi.fn()} />)
+    const root = screen.getByTestId('radial-root')
+    for (let i = 0; i < 6; i++) fireEvent.wheel(root, { deltaY: 4 })
+    expect(screen.getByText(/2 \/ 5/)).toBeVisible()
+  })
+
   it('explains how to fill an empty favourites ring and allows dismissal', () => {
     const onCancel = vi.fn()
     const onFire = vi.fn()
