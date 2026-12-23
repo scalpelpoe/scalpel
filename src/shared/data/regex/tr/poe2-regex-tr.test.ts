@@ -12,13 +12,16 @@ function sampleRender(text: string, num: string): string {
 }
 
 describe('PoE2 Turkish regex datasets (poe2db.tw/tr)', () => {
-  it('covers 100% of Waystone, Tablet, and Relic mod IDs', () => {
-    expect(WAYSTONE_MODS.length).toBe(32)
+  it('keeps the English fallback for new Waystones and covers every Tablet and Relic ID', () => {
+    const localized = getWaystoneMods('tr')
+    expect(localized.some((mod) => mod.translated)).toBe(true)
     expect(TABLET_MODS.length).toBe(86)
     expect(RELIC_MODS.length).toBe(31)
 
-    for (const mod of WAYSTONE_MODS) {
-      expect(WAYSTONE_MODS_TR[mod.id], `Missing Waystone mod ${mod.id}`).toBeDefined()
+    for (const [i, mod] of WAYSTONE_MODS.entries()) {
+      const tr = WAYSTONE_MODS_TR[mod.id]
+      if (tr) expect(localized[i]).toMatchObject(tr)
+      else expect(localized[i]).toEqual(mod)
     }
     for (const mod of TABLET_MODS) {
       expect(TABLET_MODS_TR[mod.id], `Missing Tablet mod ${mod.id}`).toBeDefined()
@@ -30,13 +33,13 @@ describe('PoE2 Turkish regex datasets (poe2db.tw/tr)', () => {
 
   it('compiles, self-matches, and keeps collision-free translated tokens in Waystones', () => {
     const mods = getWaystoneMods('tr')
-    expect(mods).toHaveLength(32)
+    expect(mods).toHaveLength(WAYSTONE_MODS.length)
 
     for (const mod of mods) {
       const re = new RegExp(mod.regex, 'i')
       expect(re.test(sampleRender(mod.text, '15')), `Waystone ${mod.id} regex "${mod.regex}" failed 15`).toBe(true)
       expect(re.test(sampleRender(mod.text, '0')), `Waystone ${mod.id} regex "${mod.regex}" failed 0`).toBe(true)
-      expect(mod.searchText?.trim().length).toBeGreaterThan(0)
+      if (WAYSTONE_MODS_TR[mod.id]) expect(mod.searchText?.trim().length).toBeGreaterThan(0)
 
       if (mod.translated) {
         expect(mod.regex).not.toContain('#')

@@ -1,11 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useRegexTrade } from './useRegexTrade'
-import { MAP_MODS, DANGER_COLORS, DANGER_LABELS, NIGHTMARE_REGROUPED, type Danger } from '@shared/data/regex/map-mods'
+import { MAP_MODS, NIGHTMARE_REGROUPED } from '@shared/data/regex/map-mods'
 import { DEFAULT_MAP_STATE, sanitizeMapState, type MapStateSettings } from '@shared/data/regex/map-state'
 import { buildMapRegex } from './regex-engine'
 import { buildMapStateRegex } from './map-state-regex'
 import { buildQualifierRegex, QUALIFIERS, QUALIFIER_GROUPS, type QualifierValues } from './Qualifiers'
-import { formatRewards, rankMapRewards, rewardTargets } from './map-reward-plan'
+import { formatRewards, rewardTargets } from './map-reward-plan'
 import {
   AddOne,
   Forbid,
@@ -33,17 +33,8 @@ import poereIconTight from '../../assets/other/poere-logo-tight.svg'
 import { TradeResults } from './TradeResults'
 import { MAP_TIER_ICONS, ORIGINATOR_TIER_ICONS, TierPicker } from './TierPicker'
 import { ModList } from './ModList'
-import {
-  DEFAULT_MAP_MOD_GROUPING,
-  groupMapMods,
-  orderGroupsByReward,
-  parseMapModGrouping,
-  serializeMapModGrouping,
-  toggleMapModGrouping,
-  withAffixKeys,
-  type MapModGroup,
-  type MapModGrouping,
-} from './map-mod-groups'
+import { arrangeMapMods, groupByDanger, withAffixKeys, type MapModGroup } from './map-mod-groups'
+import { MapModToolbar, useMapModView } from './MapModToolbar'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { generatePresetTags } from './preset-tags'
 import { InfoChip } from '../../shared/InfoChip'
@@ -52,29 +43,6 @@ import type { GeneratorHandle, GeneratorProps } from './generator-types'
 import { zebraRowBg } from '../../shared/utils'
 import { matchesLocalizedSearch } from '@shared/data/regex/regex-language'
 import { m } from '@shared/paraglide/messages.js'
-
-const DANGER_ORDER: Danger[] = ['lethal', 'dangerous', 'annoying', 'mild', 'harmless', 'beneficial']
-
-function localizeDangerLabel(danger: string): string {
-  switch (danger) {
-    case 'lethal':
-      return m.regex_maps_danger_lethal()
-    case 'dangerous':
-      return m.regex_maps_danger_dangerous()
-    case 'annoying':
-      return m.regex_maps_danger_annoying()
-    case 'mild':
-      return m.regex_maps_danger_mild()
-    case 'harmless':
-      return m.regex_maps_danger_harmless()
-    case 'beneficial':
-      return m.regex_maps_danger_beneficial()
-    case 'nightmare':
-      return m.regex_maps_nightmare()
-    default:
-      return danger
-  }
-}
 
 function localizeQualifierGroupLabel(label: string): string {
   if (label === 'General') return m.regex_maps_qual_group_general()
@@ -115,22 +83,6 @@ function localizeQualifierLabel(id: string, fallback: string): string {
   }
 }
 
-function localizeMapGroupLabel(key: string, fallback: string, withByReward: boolean): string {
-  let base = fallback
-  if (key === 'all') base = m.regex_maps_group_all()
-  else if (key === 'prefix') base = m.regex_maps_group_prefixes()
-  else if (key === 'suffix') base = m.regex_maps_group_suffixes()
-  else if (key === 'contributors') base = m.regex_maps_group_sorted_rewards()
-  else if (key === 'other') base = m.regex_maps_group_other()
-  else if (key === 'nightmare') base = m.regex_maps_nightmare()
-  else if (key.startsWith('prefix:'))
-    base = m.regex_maps_group_danger_prefixes({ danger: localizeDangerLabel(key.slice(7)) })
-  else if (key.startsWith('suffix:'))
-    base = m.regex_maps_group_danger_suffixes({ danger: localizeDangerLabel(key.slice(7)) })
-  else if (key in DANGER_LABELS) base = localizeDangerLabel(key)
-  return withByReward ? m.regex_maps_group_by_reward({ label: base }) : base
-}
-
 type Tab = 'qualifiers' | 'avoid' | 'want'
 type WantMode = 'any' | 'all'
 
@@ -167,9 +119,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
     loadStorage(key('optimize'), false, (s) => s !== 'false'),
   )
   const [showNightmare, setShowNightmare] = useState(() => loadStorage(key('nightmare'), false, (s) => s === 'true'))
-  const [grouping, setGrouping] = useState<MapModGrouping>(() =>
-    loadStorage(key('map-grouping'), DEFAULT_MAP_MOD_GROUPING, parseMapModGrouping),
-  )
+  const view = useMapModView()
 
   useEffect(() => {
     localStorage.setItem(key('map-avoid'), JSON.stringify([...avoid]))
@@ -190,17 +140,8 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
     localStorage.setItem(key('nightmare'), String(showNightmare))
   }, [showNightmare, key])
   useEffect(() => {
-    localStorage.setItem(key('map-grouping'), serializeMapModGrouping(grouping))
-  }, [grouping, key])
-  useEffect(() => {
     localStorage.setItem(key('optimize'), String(optimizeNumbers))
   }, [optimizeNumbers, key])
-  // Avoid/Want view preference, shared by both lists: order mods by map reward
-  // within the current grouping.
-  const [sortByReward, setSortByReward] = useState(() => loadStorage(key('reward-sort'), false, (s) => s === 'true'))
-  useEffect(() => {
-    localStorage.setItem(key('reward-sort'), String(sortByReward))
-  }, [sortByReward, key])
 
   // ---- Ephemeral UI state --------------------------------------------------
   const [panel, setPanel] = useState<MapsPanel>(null)
@@ -253,25 +194,18 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
     return true
   })
 
-  const dangerOrder = tab === 'want' ? [...DANGER_ORDER].reverse() : DANGER_ORDER
   const WANT_PRIORITY = new Set([583869527, -683043845, -1647756153]) // magic monsters, rare monsters, rare+modifier
 
   const nonNightmareMods = visibleMods.filter((m) => !m.nightmare || NIGHTMARE_REGROUPED.has(m.id))
   const nightmareMods = visibleMods.filter((m) => m.nightmare && !NIGHTMARE_REGROUPED.has(m.id))
 
-  const regularGroups = dangerOrder
-    .map((danger) => {
-      const mods = nonNightmareMods.filter((m) => m.danger === danger)
-      if (tab === 'want') mods.sort((a, b) => (WANT_PRIORITY.has(b.id) ? 1 : 0) - (WANT_PRIORITY.has(a.id) ? 1 : 0))
-      return { danger, mods, label: DANGER_LABELS[danger], color: DANGER_COLORS[danger], key: danger }
-    })
-    .filter((g) => g.mods.length > 0)
+  if (tab === 'want') nonNightmareMods.sort((a, b) => Number(WANT_PRIORITY.has(b.id)) - Number(WANT_PRIORITY.has(a.id)))
+  const regularGroups = groupByDanger(nonNightmareMods, tab === 'want')
 
   const nightmareGroup =
     nightmareMods.length > 0
       ? [
           {
-            danger: 'lethal' as Danger,
             mods: nightmareMods,
             label: 'Nightmare',
             color: TAB_COLORS.nightmare,
@@ -282,17 +216,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
 
   const targets = rewardTargets(qualifiers)
   const dangerGrouped = tab === 'want' ? [...regularGroups, ...nightmareGroup] : [...nightmareGroup, ...regularGroups]
-  // Sort by reward orders rows inside whatever grouping is on, so a lethal mod still
-  // reads as lethal; with no grouping it is the one global "Sorted by Rewards" ranking.
-  const ungrouped = !grouping.danger && !grouping.affix
-  const grouped: MapModGroup[] = !sortByReward
-    ? groupMapMods(dangerGrouped, grouping)
-    : ungrouped
-      ? rankMapRewards(
-          dangerGrouped.flatMap((g) => g.mods),
-          targets,
-        ).map((g) => ({ ...g, color: TAB_COLORS.qualifiers }))
-      : orderGroupsByReward(groupMapMods(dangerGrouped, grouping), targets)
+  const grouped = arrangeMapMods(dangerGrouped, view.grouping, view.sortByReward, targets)
 
   const avoidMods = MAP_MODS.filter((m) => avoid.has(m.id))
   const wantMods = MAP_MODS.filter((m) => want.has(m.id))
@@ -536,16 +460,13 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
         avoid={avoid}
         want={want}
         qualifierCount={qualifierCount}
-        sortByReward={sortByReward}
-        setSortByReward={setSortByReward}
+        view={view}
         showTradeResults={showTradeResults}
         optimizeNumbers={optimizeNumbers}
         setOptimizeNumbers={setOptimizeNumbers}
         setQualifiers={setQualifiers}
         showNightmare={showNightmare}
         setShowNightmare={setShowNightmare}
-        grouping={grouping}
-        setGrouping={setGrouping}
         wantMode={wantMode}
         setWantMode={setWantMode}
         qualifiers={qualifiers}
@@ -589,16 +510,13 @@ interface MapsGeneratorBodyProps {
   avoid: Set<number>
   want: Set<number>
   qualifierCount: number
-  sortByReward: boolean
-  setSortByReward: React.Dispatch<React.SetStateAction<boolean>>
+  view: ReturnType<typeof useMapModView>
   showTradeResults: boolean
   optimizeNumbers: boolean
   setOptimizeNumbers: React.Dispatch<React.SetStateAction<boolean>>
   setQualifiers: React.Dispatch<React.SetStateAction<QualifierValues>>
   showNightmare: boolean
   setShowNightmare: React.Dispatch<React.SetStateAction<boolean>>
-  grouping: MapModGrouping
-  setGrouping: React.Dispatch<React.SetStateAction<MapModGrouping>>
   wantMode: WantMode
   setWantMode: React.Dispatch<React.SetStateAction<WantMode>>
   qualifiers: QualifierValues
@@ -621,16 +539,13 @@ function MapsGeneratorBody({
   avoid,
   want,
   qualifierCount,
-  sortByReward,
-  setSortByReward,
+  view,
   showTradeResults,
   optimizeNumbers,
   setOptimizeNumbers,
   setQualifiers,
   showNightmare,
   setShowNightmare,
-  grouping,
-  setGrouping,
   wantMode,
   setWantMode,
   qualifiers,
@@ -735,16 +650,15 @@ function MapsGeneratorBody({
       )}
 
       {!showTradeResults && (tab === 'avoid' || tab === 'want') && (
-        <ModListToolbar
-          grouping={grouping}
-          setGrouping={setGrouping}
-          sortByReward={sortByReward}
-          setSortByReward={setSortByReward}
-          showNightmare={showNightmare}
-          setShowNightmare={setShowNightmare}
-          wantMode={tab === 'want' ? wantMode : undefined}
-          setWantMode={setWantMode}
-        />
+        <MapModToolbar {...view} wantMode={tab === 'want' ? wantMode : undefined} setWantMode={setWantMode}>
+          <FilterChip
+            label={m.regex_maps_nightmare()}
+            active={showNightmare}
+            onClick={() => setShowNightmare((v) => !v)}
+            color={TAB_COLORS.nightmare}
+            title={m.regex_maps_nightmare_title()}
+          />
+        </MapModToolbar>
       )}
 
       {!showTradeResults && tab === 'qualifiers' && (
@@ -854,7 +768,7 @@ function MapsGeneratorBody({
       {!showTradeResults && (tab === 'avoid' || tab === 'want') && (
         <ModList
           grouped={grouped.map(({ mods, label, color, key }) => ({
-            label: localizeMapGroupLabel(key, label, sortByReward && (grouping.danger || grouping.affix)),
+            label,
             color,
             key,
             mods: mods.map((mod) => ({
@@ -1054,104 +968,6 @@ function MapStateFilterRow({
         onClick={onExclude}
         color={TAB_COLORS.qualifiers}
       />
-    </div>
-  )
-}
-
-/** The control row above the Avoid and Want lists, identical on both tabs so nothing
- *  moves when you switch. Three kinds of control, told apart by place and colour:
- *  - view (gold): how the list is sectioned (Group: Danger, P/S) and ordered (Sort by
- *    reward). Each is an independent toggle and never hides another.
- *  - content (pink, like the NM row badges): whether the Nightmare pool is listed.
- *  - regex (Want's green, Want only): Match Any/All, the one control here that
- *    changes the generated regex, pushed to the right edge.
- *  Clusters keep their chips together (nowrap) and the row wraps between clusters on
- *  a narrow panel. */
-function ModListToolbar({
-  grouping,
-  setGrouping,
-  sortByReward,
-  setSortByReward,
-  showNightmare,
-  setShowNightmare,
-  wantMode,
-  setWantMode,
-}: {
-  grouping: MapModGrouping
-  setGrouping: React.Dispatch<React.SetStateAction<MapModGrouping>>
-  sortByReward: boolean
-  setSortByReward: React.Dispatch<React.SetStateAction<boolean>>
-  showNightmare: boolean
-  setShowNightmare: React.Dispatch<React.SetStateAction<boolean>>
-  /** Undefined on Avoid, which has no Match control. */
-  wantMode: WantMode | undefined
-  setWantMode: (mode: WantMode) => void
-}): JSX.Element {
-  const label = 'text-[11px] font-semibold text-text-dim'
-  return (
-    <div
-      className="flex flex-wrap items-center gap-x-3 gap-y-[6px] px-3 py-[6px] border-b border-border"
-      style={{ background: 'var(--bg-solid)' }}
-    >
-      <div
-        role="group"
-        aria-label={m.regex_maps_group_by_aria()}
-        className="flex items-center gap-[6px] whitespace-nowrap"
-      >
-        <span aria-hidden="true" className={label}>
-          {m.regex_maps_group_label()}
-        </span>
-        <FilterChip
-          label={m.regex_maps_danger()}
-          active={grouping.danger}
-          onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'danger'))}
-          title={m.regex_maps_danger_title()}
-        />
-        <FilterChip
-          label={m.regex_maps_ps()}
-          active={grouping.affix}
-          onClick={() => setGrouping((g) => toggleMapModGrouping(g, 'affix'))}
-          title={m.regex_maps_ps_title()}
-        />
-      </div>
-      <FilterChip
-        label={m.regex_maps_sort_reward()}
-        active={sortByReward}
-        onClick={() => setSortByReward((v) => !v)}
-        title={m.regex_maps_sort_reward_title()}
-      />
-      <FilterChip
-        label={m.regex_maps_nightmare()}
-        active={showNightmare}
-        onClick={() => setShowNightmare((v) => !v)}
-        color={TAB_COLORS.nightmare}
-        title={m.regex_maps_nightmare_title()}
-      />
-      {wantMode && (
-        <div
-          role="group"
-          aria-label={m.regex_match_label()}
-          className="ml-auto flex items-center gap-[6px] whitespace-nowrap"
-        >
-          <span aria-hidden="true" className={label}>
-            {m.regex_match_label()}
-          </span>
-          <FilterChip
-            label={m.regex_match_any()}
-            active={wantMode === 'any'}
-            onClick={() => setWantMode('any')}
-            color={TAB_COLORS.want}
-            title={m.regex_maps_want_any_title()}
-          />
-          <FilterChip
-            label={m.regex_match_all()}
-            active={wantMode === 'all'}
-            onClick={() => setWantMode('all')}
-            color={TAB_COLORS.want}
-            title={m.regex_maps_want_all_title()}
-          />
-        </div>
-      )}
     </div>
   )
 }

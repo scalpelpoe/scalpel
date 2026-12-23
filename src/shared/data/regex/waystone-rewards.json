@@ -1,0 +1,232 @@
+{
+  "tokens": "https://data.poe.re/generated/poe2/1.0.0.5.3/waystone/Generated.Waystone.ENGLISH.min.json",
+  "tokenSha256": "2248f844c1b2acf8b739c4cb058a11696a804b0209bb3c35e913bc32455c49d8",
+  "mods": "https://data.exiledata.dev/poe2/1.0.0.5.3/mods.min.json",
+  "modsSha256": "fac84c854177a7daa02be2a9a38f07c0c74113619aea0381c264da9121cd3581",
+  "byId": {
+    "258500777": {
+      "type": "MapMonsterBleeding",
+      "rewards": {
+        "monsterEffectiveness": 13,
+        "dropChance": 10
+      }
+    },
+    "355009668": {
+      "type": "MapMonsterCritIncrease",
+      "rewards": {
+        "packSize": 9,
+        "dropChance": 15
+      }
+    },
+    "362137131": {
+      "type": "MapMonsterElementalResistances",
+      "rewards": {
+        "itemRarity": 14,
+        "dropChance": 10
+      }
+    },
+    "457744569": {
+      "type": "MapMonsterDamageIncrease",
+      "rewards": {
+        "monsterRarity": 25,
+        "dropChance": 20
+      }
+    },
+    "472015170": {
+      "type": "MapMonsterArmoured",
+      "rewards": {
+        "monsterRarity": 18,
+        "dropChance": 15
+      }
+    },
+    "525934570": {
+      "type": "MapSpreadChilledGround",
+      "rewards": {
+        "itemRarity": 12,
+        "dropChance": 15
+      }
+    },
+    "595280103": {
+      "type": "MapPlayerCooldownRecovery",
+      "rewards": {
+        "itemRarity": 12,
+        "dropChance": 15
+      }
+    },
+    "632224647": {
+      "type": "MapMonsterDamageAsLightning",
+      "rewards": {
+        "packSize": 8,
+        "dropChance": 15
+      }
+    },
+    "803825999": {
+      "type": "MapMonsterStunBuildup",
+      "rewards": {
+        "monsterEffectiveness": 13,
+        "dropChance": 15
+      }
+    },
+    "888732093": {
+      "type": "MapPlayerEnfeeble",
+      "rewards": {
+        "monsterEffectiveness": 16,
+        "dropChance": 20
+      }
+    },
+    "897836482": {
+      "type": "MapMonsterEvasive",
+      "rewards": {
+        "packSize": 6,
+        "dropChance": 15
+      }
+    },
+    "962514212": {
+      "type": "MapPlayerFlaskChargeGain",
+      "rewards": {
+        "packSize": 7,
+        "dropChance": 15
+      }
+    },
+    "990634028": {
+      "type": "MapSpreadShockedGround",
+      "rewards": {
+        "packSize": 7,
+        "dropChance": 15
+      }
+    },
+    "1208109589": {
+      "type": "MapMonsterAccuracy",
+      "rewards": {
+        "packSize": 7,
+        "dropChance": 10
+      }
+    },
+    "1449881570": {
+      "type": "MapMonsterPoisoning",
+      "rewards": {
+        "packSize": 7,
+        "dropChance": 10
+      }
+    },
+    "1498656041": {
+      "type": "MapMonsterElementAilmentChance",
+      "rewards": {
+        "itemRarity": 11,
+        "dropChance": 15
+      }
+    },
+    "1522418316": {
+      "type": "MapPlayerMaximumResists",
+      "rewards": {
+        "packSize": 10,
+        "dropChance": 25
+      }
+    },
+    "1778319603": {
+      "type": "MapMonsterLifeIncrease",
+      "rewards": {
+        "monsterRarity": 23,
+        "dropChance": 15
+      }
+    },
+    "1985506203": {
+      "type": "MapMonstersCurseEffectOnSelf",
+      "rewards": {
+        "itemRarity": 10,
+        "dropChance": 10
+      }
+    },
+    "-1124567907": {
+      "type": "MapMonstersBaseSelfCriticalMultiplier",
+      "rewards": {
+        "monsterRarity": 18,
+        "dropChance": 10
+      }
+    },
+    "-2044821837": {
+      "type": "MapSpreadBurningGround",
+      "rewards": {
+        "monsterEffectiveness": 15,
+        "dropChance": 15
+      }
+    },
+    "-1315426303": {
+      "type": "MapPlayerRecoveryRate",
+      "rewards": {
+        "itemRarity": 15,
+        "dropChance": 20
+      }
+    },
+    "-1591163897": {
+      "type": "MapMonsterDamageAsCold",
+      "rewards": {
+        "itemRarity": 14,
+        "dropChance": 15
+      }
+    },
+    "-1591080103": {
+      "type": "MapMonsterDamageAsFire",
+      "rewards": {
+        "monsterEffectiveness": 16,
+        "dropChance": 15
+      }
+    },
+    "-2081659203": {
+      "type": "MapMonsterDamageAsChaos",
+      "rewards": {
+        "itemRarity": 15,
+        "dropChance": 15
+      }
+    },
+    "-1922408793": {
+      "type": "MapPlayerElementalWeakness",
+      "rewards": {
+        "itemRarity": 13,
+        "dropChance": 20
+      }
+    },
+    "-1041278836": {
+      "type": "MapMonsterArmourBreak",
+      "rewards": {
+        "monsterRarity": 19,
+        "dropChance": 10
+      }
+    },
+    "-1486983403": {
+      "type": "MapMonstersElementalPenetration",
+      "rewards": {
+        "itemRarity": 16,
+        "dropChance": 20
+      }
+    },
+    "-2138218511": {
+      "type": "MapPlayerTemporalChains",
+      "rewards": {
+        "packSize": 8,
+        "dropChance": 20
+      }
+    },
+    "-935484485": {
+      "type": "MapMonsterSpeedIncrease",
+      "rewards": {
+        "packSize": 9,
+        "dropChance": 25
+      }
+    },
+    "-1323891900": {
+      "type": "MapMonsterStunAilmentThreshold",
+      "rewards": {
+        "monsterEffectiveness": 13,
+        "dropChance": 10
+      }
+    },
+    "-1024503212": {
+      "type": "MapMonsterEnergyShield",
+      "rewards": {
+        "itemRarity": 13,
+        "dropChance": 15
+      }
+    }
+  }
+}

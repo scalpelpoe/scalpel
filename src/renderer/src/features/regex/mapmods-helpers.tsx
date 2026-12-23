@@ -108,7 +108,7 @@ export function loadSet<T = number>(key: string): Set<T> {
  *    - `usePersistedJSON`   -- arbitrary JSON for objects/arrays
  *    - `usePersistedSet`    -- JSON array, rehydrated as `Set` */
 
-function usePersistedStorage<T>(
+export function usePersistedStorage<T>(
   storageKey: string,
   initLazy: () => T,
   serialize: (v: T) => string,

@@ -9,7 +9,7 @@ export interface ModListMod {
   id: string | number
   text: string
   /** Secondary line for map reward percentages or localized subtitle. */
-  detail?: string
+  detail?: React.ReactNode
   detailTitle?: string
   /** Short labels rendered on the right, in order (e.g. "NM" for nightmare, "P"/"S"
    *  for a map mod's affix). `title` is the hover text spelling out the label. */
