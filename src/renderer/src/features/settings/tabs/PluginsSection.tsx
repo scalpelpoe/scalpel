@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { RegistryEntry, RegistrySnapshot } from '@shared/plugin-registry-types'
 import type { PluginManifest } from '../../../../../plugin-sdk/src/types'
-import type { AppSettings, RuntimeSettings } from '@shared/types'
+import type { AppSettings, GameVariant, RuntimeSettings } from '@shared/types'
 import type { HotkeySlot } from '@renderer/components/primitives/hotkey-collisions'
 import { Button } from '@renderer/components/primitives/Button'
+import { FilterChip } from '@renderer/components/primitives/FilterChip'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { HotkeyRecorder } from '@renderer/components/primitives/HotkeyRecorder'
 import { pluginHotkeyBinding } from './plugin-hotkey-binding'
+import { filterByGame, searchPlugins } from './plugin-search'
 import { m } from '@shared/paraglide/messages.js'
 import { latestVersionFor } from '@renderer/plugins/plugin-update-check'
 
@@ -346,6 +348,8 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [activeShot, setActiveShot] = useState(0)
+  const [query, setQuery] = useState('')
+  const [gameFilter, setGameFilter] = useState<GameVariant | null>(null)
   const [registeredHotkeys, setRegisteredHotkeys] = useState<
     Array<{ action: string; pluginId: string; label: string }>
   >([])
@@ -427,6 +431,7 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
   }
 
   const browseEntries = (registry?.plugins ?? []).filter((e) => !isInstalled(e.id))
+  const visibleEntries = searchPlugins(filterByGame(browseEntries, gameFilter), query)
 
   const toggleExpand = (id: string): void => {
     setExpandedId((cur) => (cur === id ? null : id))
@@ -475,11 +480,31 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
       </section>
 
       <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between">
-          <div className="settings-section-title mt-3">{m.settings_plg_browse()}</div>
-          <button onClick={() => void refreshRegistry()} className="text-[11px] text-text-dim hover:text-text">
+        <div className="flex items-center gap-2 mt-3">
+          <div className="settings-section-title shrink-0">{m.settings_plg_browse()}</div>
+          <input
+            type="text"
+            value={query}
+            placeholder={m.settings_plg_search_placeholder()}
+            aria-label={m.settings_plg_search_placeholder()}
+            onChange={(e) => setQuery(e.target.value)}
+            className="flex-1 min-w-0 text-[11px] h-[28px] box-border px-2.5 bg-black/30"
+          />
+          <button onClick={() => void refreshRegistry()} className="shrink-0 text-[11px] text-text-dim hover:text-text">
             {m.common_refresh()}
           </button>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {([1, 2] as const).map((game) => (
+            <FilterChip
+              key={game}
+              compact
+              label={`PoE ${game}`}
+              title={m.settings_plg_filter_game({ version: game })}
+              active={gameFilter === game}
+              onClick={() => setGameFilter((cur) => (cur === game ? null : game))}
+            />
+          ))}
         </div>
         {registryError ? (
           <div className="text-xs text-red-400">{m.settings_plg_registry_unavailable({ error: registryError })}</div>
@@ -487,9 +512,11 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
           <div className="text-xs text-zinc-500">{m.common_loading()}</div>
         ) : browseEntries.length === 0 ? (
           <div className="text-xs text-zinc-500">{m.settings_plg_all_installed()}</div>
+        ) : visibleEntries.length === 0 ? (
+          <div className="text-xs text-zinc-500">{m.settings_plg_no_match()}</div>
         ) : (
           <div className="flex flex-col gap-1">
-            {browseEntries.map((entry) => (
+            {visibleEntries.map((entry) => (
               <BrowseRow
                 key={entry.id}
                 entry={entry}

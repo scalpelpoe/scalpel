@@ -196,3 +196,70 @@ describe('PluginsSection update button', () => {
     await waitFor(() => expect(pluginUpdateFromRegistry).toHaveBeenCalled())
   })
 })
+
+describe('PluginsSection browse search', () => {
+  it('narrows the browse list to one game and clears when the chip is clicked again', async () => {
+    installApi([])
+    const entry = { author: 'me', description: 'd', latestVersion: '1.0.0', scalpelMinVersion: '>=0.0.0' }
+    window.api.pluginFetchRegistry = vi.fn(async () => ({
+      ok: true,
+      snapshot: {
+        schemaVersion: 1,
+        plugins: [
+          { ...entry, id: 'one', name: 'First', poeVersions: [1] },
+          { ...entry, id: 'two', name: 'Second', poeVersions: [2] },
+          { ...entry, id: 'both', name: 'Shared' },
+        ],
+      },
+    })) as unknown as typeof window.api.pluginFetchRegistry
+    const { findByText, getByRole, queryByText } = render(
+      <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />,
+    )
+    await findByText('First')
+
+    fireEvent.click(getByRole('button', { name: 'PoE 1' }))
+    expect(queryByText('First')).toBeTruthy()
+    expect(queryByText('Second')).toBeNull()
+    expect(queryByText('Shared')).toBeTruthy()
+
+    fireEvent.click(getByRole('button', { name: 'PoE 2' }))
+    expect(queryByText('First')).toBeNull()
+    expect(queryByText('Second')).toBeTruthy()
+
+    fireEvent.click(getByRole('button', { name: 'PoE 2' }))
+    expect(queryByText('First')).toBeTruthy()
+    expect(queryByText('Second')).toBeTruthy()
+  })
+
+  it('filters the browse list by name and description and reports when nothing matches', async () => {
+    installApi([])
+    const entry = { author: 'me', latestVersion: '1.0.0', scalpelMinVersion: '>=0.0.0' }
+    window.api.pluginFetchRegistry = vi.fn(async () => ({
+      ok: true,
+      snapshot: {
+        schemaVersion: 1,
+        plugins: [
+          { ...entry, id: 'calc', name: 'Calculator', description: 'Do math with.' },
+          { ...entry, id: 'now-playing', name: 'Now Playing', description: 'Controls Spotify.' },
+        ],
+      },
+    })) as unknown as typeof window.api.pluginFetchRegistry
+    const { findByText, getByPlaceholderText, queryByText } = render(
+      <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />,
+    )
+    await findByText('Calculator')
+    const input = getByPlaceholderText('Search plugins...')
+
+    fireEvent.change(input, { target: { value: 'spotfy' } })
+    expect(queryByText('Now Playing')).toBeTruthy()
+    expect(queryByText('Calculator')).toBeNull()
+
+    fireEvent.change(input, { target: { value: 'zzz' } })
+    expect(queryByText('No matching plugins.')).toBeTruthy()
+
+    fireEvent.change(input, { target: { value: '' } })
+    expect(queryByText('Calculator')).toBeTruthy()
+    // Searching only narrows Browse; the installed list stays put.
+    expect(queryByText('Demo')).toBeTruthy()
+  })
+})
