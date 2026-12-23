@@ -1,5 +1,4 @@
-/** Port of poe2.re's selectedOptionRegex (poe2/src/utils/SelectedOptionRegex.ts), shared by
- *  the waystone, tablet and relic tabs. Parity-tested against the verbatim fixture. */
+/** Based on poe2.re's selectedOptionRegex, shared by the waystone, tablet and relic tabs. */
 
 interface RangedMod {
   regex: string
@@ -31,10 +30,12 @@ export function selectedOptionRegex(
   value: number | undefined,
   boundedValue: (min: string, max: string) => string,
 ): string {
-  if (!value || !mod.ranges[0]) return mod.regex
+  const range = mod.ranges[0]
+  if (!value || !range) return mod.regex
   const position = numericRegexPosition(mod)
   if (!position) return mod.regex
-  const valueRegex = boundedValue(String(value), String(mod.ranges[0][1]))
+  // Some penalties are listed strongest first, e.g. -(10-3)% maximum resistances.
+  const valueRegex = boundedValue(String(value), String(Math.max(...range)))
   return position === 'before' ? `${mod.regex}.*${valueRegex}` : `${valueRegex}.*${mod.regex}`
 }
 
@@ -45,7 +46,7 @@ export function buildRangeHints(mods: Array<RangedMod & { id: number }>): Map<nu
   for (const mod of mods) {
     const range = mod.ranges[0]
     if (range?.length !== 2 || !range.every(Number.isInteger) || !numericRegexPosition(mod)) continue
-    hints.set(mod.id, `${range[0]}-${range[1]}`)
+    hints.set(mod.id, `${Math.min(...range)}-${Math.max(...range)}`)
   }
   return hints
 }

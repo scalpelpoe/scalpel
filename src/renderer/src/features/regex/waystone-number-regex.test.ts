@@ -60,9 +60,9 @@ describe('generateNumberRangeRegex', () => {
     expect(mismatches).toEqual([])
   })
 
-  it('round10 floors both bounds', () => {
-    expect(generateNumberRangeRegex('25', '48', true)).toBe('([2-3].|40)')
-    expect(generateNumberRangeRegex('25', '29', true)).toBe('20')
+  it('round10 lowers the minimum without losing rolls near the maximum', () => {
+    expect(generateNumberRangeRegex('25', '48', true)).toBe('([2-3].|4[0-8])')
+    expect(generateNumberRangeRegex('25', '29', true)).toBe('2.')
   })
 
   it('returns empty for 3-digit or invalid input', () => {
@@ -92,7 +92,7 @@ describe('generateBoundedValueRegex', () => {
   })
   it('is upstream-parity for 2-digit inputs', () => {
     expect(generateBoundedValueRegex('30', '59', false, false)).toBe(upstreamBounded('30', '59', false))
-    expect(generateBoundedValueRegex('8', '12', true, false)).toBe(upstreamBounded('8', '12', true))
+    expect(generateBoundedValueRegex('8', '10', true, false)).toBe(upstreamBounded('8', '10', true))
   })
   it('falls back to our scalar >= regex for 3-digit input (over100-aware, deviates from upstream)', () => {
     expect(generateBoundedValueRegex('100', '200', false, false)).toBe(`${generateNumberRegex('100', false, false)}\\(`)

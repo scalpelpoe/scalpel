@@ -15,10 +15,8 @@ import { WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
  * regex outputs, we compare ours to theirs directly. Any future drift caused by
  * upstream changes or our own refactors gets caught here.
  *
- * The parity is deliberately scoped to the path our UI exercises today: prefixes
- * and suffixes are toggled on without per-mod magnitude values (i.e. SelectOption
- * `value` always null). When we add a per-mod value picker, extend these tests to
- * exercise that path too.
+ * Test descending ranges and maxima that aren't multiples of ten directly.
+ * The reference assumes ascending endpoints and rounds both bounds down.
  */
 
 // ----- helpers ---------------------------------------------------------------
@@ -177,13 +175,13 @@ function findId(textIncludes: string, affix: 'PREFIX' | 'SUFFIX'): number {
   return m.id
 }
 
-// Four representative mods for the parity cases: two PREFIX, two SUFFIX. The constant
-// names are historical labels -- what matters is the affix, so the cases exercise
-// prefix vs suffix handling. (FIRE/ENFEEBLE are prefixes; BLEEDING/STUN are suffixes.)
+// The first four constant names are historical labels for two prefixes and two suffixes.
 const FIRE = findId('Extra Fire', 'PREFIX')
 const ENFEEBLE = findId('Extra Cold', 'PREFIX')
 const BLEEDING = findId('maximum Player Resistances', 'SUFFIX')
 const STUN = findId('less effect of Curses', 'SUFFIX')
+const MONSTER_LIFE = findId('more Monster Life', 'PREFIX')
+const MONSTER_RES = findId('Monster Elemental Resistances', 'SUFFIX')
 
 // ----- parity table ----------------------------------------------------------
 
@@ -294,34 +292,58 @@ const CASES: Case[] = [
   { label: 'custom text only', args: { customText: 'foo' } },
   { label: 'custom text + tier', args: { tierMin: 2, tierMax: 16, customText: 'bar' } },
 
-  // Per-mod magnitude values. Values are kept within each mod's ranges[0] max
-  // (FIRE/ENFEEBLE 5-20, BLEEDING 4-10) so the parity path exercises the bounded
-  // range form on both sides -- out-of-range values fall back to a scalar regex,
-  // and our fallback intentionally deviates from upstream's (see
-  // generateBoundedValueRegex's over100 note), so that path gets direct unit
-  // coverage below instead of a parity comparison.
+  // Use ascending ranges for parity, with maxima divisible by 10 for rounded cases.
   { label: 'prefix value 5 (any)', args: { prefixIds: [FIRE], wantValues: { [FIRE]: 5 } } },
   { label: 'prefix value 12 raw', args: { prefixIds: [FIRE], wantValues: { [FIRE]: 12 } } },
-  { label: 'prefix value 12 round10', args: { prefixIds: [FIRE], wantValues: { [FIRE]: 12 }, round10: true } },
-  { label: 'prefix value 20 (range max)', args: { prefixIds: [FIRE], wantValues: { [FIRE]: 20 } } },
+  {
+    label: 'prefix value 12 round10',
+    args: { prefixIds: [MONSTER_LIFE], wantValues: { [MONSTER_LIFE]: 12 }, round10: true },
+  },
+  { label: 'prefix value 24 (range max)', args: { prefixIds: [FIRE], wantValues: { [FIRE]: 24 } } },
   {
     label: 'two prefixes values (all)',
     args: { prefixIds: [FIRE, ENFEEBLE], wantValues: { [FIRE]: 20, [ENFEEBLE]: 10 }, prefixSelectType: 'all' },
   },
-  { label: 'suffix value 7', args: { suffixIds: [BLEEDING], avoidValues: { [BLEEDING]: 7 } } },
+  { label: 'suffix value 27', args: { suffixIds: [MONSTER_RES], avoidValues: { [MONSTER_RES]: 27 } } },
   {
     label: 'prefix + suffix values (any) round10',
     args: {
-      prefixIds: [FIRE],
-      suffixIds: [BLEEDING],
-      wantValues: { [FIRE]: 15 },
-      avoidValues: { [BLEEDING]: 8 },
+      prefixIds: [MONSTER_LIFE],
+      suffixIds: [MONSTER_RES],
+      wantValues: { [MONSTER_LIFE]: 15 },
+      avoidValues: { [MONSTER_RES]: 28 },
       round10: true,
     },
   },
 ]
 
 describe('waystone-engine: bounded value(min-max) matching', () => {
+  it('avoids stronger maximum resistance penalties even at the lowest selectable roll', () => {
+    const id = findId('maximum Player Resistances', 'SUFFIX')
+    const result = ours({ suffixIds: [id], avoidValues: { [id]: 3 } })
+    expect(result).toMatch(/^"!.+"$/)
+    const excluded = new RegExp(result.slice(2, -1), 'i')
+    expect(excluded.test('-3(10-3)% maximum Player Resistances')).toBe(true)
+    expect(excluded.test('-10(10-3)% maximum Player Resistances')).toBe(true)
+  })
+
+  it('rounds a wanted minimum down without losing the highest flask penalty', () => {
+    const id = findId('reduced Flask Charges', 'SUFFIX')
+    const result = ours({ prefixIds: [id], wantValues: { [id]: 32 }, round10: true })
+    const wanted = new RegExp(result.slice(1, -1), 'i')
+    expect(wanted.test('Players gain 29(35-20)% reduced Flask Charges')).toBe(false)
+    expect(wanted.test('Players gain 30(35-20)% reduced Flask Charges')).toBe(true)
+    expect(wanted.test('Players gain 35(35-20)% reduced Flask Charges')).toBe(true)
+  })
+
+  it('also keeps the upper end of an ascending range when rounding', () => {
+    const result = ours({ prefixIds: [FIRE], wantValues: { [FIRE]: 12 }, round10: true })
+    const wanted = new RegExp(result.slice(1, -1), 'i')
+    expect(wanted.test('Monsters deal 9(5-24)% of Damage as Extra Fire')).toBe(false)
+    expect(wanted.test('Monsters deal 10(5-24)% of Damage as Extra Fire')).toBe(true)
+    expect(wanted.test('Monsters deal 24(5-24)% of Damage as Extra Fire')).toBe(true)
+  })
+
   it('value-bearing mod emits a bounded range anchored on the range paren', () => {
     const fireMod = WAYSTONE_MODS.find((m) => m.id === FIRE)!
     const result = buildWaystoneRegex({

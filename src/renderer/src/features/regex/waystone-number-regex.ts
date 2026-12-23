@@ -89,10 +89,9 @@ export function generateNumberRegex(number: string, round10: boolean, over100: b
   return number
 }
 
-/** Port of poe2.re's generateNumberRangeRegex (current vintage, July 2026): the
- *  shortest regex matching an inclusive [min, max] integer range. `.` stands for
- *  any digit (shorter than \d; callers escape when needed). Only 1-2 digit numbers
- *  are supported; 3-digit input returns ''. */
+/** Based on poe2.re's generateNumberRangeRegex. Matches an inclusive [min, max] integer
+ *  range. `.` stands for any digit (shorter than \d; callers escape when needed).
+ *  Only 1-2 digit numbers are supported; 3-digit input returns ''. */
 export function generateNumberRangeRegex(min: string, max: string, round10: boolean): string {
   const minDigits = min.match(/\d/g)
   const maxDigits = max.match(/\d/g)
@@ -103,11 +102,9 @@ export function generateNumberRangeRegex(min: string, max: string, round10: bool
     return ''
   }
   let lo = Number(minDigits.join(''))
-  let hi = Number(maxDigits.join(''))
-  if (round10) {
-    lo = Math.floor(lo / 10) * 10
-    hi = Math.floor(hi / 10) * 10
-  }
+  const hi = Number(maxDigits.join(''))
+  // Round the selected minimum only. Flooring a real maximum of 35 would miss rolls 31-35.
+  if (round10) lo = Math.floor(lo / 10) * 10
   if (Number.isNaN(lo) || Number.isNaN(hi) || lo < 0 || hi > 99 || hi < lo) {
     return ''
   }
