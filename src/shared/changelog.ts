@@ -2,7 +2,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
   {
     version: '1.1.0',
     notes: [
-      'Added live search functionality which will make sense when the Scalpel Trade extension is accepted to the chrome store.',
+      'Added live search functionality which will make sense when the Scalpel Trade extension is accepted to the chrome and firefox stores.',
       'Updated the regex tool with the latest from poe.re and poe2.re.',
       'Added colored link, Divination Card and Buckler options to the regex tool.',
       'Added an "All" option to the PoE2 buyout currency chip.',
