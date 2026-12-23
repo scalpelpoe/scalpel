@@ -5400,6 +5400,38 @@
       4
     ]
   },
+  "Tablet": {
+    "bases": [
+      {
+        "name": "Abyss Tablet"
+      },
+      {
+        "name": "Breach Tablet"
+      },
+      {
+        "name": "Delirium Tablet"
+      },
+      {
+        "name": "Expedition Tablet"
+      },
+      {
+        "name": "Irradiated Tablet"
+      },
+      {
+        "name": "Overseer Tablet"
+      },
+      {
+        "name": "Ritual Tablet"
+      },
+      {
+        "name": "Temple Tablet"
+      }
+    ],
+    "size": [
+      1,
+      1
+    ]
+  },
   "Talismans": {
     "bases": [
       {

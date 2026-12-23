@@ -114,4 +114,31 @@ describe('poe2 magic base-type extraction (#402)', () => {
     ].join('\n')
     expect(parseItemText(text)!.baseType).toBe(base)
   })
+
+  // "of Verisium" ends in a real currency name, so the filter's own
+  // `BaseType "Verisium"` token matched inside the tablet's suffix and the
+  // tablet priced as the currency.
+  const affixedText = (itemClass: string, name: string, headers: string[]) =>
+    [`Item Class: ${itemClass}`, 'Rarity: Magic', name, '--------', 'Item Level: 80', '--------', ...headers].join('\n')
+  const verisiumHeaders = [
+    '{ Prefix Modifier "Challenger\'s" (Tier: 1) }',
+    '10% increased Quantity of Expedition Artifacts dropped by Monsters in Map',
+    '{ Suffix Modifier "of Verisium" (Tier: 1) }',
+    'Expeditions contain 1 Additional Verisium Sentry in Map',
+  ]
+
+  it.each([
+    ['with', verisiumHeaders],
+    ['without', [verisiumHeaders[1], verisiumHeaders[3]]],
+  ])('does not take a currency name in a tablet suffix as the base, %s mod headers', (_, headers) => {
+    registerFilterBaseTypes(['Verisium'])
+    const text = affixedText('Tablet', "Challenger's Expedition Tablet of Verisium", headers)
+    expect(parseItemText(text)!.baseType).toBe('Expedition Tablet')
+  })
+
+  it('ignores filter tokens inside affix names for classes with no enumerated bases', () => {
+    registerFilterBaseTypes(['Verisium'])
+    const text = affixedText('Unlisted Class', "Challenger's Mystery Widget of Verisium", verisiumHeaders)
+    expect(parseItemText(text)!.baseType).toBe('Mystery Widget')
+  })
 })

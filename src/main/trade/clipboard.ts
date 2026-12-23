@@ -95,27 +95,20 @@ function cleanBaseType(
         if (match) return match
       }
     }
+    // Peel the affix names parsed from the advanced-mod headers
+    // ({ Prefix Modifier "Sanguine" }, { Suffix Modifier "of the Troll" }). These
+    // are exact, and must go before the scan below: a suffix can contain a real
+    // item name ("Expedition Tablet of Verisium"), which the scan would return.
+    let stripped = clean
+    if (affixNames?.prefix) {
+      stripped = stripped.replace(new RegExp(`^${escapeRegex(affixNames.prefix)}\\s+`, 'i'), '')
+    }
+    if (affixNames?.suffix) {
+      stripped = stripped.replace(new RegExp(`\\s+${escapeRegex(affixNames.suffix)}$`, 'i'), '')
+    }
     // Then any base type seen in the loaded filter (covers PoE2 bases the
     // shipped item-classes data doesn't enumerate yet).
-    const knownMatch = findBaseInName(clean, getKnownBaseTypes())
-    if (knownMatch) return knownMatch
-    // Last resort: peel the affix names parsed from the advanced-mod headers
-    // ({ Prefix Modifier "Sanguine" }, { Suffix Modifier "of the Troll" }).
-    // This is exact (the names come from the clipboard, not a regex guess),
-    // so it works for any base even if our static base list is missing it.
-    if (affixNames) {
-      let stripped = clean
-      if (affixNames.prefix) {
-        const re = new RegExp(`^${escapeRegex(affixNames.prefix)}\\s+`, 'i')
-        stripped = stripped.replace(re, '')
-      }
-      if (affixNames.suffix) {
-        const re = new RegExp(`\\s+${escapeRegex(affixNames.suffix)}$`, 'i')
-        stripped = stripped.replace(re, '')
-      }
-      if (stripped !== clean) return stripped
-    }
-    return clean
+    return findBaseInName(stripped, getKnownBaseTypes()) ?? stripped
   }
   return clean
 }
