@@ -4,7 +4,7 @@ import { generateBoundedValueRegex, generateNumberRegex } from './waystone-numbe
 import { generateWaystoneRegex } from './__fixtures__/poe2re/WaystoneResult'
 import type { SelectOption } from './__fixtures__/poe2re/SelectOption'
 import type { Settings } from './__fixtures__/poe2re/Settings'
-import { WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
+import { getWaystoneMods, WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
 
 /**
  * Parity tests against poe2.re's reference implementation. We import poe2.re's
@@ -120,9 +120,10 @@ function makeSettings(overrides: {
 }
 
 /** Run the equivalent inputs through our engine. */
-function ours(overrides: Parameters<typeof makeSettings>[0]): string {
+function ours(overrides: Parameters<typeof makeSettings>[0], lang: 'en' | 'tr' = 'en'): string {
   return buildWaystoneRegex({
-    mods: WAYSTONE_MODS,
+    lang,
+    mods: getWaystoneMods(lang),
     tier: { min: overrides.tierMin ?? 1, max: overrides.tierMax ?? 16 },
     corruption: {
       corrupted: overrides.corrupted ?? false,
@@ -655,5 +656,23 @@ describe('waystone-engine: parity with poe2.re reference implementation', () => 
     const expected = `"er [2-9]\\)|er 1[0123456]\\)" "${tokens}"`
     expect(theirs(args)).toBe(expected)
     expect(ours(args)).toBe(expected)
+  })
+})
+
+describe('Waystone critical hit chance minimum', () => {
+  it.each(['en', 'tr'] as const)('matches the chance on its own line in %s', (lang) => {
+    const id = 355009668
+    const mod = getWaystoneMods(lang).find((m) => m.id === id)!
+    const [chance, bonus] = mod.text.split('|')
+    const want = ours({ prefixIds: [id], wantValues: { [id]: 260 } }, lang)
+    const avoid = ours({ suffixIds: [id], avoidValues: { [id]: 260 } }, lang)
+    expect(avoid).toBe(`"!${want.slice(1)}`)
+    const matcher = new RegExp(want.slice(1, -1), 'i')
+    const line = (n: number) => chance.replace('#', `${n}(260-300)`)
+    expect(matcher.test(line(259))).toBe(false)
+    expect(matcher.test(line(260))).toBe(true)
+    expect(matcher.test(line(300))).toBe(true)
+    expect(matcher.test(bonus.replace('#', '30(11-30)'))).toBe(false)
+    expect(ours({ prefixIds: [id] }, lang)).toBe(`"${mod.regex}"`)
   })
 })

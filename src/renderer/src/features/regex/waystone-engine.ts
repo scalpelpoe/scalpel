@@ -170,7 +170,10 @@ function buildTierRegex(tier: WaystoneTier, lang: RegexLanguage): string | null 
 
 /** A chosen minimum becomes a bounded [value..modMax] term next to the mod's fragment. */
 function modToken(mod: WaystoneMod, value: number | undefined, round10: boolean, over100: boolean): string {
-  return selectedOptionRegex(mod, value, (min, max) => generateBoundedValueRegex(min, max, round10, over100))
+  // The compact crit token matches the damage bonus on line two. A minimum
+  // applies to Critical Hit Chance / kritik vuruş şansı on line one.
+  const target = value && mod.id === 355009668 ? { ...mod, regex: mod.translated ? 'ş ş' : 'it ch' } : mod
+  return selectedOptionRegex(target, value, (min, max) => generateBoundedValueRegex(min, max, round10, over100))
 }
 
 function buildModifierRegex(

@@ -1,8 +1,5 @@
-/* Real (non-fixture) port of poe2.re's number-regex generator
- * (src/lib/GenerateNumberRegex.ts). Body kept verbatim with the fixture under
- * __fixtures__/poe2re/GenerateNumberRegex.ts; a parity test asserts they stay
- * equal. This is poe2.re-style output and is distinct from number-regex.ts
- * (poe.re / maps style) -- the two are NOT interchangeable.
+/* Based on poe2.re's number-regex generator. Above 100, use the same range
+ * builder as bounded rolls so the selected minimum survives crossing hundreds.
  *
  *   round10  -- floor the value to the nearest 10 before building the pattern
  *               ("Round down to nearest 10", saves space).
@@ -21,49 +18,8 @@ export function generateNumberRegex(number: string, round10: boolean, over100: b
     }
     return ''
   }
-  if (quant >= 200) {
-    return `2\\d\\d`
-  }
-  if (quant >= 150) {
-    const str = quant.toString()
-    const d0 = str[0]
-    const d1 = str[1]
-    const d2 = str[2]
-    if (str[1] === '0' && str[2] === '0') {
-      return `(2\\d\\d|${d0}\\d\\d)`
-    } else if (str[2] === '0') {
-      return `(2\\d\\d|1[${d1}-9]\\d)`
-    } else if (str[1] === '0') {
-      return `(2\\d\\d|\\d0[${d2}-9]|\\d[1-9]\\d)`
-    } else if (str[1] === '9' && str[2] === '9') {
-      return `(2\\d\\d|199)`
-    } else {
-      if (d1 === '9') {
-        return `(2\\d\\d|19[${d2}-9])`
-      }
-      return `[12]([${d1}-9][${d2}-9]|[${Number(d1) + 1}-9]\\d)`
-    }
-  }
-  if (quant > 100) {
-    const str = quant.toString()
-    const d0 = str[0]
-    const d1 = str[1]
-    const d2 = str[2]
-    if (str[1] === '0' && str[2] === '0') {
-      return `${d0}\\d\\d`
-    } else if (str[2] === '0') {
-      return `1[${d1}-9]\\d`
-    } else if (str[1] === '0') {
-      return `(\\d0[${d2}-9]|\\d[1-9]\\d)`
-    } else if (str[1] === '9' && str[2] === '9') {
-      return `199`
-    } else {
-      if (d1 === '9') {
-        return `19[${d2}-9]`
-      }
-      return `1([${d1}-9][${d2}-9]|[${Number(d1) + 1}-9]\\d)`
-    }
-  }
+  if (quant > 999) return String(quant)
+  if (quant > 100) return integerRange(quant, 999).replace(/\./g, '\\d')
   if (quant === 100) {
     return `\\d{3}`
   }
@@ -91,32 +47,54 @@ export function generateNumberRegex(number: string, round10: boolean, over100: b
 
 /** Based on poe2.re's generateNumberRangeRegex. Matches an inclusive [min, max] integer
  *  range. `.` stands for any digit (shorter than \d; callers escape when needed).
- *  Only 1-2 digit numbers are supported; 3-digit input returns ''. */
-export function generateNumberRangeRegex(min: string, max: string, round10: boolean): string {
+ *  The Relic and PoE1 Items generator expects a scalar fallback above two digits. */
+export function generateNumberRangeRegex(min: string, max: string, round10: boolean, digitLimit: 2 | 3 = 2): string {
   const minDigits = min.match(/\d/g)
   const maxDigits = max.match(/\d/g)
   if (minDigits === null || maxDigits === null) {
     return ''
   }
-  if (minDigits.length > 2 || maxDigits.length > 2) {
+  if (minDigits.length > digitLimit || maxDigits.length > digitLimit) {
     return ''
   }
   let lo = Number(minDigits.join(''))
   const hi = Number(maxDigits.join(''))
   // Round the selected minimum only. Flooring a real maximum of 35 would miss rolls 31-35.
   if (round10) lo = Math.floor(lo / 10) * 10
-  if (Number.isNaN(lo) || Number.isNaN(hi) || lo < 0 || hi > 99 || hi < lo) {
+  if (Number.isNaN(lo) || Number.isNaN(hi) || lo < 0 || hi < lo) {
     return ''
   }
 
+  return integerRange(lo, hi)
+}
+
+function integerRange(lo: number, hi: number): string {
   const parts: string[] = []
   if (lo <= 9) {
     parts.push(singleDigitPart(lo, Math.min(hi, 9)))
   }
-  if (hi >= 10) {
-    parts.push(...twoDigitParts(Math.max(lo, 10), hi))
+  if (hi >= 10 && lo <= 99) {
+    parts.push(...twoDigitParts(Math.max(lo, 10), Math.min(hi, 99)))
   }
+  if (hi >= 100) {
+    // Only the first and last hundreds can be partial. Group complete hundreds
+    // together so a minimum of 200 still fits in a short stash search.
+    const start = Math.max(lo, 100)
+    const firstFull = Math.ceil(start / 100)
+    const lastFull = Math.floor((hi + 1) / 100) - 1
+    for (let h = Math.floor(start / 100); h <= Math.floor(hi / 100); h++) {
+      if (h >= firstFull && h <= lastFull) {
+        if (h === firstFull) parts.push(`${singleDigitPart(firstFull, lastFull)}..`)
+      } else {
+        const suffix = twoDigitParts(Math.max(start - h * 100, 0), Math.min(hi - h * 100, 99))
+        parts.push(`${h}${alternatives(suffix)}`)
+      }
+    }
+  }
+  return alternatives(parts)
+}
 
+function alternatives(parts: string[]): string {
   return parts.length > 1 ? `(${parts.join('|')})` : parts[0]
 }
 
@@ -151,12 +129,10 @@ function twoDigitParts(lo: number, hi: number): string[] {
   return parts
 }
 
-/** Port of poe2.re's generateBoundedValueRegex: matches a rolled value bounded to
- *  its mod's (min-max) range display, anchored on the literal "(". Falls back to
- *  our scalar >= regex when the bounds do not fit 2 digits - the fallback keeps
- *  Scalpel's over100 handling (deviation from upstream, which uses its own scalar). */
+/** A known roll maximum takes precedence over the scalar over100 toggle.
+ *  Anchor on the "(" in a rolled value such as "260(260-300)". */
 export function generateBoundedValueRegex(min: string, max: string, round10: boolean, over100: boolean): string {
-  const ranged = generateNumberRangeRegex(min, max, round10)
+  const ranged = generateNumberRangeRegex(min, max, round10, 3)
   const number = ranged !== '' ? ranged : generateNumberRegex(min, round10, over100)
   return `${number.replace(/\./g, '\\d')}\\(`
 }
