@@ -547,7 +547,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
       {!showTradeResults && (
         <>
           {/* Tab strip */}
-          <div className="flex gap-1 px-2 pt-1 pb-0 bg-bg-card">
+          <div className="flex flex-wrap gap-1 px-2 pt-1 pb-0 bg-bg-card">
             {(['qualifiers', 'avoid', 'want'] as const).map((t) => {
               const isActive = tab === t
               const color = TAB_COLORS[t]
@@ -724,10 +724,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 function QualifierSection({ label, children }: { label: string; children: React.ReactNode }): JSX.Element {
   return (
     <div>
-      <div
-        className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]"
-        style={{ height: 39, boxSizing: 'border-box' }}
-      >
+      <div className="flex items-center gap-2 px-3 py-[8px] sticky-group-header sticky top-0 z-[1]">
         <span className="text-[11px] uppercase tracking-wider font-bold flex-1 text-text">{label}</span>
       </div>
       {children}

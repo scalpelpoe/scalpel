@@ -34,6 +34,8 @@ export interface AppSettings {
   priceCheckHotkey: string
   overlayOpacity: number
   overlayScale: number
+  /** Panel dimensions before zoom. Omit either axis to fit it automatically. */
+  overlaySize?: { width?: number; height?: number }
   /** Accessibility: multiplies every CSS font-size/line-height (see postcss.config.js). */
   fontScale?: number
   openSide: 'both' | 'right' | 'left'

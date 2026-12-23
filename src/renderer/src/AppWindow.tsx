@@ -219,7 +219,7 @@ export function AppWindow(): JSX.Element {
   }
 
   return (
-    <div className="w-screen h-screen bg-bg-solid flex flex-col overflow-hidden">
+    <div className="readable-ui w-screen h-screen bg-bg-solid flex flex-col overflow-hidden">
       {gameSwitchTarget !== null && (
         <GameSwitchModal
           target={gameSwitchTarget}
