@@ -149,7 +149,7 @@
   "settings_mac_wheel_click_hint": "While the toggle key is on (which is why Caps Lock is recommended), you can use the scroll wheel to left-click.",
   "settings_radial_title": "Radial Menu",
   "settings_radial_hotkey": "Radial menu hotkey",
-  "settings_regex_radial_hotkey": "Regex radial hotkey",
+  "settings_regex_radial_open": "Open Regex Radial",
   "settings_regex_radial_show": "Presets on regex radial",
   "settings_regex_radial_all": "All saved presets",
   "settings_regex_radial_favorites": "Favourites only",

@@ -11,16 +11,12 @@ import {
   RADIAL_SCALE_MAX,
   RADIAL_SCALE_MIN,
   REGEX_RADIAL_MACRO_ACTION,
-  type RegexRadialMode,
   type RadialAction,
   type RadialMenuSettings,
   type RadialSlice,
 } from '@shared/contracts/radial'
 import { HotkeyField } from '@renderer/components/primitives/HotkeyField'
-import { narrowScopeForCrossGameConflict, type HotkeySlot } from '@renderer/components/primitives/hotkey-collisions'
-import { SettingSelectBox } from '@renderer/components/primitives/SettingSelectBox'
-import { usePoeVersion } from '@renderer/shared/poe-version-context'
-import { appMacroEffectiveScope, scopeAppliesTo } from '@shared/macro-scope'
+import type { HotkeySlot } from '@renderer/components/primitives/hotkey-collisions'
 import { RemoveButton } from '@renderer/components/RemoveButton'
 import { Toggle } from '@renderer/components/Toggle'
 import { defaultSliceIcon } from '@renderer/shared/radial-icons'
@@ -30,6 +26,8 @@ import { APP_MACRO_DEFS } from '../utils'
 import { buildDefaultSlices, newSliceId } from './seed'
 import { IconPicker } from './IconPicker'
 import { m } from '@shared/paraglide/messages.js'
+
+const SLICE_ACTIONS = APP_MACRO_DEFS.filter((d) => d.id !== REGEX_RADIAL_MACRO_ACTION)
 
 /** Serialize a slice action into a single <select> value. Chat commands live on
  *  the slice by value, so the select only carries the kind; the command text is
@@ -63,6 +61,7 @@ interface Props {
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
   updateMany: (patch: Partial<AppSettings>) => void
   tryHotkey: (hotkey: string, slot: HotkeySlot) => boolean
+  regexRadialBound: boolean
   presetOptions: Array<{ id: string; label: string }>
   pluginHotkeys: Array<{ action: string; pluginId: string; label: string }>
   getPluginName: (id: string) => string
@@ -80,6 +79,7 @@ export function RadialMenuSection({
   update,
   updateMany,
   tryHotkey,
+  regexRadialBound,
   presetOptions,
   pluginHotkeys,
   getPluginName,
@@ -88,11 +88,6 @@ export function RadialMenuSection({
   const appMacros = settings.appMacros ?? []
   const macroIndex = appMacros.findIndex((entry) => entry.action === RADIAL_MACRO_ACTION)
   const hotkey = macroIndex >= 0 ? appMacros[macroIndex].hotkey : ''
-  const game = usePoeVersion()
-  const regexIndex = appMacros.findIndex(
-    (entry) => entry.action === REGEX_RADIAL_MACRO_ACTION && scopeAppliesTo(appMacroEffectiveScope(entry), game),
-  )
-  const regexHotkey = appMacros[regexIndex]?.hotkey ?? ''
   const radial = settings.radialMenu
   const slices = radial?.slices ?? []
   const scalePercent = Math.round(clampRadialScale(radial?.scale) * 100)
@@ -142,26 +137,6 @@ export function RadialMenuSection({
 
   const writeSlices = (next: RadialSlice[]): void => writeRadial({ slices: next })
 
-  const onRegexHotkey = (next: string): void => {
-    const slot: HotkeySlot = { kind: 'appmacro', index: regexIndex >= 0 ? regexIndex : appMacros.length }
-    if (!tryHotkey(next, slot)) return
-    const macros = [...appMacros]
-    if (!next) {
-      if (regexIndex >= 0) macros.splice(regexIndex, 1)
-    } else {
-      // Once a different shortcut has been set in the other game, keep the
-      // two entries disjoint even if this key itself is free in both.
-      const hasOther = macros.some((entry, i) => i !== regexIndex && entry.action === REGEX_RADIAL_MACRO_ACTION)
-      const scope = hasOther
-        ? game === 1
-          ? 'poe1'
-          : 'poe2'
-        : narrowScopeForCrossGameConflict(settings, next, slot, game)
-      macros[slot.index] = { action: REGEX_RADIAL_MACRO_ACTION, hotkey: next, scope }
-    }
-    update('appMacros', macros)
-  }
-
   const seed = (): RadialSlice[] =>
     buildDefaultSlices({
       hotkey: settings.hotkey,
@@ -187,7 +162,7 @@ export function RadialMenuSection({
       case 'appmacro': {
         const preset = action.presetId ? presetOptions.find((p) => p.id === action.presetId) : undefined
         if (preset) return preset.label
-        return APP_MACRO_DEFS.find((d) => d.id === action.action)?.label ?? pluginNameForAction(action.action)
+        return SLICE_ACTIONS.find((d) => d.id === action.action)?.label ?? pluginNameForAction(action.action)
       }
     }
   }
@@ -255,7 +230,7 @@ export function RadialMenuSection({
     'pricecheck',
     'chat',
     'cheatsheet',
-    ...APP_MACRO_DEFS.map((d) => `appmacro:${d.id}`),
+    ...SLICE_ACTIONS.map((d) => `appmacro:${d.id}`),
     ...pluginHotkeys.map((p) => `appmacro:${p.action}`),
     ...categories.map((c) => `cheatsheet:${c.id}`),
   ])
@@ -273,26 +248,7 @@ export function RadialMenuSection({
         </div>
       </section>
 
-      <div className="flex flex-wrap gap-2 [&>section]:flex-[1_1_240px] [&>section]:min-w-0">
-        <section data-testid="regex-radial-hotkey">
-          <label>{m.settings_regex_radial_hotkey()}</label>
-          <div className="mt-[2px]">
-            <HotkeyField value={regexHotkey} onChange={onRegexHotkey} />
-          </div>
-        </section>
-        <SettingSelectBox<RegexRadialMode>
-          label={m.settings_regex_radial_show()}
-          value={radial?.regexMode ?? 'all'}
-          options={[
-            { value: 'all', label: m.settings_regex_radial_all() },
-            { value: 'favorites', label: m.settings_regex_radial_favorites() },
-          ]}
-          onChange={(regexMode) => writeRadial({ regexMode })}
-        />
-      </div>
-      <p className="text-[11px] text-text-dim">{m.settings_regex_radial_hint()}</p>
-
-      {(hotkey || regexHotkey || slices.length > 0) && (
+      {(hotkey || regexRadialBound || slices.length > 0) && (
         <>
           {/* One knob for the whole ring: main resolves it into the open payload
               and every radius, the backdrop disc and the goo blur derive from
@@ -353,7 +309,7 @@ export function RadialMenuSection({
                         <option value="pricecheck">{m.settings_pc_hotkey()}</option>
                       </optgroup>
                       <optgroup label={m.settings_radial_group_actions()}>
-                        {APP_MACRO_DEFS.map((d) => (
+                        {SLICE_ACTIONS.map((d) => (
                           <option key={d.id} value={`appmacro:${d.id}`}>
                             {d.label}
                           </option>

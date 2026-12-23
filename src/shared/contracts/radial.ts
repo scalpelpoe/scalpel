@@ -204,7 +204,7 @@ export interface RadialPendingState {
   backdrop: RadialBackdropEvent | null
 }
 
-/** The Radial Menu section owns both recorders. Exclude them from the
- *  generic hotkey list and from the tools offered on the regular ring. */
+/** The tools ring has its own recorder. The regex picker is a Scalpel
+ *  Hotkeys action. Neither menu is offered as a slice on the tools ring. */
 export const RADIAL_MACRO_ACTION = 'openRadialMenu'
 export const REGEX_RADIAL_MACRO_ACTION = 'openRegexRadialMenu'

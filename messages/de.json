@@ -149,7 +149,7 @@
   "settings_mac_wheel_click_hint": "Solange die Aktivierungstaste eingeschaltet ist (deshalb wird die Feststelltaste empfohlen), kannst du mit dem Mausrad einen Linksklick ausführen.",
   "settings_radial_title": "Radialmenü",
   "settings_radial_hotkey": "Radialmenü-Tastenkürzel",
-  "settings_regex_radial_hotkey": "Tastenkürzel für Regex-Radialmenü",
+  "settings_regex_radial_open": "Regex-Radialmenü öffnen",
   "settings_regex_radial_show": "Voreinstellungen im Regex-Radialmenü",
   "settings_regex_radial_all": "Alle gespeicherten",
   "settings_regex_radial_favorites": "Nur Favoriten",

@@ -102,32 +102,50 @@ describe('MacrosTab built-in hotkeys', () => {
 describe('radial menu section', () => {
   beforeEach(() => installApi())
 
-  it('binds a regex picker independently without seeding or replacing other bindings', () => {
+  it('offers Open Regex Radial in Scalpel Hotkeys without seeding or replacing other bindings', () => {
     const direct = { action: 'useSavedRegex', hotkey: 'F9', presetId: 'maps' }
-    const tryHotkey = vi.fn(() => true)
-    const { getByTestId, update, updateMany } = renderTab(makeSettings({ appMacros: [direct] }), tryHotkey)
-    recordHotkeyIn(getByTestId('regex-radial-hotkey'), 'F3')
-    expect(tryHotkey).toHaveBeenCalledWith('F3', { kind: 'appmacro', index: 1 })
+    const settings = makeSettings({ appMacros: [direct, { action: 'openSettings', hotkey: 'F3' }] })
+    const { getByDisplayValue, queryByLabelText, update, updateMany } = renderTab(settings)
+    expect(queryByLabelText('Presets on regex radial')).toBeNull()
+    const action = getByDisplayValue('Open Settings')
+    expect(action.querySelector('option[value="openRegexRadialMenu"]')).toHaveTextContent('Open Regex Radial')
+    fireEvent.change(action, { target: { value: 'openRegexRadialMenu' } })
     expect(updateMany).not.toHaveBeenCalled()
     expect(update).toHaveBeenCalledWith('appMacros', [direct, { action: 'openRegexRadialMenu', hotkey: 'F3' }])
   })
 
-  it('honours collisions, hides the generic macro row and clears only the regex hotkey', () => {
+  it('edits an existing picker in one row, checks collisions and removes only that hotkey', () => {
     const regular = { action: 'openRadialMenu', hotkey: 'F2' }
-    const settings = makeSettings({ appMacros: [regular, { action: 'openRegexRadialMenu', hotkey: 'F3' }] })
-    const { getByTestId, container, update } = renderTab(settings, (key?: string) => key !== 'F2')
-    const field = getByTestId('regex-radial-hotkey')
-    expect(container.querySelectorAll('button[title="Clear hotkey"]')).toHaveLength(4)
-    recordHotkeyIn(field, 'F2')
+    const other = { action: 'openSettings', hotkey: 'F8' }
+    const settings = makeSettings({
+      appMacros: [regular, { action: 'openRegexRadialMenu', hotkey: 'F3' }, other],
+      radialMenu: {
+        regexMode: 'favorites',
+        slices: [{ id: 'f', icon: 'Filter', label: 'Filter', action: { kind: 'filter' } }],
+      },
+    })
+    const tryHotkey = vi.fn((key?: string) => key !== 'F2')
+    const { getByDisplayValue, getByLabelText, container, update } = renderTab(settings, tryHotkey)
+    const row = getByDisplayValue('Open Regex Radial').parentElement!
+    expect(row).toContainElement(getByLabelText('Presets on regex radial'))
+    expect(row).toHaveTextContent('F3')
+    expect(getByLabelText('Presets on regex radial')).toHaveValue('favorites')
+    expect(container.querySelectorAll('option[value="openRegexRadialMenu"]')).toHaveLength(1)
+    expect(container.querySelector('option[value="appmacro:openRegexRadialMenu"]')).toBeNull()
+    recordHotkeyIn(row, 'F2')
+    expect(tryHotkey).toHaveBeenCalledWith('F2', { kind: 'appmacro', index: 1 })
     expect(update).not.toHaveBeenCalled()
-    fireEvent.click(field.querySelector('button[title="Clear hotkey"]')!)
-    expect(update).toHaveBeenCalledWith('appMacros', [regular])
+    recordHotkeyIn(row, 'F4')
+    expect(update).toHaveBeenCalledWith('appMacros', [regular, { action: 'openRegexRadialMenu', hotkey: 'F4' }, other])
+    fireEvent.click(row.querySelector('button')!)
+    expect(update).toHaveBeenLastCalledWith('appMacros', [regular, other])
   })
 
   it('keeps a separate binding when the other game already has its own regex radial hotkey', () => {
     const other = { action: 'openRegexRadialMenu', hotkey: 'F7', scope: 'poe2' }
-    const { getByTestId, update } = renderTab(makeSettings({ appMacros: [other] }))
-    recordHotkeyIn(getByTestId('regex-radial-hotkey'), 'F8')
+    const settings = makeSettings({ appMacros: [other, { action: 'openSettings', hotkey: 'F8' }] })
+    const { getByDisplayValue, update } = renderTab(settings)
+    fireEvent.change(getByDisplayValue('Open Settings'), { target: { value: 'openRegexRadialMenu' } })
     expect(update).toHaveBeenCalledWith('appMacros', [
       other,
       { action: 'openRegexRadialMenu', hotkey: 'F8', scope: 'poe1' },
@@ -139,11 +157,21 @@ describe('radial menu section', () => {
       scale: 0.7,
       slices: [{ id: 's', label: 'Filter', icon: 'Filter', action: { kind: 'filter' } }],
     }
-    const { container, update } = renderTab(makeSettings({ radialMenu }))
-    const select = container.querySelector('option[value="favorites"]')!.closest('select')!
-    expect(select.value).toBe('all')
+    const appMacros = [{ action: 'openRegexRadialMenu', hotkey: 'F3' }]
+    const { getByLabelText, update } = renderTab(makeSettings({ radialMenu, appMacros }))
+    const select = getByLabelText('Presets on regex radial')
+    expect(select).toHaveValue('all')
     fireEvent.change(select, { target: { value: 'favorites' } })
     expect(update).toHaveBeenCalledWith('radialMenu', { ...radialMenu, regexMode: 'favorites' })
+  })
+
+  it('keeps the shared size available when only the regex picker is bound', () => {
+    const settings = makeSettings({ appMacros: [{ action: 'openRegexRadialMenu', hotkey: 'F3' }] })
+    const { getByTestId, queryByText, getByDisplayValue, update } = renderTab(settings)
+    expect(getByTestId('radial-scale')).toBeVisible()
+    expect(queryByText('Add tool')).toBeNull()
+    fireEvent.change(getByDisplayValue('Open Regex Radial'), { target: { value: 'useSavedRegex' } })
+    expect(update).toHaveBeenCalledWith('appMacros', [{ action: 'useSavedRegex', hotkey: 'F3' }])
   })
 
   it('renders the section and hides openRadialMenu from the generic macro list', () => {

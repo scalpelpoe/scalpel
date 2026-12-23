@@ -149,7 +149,7 @@
   "settings_mac_wheel_click_hint": "Açma/kapama tuşu etkinken (bu yüzden Caps Lock önerilir), sol tıklamak için fare tekerleğini kullanabilirsiniz.",
   "settings_radial_title": "Radyal Menü",
   "settings_radial_hotkey": "Radyal menü kısayolu",
-  "settings_regex_radial_hotkey": "Regex radyal menü kısayolu",
+  "settings_regex_radial_open": "Regex radyal menüsünü aç",
   "settings_regex_radial_show": "Regex menüsündeki ön ayarlar",
   "settings_regex_radial_all": "Tüm kayıtlı ön ayarlar",
   "settings_regex_radial_favorites": "Yalnızca favoriler",

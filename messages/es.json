@@ -149,7 +149,7 @@
   "settings_mac_wheel_click_hint": "Mientras la tecla de activación esté activada (por eso se recomienda Bloq Mayús), puedes usar la rueda del ratón para hacer clic izquierdo.",
   "settings_radial_title": "Menú radial",
   "settings_radial_hotkey": "Tecla de menú radial",
-  "settings_regex_radial_hotkey": "Tecla del menú radial de regex",
+  "settings_regex_radial_open": "Abrir menú radial de regex",
   "settings_regex_radial_show": "Preajustes del menú de regex",
   "settings_regex_radial_all": "Todos los guardados",
   "settings_regex_radial_favorites": "Solo favoritos",
