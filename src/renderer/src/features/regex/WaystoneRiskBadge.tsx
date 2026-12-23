@@ -16,10 +16,18 @@ import { createPortal } from 'react-dom'
 import { DANGER_COLORS } from '@shared/data/regex/map-mods'
 import type { WaystoneRisk } from '@shared/data/regex/waystone-mods'
 import { m } from '@shared/paraglide/messages.js'
-import { IP } from '../../shared/icon-config'
 import { localizeDangerLabel } from './map-mod-groups'
 
 const icons = { lethal: Skull, dangerous: Skull, annoying: Attention, mild: Dot, unrated: Help }
+
+// Solid shapes: the house two-tone style reads as a bare outline at this size.
+// The eyes and marks take the panel color, so they look cut out.
+const solid = {
+  theme: 'multi-color' as const,
+  fill: ['currentColor', 'currentColor', 'var(--bg-card)', 'var(--bg-card)'],
+  size: 14,
+  style: { display: 'flex' },
+}
 
 // The reviewed JSON contains only parameterless message IDs. Resolve them at
 // display time in the app locale, independently of the selected regex language.
@@ -27,11 +35,17 @@ function message(key: string): string {
   return m[key as Extract<keyof typeof m, `regex_waystone_risk_${string}`>]()
 }
 
-// A focused badge and a hovered badge share one visible description per list.
-const RiskContext = createContext<[string | null, Dispatch<SetStateAction<string | null>>] | null>(null)
+// One description shows per list. Hover wins, and the focused badge gets its
+// description back when the hover ends.
+interface ActiveBadges {
+  hovered: string | null
+  focused: string | null
+}
+const NONE: ActiveBadges = { hovered: null, focused: null }
+const RiskContext = createContext<[ActiveBadges, Dispatch<SetStateAction<ActiveBadges>>] | null>(null)
 
 export function WaystoneRiskGroup({ children }: { children: ReactNode }): JSX.Element {
-  const active = useState<string | null>(null)
+  const active = useState(NONE)
   return <RiskContext.Provider value={active}>{children}</RiskContext.Provider>
 }
 
@@ -85,24 +99,31 @@ export function WaystoneRiskBadge({ label, risk }: { label: string; risk?: Wayst
   const tooltip = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>()
   const [active, setActive] = useContext(RiskContext)!
-  const open = active === id
+  const { hovered, focused } = active
+  const open = (hovered ?? focused) === id
+  const tracked = hovered === id || focused === id
 
   const hide = useCallback(() => {
     clearTimeout(timer.current)
-    setActive((current) => (current === id ? null : current))
+    setActive((current) => ({
+      hovered: current.hovered === id ? null : current.hovered,
+      focused: current.focused === id ? null : current.focused,
+    }))
   }, [id, setActive])
 
   useEffect(() => () => clearTimeout(timer.current), [])
   // A new keyboard focus takes precedence over a pending hover.
   useEffect(() => {
-    if (active) clearTimeout(timer.current)
-  }, [active])
+    if (focused) clearTimeout(timer.current)
+  }, [focused])
 
   useLayoutEffect(() => {
     const button = anchor.current
     const tip = tooltip.current
-    if (!open || !button || !tip) return
+    // A focused badge hidden behind a hover still has to notice scrolling away.
+    if (!tracked || !button) return
     const position = () => {
+      if (!open || !tip) return
       positionTooltip(button, tip)
       tip.style.pointerEvents = tip.scrollHeight > tip.clientHeight ? 'auto' : 'none'
     }
@@ -118,7 +139,7 @@ export function WaystoneRiskBadge({ label, risk }: { label: string; risk?: Wayst
     function dismiss(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
       e.stopPropagation()
-      hide()
+      setActive(NONE)
     }
     position()
     window.addEventListener('keydown', dismiss, true)
@@ -129,7 +150,7 @@ export function WaystoneRiskBadge({ label, risk }: { label: string; risk?: Wayst
       window.removeEventListener('scroll', onScroll, true)
       window.removeEventListener('resize', position)
     }
-  }, [open, hide])
+  }, [open, tracked, hide, setActive])
 
   return (
     <button
@@ -141,7 +162,7 @@ export function WaystoneRiskBadge({ label, risk }: { label: string; risk?: Wayst
       aria-describedby={open ? id : undefined}
       onMouseEnter={() => {
         clearTimeout(timer.current)
-        timer.current = setTimeout(() => setActive(id), 200)
+        timer.current = setTimeout(() => setActive((current) => ({ ...current, hovered: id })), 200)
       }}
       onMouseLeave={() => {
         const tip = tooltip.current
@@ -159,16 +180,16 @@ export function WaystoneRiskBadge({ label, risk }: { label: string; risk?: Wayst
       }}
       onFocus={() => {
         clearTimeout(timer.current)
-        setActive(id)
+        setActive({ hovered: null, focused: id })
       }}
       onBlur={hide}
       onClick={(e) => {
         e.stopPropagation()
-        setActive(id)
+        setActive((current) => ({ ...current, hovered: id }))
       }}
     >
-      <Icon aria-hidden="true" size={16} {...IP} />
-      {level === 'lethal' && <Skull aria-hidden="true" size={16} {...IP} />}
+      <Icon aria-hidden="true" {...solid} />
+      {level === 'lethal' && <Skull aria-hidden="true" {...solid} />}
       {open &&
         createPortal(
           <div

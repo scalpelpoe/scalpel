@@ -73,7 +73,7 @@ describe('Waystone modifier lists', () => {
     for (const tab of ['Avoid', 'Want']) {
       click(tab)
       expect(screen.queryByRole('button', { name: 'Danger' })).toBeNull()
-      expect(screen.getAllByRole('button', { name: /risk —/ })).toHaveLength(expected.length)
+      expect(screen.getAllByRole('button', { name: /risk -/ })).toHaveLength(expected.length)
       expect(screen.getByRole('button', { name: 'P/S' })).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getAllByRole('button', { expanded: true }).map((el) => el.textContent)).toEqual([
         'Prefixes',
@@ -166,6 +166,48 @@ describe('Waystone modifier lists', () => {
     act(() => chains.blur())
     expect(crit).toHaveAccessibleDescription(/monster accuracy/)
     fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('returns to the focused description when the pointer leaves another badge', () => {
+    vi.useFakeTimers()
+    openWaystones()
+    click('Avoid')
+    const chains = screen.getByRole('button', { name: /Dangerous risk .*Temporal Chains/ })
+    const crit = screen.getByRole('button', { name: /Dangerous risk .*Critical Hit Chance/ })
+    act(() => chains.focus())
+    fireEvent.mouseEnter(crit)
+    act(() => vi.advanceTimersByTime(250))
+    fireEvent.mouseLeave(crit)
+    expect(chains).toHaveAccessibleDescription(/Curse immunity/)
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1)
+
+    // Hovering again must still open the other description.
+    fireEvent.mouseEnter(crit)
+    act(() => vi.advanceTimersByTime(250))
+    expect(crit).toHaveAccessibleDescription(/monster accuracy/)
+
+    // Escape closes the hovered description without bringing the focused one back.
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('does not return to a focused badge that scrolled out of the list', () => {
+    vi.useFakeTimers()
+    openWaystones()
+    click('Avoid')
+    const chains = screen.getByRole('button', { name: /Dangerous risk .*Temporal Chains/ })
+    const crit = screen.getByRole('button', { name: /Dangerous risk .*Critical Hit Chance/ })
+    const list = chains.closest('.overflow-y-auto')!
+    act(() => chains.focus())
+    fireEvent.mouseEnter(crit)
+    act(() => vi.advanceTimersByTime(250))
+    list.getBoundingClientRect = () => new DOMRect(0, 100, 400, 300)
+    crit.getBoundingClientRect = () => new DOMRect(300, 200, 32, 24)
+    chains.getBoundingClientRect = () => new DOMRect(300, 0, 32, 24)
+    fireEvent.scroll(list)
+    expect(crit).toHaveAccessibleDescription(/monster accuracy/)
+    fireEvent.mouseLeave(crit)
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
