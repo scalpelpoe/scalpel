@@ -110,6 +110,14 @@ function swallowedWords(match: RegExpMatchArray): boolean {
   return match.slice(1).some((c) => c != null && /\p{L}/u.test(c))
 }
 
+/** True when every number hard-coded in the stat text also appears in the mod text.
+ *  Tells "... Onslaught for 4 seconds on Kill" from its 10-second twin in the
+ *  fallback below, which compares the two with their digits stripped. */
+function fixedNumbersAgree(statText: string, modText: string): boolean {
+  const modNumbers: string[] = modText.match(/\d+(?:\.\d+)?/g) ?? []
+  return (statText.match(/\d+(?:\.\d+)?/g) ?? []).every((n) => modNumbers.includes(n))
+}
+
 function _matchModToStat(
   modText: string,
   preferLocal = false,
@@ -129,6 +137,8 @@ function _matchModToStat(
   const isFewerMod = /\bfewer\b/i.test(modText)
   // "slower" is the negative inverse of a "faster" stat, matched the same way.
   const isSlowerMod = /\bslower\b/i.test(modText)
+  // "Lose N ..." is the negative roll of a "Gain # ..." / "Recover # ..." stat.
+  const isLoseMod = /^Lose \d/i.test(modText)
   // Detect if we flipped increased->reduced or more->less (value needs negation)
   const isFlippedToNegative = /\bincreased\b/i.test(modText) || /\bmore\b/i.test(modText)
 
@@ -212,6 +222,8 @@ function _matchModToStat(
         if (isFewerMod && !statHasFewer && value != null && value > 0) value = -value
         const statHasSlower = /\bslower\b/i.test(entry.text)
         if (isSlowerMod && !statHasSlower && value != null && value > 0) value = -value
+        const statHasLose = /^lose\b/i.test(entry.text)
+        if (isLoseMod && !statHasLose && value != null && value > 0) value = -value
         // "increased" matched as "reduced" (or "more" as "less") -- negate
         if (variantFlipped && value != null && value > 0) value = -value
         // For option-based stats (like "Map contains #'s Citadel"), resolve the option ID
@@ -350,7 +362,13 @@ function _matchModToStat(
   // "#% chance to" and that same "4". Stripping only the clipboard left the
   // hardcoded duration digit on the stat side and broke endsWith.
   for (const variant of textVariants) {
-    let bestMatch: { statId: string; value: number | null; aggregated?: boolean; _textLen: number } | null = null
+    let bestMatch: {
+      statId: string
+      value: number | null
+      aggregated?: boolean
+      _textLen: number
+      _numbersAgree: boolean
+    } | null = null
     for (const entry of statEntries) {
       if (!entry.id.startsWith(typePrefix)) continue
       if (BLOCKED_STAT_IDS.has(entry.id)) continue
@@ -369,8 +387,17 @@ function _matchModToStat(
       if (statPlain.endsWith(variantPlain)) dropped = statPlain.slice(0, statPlain.length - variantPlain.length)
       else if (statPlain.startsWith(variantPlain)) dropped = statPlain.slice(variantPlain.length)
       if (dropped !== null && dropped.includes('%')) {
-        if (!bestMatch || entry.text.length > bestMatch._textLen) {
-          bestMatch = { statId: entry.id, value: null, _textLen: entry.text.length }
+        // Shortest wins: it hides the least. The Burden of Shadows' "Skill Mana Costs
+        // Converted to Life Costs" is "#% of Skill Mana Costs ...", not the jewel-only
+        // "Notable Passive Skills in Radius also grant #% of Skill Mana Costs ...".
+        // Agreeing fixed numbers come first, so a "4 seconds" stat can't beat its
+        // "10 seconds" twin on length alone.
+        const numbersAgree = fixedNumbersAgree(entry.text, variant)
+        if (
+          !bestMatch ||
+          (numbersAgree === bestMatch._numbersAgree ? entry.text.length < bestMatch._textLen : numbersAgree)
+        ) {
+          bestMatch = { statId: entry.id, value: null, _textLen: entry.text.length, _numbersAgree: numbersAgree }
         }
       }
     }

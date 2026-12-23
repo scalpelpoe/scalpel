@@ -41,7 +41,12 @@ function generateTextVariants(text: string): string[] {
     variants.push(text.replace(/\bincreased\b/i, 'reduced'))
   }
   if (/\bless\b/i.test(text)) {
-    variants.push(text.replace(/\bless\b/i, 'more'))
+    const first = text.replace(/\bless\b/i, 'more')
+    variants.push(first)
+    // Keeper of the Arc says it once per line: "Take 40% less Damage from Hits\nTake 40%
+    // less Damage over time" is stored with "more" on both.
+    const all = text.replace(/\bless\b/gi, 'more')
+    if (all !== first) variants.push(all)
   }
   if (/\bmore\b/i.test(text)) {
     variants.push(text.replace(/\bmore\b/i, 'less'))
@@ -59,6 +64,17 @@ function generateTextVariants(text: string): string[] {
   // One direction only, like fewer->additional; the matcher negates the value.
   if (/\bslower\b/i.test(text)) {
     variants.push(text.replace(/\bslower\b/gi, 'faster'))
+  }
+  // "Lose N ..." is how the game prints a negative roll of a "Gain # ..." / "Recover # ..."
+  // stat: Cursecarver's "Lose 10 Life per enemy killed", Aurseize's "Lose 2% of maximum
+  // Life on Kill". Stats published as "Lose # ..." match the unmodified text first. The
+  // matcher negates the value.
+  if (/^Lose \d/i.test(text)) {
+    // "Lose N Life when you Block" belongs to "# Life gained when you Block", not to the
+    // separate "Recover # Life when you Block", so the "gained" wording goes first.
+    const gained = text.replace(/^Lose (\S+) (Life|Mana|Energy Shield) /i, '$1 $2 gained ')
+    if (gained !== text) variants.push(gained)
+    variants.push(text.replace(/^Lose /i, 'Gain '), text.replace(/^Lose /i, 'Recover '))
   }
   // Common PoE plural -> singular transformations
   // "X% per Y% Overcapped Z" -> "N% of Overcapped Z" (trade API uses a different wording)
@@ -90,6 +106,19 @@ function generateTextVariants(text: string): string[] {
       verb ? `${head} is` : head,
     )
     if (singular !== an) variants.push(singular)
+    // -ies plurals: The Vertex's "2 additional copies of each Lineage Support Gem" is stored
+    // as "an additional copy of ...".
+    const singularY = an.replace(/\b(an additional (?:\w+ )*?\w+?)ies\b/i, '$1y')
+    if (singularY !== an) variants.push(singularY)
+  }
+
+  // A counted noun that ends the text: "Grenade Skills have +2 Cooldown Uses" is stored as
+  // "... +# Cooldown Use", and Spire of Ire's "to gain 2 Chaos Surges" as "# Chaos Surge".
+  // statTextToPattern leaves a final word alone past the first, because the PoE1 catalog has
+  // both "Level # Cluster Trap" and "Cluster Traps". As a variant, it only runs once the
+  // exact text has matched nothing. "Level N" is skipped: that number doesn't count the noun.
+  if (/(?<!\bLevel )(?<![\d.])\d+(?: [A-Za-z]+)+ [A-Za-z]*[A-RT-Za-rt-z]s$/.test(text)) {
+    variants.push(text.slice(0, -1))
   }
 
   // "an additional <Noun>" -> "1 additional <Noun>s" (clipboard says "an additional Arrow"

@@ -1,5 +1,5 @@
 import tabletMods from '@shared/data/trade/tablet-mods.json'
-import { BENEFICIAL_NEGATIVE_KEYWORDS } from '@shared/data/trade/beneficial-negatives'
+import { isBeneficialNegativeMod } from '@shared/data/trade/beneficial-negatives'
 import type { StatFilter } from '../../trade'
 import { findAdvMod } from '../adv-mods'
 import { computeValueBounds } from '../bounds'
@@ -165,8 +165,7 @@ export function buildTabletFilters(ctx: MatchContext): StatFilter[] {
       min = value != null ? Math.floor(value * pct) : null
       max = null
     } else {
-      const isBeneficialNegative =
-        value != null && value < 0 && BENEFICIAL_NEGATIVE_KEYWORDS.some((p) => p.test(cleaned))
+      const isBeneficialNegative = value != null && value < 0 && isBeneficialNegativeMod(cleaned)
       ;({ min, max } = computeValueBounds({ value, pct, isBeneficialNegative, isFixedValue }))
     }
 
