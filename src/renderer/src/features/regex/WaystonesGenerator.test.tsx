@@ -67,6 +67,31 @@ describe('Waystone modifier lists', () => {
     vi.useRealTimers()
   })
 
+  it('matches saved filters by their active rolls, mode and qualifiers regardless of tag text or selection order', () => {
+    const { ref } = openWaystones()
+    const saved = {
+      id: 'test',
+      generator: 'waystones',
+      nightmare: false,
+      want: [-1591080103, -2081659203],
+      avoid: [457744569],
+      wantMode: 'all' as const,
+      wantValues: { [-1591080103]: 18 },
+      avoidValues: { 457744569: 12 },
+      qualifiers: { tierMin: 12, packSize: 30 },
+    }
+    act(() => ref.current!.applyPreset(saved))
+    const matches = ref.current!.matchesPreset
+    expect(matches({ ...saved, want: [...saved.want].reverse() })).toBe(true)
+    expect(matches({ ...saved, wantValues: { ...saved.wantValues, 101: 7 } })).toBe(true)
+    expect(matches({ ...saved, wantValues: { [-1591080103]: 17 } })).toBe(false)
+    expect(matches({ ...saved, avoidValues: {} })).toBe(false)
+    expect(matches({ ...saved, wantMode: 'any' })).toBe(false)
+    for (const key of ['tierMin', 'packSize', 'round10', 'over100']) {
+      expect(matches({ ...saved, qualifiers: { ...saved.qualifiers, [key]: 1 } }), key).toBe(false)
+    }
+  })
+
   it('opens both lists in prefix/suffix order with inline risk indicators', () => {
     openWaystones()
     const expected = ['PREFIX', 'SUFFIX'].flatMap((affix) => WAYSTONE_MODS.filter((mod) => mod.affix === affix))

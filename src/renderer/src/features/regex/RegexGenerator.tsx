@@ -261,7 +261,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       color: presetColor,
       favorite: existing?.favorite,
       generator,
-      // Auto-tags are no longer shown, but generators (Maps/Waystones) still
+      // Auto-tags are no longer shown, but some generators (e.g. Maps) still
       // match-by-tag for save-as-update dedup, so persist them. Fall back to the
       // existing preset's tags for generators that emit none (e.g. Custom).
       tags: autoTags ?? existing?.tags,

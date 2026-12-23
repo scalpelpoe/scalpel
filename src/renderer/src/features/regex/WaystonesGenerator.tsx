@@ -47,6 +47,30 @@ type TradePanel = 'picker' | 'results' | null
 
 const ENGLISH_TEXT_BY_ID = new Map(WAYSTONE_MODS.map((m) => [m.id, formatModText(m.text)]))
 
+// Unchecked modifiers keep their last roll in the editor. Only active rolls
+// contribute to the filter, and the order modifiers were checked doesn't matter.
+function matchesSelection(
+  selected: Set<number>,
+  values: Record<number, number>,
+  saved: number[],
+  savedValues: Record<number, number> = {},
+): boolean {
+  return (
+    selected.size === saved.length &&
+    saved.every((id) => selected.has(id) && (values[id] ?? 0) === (savedValues[id] ?? 0))
+  )
+}
+
+// Older presets can omit qualifiers. Use the same defaults for loading and matching.
+function savedQualifiers(q: RegexPreset['qualifiers'] = {}): RegexPreset['qualifiers'] {
+  return {
+    ...q,
+    tierMin: q.tierMin > 0 ? q.tierMin : 1,
+    tierMax: q.tierMax > 0 ? q.tierMax : 16,
+    revivesMax: q.revivesMax ?? 6,
+  }
+}
+
 export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(function WaystonesGenerator(
   {
     onRegexChange,
@@ -229,6 +253,27 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
     setTradePanel('results')
   }
 
+  const presetQualifiers = {
+    tierMin,
+    tierMax,
+    corrupted: corrupted ? 1 : 0,
+    uncorrupted: uncorrupted ? 1 : 0,
+    rarityNormal: rarityNormal ? 1 : 0,
+    rarityMagic: rarityMagic ? 1 : 0,
+    rarityRare: rarityRare ? 1 : 0,
+    revivesMin,
+    revivesMax,
+    delirious: delirious ? 1 : 0,
+    anyPack: anyPack ? 1 : 0,
+    packSize,
+    monsterEffectiveness,
+    monsterRarity,
+    itemRarity,
+    dropChance,
+    round10: round10 ? 1 : 0,
+    over100: over100 ? 1 : 0,
+  }
+
   // Imperative handle for save/load.
   useImperativeHandle(
     ref,
@@ -244,43 +289,22 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         wantMode,
         wantValues,
         avoidValues,
-        // Stash waystone scalar/boolean qualifiers in `qualifiers`; wantValues/avoidValues
-        // are real RegexPreset fields because they're mod-id-keyed maps, not flat scalars.
-        qualifiers: {
-          tierMin,
-          tierMax,
-          corrupted: corrupted ? 1 : 0,
-          uncorrupted: uncorrupted ? 1 : 0,
-          rarityNormal: rarityNormal ? 1 : 0,
-          rarityMagic: rarityMagic ? 1 : 0,
-          rarityRare: rarityRare ? 1 : 0,
-          revivesMin,
-          revivesMax,
-          delirious: delirious ? 1 : 0,
-          anyPack: anyPack ? 1 : 0,
-          packSize,
-          monsterEffectiveness,
-          monsterRarity,
-          itemRarity,
-          dropChance,
-          round10: round10 ? 1 : 0,
-          over100: over100 ? 1 : 0,
-        } as Record<string, number>,
+        qualifiers: presetQualifiers,
       }),
       applyPreset: (preset: RegexPreset) => {
         setAvoid(new Set(preset.avoid))
         setWant(new Set(preset.want))
         setWantMode(preset.wantMode)
-        const q = preset.qualifiers ?? {}
-        setTierMin(q.tierMin && q.tierMin > 0 ? q.tierMin : 1)
-        setTierMax(q.tierMax && q.tierMax > 0 ? q.tierMax : 16)
+        const q = savedQualifiers(preset.qualifiers)
+        setTierMin(q.tierMin)
+        setTierMax(q.tierMax)
         setCorrupted(!!q.corrupted)
         setUncorrupted(!!q.uncorrupted)
         setRarityNormal(!!q.rarityNormal)
         setRarityMagic(!!q.rarityMagic)
         setRarityRare(!!q.rarityRare)
         setRevivesMin(q.revivesMin == null ? 0 : q.revivesMin)
-        setRevivesMax(q.revivesMax == null ? 6 : q.revivesMax)
+        setRevivesMax(q.revivesMax)
         setDelirious(!!q.delirious)
         setAnyPack(!!q.anyPack)
         setPackSize(q.packSize ?? 0)
@@ -293,21 +317,13 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         setWantValues(preset.wantValues ?? {})
         setAvoidValues(preset.avoidValues ?? {})
       },
-      // Match by sorted auto-tag set (ignoring user-added custom tags), so a "save"
-      // becomes an "update" when the current state already corresponds to a saved
-      // preset. Same shape as MapsGenerator's matchesPreset.
+      // Display tags can collide and don't encode which side a modifier is on.
       matchesPreset: (preset: RegexPreset) => {
-        if ((preset.generator ?? 'maps') !== 'waystones') return false
-        const fresh = generateWaystonePresetTags(tagState)
-          .map((t) => t.text)
-          .sort()
-          .join('|')
-        const saved = (preset.tags ?? [])
-          .filter((t) => !!t.source && t.source !== 'custom')
-          .map((t) => t.text)
-          .sort()
-          .join('|')
-        return fresh === saved
+        if (preset.generator !== 'waystones' || preset.wantMode !== wantMode) return false
+        if (!matchesSelection(avoid, avoidValues, preset.avoid, preset.avoidValues)) return false
+        if (!matchesSelection(want, wantValues, preset.want, preset.wantValues)) return false
+        const saved = savedQualifiers(preset.qualifiers)
+        return Object.entries(presetQualifiers).every(([key, value]) => value === (saved[key] ?? 0))
       },
     }),
     // tagState collapses everything getPresetPayload + matchesPreset read EXCEPT

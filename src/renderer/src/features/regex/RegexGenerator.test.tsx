@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RegexPreset, RuntimeSettings } from '@shared/types'
 import { RegexGenerator } from './RegexGenerator'
+import { PoeVersionProvider } from '../../shared/poe-version-context'
 
 const original: RegexPreset = {
   id: 'orig',
@@ -26,6 +27,7 @@ function installApi(): void {
     getRegexPresets: vi.fn(async () => stored),
     onRegexPresetsChanged: vi.fn(() => () => {}),
     reportRegex: vi.fn(),
+    onRateLimit: vi.fn(() => () => {}),
     saveRegexPreset: vi.fn(async (preset: RegexPreset) => {
       const i = stored.findIndex((p) => p.id === preset.id)
       stored = i >= 0 ? stored.map((p) => (p.id === preset.id ? preset : p)) : [...stored, preset]
@@ -59,6 +61,42 @@ describe('RegexGenerator saved presets', () => {
       },
     })
     installApi()
+  })
+
+  it('keeps separate Waystone presets when the displayed tags collide or the tab changes', async () => {
+    stored = []
+    render(
+      <PoeVersionProvider version={2}>
+        <RegexGenerator
+          settings={{ appMacros: [] } as unknown as RuntimeSettings}
+          update={vi.fn()}
+          tryHotkey={() => true}
+        />
+      </PoeVersionProvider>,
+    )
+    const startNew = () => fireEvent.click(screen.getByRole('button', { name: 'Start New' }))
+    const save = async (name: string) => {
+      const input = screen.getByRole('textbox', { name: 'Saved Regex Name' })
+      fireEvent.change(input, { target: { value: name } })
+      await act(async () => {
+        fireEvent.blur(input)
+      })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Avoid' }))
+    fireEvent.click(screen.getByText(/as Extra Fire/))
+    await save('No fire')
+    const first = structuredClone(stored[0])
+    startNew()
+    fireEvent.click(screen.getByText(/as Extra Chaos/))
+    await save('No chaos')
+    startNew()
+    fireEvent.click(screen.getByRole('button', { name: 'Want' }))
+    fireEvent.click(screen.getByText(/as Extra Chaos/))
+    await save('Want chaos')
+    expect(stored).toHaveLength(3)
+    expect(stored[0]).toEqual(first)
+    expect(stored[1].avoid).toEqual(stored[2].want)
+    expect(stored[1].regex).not.toEqual(stored[2].regex)
   })
 
   it('stars and unstars a saved preset without a binding and keeps its star through edits', async () => {
