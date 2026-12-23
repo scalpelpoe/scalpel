@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Save, Plus, FSevenKey } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { DismissibleTip } from '../../shared/DismissibleTip'
@@ -9,7 +9,6 @@ import {
   ensureLegacyRegexKeysMigrated,
   usePersistedBool,
   usePersistedString,
-  TabSeparator,
 } from './mapmods-helpers'
 import poereIconTight from '../../assets/other/poere-logo-tight.svg'
 import { POE_RE_URL, POE2_RE_URL } from '@shared/endpoints'
@@ -441,7 +440,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     <div
       className="overflow-hidden transition-all duration-150"
       style={{
-        maxHeight: saveOpen ? 400 : 0,
+        maxHeight: saveOpen ? '32em' : 0,
         marginTop: saveOpen ? 8 : 0,
         opacity: saveOpen ? 1 : 0,
         visibility: saveOpen ? 'visible' : 'hidden',
@@ -455,6 +454,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
         <div className="flex gap-2 items-center">
           <input
             type="text"
+            aria-label={m.regex_saved_name_label()}
             placeholder={m.regex_saved_name_placeholder()}
             value={presetName}
             onChange={(e) => setPresetName(e.target.value)}
@@ -544,13 +544,14 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   }
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 relative">
+    <div className="regex-workspace flex flex-col flex-1 min-h-0 relative">
       {/* Regex output bar */}
       <div className="px-3 py-2 bg-bg-card border-b border-border">
         <div className="setting-box">
           {generator === 'custom' ? (
             <input
               type="text"
+              aria-label={m.regex_custom_placeholder()}
               value={regex}
               onChange={(e) => {
                 setRegex(e.target.value)
@@ -577,7 +578,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
             {copied ? m.regex_copied() : m.regex_copy()}
           </button>
         </div>
-        <div className="grid grid-cols-3 items-center mt-1">
+        <div className="flex flex-wrap items-center justify-between gap-1 mt-1">
           <div className="flex justify-start items-center gap-1">
             <InfoChip size="sm">
               <span className="text-text-dim">{regex ? m.regex_status_active() : m.regex_status_empty()}</span>
@@ -647,31 +648,27 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       </div>
 
       {/* Generator tabs */}
-      <div className="flex border-b border-border bg-bg-card">
-        {GENERATORS.map((g, i) => {
-          // Separator only between two adjacent inactive tabs.
-          const prev = GENERATORS[i - 1]
-          const showSep = i > 0 && generator !== prev.key && generator !== g.key
+      <div className="flex flex-wrap gap-px border-b border-border bg-bg-card">
+        {GENERATORS.map((g) => {
           return (
-            <Fragment key={g.key}>
-              {showSep && <TabSeparator inset={false} />}
-              <button
-                onClick={() => setGenerator(g.key)}
-                className="flex-1 text-[11px] py-[6px] border-none cursor-pointer font-semibold rounded-none"
-                style={{
-                  background: generator === g.key ? 'var(--accent)' : 'rgba(255,255,255,0.05)',
-                  color: generator === g.key ? '#171821' : 'var(--text-dim)',
-                }}
-                onMouseEnter={(e) => {
-                  if (generator !== g.key) e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
-                }}
-                onMouseLeave={(e) => {
-                  if (generator !== g.key) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
-                }}
-              >
-                {g.label()}
-              </button>
-            </Fragment>
+            <button
+              key={g.key}
+              aria-pressed={generator === g.key}
+              onClick={() => setGenerator(g.key)}
+              className="grow text-[11px] py-[6px] border-none cursor-pointer font-semibold rounded-none"
+              style={{
+                background: generator === g.key ? 'var(--accent)' : 'rgba(255,255,255,0.05)',
+                color: generator === g.key ? 'var(--bg-solid)' : 'var(--text)',
+              }}
+              onMouseEnter={(e) => {
+                if (generator !== g.key) e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
+              }}
+              onMouseLeave={(e) => {
+                if (generator !== g.key) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
+              }}
+            >
+              {g.label()}
+            </button>
           )
         })}
       </div>

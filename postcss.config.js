@@ -16,7 +16,14 @@ fontScale.postcss = true
 function scaleDecl(decl) {
   const m = ABSOLUTE.exec(decl.value.trim())
   if (!m) return
-  decl.value = `calc(${m[1]}${m[2]} * var(--font-scale, 1))`
+  const px = Number(m[1]) * (m[2] === 'rem' ? 16 : 1)
+  let value = m[0]
+  // Map the existing dense utilities onto the app's type roles before applying
+  // the user's multiplier. Other windows retain their own sizing and geometry.
+  if (decl.prop === 'font-size' && px > 0 && px <= 12) {
+    value = `var(--ui-${px < 11 ? 'meta' : 'label'}, ${value})`
+  }
+  decl.value = `calc(${value} * var(--font-scale, 1))`
 }
 
 module.exports = {

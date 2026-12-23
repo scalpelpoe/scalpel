@@ -399,8 +399,10 @@ export function FilterBlockEditor({
                         }}
                       >
                         <span
-                          className="text-[15px] leading-[1.2] whitespace-nowrap"
+                          className="leading-[1.2] whitespace-nowrap"
                           style={{
+                            // This preview already uses the filter's own size transform.
+                            fontSize: 15,
                             fontFamily: "'Fontin SmallCaps', serif",
                             color: textColorCss ?? 'var(--text)',
                           }}

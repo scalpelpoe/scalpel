@@ -648,7 +648,10 @@ function MapsGeneratorBody({
 }: MapsGeneratorBodyProps): JSX.Element {
   return (
     <>
-      <div className="flex gap-1 px-2 pt-1 pb-0 bg-bg-card" style={{ display: showTradeResults ? 'none' : undefined }}>
+      <div
+        className="flex flex-wrap gap-1 px-2 pt-1 pb-0 bg-bg-card"
+        style={{ display: showTradeResults ? 'none' : undefined }}
+      >
         {(['qualifiers', 'avoid', 'want'] as const).map((t) => {
           const isActive = tab === t && !showTradeResults
           const color = TAB_COLORS[t]
@@ -764,7 +767,6 @@ function MapsGeneratorBody({
               <div key={group.label}>
                 <div
                   className="flex items-center gap-2 px-3 py-[8px] sticky-group-header cursor-pointer select-none sticky top-0 z-[1]"
-                  style={{ height: 39, boxSizing: 'border-box' }}
                   onClick={() =>
                     setQualCollapsed((prev) => {
                       const next = new Set(prev)
@@ -905,7 +907,6 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
     <div>
       <div
         className="flex items-center gap-2 px-3 py-[8px] sticky-group-header cursor-pointer select-none sticky top-0 z-[1]"
-        style={{ height: 39, boxSizing: 'border-box' }}
         onClick={() =>
           setQualCollapsed((prev) => {
             const next = new Set(prev)
@@ -961,8 +962,8 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
             checked={mapState.rarityRare}
             onChange={() => setMapState((prev) => ({ ...prev, rarityRare: !prev.rarityRare }))}
           />
-          <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(4) }}>
-            <span className={`${ROW_LABEL_CLASS} flex-1`}>{m.regex_maps_rarity_match()}</span>
+          <div className="flex flex-wrap items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(4) }}>
+            <span className={`${ROW_LABEL_CLASS} grow basis-[10em]`}>{m.regex_maps_rarity_match()}</span>
             <FilterChip
               label={m.regex_maps_include()}
               active={mapState.rarityInclude}
@@ -1037,23 +1038,25 @@ function MapStateFilterRow({
   onExclude: () => void
 }): JSX.Element {
   return (
-    <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(index) }}>
-      <div className="flex items-center gap-2 flex-1 cursor-pointer select-none" onClick={onToggle}>
+    <div className="flex flex-wrap items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(index) }}>
+      <div className="flex items-center gap-2 grow basis-[12em] cursor-pointer select-none" onClick={onToggle}>
         <RegexCheckbox checked={active} color={TAB_COLORS.qualifiers} />
         <span className={ROW_LABEL_CLASS}>{label}</span>
       </div>
-      <FilterChip
-        label={m.regex_maps_include()}
-        active={includeActive}
-        onClick={onInclude}
-        color={TAB_COLORS.qualifiers}
-      />
-      <FilterChip
-        label={m.regex_maps_exclude()}
-        active={excludeActive}
-        onClick={onExclude}
-        color={TAB_COLORS.qualifiers}
-      />
+      <div className="ml-auto flex flex-wrap gap-2">
+        <FilterChip
+          label={m.regex_maps_include()}
+          active={includeActive}
+          onClick={onInclude}
+          color={TAB_COLORS.qualifiers}
+        />
+        <FilterChip
+          label={m.regex_maps_exclude()}
+          active={excludeActive}
+          onClick={onExclude}
+          color={TAB_COLORS.qualifiers}
+        />
+      </div>
     </div>
   )
 }
