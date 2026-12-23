@@ -109,6 +109,7 @@
   "settings_pc_keep_unchecked": "No ocultar los mods que desmarco",
   "settings_pc_no_fade_unchecked": "No atenuar las filas desmarcadas (Accesibilidad)",
   "settings_pc_never_autosearch": "Nunca buscar automáticamente",
+  "settings_pc_trade_link_heading": "Scalpel Trade",
   "settings_pc_trade_link": "Conectar con la extensión de navegador Scalpel Trade",
   "settings_pc_trade_link_firefox": "Firefox ({id})",
   "settings_pc_trade_link_disconnect": "Desconectar Firefox ({id})",

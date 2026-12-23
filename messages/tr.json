@@ -109,6 +109,7 @@
   "settings_pc_keep_unchecked": "İşaretini kaldırdığım modları gizleme",
   "settings_pc_no_fade_unchecked": "İşaretsiz satırları soldurma (Erişilebilirlik)",
   "settings_pc_never_autosearch": "Asla otomatik arama yapma",
+  "settings_pc_trade_link_heading": "Scalpel Trade",
   "settings_pc_trade_link": "Scalpel Trade tarayıcı eklentisine bağlan",
   "settings_pc_trade_link_firefox": "Firefox ({id})",
   "settings_pc_trade_link_disconnect": "Firefox ({id}) bağlantısını kes",

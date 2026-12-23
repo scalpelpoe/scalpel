@@ -52,6 +52,15 @@ describe('PriceCheckTab Firefox installs', () => {
 })
 
 describe('PriceCheckTab live notifications', () => {
+  it('share a Scalpel Trade section with the link toggle', async () => {
+    await renderTab()
+    const titles = [...document.querySelectorAll('.settings-section-title')]
+    const last = titles[titles.length - 1]
+    expect(last.textContent).toBe('Scalpel Trade')
+    const labels = [...last.nextElementSibling!.querySelectorAll('label')].map((l) => l.textContent)
+    expect(labels).toEqual([LINK, NOTIFY, SOUND, 'Volume'])
+  })
+
   it('are on by default, right under the link toggle', async () => {
     await renderTab()
     const labels = [...document.querySelectorAll('label')].map((l) => l.textContent)

@@ -172,33 +172,16 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           checked={settings.tradeNoFadeUnchecked ?? false}
           onChange={(val) => update('tradeNoFadeUnchecked', val)}
         />
+      </div>
+
+      <div className="settings-section-title mt-3">{m.settings_pc_trade_link_heading()}</div>
+
+      <div className="grid grid-cols-2 items-end gap-x-2 gap-y-[10px]">
         <SettingToggleBox
           label={m.settings_pc_trade_link()}
           checked={linkOn}
           onChange={(val) => update('tradeLinkEnabled', val)}
         />
-        {firefoxOrigins.length > 0 && (
-          <ul className="flex flex-col gap-[4px] list-none m-0 p-0">
-            {firefoxOrigins.map((origin) => {
-              // Firefox's own random id for the install. The start is enough to tell two apart.
-              const id = origin.replace('moz-extension://', '').slice(0, 8)
-              return (
-                <li key={origin} className="setting-box !cursor-default">
-                  {m.settings_pc_trade_link_firefox({ id })}
-                  <RemoveButton
-                    label={m.settings_pc_trade_link_disconnect({ id })}
-                    onClick={() =>
-                      update(
-                        'tradeLinkFirefoxOrigins',
-                        firefoxOrigins.filter((o) => o !== origin),
-                      )
-                    }
-                  />
-                </li>
-              )
-            })}
-          </ul>
-        )}
         <SettingToggleBox
           label={m.settings_pc_live_notify()}
           checked={settings.liveNotifyEnabled ?? true}
@@ -232,6 +215,28 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
             </span>
           </div>
         </section>
+        {firefoxOrigins.length > 0 && (
+          <ul className="col-span-2 flex flex-col gap-[4px] list-none m-0 p-0">
+            {firefoxOrigins.map((origin) => {
+              // Firefox's own random id for the install. The start is enough to tell two apart.
+              const id = origin.replace('moz-extension://', '').slice(0, 8)
+              return (
+                <li key={origin} className="setting-box !cursor-default">
+                  {m.settings_pc_trade_link_firefox({ id })}
+                  <RemoveButton
+                    label={m.settings_pc_trade_link_disconnect({ id })}
+                    onClick={() =>
+                      update(
+                        'tradeLinkFirefoxOrigins',
+                        firefoxOrigins.filter((o) => o !== origin),
+                      )
+                    }
+                  />
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
     </>
   )

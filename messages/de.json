@@ -109,6 +109,7 @@
   "settings_pc_keep_unchecked": "Abgewählte Mods nicht ausblenden",
   "settings_pc_no_fade_unchecked": "Abgewählte Zeilen nicht abblenden (Barrierefreiheit)",
   "settings_pc_never_autosearch": "Nie automatisch suchen",
+  "settings_pc_trade_link_heading": "Scalpel Trade",
   "settings_pc_trade_link": "Mit der Browser-Erweiterung Scalpel Trade verbinden",
   "settings_pc_trade_link_firefox": "Firefox ({id})",
   "settings_pc_trade_link_disconnect": "Firefox ({id}) trennen",
