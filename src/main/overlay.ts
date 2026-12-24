@@ -269,7 +269,13 @@ function setInteractive(interactive: boolean, releaseFocus = true): void {
   currentInteractiveWindow = null
   // Same handoff back to PoE as the cursor leaving the panel in setInteractiveWindow,
   // unless another application has taken focus from the overlay since.
-  if (!releaseFocus || process.platform !== 'linux' || traits.compositorFocus || !overlayWindow.isFocused()) return
+  if (
+    !releaseFocus ||
+    process.platform !== 'linux' ||
+    traits.compositorFocus ||
+    (!overlayWindow.isFocused() && !windowTracker.overlayActive())
+  )
+    return
   try {
     windowTracker.focusTarget()
   } catch {}
@@ -526,7 +532,12 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
   overlayWindow.showInactive = () => {
     if (rendererFailed) return
     // Only show the overlay if POE actually has focus (alt-tab fix)
-    if (traits.compositorFocus ? !windowTracker.inputAllowed() : !windowTracker.targetHasFocus) return
+    if (
+      traits.compositorFocus
+        ? !windowTracker.inputAllowed()
+        : !windowTracker.targetHasFocus && !windowTracker.overlayActive()
+    )
+      return
 
     // Restore opacity before showing so it's visible immediately
     overlayWindow?.setOpacity(1)

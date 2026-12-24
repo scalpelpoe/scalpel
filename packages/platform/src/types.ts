@@ -203,6 +203,9 @@ export interface WindowTracker {
    *  Windows and X11). Zero-sized before a game window is found. */
   readonly targetBounds: Rectangle
   readonly targetHasFocus: boolean
+  /** True when the backend is holding `_NET_ACTIVE_WINDOW` on the overlay without
+   *  native X input focus (wlroots), so focus checks treat the overlay as active. */
+  overlayActive(): boolean
   /** Game window bounds in Electron DIP, or null without a game window. */
   gameBounds(win?: BrowserWindow | null): Rectangle | null
   /** Attaches the main overlay window to the first game window matching one of

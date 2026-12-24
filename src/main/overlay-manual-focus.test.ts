@@ -15,6 +15,7 @@ const mock = vi.hoisted(() => ({
   dismiss: vi.fn(() => true),
   compositorFocus: true,
   overlayFocused: true,
+  overlayActive: false,
   gameFocused: true,
   scalpelFocused: false,
   breadcrumb: vi.fn(),
@@ -72,6 +73,7 @@ vi.mock('@scalpel/platform', () => {
       get targetHasFocus() {
         return mock.gameFocused
       },
+      overlayActive: () => mock.overlayActive,
       targetBounds,
       events: { on: vi.fn() },
       activateOverlay: mock.activate,
@@ -362,6 +364,7 @@ describe('X11 overlay focus release', () => {
     vi.useRealTimers()
     vi.unstubAllGlobals()
     mock.compositorFocus = true
+    mock.overlayActive = false
   })
   it('hands focus back to the game on an outside click before the hover exit fires', async () => {
     mock.mouse.mousedown({ x: 900, y: 700 })
@@ -382,6 +385,13 @@ describe('X11 overlay focus release', () => {
     mock.overlayFocused = false
     mock.ipc['unlock-interactive']()
     expect(mock.focus).not.toHaveBeenCalled()
+  })
+  it('hands active window back on wlroots even though Electron never held X input focus', async () => {
+    mock.overlayFocused = false
+    mock.overlayActive = true
+    mock.mouse.mousedown({ x: 900, y: 700 })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(mock.focus).toHaveBeenCalledOnce()
   })
   it('requests game focus once when an outside click closes the panel', () => {
     setCloseOnClickOutside(true)

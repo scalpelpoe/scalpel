@@ -5,6 +5,7 @@ type ControllerMembers =
   | 'events'
   | 'targetBounds'
   | 'targetHasFocus'
+  | 'overlayActive'
   | 'setTargetTitles'
   | 'focusTarget'
   | 'activateOverlay'
@@ -15,7 +16,7 @@ type ControllerMembers =
  *  Title and focus calls may be wrapped instead. */
 export function controllerTracker(
   backend: Omit<WindowTracker, ControllerMembers> &
-    Partial<Pick<WindowTracker, 'setTargetTitles' | 'focusTarget' | 'activateOverlay'>>,
+    Partial<Pick<WindowTracker, 'overlayActive' | 'setTargetTitles' | 'focusTarget' | 'activateOverlay'>>,
 ): WindowTracker {
   return {
     events: {
@@ -29,6 +30,7 @@ export function controllerTracker(
     get targetHasFocus() {
       return OverlayController.targetHasFocus
     },
+    overlayActive: () => false,
     setTargetTitles: (titles) => OverlayController.setTargetTitles(titles),
     focusTarget: () => OverlayController.focusTarget(),
     activateOverlay: () => OverlayController.activateOverlay(),
