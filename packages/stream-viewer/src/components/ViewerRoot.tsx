@@ -22,19 +22,24 @@ export const themeOf = (state: StreamState): ThemePalette | undefined =>
   state.status === 'ready' ? state.snapshot.theme : undefined
 
 /** Root of every viewer surface: applies the streamer's theme (poe2 when the snapshot
- *  has none) and base type. */
+ *  has none) and base type. `scale` adds the overlay's size variables, for portaled content too. */
 export function ViewerRoot({
   theme,
+  scale,
   className,
   style,
   children,
 }: {
   theme?: ThemePalette
+  scale?: CSSProperties | null
   className?: string
   style?: CSSProperties
   children?: ReactNode
 }): JSX.Element {
-  const vars = useMemo(() => (theme ? (resolveCssVars(theme) as CSSProperties) : defaultThemeVars), [theme])
+  const vars = useMemo(() => {
+    const themed = theme ? (resolveCssVars(theme) as CSSProperties) : defaultThemeVars
+    return scale ? { ...themed, ...scale } : themed
+  }, [theme, scale])
   return (
     <ThemeVarsContext.Provider value={vars}>
       <div className={className ? `ssv-root ${className}` : 'ssv-root'} style={{ ...vars, ...style }}>

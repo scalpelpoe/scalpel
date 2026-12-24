@@ -29,7 +29,7 @@ describe('fetchSnapshot', () => {
     const fetcher = vi.fn(async () => jsonResponse(sampleSnapshot()))
     const snapshot = await fetchSnapshot('p1', 7, fetcher, 'https://api.test')
     expect(snapshot.character.class).toBe('Deadeye')
-    expect(fetcher).toHaveBeenCalledWith('https://api.test/v1/snapshots/p1/7')
+    expect(fetcher).toHaveBeenCalledWith('https://api.test/v1/snapshots/p1/7', expect.anything())
     await expect(fetchSnapshot('p1', 7, async () => jsonResponse({ schema: 2 }))).rejects.toThrow(/unreadable/)
   })
 })

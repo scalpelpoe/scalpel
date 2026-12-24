@@ -57,7 +57,7 @@ body.ssv-transparent {
 }
 
 /* --ssv-scale enlarges a surface's window as a whole (text, tabs, paperdoll) via zoom;
-   item cards keep their own size wherever they render. */
+   item cards have a size of their own (--ssv-card-scale) wherever they render. */
 .ssv-window {
   zoom: var(--ssv-scale, 1);
   /* Keeps the portrait glow's blur from painting past the window's clipped edges. */
@@ -66,7 +66,13 @@ body.ssv-transparent {
 
 .ssv-window .ssv-tooltip,
 .ssv-window .ssv-pc {
-  zoom: calc(1 / var(--ssv-scale, 1));
+  zoom: calc(var(--ssv-card-scale, 1) / var(--ssv-scale, 1));
+}
+
+.ssv-overlay-tooltip .ssv-tooltip,
+.ssv-overlay-tooltip .ssv-pc,
+.ssv-float-card .ssv-tooltip {
+  zoom: var(--ssv-card-scale, 1);
 }
 
 .ssv-panel-body {
@@ -219,7 +225,7 @@ body.ssv-transparent {
 }
 
 /* A rune card floating beside a socket in an item card; placed from the socket's rect
-   (ItemTooltip SocketChip), in the body so nothing clips it. Never zoomed. */
+   (ItemTooltip SocketChip), in the body so nothing clips it. The wrapper is never zoomed, so that placement holds. */
 .ssv-float-card {
   position: fixed;
   top: 0;
@@ -230,8 +236,8 @@ body.ssv-transparent {
 }
 
 .ssv-float-card .ssv-tooltip {
-  max-width: min(460px, calc(100vw - 16px));
-  min-width: min(280px, calc(100vw - 16px));
+  max-width: min(460px, calc((100vw - 16px) / var(--ssv-card-scale, 1)));
+  min-width: min(280px, calc((100vw - 16px) / var(--ssv-card-scale, 1)));
 }
 
 .ssv-rune {
@@ -282,6 +288,16 @@ body.ssv-transparent {
   flex-wrap: wrap;
   gap: 6px;
   justify-content: center;
+}
+
+/* The overlay panel can be taller than a row of jewels needs (it has to carry the GEAR tab). */
+.ssv-panel-body:has(> .ssv-jewels) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ssv-panel-body > .ssv-jewels {
+  margin-block: auto;
 }
 
 .ssv-jewels .ssv-slot {
@@ -387,7 +403,7 @@ body.ssv-transparent {
 
 /* Top-right, just under the header art, with the same gap above as to the right. It floats
    over the body's usually empty top-right corner, so the content keeps its place.
-   Positioned inside the card, which is already counter-zoomed, so it is never zoomed itself. */
+   Positioned inside the card, which already has the right zoom, so it is never zoomed itself. */
 .ssv-tooltip-pc {
   --ssv-pc-gap: 6px;
   position: absolute;
@@ -550,32 +566,21 @@ body.ssv-transparent {
 
 /* The Armoury replacement, so it gets room: a fifth bigger than the base panel. */
 .ssv-overlay {
+  /* Until usePlayerScale has measured the player. */
   --ssv-scale: 1.2;
   position: fixed;
   inset: 0;
+  /* The player's size, as cqw and cqh, for the drawer's contents. */
+  container-type: size;
   pointer-events: none;
 }
 
-/* Steps down with the player so the gear tab fits without scrolling (it needs about
-   472px * scale plus the 100px controls margin): 720px players and up get the full size,
-   small and embedded players the base size. */
-@media (max-height: 719px) {
-  .ssv-overlay {
-    --ssv-scale: 1.1;
-  }
-}
-
-@media (max-height: 639px) {
-  .ssv-overlay {
-    --ssv-scale: 1;
-  }
-}
-
-/* Left edge, where the PoE1 Armoury's tab sits. */
+/* Fixed to the panel's right side: at the player's left edge while the drawer is closed. Mid-player,
+   but never lower than the shortest panel reaches. */
 .ssv-edge-tab {
   position: absolute;
-  top: 50%;
-  left: 0;
+  top: min(calc(50cqh - 50px), calc(230px * var(--ssv-scale, 1)));
+  left: 100%;
   transform: translateY(-50%);
   pointer-events: auto;
   padding: calc(10px * var(--ssv-scale, 1)) calc(7px * var(--ssv-scale, 1));
@@ -607,19 +612,50 @@ body.ssv-transparent {
 .ssv-overlay-panel {
   position: absolute;
   top: 50px;
-  left: calc(38px * var(--ssv-scale, 1));
+  left: 0;
   display: flex;
   flex-direction: column;
-  width: calc((var(--ssv-cell) * 8 + 26px) * var(--ssv-scale, 1));
+  /* As wide as the panel, also while the panel animates to the tree's width, so the tab keeps to its edge. */
+  width: max-content;
   max-height: calc(100% - 100px);
   pointer-events: auto;
+  transform: translateX(-100%);
+  /* SLIDE_MS in TwitchViews.tsx. */
+  transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);
 }
 
-/* Beside the panel, toward the middle of the player, level with its top; a card taller than
+.ssv-overlay-panel[data-open] {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ssv-overlay-panel {
+    transition: none;
+  }
+}
+
+/* Tall enough to carry the tab, also while it shows only a message. */
+.ssv-overlay-panel > .ssv-panel {
+  width: calc((var(--ssv-cell) * 8 + 26px) * var(--ssv-scale, 1));
+  min-height: min(calc(300px * var(--ssv-scale, 1)), calc(100cqh - 100px));
+}
+
+.ssv-overlay-panel .ssv-window {
+  flex: 1 1 auto;
+  border-left: none;
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+/* A card doesn't slide away with the panel: it would cross the player's edge last. */
+.ssv-overlay-panel:not([data-open]) .ssv-overlay-tooltip {
+  visibility: hidden;
+}
+
+/* Beside the panel and its tab, toward the middle of the player, level with its top; a card taller than
    the player keeps its header and loses the tail. */
 .ssv-overlay-tooltip {
   position: absolute;
-  left: calc(100% + 8px);
+  left: calc(100% + 38px * var(--ssv-scale, 1));
   top: 0;
   max-height: calc(100vh - 58px);
   overflow: hidden;
@@ -650,11 +686,11 @@ body.ssv-transparent {
 
 /* The gear panel's width is too narrow to read a tree, so the panel widens while the tab is open. */
 .ssv-overlay-panel:has(> .ssv-panel-wide) {
-  width: min(calc(500px * var(--ssv-scale, 1)), calc(100% - 120px * var(--ssv-scale, 1)));
   height: calc(100% - 100px);
 }
 
 .ssv-overlay-panel > .ssv-panel-wide {
+  width: min(calc(500px * var(--ssv-scale, 1)), calc(100cqw - 120px * var(--ssv-scale, 1)));
   flex: 1 1 auto;
 }
 
@@ -759,6 +795,7 @@ body.ssv-transparent {
   align-items: center;
   gap: 6px;
   padding: 3px 8px 3px 4px;
+  border-radius: 0;
   font-size: 11px;
 }
 

@@ -24,6 +24,25 @@ describe('OverlayView', () => {
     expect(await screen.findByText('SampleExile')).toBeInTheDocument()
   })
 
+  it('keeps the panel until the drawer has slid shut, then drops it', () => {
+    vi.useFakeTimers()
+    try {
+      render(<OverlayView ext={fakeTwitch().ext} />)
+      const tab = screen.getByRole('button', { name: 'GEAR' })
+      expect(screen.queryByText('Loading gear...')).toBeNull()
+      fireEvent.click(tab)
+      expect(tab.parentElement).toHaveAttribute('data-open')
+      expect(tab.parentElement).toContainElement(screen.getByText('Loading gear...'))
+      fireEvent.click(tab)
+      expect(tab.parentElement).not.toHaveAttribute('data-open')
+      expect(screen.getByText('Loading gear...')).toBeInTheDocument()
+      act(() => vi.advanceTimersByTime(280))
+      expect(screen.queryByText('Loading gear...')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('fades the tab while the player controls are hidden', () => {
     stubApi()
     const twitch = fakeTwitch()
@@ -66,5 +85,30 @@ describe('MobileView and PanelView', () => {
     act(() => panel.authorize())
     fireEvent.click(await screen.findByText('Grim Veil'))
     expect(screen.getByRole('tooltip')).toHaveTextContent('+62 to maximum Energy Shield')
+  })
+})
+
+describe('a missed Twitch handshake', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('reloads the extension when Twitch never sends the channel', () => {
+    vi.useFakeTimers()
+    const reload = vi.fn()
+    render(<OverlayView ext={fakeTwitch().ext} reload={reload} />)
+    act(() => vi.advanceTimersByTime(9_999))
+    expect(reload).not.toHaveBeenCalled()
+    act(() => vi.advanceTimersByTime(1))
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the extension alone once the channel is known', () => {
+    vi.useFakeTimers()
+    stubApi()
+    const reload = vi.fn()
+    const twitch = fakeTwitch()
+    render(<OverlayView ext={twitch.ext} reload={reload} />)
+    act(() => twitch.authorize())
+    act(() => vi.advanceTimersByTime(60_000))
+    expect(reload).not.toHaveBeenCalled()
   })
 })

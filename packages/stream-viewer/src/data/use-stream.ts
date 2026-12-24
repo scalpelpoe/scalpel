@@ -1,6 +1,6 @@
 import type { StreamHead, StreamSnapshot } from '@scalpel/stream-contract'
 import { useEffect, useState } from 'react'
-import { PUBSUB_JITTER_MS } from '../config'
+import { PUBSUB_JITTER_MS, RETRY_MS } from '../config'
 import type { TwitchExt, TwitchListener } from '../twitch'
 import { type Fetcher, fetchHead, fetchSnapshot, NotSetUpError, type StreamSource } from './api'
 
@@ -57,6 +57,7 @@ export function useStream(source: StreamSource | null, options: UseStreamOptions
     let alive = true
     let current: { head: StreamHead; snapshot: StreamSnapshot } | null = null
     const timers = new Set<ReturnType<typeof setTimeout>>()
+    let retries = 0
     setState({ status: 'loading' })
 
     const show = (head: StreamHead, snapshot: StreamSnapshot): void => {
@@ -71,6 +72,14 @@ export function useStream(source: StreamSource | null, options: UseStreamOptions
       else if (!current) setState({ status: 'error', message: (e as Error).message })
     }
 
+    const later = (run: () => void, ms: number): void => {
+      const timer = setTimeout(() => {
+        timers.delete(timer)
+        run()
+      }, ms)
+      timers.add(timer)
+    }
+
     const refreshHead = async (): Promise<void> => {
       try {
         const head = await fetchHead(source, fetcher)
@@ -82,26 +91,33 @@ export function useStream(source: StreamSource | null, options: UseStreamOptions
         show(head, await fetchSnapshot(head.profileId, head.version, fetcher))
       } catch (e) {
         fail(e)
+        throw e
       }
+    }
+
+    // Nothing to show yet: don't leave the viewer waiting for the next poll.
+    const firstLoad = (): void => {
+      refreshHead().catch((e) => {
+        if (!alive || current || e instanceof NotSetUpError) return
+        later(firstLoad, RETRY_MS[Math.min(retries++, RETRY_MS.length - 1)])
+      })
     }
 
     const onVersion = (version: number): void => {
       const base = current
       if (!base || version <= base.head.version) return
-      const timer = setTimeout(
+      later(
         () => {
-          timers.delete(timer)
           fetchSnapshot(base.head.profileId, version, fetcher)
             .then((snapshot) => show({ ...base.head, version, publishedUtc: snapshot.publishedUtc }, snapshot))
             .catch(fail)
         },
         Math.floor(random() * PUBSUB_JITTER_MS),
       )
-      timers.add(timer)
     }
 
-    void refreshHead()
-    const interval = setInterval(() => void refreshHead(), pollMs)
+    firstLoad()
+    const interval = setInterval(() => void refreshHead().catch(() => undefined), pollMs)
     const unsubscribe = subscribe?.(onVersion)
 
     return () => {

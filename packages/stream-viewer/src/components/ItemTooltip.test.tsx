@@ -37,6 +37,7 @@ describe('ItemTooltip', () => {
 
   it('renders affix-less tiers by label', () => {
     expect(tierDetail({ text: 'x', tier: { num: 2, label: 'T2' } })).toBe('Tier 2')
+    expect(tierDetail({ text: 'x', tier: { affix: 'prefix', num: 3, label: '~P3' } })).toBe('Prefix · About tier 3')
   })
 
   it('prices uniques and marks flags', () => {
@@ -193,5 +194,34 @@ describe('ItemTooltip floating rune card placement', () => {
     const vars = resolveCssVars(palette) as Record<string, string>
     for (const key of Object.keys(vars)) expect(el.style.getPropertyValue(key)).toBe(String(vars[key]))
     expect(vars).not.toEqual(themeVars)
+  })
+
+  it('keeps no lines from the last gem when the card switches gems', () => {
+    const gem = (name: string, tags: string, supportLevels: string | null): SnapshotItem => ({
+      ...sampleSnapshot().equipment.Weapon!,
+      name,
+      baseType: name,
+      rarity: 'gem',
+      properties: [
+        { name: tags, value: null },
+        { name: 'Level', value: '21' },
+        { name: '', value: '20 Levels from Gem' },
+        ...(supportLevels ? [{ name: '', value: supportLevels }] : []),
+      ],
+      requirements: [
+        { name: 'Level', value: '90' },
+        { name: 'Level', value: '65' },
+      ],
+      sections: [],
+    })
+    const plain = gem('Spear Throw', 'Attack', null)
+    const { container, rerender } = render(<ItemTooltip item={plain} />)
+    const before = container.textContent
+    for (let i = 0; i < 3; i++) {
+      rerender(<ItemTooltip item={gem('Barrage', 'Spell, Buff', '+3 Levels from Support')} />)
+      rerender(<ItemTooltip item={plain} />)
+    }
+    expect(container.textContent).toBe(before)
+    expect(screen.getByText('20 Levels from Gem').parentElement).toHaveTextContent(/^20 Levels from Gem$/)
   })
 })

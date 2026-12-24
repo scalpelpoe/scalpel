@@ -18,6 +18,15 @@ export const PUBSUB_JITTER_MS = 3000
 export const TWITCH_POLL_MS = 5 * 60 * 1000
 export const WEB_POLL_MS = 60 * 1000
 
+/** A request that takes longer than this is dropped, so it can be tried again. */
+export const REQUEST_TIMEOUT_MS = 10_000
+
+/** Until the first gear shows, a failed load is tried again after these waits (the last one repeats). */
+export const RETRY_MS = [2000, 5000, 15_000, 30_000]
+
+/** Twitch normally sends the channel at once. After this long, the extension reloads to ask again. */
+export const TWITCH_AUTH_TIMEOUT_MS = 10_000
+
 /** Passive tree data and art. Hosted, so a new tree or ascendancy needs no new extension version. */
 export const TREE_BASE: string =
   import.meta.env.VITE_STREAM_TREE ?? (import.meta.env.DEV ? '/tree' : 'https://live.scalpel.fourth.party/tree')

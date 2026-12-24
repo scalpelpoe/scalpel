@@ -48,7 +48,9 @@ export function tierDetail(line: ModLine): string {
   if (!line.tier) return ''
   const affix = line.tier.affix === 'prefix' ? 'Prefix' : line.tier.affix === 'suffix' ? 'Suffix' : null
   const range = line.range ? `(${line.range.min}-${line.range.max})` : null
-  return [affix, `Tier ${line.tier.num}`, range].filter(Boolean).join(' · ')
+  // "~P3": the value changed after it rolled (sanctified), so this is the closest tier.
+  const tier = line.tier.label.startsWith('~') ? 'About tier' : 'Tier'
+  return [affix, `${tier} ${line.tier.num}`, range].filter(Boolean).join(' · ')
 }
 
 function ModLineView({ kind, line }: { kind: ModSection['kind']; line: ModLine }): JSX.Element {
@@ -79,8 +81,9 @@ function Requirements({ item }: { item: SnapshotItem }): JSX.Element {
   return (
     <div className="ssv-prop ssv-reqs">
       Requires:{' '}
+      {/* Keyed by position: names repeat, and React leaves duplicates behind when the item changes. */}
       {item.requirements.map((r, i) => (
-        <span key={r.name}>
+        <span key={i}>
           {i > 0 && ', '}
           {r.name === 'Level' ? (
             <>
@@ -222,13 +225,15 @@ export function ItemTooltip({
   if (item.properties.length > 0) {
     blocks.push(
       <div key="props">
-        {item.properties.map((p) => (
-          <div key={p.name} className="ssv-prop">
+        {/* Keyed by position: a gem's "20 Levels from Gem" lines all have an empty name. */}
+        {item.properties.map((p, i) => (
+          <div key={i} className="ssv-prop">
             {p.value === null ? (
               p.name
             ) : (
               <>
-                {p.name}: <Value>{p.value}</Value>
+                {p.name && `${p.name}: `}
+                <Value>{p.value}</Value>
               </>
             )}
           </div>

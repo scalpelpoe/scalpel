@@ -4,6 +4,7 @@ import type { StreamTierDataset, TierDataset } from '@shared/data/tiers/types'
 import { type NormalizedCharacter, placeDesecratedLines } from './normalize'
 import type { NinjaItemData } from './sources/ninja-types'
 import { applyTiers } from './tiers'
+import { applyTextTiers } from './text-tiers'
 
 export interface EnrichDeps {
   /** Scalpel's PoE2 tier dataset; null until it has loaded. */
@@ -30,7 +31,11 @@ export function toSnapshotPrice(info: PriceInfo | undefined): SnapshotItem['pric
 /** Layer tier badges and unique prices onto a freshly normalized character, in place. */
 export function enrichCharacter(normalized: NormalizedCharacter, deps: EnrichDeps): void {
   for (const [item, raw] of normalized.sourceOf) {
-    if (deps.tierData) applyTiers(item, raw, deps.tierData, deps.streamTierData ?? null)
+    if (deps.tierData) {
+      // Only poe.ninja sends mod ids; GGG's own character data has just the text.
+      const apply = raw.mods ? applyTiers : applyTextTiers
+      apply(item, raw, deps.tierData, deps.streamTierData ?? null)
+    }
     placeDesecratedLines(item)
     if (item.rarity === 'unique' && item.name) item.price = toSnapshotPrice(deps.uniquePrice(item.name, item.baseType))
     if (deps.priceCheck) {

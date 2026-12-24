@@ -4,7 +4,7 @@ What viewers see of Scalpel Stream: a PoE2 streamer's equipped gear, skills, jew
 
 It builds two targets from one set of components:
 - **Twitch extension** (`dist/extension/`), with four pages:
-  - `video_overlay.html`: a GEAR tab on the player's right edge that opens the panel;
+  - `video_overlay.html`: a GEAR tab on the player's left edge that slides the panel out;
   - `mobile.html`;
   - `panel.html`: a compact list under the player, also shown while offline;
   - `config.html`: the broadcaster pastes the pairing code from Scalpel here.
@@ -50,5 +50,5 @@ The extension build is unminified with relative paths, because Twitch review wan
   1. Zip the contents of `dist/extension/` (not the folder itself).
   2. Upload it as a new version in the Twitch developer console.
   3. Set the view paths: overlay `video_overlay.html`, mobile `mobile.html`, panel `panel.html` (height 500), config `config.html`.
-  4. Allowlist fetch `https://api.scalpel.fourth.party` and `https://live.scalpel.fourth.party` (passive tree), and images `https://web.poecdn.com`.
+  4. Allowlist fetch `https://api.scalpel.fourth.party` and `https://live.scalpel.fourth.party` (passive tree), and images `https://web.poecdn.com` and `https://assets.poe.ninja`.
 - **Public site:** `npx wrangler deploy` from this folder deploys `dist/web` as the `scalpel-stream-live` Worker (static assets with SPA fallback). Then add the `live.scalpel.fourth.party` custom domain.

@@ -10,7 +10,7 @@ import { KeystoneList } from './KeystoneList'
 import { Paperdoll } from './Paperdoll'
 import { StreamLinks } from './StreamLinks'
 import { TreeTab } from './TreeTab'
-import { useAnimatedWidth } from './use-animated-width'
+import { useAnimatedSize } from './use-animated-size'
 import { PoweredBy, Window } from './Window'
 
 type Tab = 'gear' | 'skills' | 'jewels' | 'keystones' | 'tree'
@@ -171,7 +171,7 @@ export function GearPanel({ snapshot, head, now, placement }: Props): JSX.Elemen
   const tab = chosen === 'tree' || chosen === 'keystones' ? treeTab : chosen
   const cardTab = tab === 'gear' || tab === 'skills' || tab === 'jewels'
   const panel = useRef<HTMLDivElement>(null)
-  const measure = useAnimatedWidth(panel, tab === 'tree')
+  const measure = useAnimatedSize(panel, tab)
   // A hover never gets its mouseleave once the tab's slots unmount, so every switch clears the card.
   const selectTab = (next: Tab): void => {
     measure()

@@ -28,7 +28,7 @@ export interface ModTierMatch {
   range?: { min: number; max: number }
 }
 
-type CompactMod = StreamTierDataset['mods'][number]
+export type CompactMod = StreamTierDataset['mods'][number]
 
 /** RePoE stores some stats in finer units than the game prints: per-10,000 stats
  *  and local crit chance show as percentages, per-minute rates as per second. */
@@ -67,19 +67,21 @@ function affixOf(tier: CompactMod): 'prefix' | 'suffix' {
   return tier.n.startsWith('of ') ? 'suffix' : 'prefix'
 }
 
-function toMatch(tier: CompactMod, num: number, withRange = true): ModTierMatch {
+export function toMatch(tier: CompactMod, num: number, withRange = true): ModTierMatch {
   const affix = affixOf(tier)
   const match: ModTierMatch = { num, affix, label: `${affix === 'prefix' ? 'P' : 'S'}${num}` }
   if (withRange && tier.s.length === 1) {
     const [id, lo, hi] = tier.s[0]
     const d = displayDivisor(id)
-    match.range = { min: Math.min(lo, hi) / d, max: Math.max(lo, hi) / d }
+    // "15% reduced" is stored as -15; the line prints it without the sign.
+    const [a, b] = lo <= 0 && hi <= 0 ? [-lo, -hi] : [lo, hi]
+    match.range = { min: Math.min(a, b) / d, max: Math.max(a, b) / d }
   }
   return match
 }
 
 /** Abyss lord mods always show "(Tier: 1)": one entry per type, lord and slot. */
-const ABYSS_ID = /^AbyssMod/
+export const ABYSS_ID = /^AbyssMod/
 
 function resolveAbyss(mod: NinjaModEntry, stream: StreamTierDataset | null | undefined): ModTierMatch | null {
   const statIds = Object.keys(mod.stats)
@@ -217,7 +219,7 @@ function explainsPair(a: NinjaModEntry, b: NinjaModEntry, numbers: string[], qua
 
 /** Catalyst quality ("Quality (Lightning Modifiers): +20%") scales the displayed
  *  rolls of matching mods. Plain "Quality" scales base defences, not mods. */
-function catalystQuality(raw: NinjaItemData): number {
+export function catalystQuality(raw: NinjaItemData): number {
   for (const p of raw.properties) {
     if (!/^Quality \(.+ Modifiers\)$/.test(stripTradeTokens(p.name).trim())) continue
     const n = Number.parseInt(String(p.values[0]?.[0] ?? '').replace(/[^\d]/g, ''), 10)
@@ -257,7 +259,7 @@ const DESECRATED_CATEGORIES = ['desecrated']
  *  (Flanged Mace's LocalIncreasedAttackSpeed7), so the category can't tell them apart. */
 const CRAFTED_ID = /^(Alloy|Essence)/
 
-function badge(line: ModLine, tier: ModTierMatch, withRange: boolean): void {
+export function badge(line: ModLine, tier: ModTierMatch, withRange: boolean): void {
   line.tier = { affix: tier.affix, num: tier.num, label: tier.label }
   if (withRange && tier.range) line.range = tier.range
 }

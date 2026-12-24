@@ -109,4 +109,33 @@ describe('useStream', () => {
     await act(() => vi.advanceTimersByTimeAsync(5000))
     expect(fetcher.mock.calls.length).toBe(calls)
   })
+
+  it('gives up on a stalled request and tries again', async () => {
+    let stalled = true
+    const fetcher = vi.fn((url: string, init?: RequestInit) => {
+      if (stalled) {
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+        })
+      }
+      return Promise.resolve(jsonResponse(url.includes('/heads/') ? sampleHead() : sampleSnapshot()))
+    })
+    const { result } = renderHook(() => useStream({ kind: 'twitch', channelId: '123' }, { fetcher, pollMs: 300_000 }))
+    await flush()
+    expect(result.current.status).toBe('loading')
+    stalled = false
+    await act(() => vi.advanceTimersByTimeAsync(15_000))
+    expect(result.current.status).toBe('ready')
+  })
+
+  it('retries a failed first load without waiting for the poll', async () => {
+    let fail = true
+    const fetcher = api({ head: () => (fail ? jsonResponse({}, 502) : jsonResponse(sampleHead())) })
+    const { result } = renderHook(() => useStream({ kind: 'twitch', channelId: '123' }, { fetcher, pollMs: 300_000 }))
+    await flush()
+    expect(result.current.status).toBe('error')
+    fail = false
+    await act(() => vi.advanceTimersByTimeAsync(3_000))
+    expect(result.current.status).toBe('ready')
+  })
 })

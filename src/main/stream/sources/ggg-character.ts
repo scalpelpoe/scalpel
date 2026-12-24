@@ -13,8 +13,8 @@ import { dropNulls } from './poe-ninja'
  *     fractured/crafted/desecrated/mutated arrays are gone and live in `flags`
  *   - flasks and charms sit in `equipment` under inventoryId "Flask"
  *   - `frameType` is deprecated; `rarity` and `frameTypeId` remain
- *  Not in GGG's data at all: mod ids (tier badges), keystone names, the active weapon
- *  set and a Path of Building code. */
+ *  Not in GGG's data at all: mod ids (tier badges come from the mod text instead, see
+ *  text-tiers.ts), keystone names, the active weapon set and a Path of Building code. */
 
 const items = z.array(z.unknown()).catch([])
 
