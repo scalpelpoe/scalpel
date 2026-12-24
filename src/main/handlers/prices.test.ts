@@ -28,13 +28,15 @@ vi.mock('electron', () => ({
 
 import { parseFilterFile } from '../filter/parser'
 import { setCurrentFilter } from '../filter-state'
-import { refreshPrices } from '../trade/prices'
+import { setPoeVersion } from '../game-state'
+import { getUniquesByBase, refreshPrices } from '../trade/prices'
 import { runPriceCheck } from '../evaluation'
 import {
   __resetSearchableCache,
   buildSearchableItems,
   buildSearchableRow,
   clickSyntheticOverrides,
+  invalidateBaseToClassCache,
   primeSearchableItemsCache,
 } from './prices'
 
@@ -152,6 +154,31 @@ describe('buildSearchableItems', () => {
     const stackables = items.filter((i) => i.rarity === 'Currency' && i.itemClass !== 'Maps')
     const names = stackables.map((s) => s.name)
     expect(new Set(names).size).toBe(names.length)
+  })
+
+  it('leaves PoE1 maps and gems out of PoE2 search', async () => {
+    setPoeVersion(2)
+    try {
+      const items = await buildSearchableItems(mockStore, filter)
+      expect(items.filter((i) => i.itemClass === 'Maps' || i.rarity === 'Gem')).toEqual([])
+    } finally {
+      setPoeVersion(1)
+    }
+  })
+
+  it("lists the active game's uniques, so PoE2 search finds Gloomform", async () => {
+    setPoeVersion(2)
+    invalidateBaseToClassCache()
+    vi.mocked(getUniquesByBase).mockReturnValueOnce({ 'Waxed Jacket': ['Gloomform'] })
+    try {
+      const items = await buildSearchableItems(mockStore, filter)
+      const uniques = items.filter((i) => i.rarity === 'Unique')
+      expect(uniques.map((u) => u.name)).toEqual(['Gloomform'])
+      expect(uniques[0]).toMatchObject({ baseType: 'Waxed Jacket', itemClass: 'Body Armours' })
+    } finally {
+      setPoeVersion(1)
+      invalidateBaseToClassCache()
+    }
   })
 })
 

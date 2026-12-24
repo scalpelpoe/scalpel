@@ -5,7 +5,6 @@ import { IPC_CHANNELS } from '@shared/contracts/ipc'
 import type { UniqueTrackerDetails, UniqueTrackerQuery } from '@shared/contracts/unique-tracker'
 import divCardsData from '@shared/data/economy/div-cards.json'
 import { getItemClasses } from '@shared/data/items/item-classes'
-import uniqueInfoData from '@shared/data/items/unique-info.json'
 import { TRANSFIGURED_GEM_DISC } from '@shared/data/trade/transfigured-gems'
 import { ninjaSlug, ninjaUniqueDetailsUrl } from '@shared/external-link'
 import { defaultPoeItem } from '@shared/poe-item'
@@ -225,11 +224,11 @@ function collectMaps(filter: FilterFile): SearchableItem[] {
   return rows
 }
 
-/** Uniques from `unique-info.json`, evaluated against the filter for LootLabel styling. */
+/** The active game's uniques, evaluated against the filter for LootLabel styling. */
 function collectUniques(filter: FilterFile): SearchableItem[] {
   const rows: SearchableItem[] = []
   const baseToClass = getBaseToClass()
-  for (const [baseType, names] of Object.entries(uniqueInfoData as Record<string, string[]>)) {
+  for (const [baseType, names] of Object.entries(getUniquesByBase())) {
     const itemClass = baseToClass[baseType] ?? ''
     for (const name of names) {
       rows.push(
@@ -275,7 +274,10 @@ function collectStackables(filter: FilterFile): SearchableItem[] {
 
 export async function buildSearchableItems(store: Store<AppSettings>, filter: FilterFile): Promise<SearchableItem[]> {
   await refreshPrices(getProfileBackedSetting(store, 'league'))
-  return [...collectStackables(filter), ...collectUniques(filter), ...collectMaps(filter), ...collectGems(filter)]
+  const items = [...collectStackables(filter), ...collectUniques(filter)]
+  // The map tiers and the gem list (poe.ninja's PoE1 feed plus transfigured gems) only exist in PoE1.
+  if (getPoeVersion() === 1) items.push(...collectMaps(filter), ...collectGems(filter))
+  return items
 }
 
 /** PoeItem overrides for a click from the item search. Gems get a 20/20 baseline plus
