@@ -9,7 +9,7 @@ describe('overlay layout', () => {
   it('keeps the default width across game sizes, grows it with text scale, but preserves a custom width', () => {
     const small = panelLayout(hd, 'right', {}, 1, 1, dock)
     expect(small.width).toBe(540)
-    expect(small.height).toBeUndefined()
+    expect(small.maxHeight).toBe(small.fitHeight)
     expect(panelLayout(full, 'right', {}, 1, 1, dock).width).toBe(540)
     expect(panelLayout(hd, 'right', {}, 1, 2, dock).width).toBeGreaterThan(small.width)
     expect(panelLayout(hd, 'right', { width: 550 }, 1, 2, dock).width).toBe(550)
@@ -20,8 +20,8 @@ describe('overlay layout', () => {
     const dx = side === 'left' ? 150 : -150
     const size = resizePanel({}, start, side, 750, dx, 0)
     expect(size).toEqual({ width: start.width + 100 })
-    expect(resizePanel({}, start, side, 750, 0, 75)).toEqual({ height: 550 })
-    expect(resizePanel({}, start, side, 750, dx, 75)).toEqual({ ...size, height: 550 })
+    expect(resizePanel({}, start, side, 750, 0, -75)).toEqual({ height: 450 })
+    expect(resizePanel({}, start, side, 750, dx, -75)).toEqual({ ...size, height: 450 })
     const next = panelLayout(full, side, size, 1.5, 1, dock)
     expect(next.zoom).toBe(start.zoom)
     expect(next.visualWidth - start.visualWidth).toBe(150)
@@ -33,9 +33,32 @@ describe('overlay layout', () => {
     const size = { width: 940, height: 850 }
     const fit = panelLayout(hd, 'left', size, 1, 1, { x: 120, y: 75 })
     expect(fit.width + fit.basePanelLeft + fit.offset.x).toBe(hd.gameWidth)
-    expect(fit.height! + fit.offset.y).toBe(681)
-    expect(resizePanel(size, fit, 'left', fit.height!, -50, 0).height).toBe(850)
-    expect(panelLayout(full, 'left', size, 1, 1, dock)).toMatchObject({ width: 940, height: 850 })
+    expect(fit.maxHeight + fit.offset.y).toBe(681)
+    expect(resizePanel(size, fit, 'left', fit.maxHeight, -50, 0).height).toBe(850)
+    expect(resizePanel(size, fit, 'left', fit.maxHeight, 0, 50).height).toBe(850)
+    expect(panelLayout(full, 'left', size, 1, 1, dock)).toMatchObject({ width: 940, maxHeight: 850 })
+  })
+
+  it('raises the height limit only when a drag goes past it', () => {
+    const size = { height: 600 }
+    const limited = panelLayout(full, 'left', size, 1, 1, dock)
+    expect(limited).toMatchObject({ maxHeight: 600, fitHeight: 1041 })
+    // A short view, such as a price check with few modifiers.
+    expect(resizePanel(size, limited, 'left', 420, 0, 50)).toEqual(size)
+    expect(resizePanel({}, panelLayout(full, 'left', {}, 1, 1, dock), 'left', 420, 0, 50)).toEqual({})
+    expect(resizePanel(size, limited, 'left', 420, 0, 250)).toEqual({ height: 670 })
+    expect(resizePanel(size, limited, 'left', 420, 0, -50)).toEqual({ height: 370 })
+    expect(resizePanel(size, limited, 'left', 600, 0, 50)).toEqual({ height: 650 })
+  })
+
+  it('ignores small upward drift when a corner drag widens a short view', () => {
+    const size = { width: 540, height: 850 }
+    const layout = panelLayout(full, 'left', size, 1, 1, dock)
+    expect(resizePanel(size, layout, 'left', 362, 100, -3)).toEqual({ width: 640, height: 850 })
+    expect(resizePanel({}, panelLayout(full, 'left', {}, 1, 1, dock), 'left', 362, 100, -3)).toEqual({ width: 640 })
+    // A clear upward drag still lowers the limit, and a panel at its limit follows the pointer.
+    expect(resizePanel(size, layout, 'left', 362, 100, -40)).toEqual({ width: 640, height: 322 })
+    expect(resizePanel(size, layout, 'left', 850, 100, -3)).toEqual({ width: 640, height: 847 })
   })
 
   it('preserves the floating anchor when the panel grows wider than its dock', () => {

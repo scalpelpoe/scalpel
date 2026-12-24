@@ -10,6 +10,8 @@ const SISTER_GAP = 6
 const DEFAULT_WIDTH = 540
 const MIN_WIDTH = 440
 const MIN_HEIGHT = 300
+/** Upward drift, in screen pixels, that a corner drag on a short view ignores. */
+const CORNER_DRIFT = 16
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
 
@@ -41,13 +43,14 @@ export function panelLayout(
   const maxOffsetY = Math.max(0, availableHeight - MIN_HEIGHT * zoom)
   const dy = clamp(offset.y, 0, maxOffsetY)
   const maxWidth = Math.max(MIN_WIDTH, Math.floor((gameWidth - inset - sisterSpace) / zoom))
-  const maxHeight = Math.max(MIN_HEIGHT, Math.floor((availableHeight - dy) / zoom))
+  const fitHeight = Math.max(MIN_HEIGHT, Math.floor((availableHeight - dy) / zoom))
   // Keep a similar reading measure at larger text sizes. A dragged width
   // stays stable when the player changes font size.
   const textScale = Number.isFinite(fontScale) ? Math.max(1, fontScale) : 1
   const autoWidth = Math.round(DEFAULT_WIDTH * textScale ** 0.6)
   const width = clamp(size.width ?? autoWidth, MIN_WIDTH, maxWidth)
-  const height = size.height == null ? undefined : clamp(size.height, MIN_HEIGHT, maxHeight)
+  // A dragged height is a limit: short views still shrink to their content.
+  const maxHeight = clamp(size.height ?? fitHeight, MIN_HEIGHT, fitHeight)
   const visualWidth = width * zoom
   // Keep the floating offset relative to the sidebar even when a large
   // panel would have to shrink to dock again.
@@ -66,7 +69,6 @@ export function panelLayout(
       : basePanelLeft - SISTER_GAP - SISTER_WIDTH * zoom
   return {
     width,
-    height,
     zoom,
     visualWidth,
     basePanelLeft,
@@ -82,6 +84,7 @@ export function panelLayout(
     minHeight: MIN_HEIGHT,
     maxWidth,
     maxHeight,
+    fitHeight,
   }
 }
 
@@ -101,7 +104,13 @@ export function resizePanel(
     next.width = clamp(Math.round(width), layout.minWidth, layout.maxWidth)
   }
   if (dy) {
-    next.height = clamp(Math.round((startHeight + dy) / layout.zoom), layout.minHeight, layout.maxHeight)
+    const height = clamp(Math.round((startHeight + dy) / layout.zoom), layout.minHeight, layout.fitHeight)
+    // The panel may be showing less than its limit. Dragging it taller must not
+    // lower that limit for longer views, and neither must the small upward drift
+    // of a corner drag that is meant to change the width.
+    const short = Math.round(startHeight / layout.zoom) < layout.maxHeight
+    const drift = short && dx !== 0 && dy > -CORNER_DRIFT
+    if ((dy < 0 && !drift) || height > layout.maxHeight) next.height = height
   }
   return next
 }

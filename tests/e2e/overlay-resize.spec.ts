@@ -70,9 +70,24 @@ test('edge and corner drags reflow at stable text size and preserve the dock anc
     await expect(avoid).toHaveCSS('font-size', '11px')
     await panel.getByRole('button', { name: 'Overlay height' }).press('ArrowUp')
     await expect.poll(saved).toEqual({ width: start.width + 180, height: start.height - 160 })
+    const limit = start.height - 160
+    await expect(panel).toHaveCSS('height', `${limit}px`)
+    await panel.getByRole('button', { name: 'Custom', exact: true }).click()
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(limit)
+    // Widening a short view with a slightly unsteady hand keeps the height limit.
+    await drag(page, 'Resize overlay', 20, -3)
+    await expect.poll(saved).toEqual({ width: start.width + 200, height: limit })
+    await panel.getByRole('button', { name: 'Waystones', exact: true }).click()
+    await expect(panel).toHaveCSS('height', `${limit}px`)
     await panel.getByRole('button', { name: 'Resize overlay' }).dblclick()
     await expect.poll(saved).toEqual({})
     await expect(panel).toHaveCSS('width', `${start.width}px`)
+    // The list scrolls on its own, and a view with little content stays short.
+    await avoid.click()
+    const workspace = panel.locator('.regex-workspace')
+    expect(await workspace.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true)
+    await panel.getByRole('button', { name: 'Custom', exact: true }).click()
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(start.height - 100)
   } finally {
     await scalpel.cleanup()
   }
@@ -169,7 +184,9 @@ test('resizing is off by default, and turning it off keeps the saved size', asyn
 })
 
 test('dragging the panel keeps the related items on screen and the panel at full width', async () => {
-  const scalpel = await launchScalpelE2E({ seedConfig: { ...seedConfig, poeVersion: 1, tradeNeverAutoSearch: true } })
+  const scalpel = await launchScalpelE2E({
+    seedConfig: { ...seedConfig, poeVersion: 1, tradeNeverAutoSearch: true, overlaySize: { height: 550 } },
+  })
   try {
     const { page, panel, send } = await openOverlay(scalpel)
     await send('poe-version', 1)
@@ -188,6 +205,8 @@ test('dragging the panel keeps the related items on screen and the panel at full
     })
     const related = page.getByText('Mortal Hope', { exact: true }).first()
     await expect(related).toBeVisible()
+    // This short price check should leave the game visible below the content.
+    await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(550)
     // Right dock: 130px of related items plus a 6px gap stay to the left.
     for (let i = 0; i < 2; i++) {
       const box = (await panel.boundingBox())!

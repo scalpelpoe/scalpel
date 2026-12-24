@@ -704,8 +704,11 @@ export default function App(): JSX.Element {
     observer.observe(title)
     return () => observer.disconnect()
   }, [hasSister])
-  const sisterMaxHeight = layout.maxHeight - navHeight
-  const compactPrice = view === 'pricecheck' && (layout.height ?? layout.maxHeight) < 460 * (settings?.fontScale ?? 1)
+  const sisterMaxHeight = layout.fitHeight - navHeight
+  // Short panels scroll their header controls together with the list.
+  const compactBelow = view === 'pricecheck' ? 460 : view === 'regex' ? 645 : 0
+  const compactClass = view === 'pricecheck' ? ' compact-price' : ' compact-regex'
+  const compact = layout.maxHeight < compactBelow * (settings?.fontScale ?? 1)
 
   // Compute baseTypes for the tier sister on the filter page. Uses the shared
   // getActiveMatch so the sister's items match whatever tier FilterPanel is showing.
@@ -869,7 +872,6 @@ export default function App(): JSX.Element {
                           ? 'panel-slide-in-left 0.2s ease-out'
                           : 'panel-slide-in 0.2s ease-out'
                         : 'panel-fade-in 0.15s ease-out',
-                height: layout.height ?? (view === 'regex' ? layout.maxHeight : undefined),
                 maxHeight: layout.maxHeight,
                 // Room for the resize grips.
                 paddingBottom: settings?.overlayResizable ? 6 : 0,
@@ -948,10 +950,10 @@ export default function App(): JSX.Element {
               {/* Content */}
               <div
                 ref={contentRef}
-                style={view === 'regex' ? { containerType: 'size', containerName: 'regex' } : undefined}
                 className={
                   (isFullHeightView ? 'flex flex-col flex-1 overflow-hidden' : 'flex-1 overflow-y-auto p-3') +
-                  (compactPrice ? ' relative compact-price' : ' relative')
+                  ' relative' +
+                  (compact ? compactClass : '')
                 }
               >
                 <PluginErrorBanner broken={brokenPlugins} onDismiss={dismissBrokenPlugin} />

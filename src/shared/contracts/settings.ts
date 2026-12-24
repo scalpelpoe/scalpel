@@ -34,7 +34,7 @@ export interface AppSettings {
   priceCheckHotkey: string
   overlayOpacity: number
   overlayScale: number
-  /** Panel dimensions before zoom. Omit either axis to fit it automatically. */
+  /** Panel width and maximum height before zoom. Omit either axis to fit it automatically. */
   overlaySize?: { width?: number; height?: number }
   /** Shows the drag handles on the panel edges. Off by default. */
   overlayResizable?: boolean
