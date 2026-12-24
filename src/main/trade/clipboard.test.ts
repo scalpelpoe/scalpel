@@ -1195,6 +1195,39 @@ describe('parseItemText', () => {
       expect(item.physDamageMax).toBe(1148)
     })
 
+    it.each([
+      ['commas', ','],
+      ['plain spaces', ' '],
+      ['non-breaking spaces', '\u00A0'],
+      ['narrow non-breaking spaces', '\u202F'],
+      ['periods', '.'],
+    ])('parses weapon damage and defences over 999 grouped with %s', (_label, sep) => {
+      const text = [
+        'Item Class: Two Hand Maces',
+        'Rarity: Unique',
+        'The Hammer of Faith',
+        'Giant Maul',
+        '--------',
+        'Quality: +30% (augmented)',
+        `Physical Damage: 677-1${sep}016 (augmented)`,
+        `Elemental Damage: 1-20 (augmented), 500-1${sep}500 (augmented)`,
+        `Chaos Damage: 1${sep}000-2${sep}000 (augmented)`,
+        `Armour: 1${sep}234 (augmented)`,
+        'Critical Hit Chance: 5.00%',
+        'Attacks per Second: 0.90 (augmented)',
+        '--------',
+        'Item Level: 79',
+      ].join('\n')
+
+      const item = parseItemText(text)!
+      expect(item.physDamageMin).toBe(677)
+      expect(item.physDamageMax).toBe(1016)
+      expect(item.eleDamageAvg).toBe(1010.5)
+      expect(item.chaosDamageAvg).toBe(1500)
+      expect(item.armour).toBe(1234)
+      expect(item.attacksPerSecond).toBe(0.9)
+    })
+
     it('sums PoE2 per-color elemental damage lines into eleDamageAvg', () => {
       const text = [
         'Item Class: Spears',
