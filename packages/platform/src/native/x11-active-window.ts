@@ -2,7 +2,7 @@ import { withXcb, XCB_ATOM_WINDOW, type XcbSession } from './xcb'
 
 export interface ActiveWindowHandoff {
   /** Publishes `overlay` as the active window while a window titled with one
-   *  of `gameTitles` is active. */
+   *  of `gameTitles` is active. Does nothing on wlroots. */
   toOverlay(overlay: number, gameTitles: readonly string[]): void
   /** Restores the window `toOverlay` replaced, or none if it was destroyed,
    *  unless the window manager has activated another window since. */
@@ -16,6 +16,16 @@ function rootWindows({ root, read }: XcbSession, property: number): number[] | n
   return value && Array.from({ length: value.length >> 2 }, (_, i) => value.readUInt32LE(i * 4))
 }
 
+/** wlroots gives input focus straight back to the game. With the overlay
+ *  published as active, the tracker treats the game as unfocused at that point
+ *  and hides the overlay. */
+function isWlroots(session: XcbSession): boolean {
+  const [wm = 0] = rootWindows(session, session.atom('_NET_SUPPORTING_WM_CHECK')) ?? []
+  if (wm === 0) return false
+  const name = session.read(wm, session.atom('_NET_WM_NAME'), session.atom('UTF8_STRING'))
+  return name?.toString('utf8') === 'wlroots wm'
+}
+
 /** Wine, including Proton 10, keeps a game in the foreground for as long as
  *  the root `_NET_ACTIVE_WINDOW` names it, and a foreground game that covers the
  *  whole screen holds an X pointer grab for its cursor clip. Giving the
@@ -27,6 +37,7 @@ export function activeWindowHandoff(): ActiveWindowHandoff {
   return {
     toOverlay: (overlay, gameTitles) => {
       withXcb((session) => {
+        if (isWlroots(session)) return
         const property = session.atom('_NET_ACTIVE_WINDOW')
         const [active = 0] = rootWindows(session, property) ?? []
         if (active === 0 || active === overlay) return
