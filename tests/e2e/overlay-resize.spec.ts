@@ -74,6 +74,9 @@ test('edge and corner drags reflow at stable text size and preserve the dock anc
     await expect(panel).toHaveCSS('height', `${limit}px`)
     await panel.getByRole('button', { name: 'Custom', exact: true }).click()
     await expect.poll(async () => (await panel.boundingBox())!.height).toBeLessThan(limit)
+    // Widening a short view with a slightly unsteady hand keeps the height limit.
+    await drag(page, 'Resize overlay', 20, -3)
+    await expect.poll(saved).toEqual({ width: start.width + 200, height: limit })
     await panel.getByRole('button', { name: 'Waystones', exact: true }).click()
     await expect(panel).toHaveCSS('height', `${limit}px`)
     await panel.getByRole('button', { name: 'Resize overlay' }).dblclick()

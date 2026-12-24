@@ -10,6 +10,8 @@ const SISTER_GAP = 6
 const DEFAULT_WIDTH = 540
 const MIN_WIDTH = 440
 const MIN_HEIGHT = 300
+/** Upward drift, in screen pixels, that a corner drag on a short view ignores. */
+const CORNER_DRIFT = 16
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
 
@@ -104,8 +106,11 @@ export function resizePanel(
   if (dy) {
     const height = clamp(Math.round((startHeight + dy) / layout.zoom), layout.minHeight, layout.fitHeight)
     // The panel may be showing less than its limit. Dragging it taller must not
-    // lower that limit for longer views.
-    if (dy < 0 || height > layout.maxHeight) next.height = height
+    // lower that limit for longer views, and neither must the small upward drift
+    // of a corner drag that is meant to change the width.
+    const short = Math.round(startHeight / layout.zoom) < layout.maxHeight
+    const drift = short && dx !== 0 && dy > -CORNER_DRIFT
+    if ((dy < 0 && !drift) || height > layout.maxHeight) next.height = height
   }
   return next
 }

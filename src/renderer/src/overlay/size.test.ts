@@ -51,6 +51,16 @@ describe('overlay layout', () => {
     expect(resizePanel(size, limited, 'left', 600, 0, 50)).toEqual({ height: 650 })
   })
 
+  it('ignores small upward drift when a corner drag widens a short view', () => {
+    const size = { width: 540, height: 850 }
+    const layout = panelLayout(full, 'left', size, 1, 1, dock)
+    expect(resizePanel(size, layout, 'left', 362, 100, -3)).toEqual({ width: 640, height: 850 })
+    expect(resizePanel({}, panelLayout(full, 'left', {}, 1, 1, dock), 'left', 362, 100, -3)).toEqual({ width: 640 })
+    // A clear upward drag still lowers the limit, and a panel at its limit follows the pointer.
+    expect(resizePanel(size, layout, 'left', 362, 100, -40)).toEqual({ width: 640, height: 322 })
+    expect(resizePanel(size, layout, 'left', 850, 100, -3)).toEqual({ width: 640, height: 847 })
+  })
+
   it('preserves the floating anchor when the panel grows wider than its dock', () => {
     const offset = { x: -300, y: 120 }
     const first = panelLayout(hd, 'left', {}, 1, 1, offset)
