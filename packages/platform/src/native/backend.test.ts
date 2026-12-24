@@ -1,19 +1,29 @@
 import type { BrowserWindow } from 'electron'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   display: vi.fn(),
   link: vi.fn(),
   capture: vi.fn(),
-  toOverlay: vi.fn(),
+  isWlroots: vi.fn(() => false),
+  toOverlay: vi.fn(() => true),
+  ownsActiveWindow: vi.fn(() => true),
   toGame: vi.fn(),
   activateOverlay: vi.fn(),
   focusTarget: vi.fn(),
   setTargetTitles: vi.fn(),
+  targetHasFocus: true,
+  detachListeners: [] as Array<() => void>,
 }))
 vi.mock('electron-overlay-window', () => ({
   OVERLAY_WINDOW_OPTS: { transparent: true },
   OverlayController: {
     targetBounds: { x: 3840, y: 0, width: 3840, height: 2160 },
+    get targetHasFocus() {
+      return mock.targetHasFocus
+    },
+    events: {
+      prependListener: (_event: string, fn: () => void) => mock.detachListeners.unshift(fn),
+    },
     attachByTitles: vi.fn(),
     setTargetTitles: mock.setTargetTitles,
     activateOverlay: mock.activateOverlay,
@@ -24,15 +34,36 @@ vi.mock('electron-overlay-window', () => ({
 vi.mock('electron', () => ({ screen: { getDisplayNearestPoint: mock.display } }))
 vi.mock('./x11-transient', () => ({ linkX11Transient: mock.link }))
 vi.mock('./x11-active-window', () => ({
-  activeWindowHandoff: () => ({ toOverlay: mock.toOverlay, toGame: mock.toGame }),
+  activeWindowHandoff: () => ({
+    isWlroots: mock.isWlroots,
+    toOverlay: mock.toOverlay,
+    ownsActiveWindow: mock.ownsActiveWindow,
+    toGame: mock.toGame,
+  }),
 }))
 vi.mock('./capture', () => ({ captureElectronGame: mock.capture }))
 import { createNativeBackend } from './backend'
 
 const handle = Buffer.from([1, 0, 0, 0])
-const win = { getNativeWindowHandle: () => handle } as unknown as BrowserWindow
+const makeWin = () =>
+  ({
+    getNativeWindowHandle: () => handle,
+    setIgnoreMouseEvents: vi.fn(),
+    hide: vi.fn(),
+    isDestroyed: () => false,
+    once: vi.fn(),
+  }) as unknown as BrowserWindow
+const win = makeWin()
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  mock.detachListeners.length = 0
+  mock.isWlroots.mockReturnValue(false)
+  mock.toOverlay.mockReturnValue(true)
+  mock.ownsActiveWindow.mockReturnValue(true)
+  mock.targetHasFocus = true
+})
+afterEach(() => vi.useRealTimers())
 
 it('converts an X11 rectangle without a Windows-only API', () => {
   mock.display.mockReturnValue({ scaleFactor: 2 })
@@ -97,4 +128,44 @@ it('leaves overlay window options to the native tracker', () => {
 it('captures through Electron, keeping the caller options', async () => {
   await createNativeBackend('windows').capture.captureGame({ skipFocusGate: true })
   expect(mock.capture).toHaveBeenCalledWith({ skipFocusGate: true })
+})
+
+it('skips native X input focus on wlroots, keeps overlayActive while owned, and restores on focusTarget', () => {
+  mock.isWlroots.mockReturnValue(true)
+  const overlayWin = makeWin()
+  const { windowTracker } = createNativeBackend('x11')
+  windowTracker.attach(overlayWin, ['Path of Exile'])
+
+  windowTracker.activateOverlay()
+  expect(mock.activateOverlay).not.toHaveBeenCalled()
+  expect(overlayWin.setIgnoreMouseEvents).toHaveBeenCalledWith(false)
+  expect(mock.toOverlay).toHaveBeenCalledWith(1, ['Path of Exile'])
+  expect(windowTracker.overlayActive()).toBe(true)
+
+  windowTracker.focusTarget()
+  expect(mock.focusTarget).not.toHaveBeenCalled()
+  expect(overlayWin.setIgnoreMouseEvents).toHaveBeenCalledWith(true)
+  expect(mock.toGame).toHaveBeenCalledOnce()
+  expect(windowTracker.overlayActive()).toBe(false)
+})
+
+it('hides the wlroots overlay when another app takes focus or the game detaches', async () => {
+  vi.useFakeTimers()
+  mock.isWlroots.mockReturnValue(true)
+  const overlayWin = makeWin()
+  const { windowTracker } = createNativeBackend('x11')
+  windowTracker.attach(overlayWin, ['Path of Exile'])
+
+  windowTracker.activateOverlay()
+  mock.targetHasFocus = false
+  mock.ownsActiveWindow.mockReturnValue(false)
+  await vi.advanceTimersByTimeAsync(200)
+  expect(windowTracker.overlayActive()).toBe(false)
+  expect(overlayWin.hide).toHaveBeenCalledOnce()
+
+  mock.ownsActiveWindow.mockReturnValue(true)
+  windowTracker.activateOverlay()
+  for (const fn of mock.detachListeners) fn()
+  expect(windowTracker.overlayActive()).toBe(false)
+  expect(mock.toGame).toHaveBeenCalledOnce()
 })

@@ -61,36 +61,41 @@ beforeEach(() => {
 
 it('publishes the overlay and gives the game back its active window', () => {
   const handoff = activeWindowHandoff()
-  handoff.toOverlay(OVERLAY, TITLES)
+  expect(handoff.toOverlay(OVERLAY, TITLES)).toBe(true)
   expect(server.active).toBe(OVERLAY)
+  expect(handoff.ownsActiveWindow()).toBe(true)
   handoff.toGame()
   expect(server.active).toBe(GAME)
+  expect(handoff.ownsActiveWindow()).toBe(false)
 })
 
-it('keeps the game active on wlroots, which takes focus back from the overlay', () => {
+it('detects wlroots from _NET_SUPPORTING_WM_CHECK and still publishes the overlay', () => {
   server.wm = WM
   server.titles.set(WM, 'wlroots wm')
   const handoff = activeWindowHandoff()
-  handoff.toOverlay(OVERLAY, TITLES)
+  expect(handoff.isWlroots()).toBe(true)
+  expect(handoff.toOverlay(OVERLAY, TITLES)).toBe(true)
+  expect(server.active).toBe(OVERLAY)
   handoff.toGame()
   expect(server.active).toBe(GAME)
-  expect(server.writes).toBe(0)
 })
 
 it.each([
   ['another name', 'KWin'],
   ['no name', undefined],
-])('publishes the overlay under a window manager with %s', (_, name) => {
+])('reports non-wlroots under a window manager with %s', (_, name) => {
   server.wm = WM
   if (name) server.titles.set(WM, name)
-  activeWindowHandoff().toOverlay(OVERLAY, TITLES)
+  const handoff = activeWindowHandoff()
+  expect(handoff.isWlroots()).toBe(false)
+  expect(handoff.toOverlay(OVERLAY, TITLES)).toBe(true)
   expect(server.active).toBe(OVERLAY)
 })
 
 it('remembers the game across repeated overlay activations', () => {
   const handoff = activeWindowHandoff()
-  handoff.toOverlay(OVERLAY, TITLES)
-  handoff.toOverlay(OVERLAY, TITLES)
+  expect(handoff.toOverlay(OVERLAY, TITLES)).toBe(true)
+  expect(handoff.toOverlay(OVERLAY, TITLES)).toBe(true)
   handoff.toGame()
   expect(server.active).toBe(GAME)
 })
@@ -105,6 +110,7 @@ it('keeps a window the window manager activated after the overlay', () => {
   const handoff = activeWindowHandoff()
   handoff.toOverlay(OVERLAY, TITLES)
   server.active = BROWSER
+  expect(handoff.ownsActiveWindow()).toBe(false)
   handoff.toGame()
   expect(server.active).toBe(BROWSER)
 })

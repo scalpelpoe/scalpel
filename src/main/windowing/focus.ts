@@ -71,6 +71,7 @@ function collectScalpelWindows(): BrowserWindow[] {
  *  must not treat a file picker as an injection target. */
 export function isAnyScalpelBrowserWindowFocused(): boolean {
   if (!platform().windowTracker.inputAllowed()) return false
+  if (platform().windowTracker.overlayActive?.()) return true
   const focused = BrowserWindow.getFocusedWindow()
   // Electron also names a window whose DevTools had the focus last, even while another app is in front.
   if (!focused || focused.isDestroyed() || !focused.isFocused()) return false

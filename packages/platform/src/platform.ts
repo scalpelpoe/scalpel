@@ -60,6 +60,7 @@ const facade: Platform = {
     setTargetTitles: (titles) => backend().windowTracker.setTargetTitles(titles),
     focusTarget: () => backend().windowTracker.focusTarget(),
     activateOverlay: () => backend().windowTracker.activateOverlay(),
+    overlayActive: () => backend().windowTracker.overlayActive(),
     focusOverlay: (win) => backend().windowTracker.focusOverlay(win),
     inputAllowed: () => backend().windowTracker.inputAllowed(),
     overlayWindowOptions: () => backend().windowTracker.overlayWindowOptions(),
