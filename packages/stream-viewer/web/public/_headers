@@ -1,0 +1,15 @@
+# The Twitch extension reads the passive tree files from its own origin.
+/tree/*
+  Access-Control-Allow-Origin: *
+
+/tree/index.json
+  Cache-Control: public, max-age=300
+
+/tree/data.*
+  Cache-Control: public, max-age=31536000, immutable
+
+/tree/art.*
+  Cache-Control: public, max-age=31536000, immutable
+
+/tree/art/*
+  Cache-Control: public, max-age=31536000, immutable

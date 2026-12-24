@@ -17,3 +17,7 @@ export const PUBSUB_JITTER_MS = 3000
 /** Head re-check cadence: slow on Twitch (PubSub carries updates), faster on the web (no PubSub). */
 export const TWITCH_POLL_MS = 5 * 60 * 1000
 export const WEB_POLL_MS = 60 * 1000
+
+/** Passive tree data and art. Hosted, so a new tree or ascendancy needs no new extension version. */
+export const TREE_BASE: string =
+  import.meta.env.VITE_STREAM_TREE ?? (import.meta.env.DEV ? '/tree' : 'https://live.scalpel.fourth.party/tree')

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import type { StorybookConfig } from '@storybook/react-vite'
@@ -9,6 +9,9 @@ import { shadowScope } from '../packages/trade-extension/postcss-shadow'
 // that rejects JSON imports without an import attribute.
 const appVersion = (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string })
   .version
+
+// The stream viewer's hosted tree files, once `npm run sync:tree` has fetched them.
+const tree = resolve(process.cwd(), 'packages/stream-viewer/web/public/tree')
 
 /** Storybook config for the renderer. Stories live next to the components they
  *  document so they get picked up by IDE refactors automatically. The catalog
@@ -26,6 +29,7 @@ const config: StorybookConfig = {
     options: {},
   },
   addons: [],
+  staticDirs: existsSync(tree) ? [{ from: tree, to: '/tree' }] : [],
   /** Dedupe react/react-dom so Storybook's prebundled deps (including zustand,
    *  which calls React hooks via useSyncExternalStore) resolve to the same
    *  React instance the stories' components use. Without this, zustand picks

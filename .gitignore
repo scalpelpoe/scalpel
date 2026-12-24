@@ -49,3 +49,6 @@ scripts/local/
 # Extension build output
 packages/trade-extension/.output/
 packages/trade-extension/.wxt/
+
+# Passive tree files for live.scalpel.fourth.party (npm run sync:tree --prefix packages/stream-viewer)
+packages/stream-viewer/web/public/tree/

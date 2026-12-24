@@ -5,6 +5,7 @@ import type { PriceCheck, SnapshotItem, StreamHead, StreamSnapshot } from '@scal
 import sample from '@scalpel/stream-contract/fixtures/sample-snapshot.json'
 import priceChecks from './price-checks.json'
 import realPriceChecks from './price-checks-real.json'
+import passives from './passives.json'
 import streamTierData from '@shared/data/tiers/stream-tiers-poe2.json'
 import tierData from '@shared/data/tiers/tiers-poe2.json'
 import type { StreamTierDataset, TierDataset } from '@shared/data/tiers/types'
@@ -90,6 +91,12 @@ export function realSnapshot(): StreamSnapshot {
     applyTiers(item, raw, tierData as unknown as TierDataset, streamTierData as unknown as StreamTierDataset)
   attachRealChecks(normalized.snapshot)
   return normalized.snapshot
+}
+
+/** The real character with a passive tree: a level 96 Spirit Walker's node ids plus two keystones, with this character's
+ *  jewels in its sockets. Needs `npm run sync:tree --prefix packages/stream-viewer` first. */
+export function treeSnapshot(): StreamSnapshot {
+  return { ...realSnapshot(), passives }
 }
 
 export const head = (patch: Partial<StreamHead> = {}): StreamHead => ({

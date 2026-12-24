@@ -3,6 +3,7 @@ import { IconGlow } from '@renderer/shared/IconGlow'
 import { useEffect, useState } from 'react'
 import { STALE_AFTER_MS } from '../config'
 import { ageMs, ageShort, ageText } from '../data/time'
+import { loadClassNames } from '../tree/load'
 
 /** poe.ninja data this much older than the publish time is worth calling out separately. */
 const SOURCE_LAG_NOTE_MS = 30 * 60 * 1000
@@ -90,20 +91,40 @@ function Portrait({ characterClass }: { characterClass: string }): JSX.Element {
   )
 }
 
+/** The class name to show. An ascendancy newer than the streamer's Scalpel arrives as its base
+ *  class, so the hosted tree files get the last word on GGG's own id. */
+function useClassName({ character, passives }: StreamSnapshot): string {
+  const [names, setNames] = useState<Record<string, string>>({})
+  const id = passives?.classId
+  useEffect(() => {
+    if (!id) return
+    let live = true
+    loadClassNames().then(
+      (loaded) => live && setNames(loaded),
+      () => undefined,
+    )
+    return () => {
+      live = false
+    }
+  }, [id])
+  return (id && names[id]) || character.class
+}
+
 /** The hero under the nav, as on Scalpel's filter tab (ItemSummary): ascendancy portrait,
  *  character name, and "Level N Ascendancy" on the darker card background. */
 export function CharacterHeader({ snapshot }: { snapshot: StreamSnapshot }): JSX.Element {
   const { character } = snapshot
+  const className = useClassName(snapshot)
   return (
-    <div className="bg-bg-card border-b border-border flex gap-[10px] items-center overflow-hidden px-3 py-[10px] shrink-0">
-      <Portrait characterClass={character.class} />
+    <div className="ssv-hero bg-bg-card border-b border-border flex gap-[10px] items-center overflow-hidden px-3 py-[10px] shrink-0">
+      <Portrait characterClass={className} />
       {/* The name's line box has more room above its capitals than the level line has below
           its baseline, so bottom padding centres the glyphs, not the line boxes, on the
           portrait. Line heights stay as they are: `truncate` clips descenders on tighter ones. */}
       <div className="flex-1 flex flex-col min-w-0 pb-[3px] relative z-[1]">
         <span className="font-bold text-sm text-text truncate">{character.name ?? 'Hidden character'}</span>
         <span className="text-text-dim text-xs truncate">
-          Level {character.level} {character.class}
+          Level {character.level} {className}
         </span>
       </div>
     </div>

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fireEvent, within } from '@testing-library/react'
 import { GearPanel } from '../components/GearPanel'
 import { ViewerRoot } from '../components/ViewerRoot'
-import { head, realSnapshot, sampleSnapshot } from './story-data'
+import { head, realSnapshot, sampleSnapshot, treeSnapshot } from './story-data'
 
 const meta: Meta<typeof GearPanel> = {
   title: 'Stream/GearPanel',
@@ -100,6 +100,14 @@ export const SupportGemCard: Story = {
     const chip = canvasElement.querySelector('span[data-card]') as HTMLElement
     fireEvent.click(chip)
     await canvas.findByRole('tooltip')
+  },
+}
+
+/** Tree tab at the panel's own width. The Twitch stories show it widened. */
+export const PassiveTree: Story = {
+  args: { snapshot: treeSnapshot(), head: head() },
+  play: async ({ canvasElement }) => {
+    fireEvent.click(await within(canvasElement).findByRole('tab', { name: 'Tree' }))
   },
 }
 

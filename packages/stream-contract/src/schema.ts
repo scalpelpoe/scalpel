@@ -26,6 +26,10 @@ export const LIMITS = {
   keystones: 64,
   keystoneStats: 12,
   patches: 16,
+  passiveNodes: 512,
+  passiveSets: 8,
+  passiveOverrides: 32,
+  passiveSockets: 64,
 } as const
 
 export const SLOTS = [
@@ -248,6 +252,48 @@ export const KeystoneSchema = z.strictObject({
   stats: z.array(text).max(LIMITS.keystoneStats),
 })
 
+/** True for a GGG art path such as "Art/2DArt/SkillIcons/passives/plusstrength.png". */
+export function isArtPath(path: string): boolean {
+  return /^Art\/[\w/. -]+$/.test(path) && !path.split('/').includes('..')
+}
+
+const nodeIds = z.array(z.number().int().min(0).max(0xffffffff)).max(LIMITS.passiveNodes)
+
+/** A character's allocated passives as GGG's raw ids. Unknown ids are valid: the viewer resolves them. */
+export const PassivesSchema = z.strictObject({
+  /** GGG's own class or ascendancy id, e.g. "Huntress2". */
+  classId: text,
+  /** Nodes shared by every weapon set, ascendancy included. */
+  nodes: nodeIds,
+  /** Nodes allocated only in one weapon set: `sets[0]` is weapon set 1. */
+  sets: z.array(nodeIds).max(LIMITS.passiveSets),
+  /** Nodes whose name, art or stats differ from the tree's own, such as chosen attribute nodes. */
+  overrides: z
+    .array(
+      z.strictObject({
+        name: text,
+        /** A lookup key into the viewer's tree art, never a URL. */
+        icon: text.refine(isArtPath, { message: 'Icon must be a GGG art path' }).nullable(),
+        stats: z.array(text).max(LIMITS.keystoneStats),
+        nodes: nodeIds,
+      }),
+    )
+    .max(LIMITS.passiveOverrides),
+  /** Jewels socketed in the tree. */
+  sockets: z
+    .array(
+      z.strictObject({
+        /** Index into the tree's jewel slot list. */
+        slot: z.number().int().min(0),
+        /** Index into the snapshot's jewels. */
+        jewel: z.number().int().min(0),
+        radius: z.number().nonnegative().nullable(),
+        radiusMin: z.number().nonnegative().nullable(),
+      }),
+    )
+    .max(LIMITS.passiveSockets),
+})
+
 /** The streamer's Scalpel theme: a solid #rrggbb per base colour. The keys mirror `ThemePalette`
  *  in src/shared/theme/palette.ts (this package stays self-contained, so the list is duplicated;
  *  src/main/stream/theme-contract.test.ts fails when the two drift). */
@@ -292,6 +338,8 @@ export const StreamSnapshotSchema = z.strictObject({
   other: z.array(SnapshotItemSchema).max(LIMITS.items),
   skills: z.array(SnapshotSkillSchema).max(LIMITS.skills),
   keystones: z.array(KeystoneSchema).max(LIMITS.keystones),
+  /** Allocated passive tree. Optional so older snapshots still parse. */
+  passives: PassivesSchema.optional(),
   /** Path of Building export code for "Copy PoB". */
   pob: z.string().max(LIMITS.pob).nullable(),
   /** Pages the streamer links viewers to. Optional so snapshots published before links existed still parse. */
@@ -311,6 +359,7 @@ export const StreamSnapshotSchema = z.strictObject({
 
 export type Slot = z.infer<typeof SlotSchema>
 export type Keystone = z.infer<typeof KeystoneSchema>
+export type Passives = z.infer<typeof PassivesSchema>
 export type Rarity = z.infer<typeof RaritySchema>
 export type Tier = z.infer<typeof TierSchema>
 export type ModLine = z.infer<typeof ModLineSchema>

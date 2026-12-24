@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <!-- Local only: the video overlay over a stand-in stream (src/entries/demo.tsx). `vite build` takes index.html alone. -->
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scalpel Stream overlay demo</title>
+    <link rel="icon" href="/logo.png" />
+    <style>
+      body {
+        margin: 0;
+        height: 100vh;
+        overflow: hidden;
+        font-family: system-ui, sans-serif;
+        color: #efeff1;
+        background:
+          radial-gradient(circle at 56% 48%, rgba(255, 178, 92, 0.38), transparent 15%),
+          radial-gradient(circle at 74% 26%, rgba(88, 140, 190, 0.26), transparent 22%),
+          radial-gradient(circle at 24% 74%, rgba(92, 130, 78, 0.24), transparent 28%),
+          repeating-linear-gradient(28deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 64px),
+          repeating-linear-gradient(-28deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 64px),
+          radial-gradient(ellipse at 55% 50%, #39322a, #14120f 72%);
+      }
+      .orb {
+        position: fixed;
+        bottom: 56px;
+        width: 15vh;
+        height: 15vh;
+        border: 3px solid #5b4c34;
+        border-radius: 50%;
+        box-sizing: border-box;
+      }
+      .life {
+        left: 12px;
+        background: radial-gradient(circle at 38% 30%, #d8483b, #5c0f0c 72%);
+      }
+      .mana {
+        right: 12px;
+        background: radial-gradient(circle at 38% 30%, #4a83dc, #0f2358 72%);
+      }
+      .bar {
+        position: fixed;
+        inset: auto 0 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 48px;
+        padding: 0 16px;
+        box-sizing: border-box;
+        font-size: 13px;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+      }
+      .live {
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: #e91916;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="orb life"></div>
+    <div class="orb mana"></div>
+    <div class="bar"><span>&#10074;&#10074;</span><span class="live">LIVE</span><span>Stand-in stream</span></div>
+    <div id="root"></div>
+    <script type="module" src="/src/entries/demo.tsx"></script>
+  </body>
+</html>

@@ -18,6 +18,27 @@ import { dropNulls } from './poe-ninja'
 
 const items = z.array(z.unknown()).catch([])
 
+/** A list or record that loses only its unreadable entries, so one odd value can't empty a tree. */
+const listOf = <T>(entry: z.ZodType<T>) =>
+  items.transform((list) =>
+    list.flatMap((v) => {
+      const parsed = entry.safeParse(v)
+      return parsed.success ? [parsed.data] : []
+    }),
+  )
+const recordOf = <T>(entry: z.ZodType<T>) =>
+  z
+    .record(z.string(), z.unknown())
+    .catch({})
+    .transform((record) => {
+      const kept: Record<string, T> = {}
+      for (const [key, v] of Object.entries(record)) {
+        const parsed = entry.safeParse(v)
+        if (parsed.success) kept[key] = parsed.data
+      }
+      return kept
+    })
+
 export const GggCharacterResponseSchema = z.object({
   schema: z.literal(1),
   account: z.string().nullish().catch(null),
@@ -34,8 +55,20 @@ export const GggCharacterResponseSchema = z.object({
     jewels: items,
     passives: z
       .object({
-        hashes: z.array(z.number()).catch([]),
-        specialisations: z.record(z.string(), z.array(z.number())).optional().catch(undefined),
+        hashes: listOf(z.number()),
+        specialisations: recordOf(listOf(z.number())),
+        /** Keyed by node id. */
+        skill_overrides: recordOf(
+          z.object({
+            name: z.string().optional(),
+            icon: z.string().optional(),
+            stats: z.array(z.string()).optional(),
+          }),
+        ),
+        /** Keyed by the socketed jewel's `x`. */
+        jewel_data: recordOf(
+          z.object({ type: z.string().optional(), radius: z.number().optional(), radiusMin: z.number().optional() }),
+        ),
       })
       .optional()
       .catch(undefined),
@@ -79,8 +112,8 @@ function frameFor(item: Record<string, unknown>): number | undefined {
   return typeof item.frameType === 'number' ? item.frameType : undefined
 }
 
-/** GGG names an ascended character by the ascendancy's internal id. Names from the
- *  0.5 passive tree export (classes[].ascendancies[].internalId -> name). */
+/** GGG names an ascended character by the ascendancy's internal id. Names from
+ *  GGG's 1.0.0 passive tree export (classes[].ascendancies[].id -> name). */
 const ASCENDANCY_NAMES: Record<string, string> = {
   Ranger1: 'Deadeye',
   Ranger3: 'Pathfinder',
@@ -90,6 +123,10 @@ const ASCENDANCY_NAMES: Record<string, string> = {
   Warrior1: 'Titan',
   Warrior2: 'Warbringer',
   Warrior3: 'Smith of Kitava',
+  Duelist1: 'Master at Arms',
+  Duelist2: 'Knight',
+  Shadow1: 'Assassin',
+  Shadow2: 'Infiltrator',
   Mercenary1: 'Tactician',
   Mercenary2: 'Witchhunter',
   Mercenary3: 'Gemling Legionnaire',
@@ -186,6 +223,38 @@ function inventoryOf(item: unknown): string | null {
   return isRecord(item) && typeof item.inventoryId === 'string' ? item.inventoryId : null
 }
 
+/** `set1`, `set2`... in order, however many the game has; a set the response leaves out is empty. */
+function weaponSets(specialisations: Record<string, number[]>): number[][] {
+  const count = Math.max(0, ...Object.keys(specialisations).map((key) => Number(/^set(\d)$/.exec(key)?.[1] ?? 0)))
+  return Array.from({ length: count }, (_, i) => specialisations[`set${i + 1}`] ?? [])
+}
+
+/** Raw ids, never checked against a table, so a new node or ascendancy needs no app release. */
+function passivesOf(c: GggCharacterResponse['character']): NinjaCharacter['passives'] {
+  const p = c.passives
+  if (!p) return undefined
+  const sets = weaponSets(p.specialisations)
+  if (p.hashes.length === 0 && sets.flat().length === 0) return undefined
+  // Most overrides repeat (dozens of attribute nodes), so identical ones share an entry.
+  const overrides = new Map<string, NonNullable<NinjaCharacter['passives']>['overrides'][number]>()
+  for (const [id, o] of Object.entries(p.skill_overrides)) {
+    const entry = { name: o.name ?? '', icon: o.icon ?? null, stats: o.stats ?? [] }
+    const key = JSON.stringify(entry)
+    const group = overrides.get(key) ?? { ...entry, nodes: [] }
+    group.nodes.push(Number(id))
+    overrides.set(key, group)
+  }
+  return {
+    classId: c.class,
+    nodes: p.hashes,
+    sets,
+    overrides: [...overrides.values()],
+    jewelRadii: Object.fromEntries(
+      Object.entries(p.jewel_data).map(([x, j]) => [x, { radius: j.radius ?? null, radiusMin: j.radiusMin ?? null }]),
+    ),
+  }
+}
+
 /** The partner response as the character the snapshot builder reads. `fallbackAccount`
  *  is the account the streamer configured, used when the endpoint doesn't name one. */
 export function gggToNinjaCharacter(res: GggCharacterResponse, fallbackAccount: string): NinjaCharacter {
@@ -208,6 +277,7 @@ export function gggToNinjaCharacter(res: GggCharacterResponse, fallbackAccount: 
       ...(c.passives?.hashes ?? []),
       ...Object.values(c.passives?.specialisations ?? {}).flat(),
     ]),
+    passives: passivesOf(c),
     pathOfBuildingExport: null,
     useSecondWeaponSet: false,
     updatedUtc: res.fetchedUtc,

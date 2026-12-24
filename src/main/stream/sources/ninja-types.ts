@@ -71,6 +71,19 @@ export const NinjaItemDataSchema = z.object({
 
 const EntrySchema = z.object({ itemData: z.unknown() })
 
+/** Allocated passives by GGG id. Only a keyed source fills this; poe.ninja characters have none. */
+const PassivesSchema = z.object({
+  classId: z.string(),
+  nodes: z.array(z.number()),
+  /** Nodes only one weapon set has; the first entry is weapon set 1. */
+  sets: z.array(z.array(z.number())),
+  overrides: z.array(
+    z.object({ name: z.string(), icon: z.string().nullable(), stats: z.array(z.string()), nodes: z.array(z.number()) }),
+  ),
+  /** Keyed by the socketed jewel's `x`. */
+  jewelRadii: z.record(z.string(), z.object({ radius: z.number().nullable(), radiusMin: z.number().nullable() })),
+})
+
 export const NinjaCharacterSchema = z.object({
   account: z.string(),
   name: z.string(),
@@ -93,6 +106,7 @@ export const NinjaCharacterSchema = z.object({
       }),
     )
     .catch([]),
+  passives: PassivesSchema.optional().catch(undefined),
   pathOfBuildingExport: z.string().nullable().catch(null),
   useSecondWeaponSet: z.boolean().catch(false),
   updatedUtc: z.string(),

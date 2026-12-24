@@ -53,6 +53,38 @@ describe('validateSnapshot', () => {
     expect(validateSnapshot(s).ok).toBe(true)
   })
 
+  describe('passives', () => {
+    const passives = {
+      classId: 'Huntress2',
+      nodes: [4, 999999, 0xffffffff],
+      sets: [[17340], []],
+      overrides: [
+        {
+          name: 'Strength',
+          icon: 'Art/2DArt/SkillIcons/passives/plusstrength.png',
+          stats: ['+5 to Strength'],
+          nodes: [4],
+        },
+      ],
+      sockets: [{ slot: 17, jewel: 0, radius: 1200, radiusMin: null }],
+    }
+
+    it('parses snapshots with and without passives', () => {
+      const s = fresh()
+      expect(s.passives).toBeUndefined()
+      expect(validateSnapshot(s).ok).toBe(true)
+      s.passives = passives
+      expect(validateSnapshot(s).ok).toBe(true)
+    })
+
+    it.each(['https://evil.example/x.png', 'Art/../../x'])('rejects the icon %s', (icon) => {
+      const s = fresh()
+      s.passives = structuredClone(passives)
+      s.passives.overrides[0].icon = icon
+      expect(validateSnapshot(s).ok).toBe(false)
+    })
+  })
+
   describe('theme', () => {
     const palette = {
       bgSolid: '#0b0e1a',

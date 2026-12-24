@@ -633,7 +633,8 @@ body.ssv-transparent {
 }
 
 /* Inside a panel the card also fits the panel's width. */
-.ssv-inline-tooltip .ssv-tooltip {
+.ssv-inline-tooltip .ssv-tooltip,
+.ssv-tree-card .ssv-tooltip {
   max-width: min(100%, 460px);
 }
 
@@ -643,6 +644,142 @@ body.ssv-transparent {
   background: rgba(0, 0, 0, 0.94);
   min-width: min(280px, 100%);
   max-width: min(100%, 460px);
+}
+
+/* ---- Passive tree ------------------------------------------------------------ */
+
+/* The gear panel's width is too narrow to read a tree, so the panel widens while the tab is open. */
+.ssv-overlay-panel:has(> .ssv-panel-wide) {
+  width: min(calc(500px * var(--ssv-scale, 1)), calc(100% - 120px * var(--ssv-scale, 1)));
+  height: calc(100% - 100px);
+}
+
+.ssv-overlay-panel > .ssv-panel-wide {
+  flex: 1 1 auto;
+}
+
+.ssv-page-wrap .ssv-panel.ssv-panel-wide {
+  width: calc(500px * var(--ssv-scale, 1));
+}
+
+.ssv-panel-body:has(> .ssv-tree) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ssv-tree {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  /* The whole tab's height, taken while the tree is still loading too, so the panel opens at its final size. */
+  min-height: 400px;
+}
+
+.ssv-tree-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 260px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #000;
+}
+
+.ssv-tree-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.ssv-tree-canvas.ssv-dragging {
+  cursor: grabbing;
+}
+
+.ssv-tree-zoom {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  gap: 4px;
+}
+
+.ssv-tree-credit {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 6px;
+  border-radius: 0 var(--radius) 0 0;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--text-dim);
+  font-size: 10px;
+  white-space: nowrap;
+  /* Dragging and hovering reach the tree under it. */
+  pointer-events: none;
+}
+
+.ssv-tree-credit img {
+  width: 14px;
+  height: 14px;
+}
+
+.ssv-tree-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  max-width: 100%;
+  pointer-events: none;
+}
+
+.ssv-node-card {
+  max-width: 280px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(0, 0, 0, 0.92);
+}
+
+.ssv-keystones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ssv-keystone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 4px;
+  font-size: 11px;
+}
+
+/* The whole tab fits a short player: the wheel zooms the tree, so it can't scroll the tab. */
+.ssv-overlay-panel .ssv-tree {
+  min-height: 0;
+}
+
+.ssv-overlay-panel .ssv-tree-stage {
+  min-height: 120px;
+}
+
+@media (max-height: 480px) {
+  .ssv-overlay-panel .ssv-panel-wide .ssv-hero {
+    display: none;
+  }
+}
+
+/* The page grows with its content, so the tree needs a height of its own. */
+.ssv-page-wrap .ssv-tree {
+  min-height: 500px;
 }
 
 /* ---- Web page / OBS --------------------------------------------------------- */

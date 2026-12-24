@@ -150,8 +150,8 @@ const response = {
     // ride in that gem's socketedItems. poe.ninja's allGems repeats them flat after it.
     skills: fixture.skills.map((s) => asGggItem(s.allGems[0].itemData)),
     jewels: fixture.jewels.map((e) => asGggItem(e.itemData)),
-    // 14226 is Dance with Death, the keystone the recorded character has.
-    passives: { hashes: [4, 2455, 14226], specialisations: { set1: [17340], set2: [], set3: [] } },
+    // 33369 is Vaal Pact. The recorded character's own keystone (Dance with Death) left the tree in 1.0.
+    passives: { hashes: [4, 2455, 33369], specialisations: { set1: [17340], set2: [], set3: [] } },
   },
 }
 
@@ -198,11 +198,10 @@ describe('gggToNinjaCharacter', () => {
     expect(texts(viaGgg).filter(Boolean).length).toBeGreaterThan(8)
   })
 
-  it('names the same keystone from its node id, and leaves what GGG does not serve empty', () => {
-    expect(viaGgg.snapshot.keystones.map((k) => [k.name, k.icon])).toEqual(
-      viaNinja.snapshot.keystones.map((k) => [k.name, k.icon]),
-    )
-    expect(viaGgg.snapshot.keystones).toHaveLength(1)
+  it('names a keystone from its node id, and leaves what GGG does not serve empty', () => {
+    expect(viaGgg.snapshot.keystones.map((k) => [k.name, k.icon])).toEqual([
+      ['Vaal Pact', 'https://assets.poe.ninja/poe2/tree/passives/vaalpact.webp'],
+    ])
     expect(viaGgg.snapshot.pob).toBeNull()
     expect(viaGgg.snapshot.character.activeWeaponSet).toBe(1)
     expect([...viaGgg.sourceOf.values()].every((raw) => raw.mods === undefined)).toBe(true)
@@ -274,6 +273,10 @@ describe('live response shape', () => {
   it('names an ascendancy id', () => {
     expect(gggClassName('Huntress2')).toBe('Spirit Walker')
     expect(gggClassName('Witch3b')).toBe('Abyssal Lich')
+    expect(gggClassName('Duelist1')).toBe('Master at Arms')
+    expect(gggClassName('Duelist2')).toBe('Knight')
+    expect(gggClassName('Shadow1')).toBe('Assassin')
+    expect(gggClassName('Shadow2')).toBe('Infiltrator')
     expect(gggClassName('Monk')).toBe('Monk')
     expect(gggClassName('Duelist4')).toBe('Duelist')
     expect(gggClassName('Gemling Legionnaire')).toBe('Gemling Legionnaire')
@@ -372,22 +375,19 @@ describe('live response shape', () => {
         equipment: [],
         skills: [],
         jewels: [],
-        // 14226 Dance with Death, 33369 Vaal Pact; the rest are ordinary nodes or unknown.
-        passives: { hashes: [4, 14226, 999999], specialisations: { set1: [33369], set2: [14226] } },
+        // 55208 Arcane Archery, 33369 Vaal Pact; the rest are ordinary nodes or unknown.
+        passives: { hashes: [4, 55208, 999999], specialisations: { set1: [33369], set2: [55208] } },
       },
     })
     if (!withTree) throw new Error('did not parse')
     const built = normalizeCharacter(gggToNinjaCharacter(withTree, 'Fallback#0000'), opts)
     const result = validateSnapshot(built.snapshot)
     if (!result.ok) throw new Error(result.issues.join('; '))
-    expect(built.snapshot.keystones.map((k) => k.name)).toEqual(['Dance with Death', 'Vaal Pact'])
+    expect(built.snapshot.keystones.map((k) => k.name)).toEqual(['Arcane Archery', 'Vaal Pact'])
     expect(built.snapshot.keystones[0]).toEqual({
-      name: 'Dance with Death',
-      icon: 'https://assets.poe.ninja/poe2/tree/passives/dancewithdeathkeystone.webp',
-      stats: [
-        '25% more Skill Speed while Off Hand is empty and you have',
-        'a One-Handed Martial Weapon equipped in your Main Hand',
-      ],
+      name: 'Arcane Archery',
+      icon: 'https://assets.poe.ninja/poe2/tree/passives/arcanearcherykeystone.webp',
+      stats: ['You can equip a Wand while wielding a Bow', '50% less bonuses gained from Equipped Wand'],
     })
   })
 
@@ -403,5 +403,82 @@ describe('live response shape', () => {
 
   it('does not show a weapon-granted skill gem as a socketed rune', () => {
     expect(snapshot.equipment.Weapon?.sockets.map((s) => s.name)).toEqual(['Soul Core of Quipolatl'])
+  })
+})
+
+describe('passives', () => {
+  const build = (passives?: Json) => {
+    const parsed = parseGggCharacterResponse({
+      schema: 1,
+      fetchedUtc: '2026-12-09T17:46:02Z',
+      character: {
+        name: 'SampleExile',
+        class: 'Duelist9',
+        level: 96,
+        equipment: [],
+        skills: [],
+        jewels: [
+          {
+            typeLine: 'Diamond',
+            baseType: 'Diamond',
+            icon: 'https://web.poecdn.com/gen/image/a/jewel.png',
+            w: 1,
+            h: 1,
+            x: 17,
+          },
+        ],
+        passives,
+      },
+    })
+    if (!parsed) throw new Error('did not parse')
+    const { snapshot } = normalizeCharacter(gggToNinjaCharacter(parsed, 'Fallback#0000'), opts)
+    const result = validateSnapshot(snapshot)
+    if (!result.ok) throw new Error(result.issues.join('; '))
+    return result.snapshot
+  }
+  const strength = {
+    name: 'Strength',
+    icon: 'Art/2DArt/SkillIcons/passives/plusstrength.png',
+    stats: ['+5 to [Strength|Strength]'],
+  }
+  const snapshot = build({
+    hashes: [4, 999999, 4],
+    specialisations: { set1: [17340], set2: [55208], set3: [] },
+    skill_overrides: { '4': strength, '5': strength, '6': { name: 'Dexterity', stats: ['+5 to [Dexterity]'] } },
+    jewel_data: { '17': { type: 'JewelDiamond', radius: 1200 } },
+  })
+
+  it('passes unknown class and node ids through, weapon sets apart', () => {
+    expect(snapshot.passives).toMatchObject({
+      classId: 'Duelist9',
+      nodes: [4, 999999],
+      sets: [[17340], [55208], []],
+    })
+  })
+
+  it('groups identical overrides', () => {
+    expect(snapshot.passives?.overrides).toEqual([
+      { ...strength, stats: ['+5 to Strength'], nodes: [4, 5] },
+      { name: 'Dexterity', icon: null, stats: ['+5 to Dexterity'], nodes: [6] },
+    ])
+  })
+
+  it('places each jewel in its tree socket', () => {
+    expect(snapshot.passives?.sockets).toEqual([{ slot: 17, jewel: 0, radius: 1200, radiusMin: null }])
+  })
+
+  it('drops only the entries it cannot read', () => {
+    const odd = build({
+      hashes: [4, '5', null],
+      specialisations: { set1: null, set2: [55208, {}] },
+      skill_overrides: { '4': strength, '5': { name: 'Bad', stats: 7 } },
+    })
+    expect(odd.passives).toMatchObject({ nodes: [4], sets: [[], [55208]] })
+    expect(odd.passives?.overrides.map((o) => o.name)).toEqual(['Strength'])
+  })
+
+  it('omits the key when the response has no passives', () => {
+    expect('passives' in build()).toBe(false)
+    expect('passives' in build({ hashes: [] })).toBe(false)
   })
 })

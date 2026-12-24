@@ -1,5 +1,5 @@
 {
-  "tree": "0_5",
+  "tree": "1.0.0",
   "keystones": {
     "52": {
       "name": "Zealot's Oath",
@@ -27,20 +27,31 @@
         "Invoked Spells consume 50% less Energy"
       ]
     },
-    "14226": {
-      "name": "Dance with Death",
-      "icon": "passives/dancewithdeathkeystone.webp",
-      "stats": [
-        "25% more Skill Speed while Off Hand is empty and you have",
-        "a One-Handed Martial Weapon equipped in your Main Hand"
-      ]
-    },
     "14540": {
       "name": "Unwavering Stance",
       "icon": "passives/keystoneunwaveringstance.webp",
       "stats": [
         "Cannot be Light Stunned",
-        "Cannot Dodge Roll or Sprint"
+        "Hits taken while Sprinting only cause 35% Heavy Stun buildup",
+        "Movement Speed bonus from Sprinting is halved"
+      ]
+    },
+    "14793": {
+      "name": "Embrace the Night",
+      "icon": null,
+      "stats": [
+        "You have no Spirit",
+        "Base Maximum Nightguard is 100",
+        "+10 to Maximum Nightguard per Level",
+        "If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able",
+        "Nightguard Reservation lasts for 5 seconds"
+      ]
+    },
+    "16498": {
+      "name": "Indomitable Will",
+      "icon": "passives/energyshieldmanathreshold.webp",
+      "stats": [
+        "Modifiers which add a percentage of maximum Energy Shield to your Stun or Ailment Threshold add a percentage of maximum Mana to your Stun or Ailment Threshold instead"
       ]
     },
     "18684": {
@@ -92,6 +103,13 @@
         "Inherent Life granted by Strength is halved"
       ]
     },
+    "33255": {
+      "name": "Emergency Aid",
+      "icon": "passives/vampireknightcompanionflask.webp",
+      "stats": [
+        "Your Companions use your Life Flasks when reaching Low Life"
+      ]
+    },
     "33369": {
       "name": "Vaal Pact",
       "icon": "passives/vaalpact.webp",
@@ -108,6 +126,14 @@
       "stats": [
         "Life Recharges instead of Energy Shield",
         "50% less Life Recovery from Flasks"
+      ]
+    },
+    "33420": {
+      "name": "Trarthan Ingenuity",
+      "icon": "passives/trarthanrebelliontechnique.webp",
+      "stats": [
+        "You can use Grenade Skills with any Main Hand Martial Weapon",
+        "Grenade Skills require consuming 10 Mana Flask charges"
       ]
     },
     "33979": {
@@ -206,16 +232,16 @@
       "icon": "passives/druidwildsurgeincantation.webp",
       "stats": [
         "Storm and Plant Spells:",
-        "deal 50% more damage",
-        "cost 50% less",
-        "have 75% less duration"
+        "• deal 50% more damage",
+        "• cost 50% less",
+        "• have 75% less duration"
       ]
     },
     "49547": {
       "name": "Scarred Faith",
       "icon": "passives/druidalternateenergyshield.webp",
       "stats": [
-        "5% of Physical Damage prevented Recouped as Energy Shield per enemy Power",
+        "5% of Physical Damage prevented Recouped as Energy Shield per monster Power",
         "Energy Shield does not Recharge",
         "You cannot Recover Energy Shield from Regeneration",
         "You cannot Recover Energy Shield to above Armour"
@@ -233,8 +259,16 @@
       "name": "Pain Attunement",
       "icon": "passives/keystonepainattunement.webp",
       "stats": [
-        "30% less Critical Damage Bonus when on Full Life",
-        "30% more Critical Damage Bonus when on Low Life"
+        "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life",
+        "Hits against you have 50% more Critical Damage Bonus"
+      ]
+    },
+    "55208": {
+      "name": "Arcane Archery",
+      "icon": "passives/arcanearcherykeystone.webp",
+      "stats": [
+        "You can equip a Wand while wielding a Bow",
+        "50% less bonuses gained from Equipped Wand"
       ]
     },
     "56349": {
@@ -261,6 +295,14 @@
         "Mana Costs are Doubled"
       ]
     },
+    "59451": {
+      "name": "Withering Disintegration",
+      "icon": "passives/witheringdisintegration.webp",
+      "stats": [
+        "Withered you inflict also increases Chaos Hit Damage Taken",
+        "You deal no Damage over Time"
+      ]
+    },
     "61942": {
       "name": "Lord of the Wilds",
       "icon": "passives/druidanimism.webp",
@@ -276,9 +318,9 @@
       "stats": [
         "Can Attack as though using a Quarterstaff while both of your hand slots are empty",
         "Unarmed Attacks that would use an Equipped Quarterstaff's damage have:",
-        "Base Unarmed Physical damage replaced with damage based on their Skill Level",
-        "1% more Attack Speed per 75 Item Evasion on Equipped Armour Items",
-        "+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Items"
+        "• Base Unarmed Physical damage replaced with damage based on their Skill Level",
+        "• 1% more Attack Speed per 75 Item Evasion on Equipped Armour Items",
+        "• +0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Items"
       ]
     }
   }

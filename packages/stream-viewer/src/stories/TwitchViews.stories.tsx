@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { fireEvent, within } from '@testing-library/react'
 import { PRESETS_BY_ID } from '@shared/theme/presets'
 import { ConfigPage } from '../components/ConfigPage'
 import { MobileView, OverlayView, PanelView } from '../components/TwitchViews'
@@ -7,6 +8,7 @@ import {
   PlayerFrame,
   playerFrame,
   realSnapshot,
+  treeSnapshot,
   withFakeApi,
   withMissingProfile,
 } from './story-data'
@@ -40,6 +42,27 @@ export const VideoOverlayScreenshot: Story = {
   name: 'Video overlay 1024x768 @2x',
   decorators: [playerFrame(1024, 768, 2)],
   render: () => <OverlayView ext={fakeExt()} initiallyOpen />,
+}
+
+const openTree: Story['play'] = async ({ canvasElement }) => {
+  fireEvent.click(await within(canvasElement).findByRole('tab', { name: 'Tree' }))
+}
+
+/** The panel widens over the player while the Tree tab is open. */
+export const VideoOverlayTree: Story = {
+  decorators: [PlayerFrame, withFakeApi(treeSnapshot)],
+  render: () => <OverlayView ext={fakeExt()} initiallyOpen />,
+  play: openTree,
+}
+
+export const MobileTree: Story = {
+  decorators: [withFakeApi(treeSnapshot)],
+  render: () => (
+    <div style={{ width: 380, background: '#0e0e10' }}>
+      <MobileView ext={fakeExt()} />
+    </div>
+  ),
+  play: openTree,
 }
 
 export const Mobile: Story = {

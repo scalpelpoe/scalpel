@@ -1,16 +1,19 @@
-import type { Card, Keystone, SnapshotItem, StreamHead, StreamSnapshot } from '@scalpel/stream-contract'
+import type { Card, SnapshotItem, StreamHead, StreamSnapshot } from '@scalpel/stream-contract'
 import { ErrorBanner } from '@renderer/components/ErrorBanner'
 import { Button } from '@renderer/components/primitives/Button'
-import { type HTMLAttributes, useEffect, useState } from 'react'
+import { type HTMLAttributes, useEffect, useRef, useState } from 'react'
 import { cardToItem } from './card-item'
 import { CardOrPriceCheck, type CheckableItem } from './CardOrPriceCheck'
 import { CharacterHeader, UpdatedAge } from './CharacterHeader'
 import { ItemSlot } from './ItemSlot'
+import { KeystoneList } from './KeystoneList'
 import { Paperdoll } from './Paperdoll'
 import { StreamLinks } from './StreamLinks'
+import { TreeTab } from './TreeTab'
+import { useAnimatedWidth } from './use-animated-width'
 import { PoweredBy, Window } from './Window'
 
-type Tab = 'gear' | 'skills' | 'jewels' | 'keystones'
+type Tab = 'gear' | 'skills' | 'jewels' | 'keystones' | 'tree'
 
 /** Where the hovered/pinned item's card goes: beside the panel (video overlay) or under it. */
 export type TooltipPlacement = 'side' | 'below'
@@ -104,32 +107,6 @@ function SkillsList({ snapshot, ...handlers }: { snapshot: StreamSnapshot } & Ca
   )
 }
 
-/** Keystone art, with the name and what it does beside it. */
-function KeystoneList({ keystones }: { keystones: Keystone[] }): JSX.Element {
-  if (keystones.length === 0) return <div className="ssv-message">No keystones allocated.</div>
-  return (
-    <div className="flex flex-col gap-1.5">
-      {keystones.map((k) => (
-        <div key={k.name} className="flex items-start gap-2.5 p-2 rounded bg-black/30">
-          {k.icon ? (
-            <img className="w-10 h-10 shrink-0 object-contain" src={k.icon} alt="" />
-          ) : (
-            <div className="w-10 h-10 shrink-0" />
-          )}
-          <div className="min-w-0">
-            <div className="font-bold text-accent">{k.name}</div>
-            {k.stats.map((line, i) => (
-              <div key={i} className="text-[11px] text-text-dim whitespace-pre-line">
-                {line}
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function CopyPob({ pob }: { pob: string | null }): JSX.Element {
   const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle')
   if (state === 'manual' && pob) {
@@ -166,9 +143,9 @@ function CopyPob({ pob }: { pob: string | null }): JSX.Element {
   )
 }
 
-/** The whole viewer card: title strip, tabs, gear / skills / jewels / keystones, footer. */
+/** The whole viewer card: title strip, tabs, gear / skills / jewels / tree, footer. */
 export function GearPanel({ snapshot, head, now, placement }: Props): JSX.Element {
-  const [tab, setTab] = useState<Tab>('gear')
+  const [chosen, setTab] = useState<Tab>('gear')
   const [hovered, setHovered] = useState<SnapshotItem | null>(null)
   const [pinned, setPinned] = useState<SnapshotItem | null>(null)
   const [checking, setChecking] = useState<CheckableItem | null>(null)
@@ -187,9 +164,17 @@ export function GearPanel({ snapshot, head, now, placement }: Props): JSX.Elemen
     setChecking(null)
     setPinned((p) => (p === item ? null : item))
   }
+  // The tree carries the keystones. A source without passives still lists what it knows of them, and an
+  // update can switch between the two while the tab is open.
+  const { passives } = snapshot
+  const treeTab: Tab = passives ? 'tree' : 'keystones'
+  const tab = chosen === 'tree' || chosen === 'keystones' ? treeTab : chosen
   const cardTab = tab === 'gear' || tab === 'skills' || tab === 'jewels'
+  const panel = useRef<HTMLDivElement>(null)
+  const measure = useAnimatedWidth(panel, tab === 'tree')
   // A hover never gets its mouseleave once the tab's slots unmount, so every switch clears the card.
   const selectTab = (next: Tab): void => {
+    measure()
     setTab(next)
     setHovered(null)
     setPinned(null)
@@ -204,11 +189,11 @@ export function GearPanel({ snapshot, head, now, placement }: Props): JSX.Elemen
     ['gear', 'Gear'],
     ['skills', 'Skills'],
     ['jewels', `Jewels${snapshot.jewels.length ? ` (${snapshot.jewels.length})` : ''}`],
-    ['keystones', 'Keystones'],
+    [treeTab, passives ? 'Tree' : 'Keystones'],
   ]
 
   return (
-    <div className="ssv-panel">
+    <div ref={panel} className={tab === 'tree' ? 'ssv-panel ssv-panel-wide' : 'ssv-panel'}>
       {placement === 'side' && shown && cardTab && (
         // The overlay layer ignores the pointer so a hover card never eats video clicks; a pinned card
         // with a price check (its button) or hoverable rune sockets, and the open checker, must take it back.
@@ -270,6 +255,7 @@ export function GearPanel({ snapshot, head, now, placement }: Props): JSX.Elemen
               </div>
             ))}
           {tab === 'keystones' && <KeystoneList keystones={snapshot.keystones} />}
+          {tab === 'tree' && passives && <TreeTab snapshot={snapshot} passives={passives} />}
           {placement === 'below' && shown && cardTab && (
             <div className="ssv-inline-tooltip">
               {card}
