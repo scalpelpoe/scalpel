@@ -63,6 +63,85 @@ describe('RegexGenerator saved presets', () => {
     installApi()
   })
 
+  const custom = (initialSaveOpen?: boolean): JSX.Element => (
+    <RegexGenerator
+      initialSaveOpen={initialSaveOpen}
+      settings={{ appMacros: [] } as unknown as RuntimeSettings}
+      update={vi.fn()}
+      tryHotkey={() => true}
+    />
+  )
+  const openCustom = (initialSaveOpen = true) => render(custom(initialSaveOpen))
+
+  it('takes the Save & Bind default once it is known and does not save it as a choice', async () => {
+    stored = []
+    const save = () => screen.getByRole('button', { name: 'Save & Bind' })
+    const first = render(custom())
+    await act(async () => first.rerender(custom(false)))
+    expect(save()).toHaveAttribute('aria-pressed', 'false')
+    // Resizing the panel afterwards does not move it under the player.
+    await act(async () => first.rerender(custom(true)))
+    expect(save()).toHaveAttribute('aria-pressed', 'false')
+    first.unmount()
+    await act(async () => {
+      openCustom(true)
+    })
+    expect(save()).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('opens the filters first on short panels and remembers an explicit choice', async () => {
+    stored = []
+    const first = openCustom(false)
+    const save = () => screen.getByRole('button', { name: 'Save & Bind' })
+    expect(save()).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(save())
+    expect(screen.getByRole('textbox', { name: 'Saved Regex Name' })).toBeVisible()
+    first.unmount()
+    await act(async () => {
+      openCustom(false)
+    })
+    expect(save()).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('only confirms a successful copy, resets feedback on edits and labels overlong strings', async () => {
+    const writeText = vi.fn().mockRejectedValueOnce(new Error('Denied')).mockResolvedValue(undefined)
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    try {
+      openCustom()
+      const copy = screen.getByRole('button', { name: 'Copy' })
+      fireEvent.click(copy)
+      expect(await screen.findByRole('alert')).toHaveTextContent('Copy failed')
+      expect(copy).toHaveTextContent(/^Copy$/)
+      expect(writeText).toHaveBeenCalledWith('rare')
+      fireEvent.click(copy)
+      await screen.findByRole('button', { name: 'Copied!' })
+      expect(screen.queryByRole('alert')).toBeNull()
+      fireEvent.change(screen.getByPlaceholderText('Paste your custom regex here'), {
+        target: { value: 'x'.repeat(300) },
+      })
+      expect(copy).toHaveTextContent(/^Copy$/)
+      expect(screen.getByText('Over limit')).toBeVisible()
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard)
+      else Reflect.deleteProperty(navigator, 'clipboard')
+    }
+  })
+
+  it('does not resume editing a preset when its name finishes saving after Start New', async () => {
+    stored = []
+    openCustom()
+    const input = screen.getByRole('textbox', { name: 'Saved Regex Name' })
+    fireEvent.change(input, { target: { value: 'Last preset' } })
+    await act(async () => {
+      fireEvent.blur(input)
+      fireEvent.click(screen.getByRole('button', { name: 'Start New' }))
+    })
+    expect(stored[0].name).toBe('Last preset')
+    expect(screen.queryByText('Editing')).toBeNull()
+    expect(screen.getByText('Add a name, color or hotkey to save')).toBeVisible()
+  })
+
   it('keeps separate Waystone presets when the displayed tags collide or the tab changes', async () => {
     stored = []
     render(
@@ -116,6 +195,13 @@ describe('RegexGenerator saved presets', () => {
     await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
     fireEvent.change(screen.getByPlaceholderText('Paste your custom regex here'), { target: { value: 'rare|magic' } })
     await waitFor(() => expect(stored[0].regex).toBe('rare|magic'))
+    expect(screen.getByText('Editing')).toHaveTextContent('Editing Vendor rares')
+    expect(screen.queryByText('Add a name, color or hotkey to save')).toBeNull()
+    // Emptying the regex does not autosave, so the line goes away.
+    const output = screen.getByPlaceholderText('Paste your custom regex here')
+    fireEvent.change(output, { target: { value: '' } })
+    expect(screen.queryByText('Editing')).toBeNull()
+    fireEvent.change(output, { target: { value: 'rare|magic' } })
     expect(stored[0].favorite).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: 'Remove from favourites' }))
     await screen.findByRole('button', { name: 'Add to favourites' })
@@ -136,7 +222,7 @@ describe('RegexGenerator saved presets', () => {
     const chip = (await screen.findByText('Vendor rares')).closest('[role="button"]') as HTMLElement
     fireEvent.click(within(chip).getByRole('button', { name: 'Duplicate preset' }))
 
-    await screen.findByText('Vendor rares copy')
+    expect(await screen.findByText('Editing')).toHaveTextContent('Editing Vendor rares copy')
     const copy = stored.find((p) => p.name === 'Vendor rares copy')
     expect(copy).toBeDefined()
     expect(copy?.id).not.toBe('orig')

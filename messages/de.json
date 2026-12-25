@@ -1,5 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "regex_copy_failed": "Kopieren fehlgeschlagen. Text markieren und manuell kopieren.",
+  "regex_over_limit": "Zu lang",
+  "regex_editing": "Bearbeitet:",
+  "regex_save_help": "Zum Speichern Name, Farbe oder Tastenkürzel festlegen",
+  "hotkey_unset": "Kein Tastenkürzel",
+  "hotkey_record_prompt": "Gewünschte Tastenkombination drücken…",
+  "hotkey_clear_binding": "Tastenkürzel entfernen",
   "common_change": "Ändern",
   "common_custom": "Benutzerdefiniert",
   "tray_current_game": "Aktuelles Spiel: PoE{game}",

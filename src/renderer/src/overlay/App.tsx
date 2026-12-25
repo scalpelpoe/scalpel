@@ -1082,7 +1082,15 @@ export default function App(): JSX.Element {
                   // hydrates with the PoE1 default, locking in the wrong namespace.
                   // Also gate on settings so the hotkey bind row has live data.
                   <div className="flex-col flex-1 min-h-0" style={{ display: view === 'regex' ? 'flex' : 'none' }}>
-                    <RegexTool settings={settings} update={updateSetting} tryHotkey={regexTryHotkey} />
+                    <RegexTool
+                      // Mounts hidden before the game attaches, so wait for the real height.
+                      initialSaveOpen={
+                        gameBounds && view === 'regex' ? layout.maxHeight > 720 * (settings.fontScale ?? 1) : undefined
+                      }
+                      settings={settings}
+                      update={updateSetting}
+                      tryHotkey={regexTryHotkey}
+                    />
                   </div>
                 )}
                 {view === 'audit' && overlayData && overlayData.matches.length > 0 && (

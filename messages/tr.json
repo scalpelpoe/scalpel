@@ -1,5 +1,12 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
+  "regex_copy_failed": "Kopyalanamadı. Metni seçip elle kopyalayın.",
+  "regex_over_limit": "Sınır aşıldı",
+  "regex_editing": "Düzenleniyor:",
+  "regex_save_help": "Kaydetmek için ad, renk veya kısayol ekleyin",
+  "hotkey_unset": "Kısayol ayarlanmadı",
+  "hotkey_record_prompt": "İstediğiniz tuşlara basın…",
+  "hotkey_clear_binding": "Kısayolu temizle",
   "common_change": "Değiştir",
   "common_custom": "Özel",
   "tray_current_game": "Mevcut Oyun: PoE{game}",
