@@ -1,4 +1,5 @@
 import type { AppSettings, ProfileSettingKey, ProfileSettingValue, RuntimeSettings } from '@shared/types'
+import { SCALPEL_TRADE_STORE_URL } from '@shared/endpoints'
 import { HotkeyField } from '../primitives/HotkeyField'
 import type { HotkeySlot } from '../primitives/hotkey-collisions'
 import { narrowScopeForCrossGameConflict } from '../primitives/hotkey-collisions'
@@ -7,6 +8,8 @@ import { resetRegexRemotePositions } from '../../shared/platform/api/regex'
 import { usePoeVersion } from '../../shared/poe-version-context'
 import cheatSheetsArt from '../../assets/extra-features/cheat.png'
 import regexRemoteArt from '../../assets/extra-features/remote.png'
+import streamArt from '../../assets/extra-features/stream.png'
+import tradeArt from '../../assets/extra-features/trade.png'
 import whiteboardArt from '../../assets/extra-features/whiteboard.png'
 import pluginsArt from '../../assets/extra-features/Plugin.png'
 import { m } from '@shared/paraglide/messages.js'
@@ -73,10 +76,51 @@ export function ExtraFeaturesPanel({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
         <h2 className="section-title">{m.extras_heading()}</h2>
       </div>
+
+      <FeatureCard
+        icon={<img src={pluginsArt} alt="" className="w-full h-full object-cover rounded" />}
+        title={m.extras_plugins_title()}
+        blurb={m.extras_plugins_blurb()}
+        bgArt={pluginsArt}
+      >
+        <CardLink label={m.extras_plugins_link()} onClick={() => onOpenSettingsTab('plugins')} />
+      </FeatureCard>
+
+      <FeatureCard
+        icon={<img src={tradeArt} alt="" className="w-full h-full object-cover rounded" />}
+        title={m.extras_trade_title()}
+        blurb={m.extras_trade_blurb()}
+        bgArt={tradeArt}
+      >
+        <CardLink label={m.extras_trade_link()} onClick={() => window.api.openExternal(SCALPEL_TRADE_STORE_URL)} />
+      </FeatureCard>
+
+      <FeatureCard
+        icon={<img src={streamArt} alt="" className="w-full h-full object-cover rounded" />}
+        title={m.extras_stream_title()}
+        blurb={m.extras_stream_blurb()}
+        bgArt={streamArt}
+      >
+        {/* The Stream settings tab only exists while Scalpel is on PoE2. */}
+        {currentGame === 2 ? (
+          <CardLink label={m.extras_stream_link()} onClick={() => onOpenSettingsTab('stream')} />
+        ) : (
+          <span className="text-[11px] text-text-dim self-end px-3 py-1.5">{m.extras_stream_poe2_only()}</span>
+        )}
+      </FeatureCard>
+
+      <FeatureCard
+        icon={<img src={whiteboardArt} alt="" className="w-full h-full object-cover rounded" />}
+        title={m.extras_whiteboard_title()}
+        blurb={m.extras_whiteboard_blurb()}
+        bgArt={whiteboardArt}
+      >
+        <HotkeyField value={macroHotkey('toggleWhiteboard')} onChange={(h) => setMacroHotkey('toggleWhiteboard', h)} />
+      </FeatureCard>
 
       <FeatureCard
         icon={<img src={cheatSheetsArt} alt="" className="w-full h-full object-cover rounded" />}
@@ -108,31 +152,13 @@ export function ExtraFeaturesPanel({
         />
         <button
           onClick={() => resetRegexRemotePositions()}
-          className="btn-ghost text-[11px] text-text-dim hover:text-text self-start px-3 py-1.5"
+          className="btn-ghost text-[11px] text-text-dim hover:text-text self-end px-3 py-1.5"
         >
           {m.extras_reset_pads()}
         </button>
       </FeatureCard>
 
-      <FeatureCard
-        icon={<img src={whiteboardArt} alt="" className="w-full h-full object-cover rounded" />}
-        title={m.extras_whiteboard_title()}
-        blurb={m.extras_whiteboard_blurb()}
-        bgArt={whiteboardArt}
-      >
-        <HotkeyField value={macroHotkey('toggleWhiteboard')} onChange={(h) => setMacroHotkey('toggleWhiteboard', h)} />
-      </FeatureCard>
-
-      <FeatureCard
-        icon={<img src={pluginsArt} alt="" className="w-full h-full object-cover rounded" />}
-        title={m.extras_plugins_title()}
-        blurb={m.extras_plugins_blurb()}
-        bgArt={pluginsArt}
-      >
-        <CardLink label={m.extras_plugins_link()} onClick={() => onOpenSettingsTab('plugins')} />
-      </FeatureCard>
-
-      <div className="bg-white/[0.04] rounded px-3 py-2 flex items-center justify-start gap-2">
+      <div className="bg-bg-card rounded px-3 py-2 flex items-center justify-start gap-2">
         <button onClick={onHideTab} className="text-[11px] text-text-dim px-3 py-1.5">
           {m.extras_hide_tab()}
         </button>
@@ -142,15 +168,7 @@ export function ExtraFeaturesPanel({
   )
 }
 
-function FeatureCard({
-  icon,
-  title,
-  blurb,
-  bgArt,
-  bgArtOpacity = 0.34,
-  bgMaskImage = 'linear-gradient(to right, black 0%, black 33%, transparent 75%)',
-  children,
-}: {
+type FeatureCardProps = {
   icon: React.ReactNode
   title: string
   blurb: string
@@ -161,9 +179,19 @@ function FeatureCard({
   bgArtOpacity?: number
   bgMaskImage?: string
   children: React.ReactNode
-}): JSX.Element {
+}
+
+function FeatureCard({
+  icon,
+  title,
+  blurb,
+  bgArt,
+  bgArtOpacity = 0.34,
+  bgMaskImage = 'linear-gradient(to right, black 0%, black 33%, transparent 75%)',
+  children,
+}: FeatureCardProps): JSX.Element {
   return (
-    <div data-feature-card className="relative overflow-hidden bg-white/[0.04] rounded p-3 flex flex-col gap-2.5">
+    <div data-feature-card className="relative overflow-hidden bg-bg-card rounded p-3 flex flex-col gap-2.5">
       {bgArt && (
         <img
           src={bgArt}
@@ -194,7 +222,7 @@ function FeatureCard({
 
 function CardLink({ label, onClick }: { label: string; onClick: () => void }): JSX.Element {
   return (
-    <button onClick={onClick} className="text-[11px] text-accent self-start px-3 py-1.5">
+    <button onClick={onClick} className="text-[11px] text-accent self-end px-3 py-1.5">
       {label}
     </button>
   )

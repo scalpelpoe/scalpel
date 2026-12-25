@@ -79,6 +79,10 @@ export const POE_NINJA_EXCHANGE_DETAILS: Record<1 | 2, string> = {
 /** Scalpel's website (download, FAQ). Linked from the trade extension's "connect Scalpel" slot. */
 export const SCALPEL_SITE_URL = 'https://scalpel.fourth.party'
 
+/** Scalpel Trade browser extension on the Chrome Web Store (also installs in Edge). */
+export const SCALPEL_TRADE_STORE_URL =
+  'https://chromewebstore.google.com/detail/scalpel-trade/cmfpimncnhihbfadlhibckbkoalohhna'
+
 /** Scalpel's GitHub repo home. Base for the release/issue URLs below and the
  *  Support Development link in Settings. */
 export const GITHUB_REPO_URL = 'https://github.com/scalpelpoe/scalpel'
