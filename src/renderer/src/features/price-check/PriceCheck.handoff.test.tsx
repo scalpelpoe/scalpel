@@ -66,7 +66,7 @@ const FILTERS: StatFilter[] = [
 ]
 
 /** The preload's surface, stubbed the way .storybook/preview.tsx does: no-ops plus the few calls that need data. */
-function stubApi() {
+function stubApi(settings: { tradeKeepUncheckedVisible?: boolean; tradeNeverAutoSearch?: boolean } = {}) {
   const noop = () => {}
   const api = {
     onRateLimit: () => noop,
@@ -76,7 +76,7 @@ function stubApi() {
     bulkExchange: vi.fn(),
     exchangeDetails: async () => null,
     uniqueTracker: async () => null,
-    getSettings: async () => ({ activeProfile: { league: 'Standard' } }),
+    getSettings: async () => ({ activeProfile: { league: 'Standard' }, ...settings }),
     tradeSearch: vi.fn(
       async (): Promise<{
         total: number
@@ -102,12 +102,13 @@ function stubApi() {
   return api
 }
 
-function renderPriceCheck(statFilters = FILTERS) {
+function renderPriceCheck(statFilters = FILTERS, searchOnHover?: boolean) {
   return render(
     <PoeVersionProvider version={1}>
       <PriceCheck
         item={ITEM}
         statFilters={statFilters}
+        searchOnHover={searchOnHover}
         league="Standard"
         poeVersion={1}
         sessionId={1}
@@ -125,68 +126,53 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('PriceCheck section chevrons', () => {
-  it('keeps active filters in a collapsed section across a search and a reopen', async () => {
-    const api = stubApi()
-    renderPriceCheck()
-    await screen.findByRole('button', { name: 'Open in Trade' })
-    const label = () => screen.getByRole('button', { name: /^Explicits/ })
-    expect(label().getAttribute('aria-expanded')).toBe('true')
-
-    fireEvent.click(label())
-    expect(label().getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText('+80 to maximum Life')).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: /^Search/ }))
-    await act(async () => {})
-    const sent = api.tradeSearch.mock.calls.at(-1) as unknown as [unknown, StatFilter[]]
-    expect(sent[1].map((f) => f.enabled)).toEqual([true, true])
-    expect(label()).toHaveTextContent('2')
-
-    fireEvent.click(label())
-    expect(screen.getByRole('checkbox', { name: '+80 to maximum Life' })).toBeChecked()
-  })
-
-  it('clears only the named section and returns focus to its disclosure', async () => {
+describe('PriceCheck section clearing', () => {
+  it('unchecks only its section, leaving rows in place until the next search', async () => {
     const api = stubApi()
     const rune = { ...FILTERS[0], id: 'rune.res', text: 'Cold Resistance', type: 'rune' }
     renderPriceCheck([...FILTERS, rune])
     await screen.findByRole('button', { name: 'Open in Trade' })
-    const label = screen.getByRole('button', { name: /^Explicits/ })
-    fireEvent.click(label)
-    const clear = screen.getByRole('button', { name: 'Clear Explicits' })
+    const clear = screen.getByRole('button', { name: 'Uncheck all in Explicits' })
     clear.focus()
     fireEvent.click(clear)
-    expect(label).toHaveFocus()
-    expect(label).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('button', { name: 'Clear Explicits' })).toBeNull()
+    expect(screen.getByText('Explicits')).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Uncheck all in Explicits' })).toBeNull()
+    expect(screen.getByRole('checkbox', { name: FILTERS[0].text })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: FILTERS[1].text })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: rune.text })).toBeChecked()
-    fireEvent.click(screen.getByText('Search Again'))
-    await act(async () => {})
+    expect(api.tradeSearch).toHaveBeenCalledOnce()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search Again' }))
+    await screen.findByRole('button', { name: 'Open in Trade' })
     const sent = api.tradeSearch.mock.calls.at(-1) as unknown as [unknown, StatFilter[]]
     expect(sent[1].map((f) => f.enabled)).toEqual([false, false, true])
-    fireEvent.click(label)
-    expect(screen.getByRole('checkbox', { name: '+80 to maximum Life' })).not.toBeChecked()
-  })
-
-  it('reveals collapsed sections through the more filters button without changing selections', async () => {
-    stubApi()
-    renderPriceCheck()
-    await screen.findByRole('button', { name: 'Open in Trade' })
-    fireEvent.click(screen.getByRole('button', { name: /^Explicits/ }))
+    expect(screen.queryByText('Explicits')).toBeNull()
+    expect(screen.queryByText(FILTERS[0].text)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '2 more filters', expanded: false }))
-    expect(screen.getByRole('checkbox', { name: '+80 to maximum Life' })).toBeChecked()
-    expect(screen.getByRole('button', { name: /^Explicits/ }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('checkbox', { name: FILTERS[0].text })).not.toBeChecked()
+    fireEvent.click(screen.getByRole('checkbox', { name: FILTERS[0].text }))
+    expect(screen.getByRole('button', { name: 'Uncheck all in Explicits' })).toBeVisible()
   })
 
-  it('reopens a collapsed section when Reset ticks its rows', async () => {
+  it('keeps cleared rows visible after searching when the player has requested it', async () => {
+    stubApi({ tradeKeepUncheckedVisible: true })
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.click(screen.getByRole('button', { name: 'Uncheck all in Explicits' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search Again' }))
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    expect(screen.getByRole('checkbox', { name: FILTERS[0].text })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: FILTERS[1].text })).not.toBeChecked()
+  })
+
+  it('restores a cleared section on Reset', async () => {
     stubApi()
     renderPriceCheck()
     await screen.findByRole('button', { name: 'Open in Trade' })
-    fireEvent.click(screen.getByRole('button', { name: /^Explicits/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Clear Explicits' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Uncheck all in Explicits' }))
     fireEvent.click(screen.getByText('Reset'))
-    expect(screen.getByText('+80 to maximum Life').previousElementSibling?.textContent).toBe('\u2713')
+    expect(screen.getByRole('checkbox', { name: FILTERS[0].text })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Uncheck all in Explicits' })).toBeVisible()
   })
 })
 
@@ -224,13 +210,13 @@ describe('PriceCheck Reset', () => {
     expect(screen.getByText('+80 to maximum Life').previousElementSibling?.textContent).toBe('\u2713')
   })
 
-  it('reopens a collapsed section whose rows are unticked by default', async () => {
+  it('keeps a revealed section visible when its rows are unticked by default', async () => {
     stubApi()
     const rune = { ...FILTERS[0], id: 'rune.stat_res', text: '+12% to Cold Resistance', type: 'rune', enabled: false }
     renderPriceCheck([...FILTERS, rune])
     await screen.findByRole('button', { name: 'Open in Trade' })
     fireEvent.click(screen.getByText('1 more filter'))
-    fireEvent.click(screen.getByRole('button', { name: /^Runes/ }))
+    expect(screen.queryByRole('button', { name: 'Uncheck all in Runes' })).toBeNull()
     fireEvent.click(screen.getByText('+80 to maximum Life'))
     fireEvent.click(screen.getByText('Reset'))
     expect(screen.getByText('+12% to Cold Resistance')).not.toBeNull()
@@ -238,7 +224,36 @@ describe('PriceCheck Reset', () => {
 })
 
 describe('PriceCheck search lifecycle', () => {
-  it('waits for activation after edits and drops stale results and links after failure', async () => {
+  it('searches changed filters on hover by default, never an unchanged search', async () => {
+    const api = stubApi()
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    const again = screen.getByRole('button', { name: 'Search Again' })
+    fireEvent.mouseEnter(again)
+    expect(api.tradeSearch).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByText(FILTERS[0].text))
+    fireEvent.mouseEnter(again)
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.mouseEnter(again)
+    expect(api.tradeSearch).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits for the first manual search even when hover is on', async () => {
+    const api = stubApi({ tradeNeverAutoSearch: true })
+    renderPriceCheck(FILTERS, true)
+    await act(async () => {})
+    const search = screen.getByRole('button', { name: 'Search Trade' })
+    fireEvent.mouseEnter(search)
+    expect(api.tradeSearch).not.toHaveBeenCalled()
+    fireEvent.click(search)
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.click(screen.getByText(FILTERS[0].text))
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Search Again' }))
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    expect(api.tradeSearch).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits for activation with hover off and drops stale results and links after failure', async () => {
     const api = stubApi()
     api.tradeSearch
       .mockResolvedValueOnce({
@@ -256,7 +271,7 @@ describe('PriceCheck search lifecycle', () => {
         ],
       })
       .mockRejectedValueOnce(new Error('Trade unavailable'))
-    renderPriceCheck()
+    renderPriceCheck(FILTERS, false)
     await screen.findByText('Original seller')
     fireEvent.click(screen.getByText('+80 to maximum Life'))
     const again = screen.getByRole('button', { name: 'Search Again' })

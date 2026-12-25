@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Down, Right } from '@icon-park/react'
+import { CloseSmall } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { zebraRowBg } from '../../shared/utils'
 import { isItemChip } from './stat-ranges'
@@ -84,64 +84,52 @@ export const LABELED_LIST_STYLE = {
   background: `linear-gradient(transparent ${LINE_TOP}, rgba(0,0,0,0.2) ${LINE_TOP})`,
 }
 
-/** A thin line with the section name and its collapse chevron breaking it near the left
- *  edge. The background switches from the row above's stripe to the row below's exactly
- *  at the line. `above` / `below` are null where no row touches the label. */
+/** Clearing changes the selection. The regular search snapshot controls when rows disappear. */
 export function SectionLabel({
   section,
-  above,
-  below,
-  collapsed,
-  activeCount,
+  rowIdx,
+  active,
   onClear,
-  onToggle,
 }: {
   section: StatSection
-  above: number | null
-  below: number | null
-  collapsed: boolean
-  activeCount: number
+  rowIdx: number
+  active: boolean
   onClear: () => void
-  onToggle: () => void
 }): JSX.Element {
-  const stripe = (row: number | null): string => (row == null ? 'transparent' : zebraRowBg(row))
-  const disclosure = useRef<HTMLButtonElement>(null)
-  const Chevron = collapsed ? Right : Down
+  const heading = useRef<HTMLSpanElement>(null)
+  const label = LABELS[section]()
+  const clear = m.price_check_clear_section({ section: label })
+  const above = rowIdx === 0 ? 'transparent' : zebraRowBg(rowIdx - 1)
   return (
     <div
-      className="flex items-center gap-1.5 min-h-6 select-none"
-      style={{ background: `linear-gradient(${stripe(above)} ${LINE_TOP}, ${stripe(below)} ${LINE_TOP})` }}
+      className="flex items-center gap-1 min-h-6 pl-2 select-none"
+      style={{ background: `linear-gradient(${above} ${LINE_TOP}, ${zebraRowBg(rowIdx)} ${LINE_TOP})` }}
     >
-      <span className="h-px w-1.5 bg-white/15" />
-      <button
-        ref={disclosure}
-        type="button"
-        aria-expanded={!collapsed}
-        onClick={onToggle}
-        className="flex items-center flex-wrap min-w-0 break-words min-h-6 gap-1 px-1 py-0 bg-transparent text-[12px] font-semibold uppercase tracking-wider text-text-dim hover:text-text"
-      >
-        {LABELS[section]()}
-        {collapsed && activeCount > 0 && (
-          <span className="normal-case tracking-normal text-accent">
-            {m.price_check_active_count({ count: activeCount })}
-          </span>
-        )}
-        <Chevron size={9} theme="outline" fill="currentColor" className="flex" />
-      </button>
-      <span className="h-px flex-1 bg-white/15" />
-      {activeCount > 0 && (
+      {active ? (
         <button
           type="button"
-          className="min-h-6 shrink-0 mr-2 px-2 py-0 bg-transparent text-[12px] text-text-dim hover:text-text"
-          aria-label={m.price_check_clear_section({ section: LABELS[section]() })}
+          className="size-6 min-h-[1em] min-w-[1em] shrink-0 grid place-items-center p-0 text-[18px] bg-transparent text-text-dim hover:text-text"
+          aria-label={clear}
+          title={clear}
           onClick={() => {
-            disclosure.current?.focus({ preventScroll: true })
+            // The button disappears once its last checked row is cleared.
+            heading.current?.focus({ preventScroll: true })
             onClear()
           }}
         >
-          {m.price_check_clear()}
+          <CloseSmall size="1em" theme="outline" fill="currentColor" className="flex" aria-hidden />
         </button>
+      ) : (
+        <span className="h-px w-6 min-w-[1em] shrink-0 text-[18px] bg-white/15" />
       )}
+      <span
+        ref={heading}
+        tabIndex={-1}
+        className="min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider text-text-dim"
+      >
+        {label}
+      </span>
+      <span className="h-px flex-1 bg-white/15" />
     </div>
   )
 }

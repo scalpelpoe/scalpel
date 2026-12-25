@@ -163,6 +163,11 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           onChange={(val) => update('tradeNeverAutoSearch', val)}
         />
         <SettingToggleBox
+          label={m.settings_pc_search_on_hover()}
+          checked={settings.tradeSearchOnHover ?? true}
+          onChange={(val) => update('tradeSearchOnHover', val)}
+        />
+        <SettingToggleBox
           label={m.settings_pc_keep_unchecked()}
           checked={settings.tradeKeepUncheckedVisible ?? false}
           onChange={(val) => update('tradeKeepUncheckedVisible', val)}

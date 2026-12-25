@@ -35,6 +35,24 @@ beforeEach(() => {
   }
 })
 
+describe('PriceCheckTab search triggers', () => {
+  it('defaults repeat searches on hover to on, independently of the opening search', async () => {
+    await renderTab({ tradeNeverAutoSearch: true })
+    const hover = toggle('Search again on hover')
+    expect(hover).toHaveTextContent('Yes')
+    fireEvent.click(hover)
+    expect(update).toHaveBeenCalledExactlyOnceWith('tradeSearchOnHover', false)
+  })
+
+  it('honours a saved hover opt-out', async () => {
+    await renderTab({ tradeSearchOnHover: false })
+    const hover = screen.getByRole('button', { name: 'Search again on hover', pressed: false })
+    expect(hover).toHaveTextContent('No')
+    fireEvent.keyDown(hover, { key: ' ' })
+    expect(update).toHaveBeenCalledExactlyOnceWith('tradeSearchOnHover', true)
+  })
+})
+
 describe('PriceCheckTab Firefox installs', () => {
   const [a, b] = ['5ca1be1f', '6db2cf20'].map((s) => `moz-extension://${s}-0000-4000-8000-00000000f1fe`)
 
