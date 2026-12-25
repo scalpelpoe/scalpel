@@ -36,6 +36,7 @@ import type { AppSettings, RegexPreset, RegexPresetTag, RuntimeSettings } from '
 import type { HotkeySlot } from '../../components/primitives/hotkey-collisions'
 
 interface Props {
+  initialSaveOpen?: boolean
   settings: RuntimeSettings
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
   tryHotkey: (hotkey: string, slot: HotkeySlot) => boolean
@@ -69,7 +70,7 @@ const GENERATORS_POE2 = [
   { key: 'custom', label: () => m.regex_tab_custom() },
 ] as const
 
-export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Element {
+export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen = true }: Props): JSX.Element {
   // Move legacy unsuffixed regex-tool keys into the poe1: namespace before any
   // child component reads from localStorage. Idempotent + module-flagged.
   ensureLegacyRegexKeysMigrated()
@@ -97,10 +98,9 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
 
   const [presetName, setPresetName] = useState('')
   const [presets, setPresets] = useState<RegexPreset[]>([])
-  const [copied, setCopied] = useState(false)
-  // Save/Load panels persist their open state. Save defaults open so new users discover
-  // preset saving; once they collapse it (or open Load) the choice sticks across launches.
-  const [saveOpen, setSaveOpen] = usePersistedBool(key('saveOpen'), true)
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
+  // A short panel starts on the filters. An explicit choice still wins on reopen.
+  const [saveOpen, setSaveOpen] = usePersistedBool(key('saveOpen'), initialSaveOpen)
   const [loadOpen, setLoadOpen] = usePersistedBool(key('loadOpen'), false)
   /** Active save target. When set, Save updates this preset id instead of dedup-or-creating;
    *  null means "create new". Saves keep it set so further edits keep updating. */
@@ -206,12 +206,16 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
 
   const isOverLimit = regex.length > maxLength
 
+  const editingPreset = presets.find((preset) => preset.id === editingPresetId)
+  const copyRequest = useRef(0)
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
+    setCopyStatus('idle')
     return () => {
+      copyRequest.current++
       if (copiedTimer.current) clearTimeout(copiedTimer.current)
     }
-  }, [])
+  }, [regex])
 
   const autoSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -234,12 +238,19 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     }
   }, [regex, editingPresetId, presets])
 
-  const copyRegex = (): void => {
+  const copyRegex = async (): Promise<void> => {
     if (!regex) return
-    navigator.clipboard.writeText(regex)
-    setCopied(true)
+    const request = ++copyRequest.current
     if (copiedTimer.current) clearTimeout(copiedTimer.current)
-    copiedTimer.current = setTimeout(() => setCopied(false), 1500)
+    setCopyStatus('idle')
+    try {
+      await navigator.clipboard.writeText(regex)
+      if (request !== copyRequest.current) return
+      setCopyStatus('copied')
+      copiedTimer.current = setTimeout(() => setCopyStatus('idle'), 1500)
+    } catch {
+      if (request === copyRequest.current) setCopyStatus('failed')
+    }
   }
 
   const findMatchingPreset = (): RegexPreset | undefined =>
@@ -276,8 +287,11 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
     }
     const updated = await window.api.saveRegexPreset(preset)
     setPresets(updated)
-    setEditingPresetId(id)
-    pendingIdRef.current = null
+    // A name blur can finish after Start New or a switch to a different preset.
+    if (pendingIdRef.current === id) {
+      setEditingPresetId(id)
+      pendingIdRef.current = null
+    }
     return id
   }
 
@@ -309,6 +323,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
   const loadPreset = (preset: RegexPreset): void => {
     setPresetName(preset.name ?? '')
     setPresetColor(preset.color)
+    pendingIdRef.current = null
     setEditingPresetId(preset.id)
     const targetGenerator = (preset.generator ?? defaultGenerator) as GeneratorKey
     if (targetGenerator !== generator) _setGenerator(targetGenerator)
@@ -452,8 +467,8 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
       }}
     >
       <div className="flex flex-col gap-2">
-        <span className="text-[9px] text-text-dim font-semibold uppercase tracking-wider">
-          {m.regex_saved_name_label()}
+        <span className="text-[12px] text-text">
+          {editingPreset ? m.regex_saved_name_label() : m.regex_save_help()}
         </span>
         {/* Name + color row */}
         <div className="flex gap-2 items-center">
@@ -463,7 +478,7 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
             placeholder={m.regex_saved_name_placeholder()}
             value={presetName}
             onChange={(e) => setPresetName(e.target.value)}
-            className="flex-1 min-w-0 text-[11px] bg-black/30 rounded px-3 py-[6px] text-text outline-none"
+            className="flex-1 min-w-0 text-[13px] bg-black/30 rounded px-3 py-[6px] text-text outline-none"
             style={{ border: '1px solid rgba(0,0,0,0.3)' }}
             onFocus={(e) => {
               e.currentTarget.style.borderColor = 'rgba(0,0,0,0.5)'
@@ -576,18 +591,30 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
           <button
             onClick={(e) => {
               e.stopPropagation()
-              copyRegex()
+              void copyRegex()
             }}
             disabled={!regex}
             className="primary disabled:opacity-30 disabled:cursor-default"
           >
-            {copied ? m.regex_copied() : m.regex_copy()}
+            <span aria-live="polite">{copyStatus === 'copied' ? m.regex_copied() : m.regex_copy()}</span>
           </button>
         </div>
+        {copyStatus === 'failed' && (
+          <div role="alert" className="text-[13px] text-text mt-1">
+            {m.regex_copy_failed()}
+          </div>
+        )}
+        {editingPreset && (
+          <div role="status" className="mt-1 text-[12px] text-text break-words">
+            {m.regex_autosave_target({ name: editingPreset.name ?? presetName })}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-1 mt-1">
           <div className="flex justify-start items-center gap-1">
             <InfoChip size="sm">
-              <span className="text-text-dim">{regex ? m.regex_status_active() : m.regex_status_empty()}</span>
+              <span role="status" className="text-text text-[12px]">
+                {isOverLimit ? m.regex_over_limit() : regex ? m.regex_status_active() : m.regex_status_empty()}
+              </span>
             </InfoChip>
             {poeVersion === 2 && (
               <InfoChip size="sm" className="!px-[6px]">
@@ -631,23 +658,8 @@ export function RegexGenerator({ settings, update, tryHotkey }: Props): JSX.Elem
             </InfoChip>
           </div>
           <div className="flex justify-end">
-            <InfoChip size="sm" color={isOverLimit ? '#ef5350' : undefined} className="!pr-[3px]">
-              <span className="flex items-center gap-1.5">
-                {regex.length} / {maxLength}
-                <button
-                  onClick={clearAll}
-                  disabled={!regex}
-                  className="text-[9px] font-semibold text-accent border-none rounded-full cursor-pointer px-2 py-[2px] bg-white/[0.08] disabled:opacity-30 disabled:cursor-default"
-                  onMouseEnter={(e) => {
-                    if (!e.currentTarget.disabled) e.currentTarget.style.background = 'rgba(255,255,255,0.15)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.08)'
-                  }}
-                >
-                  {m.regex_clear()}
-                </button>
-              </span>
+            <InfoChip color={isOverLimit ? '#ef5350' : undefined}>
+              {regex.length} / {maxLength}
             </InfoChip>
           </div>
         </div>
