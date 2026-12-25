@@ -347,9 +347,6 @@ button.panel-resize-both.left-0 {
   flex: none;
   overflow: visible;
 }
-.compact-price .exchange-rate-chip:not(:hover) .exchange-rate-tooltip {
-  display: none !important;
-}
 /* Positioned so the badges' screen-reader text scrolls with its row. Otherwise
    it counts towards the workspace, which then gets a second scrollbar. */
 .regex-workspace > .overflow-y-auto {
@@ -750,9 +747,6 @@ body.dragging * {
 }
 
 .rate-limit-bar:hover .rate-limit-tooltip {
-  opacity: 1 !important;
-}
-.exchange-rate-chip:hover .exchange-rate-tooltip {
   opacity: 1 !important;
 }
 

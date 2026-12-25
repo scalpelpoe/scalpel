@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Down, Right } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { zebraRowBg } from '../../shared/utils'
@@ -61,17 +62,6 @@ export function uncheckSection(filters: StatFilter[], section: StatSection): Sta
   )
 }
 
-/** Drop collapsed sections that have a ticked row again (Reset, a preset chip, the
- *  warrant auto-narrowing), so an active filter is never hidden. Same set if none do. */
-export function reopenActiveSections(
-  collapsed: ReadonlySet<StatSection>,
-  filters: StatFilter[],
-): ReadonlySet<StatSection> {
-  const active = new Set(filters.filter((f) => f.enabled && !isItemChip(f)).map((f) => statSection(f.type)))
-  const next = [...collapsed].filter((section) => !active.has(section))
-  return next.length === collapsed.size ? collapsed : new Set(next)
-}
-
 const LABELS: Record<StatSection, () => string> = {
   defence: m.price_check_section_defence,
   weapon: m.price_check_section_weapon,
@@ -85,22 +75,13 @@ const LABELS: Record<StatSection, () => string> = {
   property: m.price_check_section_property,
 }
 
-// Distance from the label's top edge to its line: pt-1.5 (6px) plus half the 9px text.
-const LINE_TOP = 10
-// An unchecked StatFilterRow is drawn at 0.4 opacity, stripe included: 0.02 * 0.4.
-const FADED_STRIPE = 'rgba(255,255,255,0.008)'
+// Centre the divider on the 24px controls even with enlarged type.
+const LINE_TOP = 'max(12px, 0.75em)'
 
 /** List background when labels are on: it starts at the first label's line, so that
- *  line is the list's top edge. The margin absorbs the label's top padding. */
+ *  line is the list's top edge. */
 export const LABELED_LIST_STYLE = {
-  background: `linear-gradient(transparent ${LINE_TOP}px, rgba(0,0,0,0.2) ${LINE_TOP}px)`,
-  marginTop: -6,
-}
-
-/** A drawn row next to a label, with its position in the zebra striping. */
-export interface LabelNeighbor {
-  f: StatFilter
-  rowIdx: number
+  background: `linear-gradient(transparent ${LINE_TOP}, rgba(0,0,0,0.2) ${LINE_TOP})`,
 }
 
 /** A thin line with the section name and its collapse chevron breaking it near the left
@@ -110,37 +91,57 @@ export function SectionLabel({
   section,
   above,
   below,
-  fadeUnchecked,
   collapsed,
+  activeCount,
+  onClear,
   onToggle,
 }: {
   section: StatSection
-  above: LabelNeighbor | null
-  below: LabelNeighbor | null
-  fadeUnchecked: boolean
+  above: number | null
+  below: number | null
   collapsed: boolean
+  activeCount: number
+  onClear: () => void
   onToggle: () => void
 }): JSX.Element {
-  const stripe = (row: LabelNeighbor | null): string =>
-    row ? zebraRowBg(row.rowIdx, fadeUnchecked && !row.f.enabled ? FADED_STRIPE : undefined) : 'transparent'
+  const stripe = (row: number | null): string => (row == null ? 'transparent' : zebraRowBg(row))
+  const disclosure = useRef<HTMLButtonElement>(null)
   const Chevron = collapsed ? Right : Down
   return (
     <div
-      className="flex items-center gap-1.5 pt-1.5 pb-0.5 select-none"
-      style={{ background: `linear-gradient(${stripe(above)} ${LINE_TOP}px, ${stripe(below)} ${LINE_TOP}px)` }}
+      className="flex items-center gap-1.5 min-h-6 select-none"
+      style={{ background: `linear-gradient(${stripe(above)} ${LINE_TOP}, ${stripe(below)} ${LINE_TOP})` }}
     >
       <span className="h-px w-1.5 bg-white/15" />
-      {/* The ::before widens the click target without making the label taller. */}
       <button
+        ref={disclosure}
         type="button"
         aria-expanded={!collapsed}
         onClick={onToggle}
-        className="relative flex items-center gap-1 p-0 rounded-none bg-transparent hover:bg-transparent active:bg-transparent text-[9px] leading-none font-semibold uppercase tracking-wider text-text-dim hover:text-text before:absolute before:-inset-x-1.5 before:-top-1.5 before:-bottom-0.5 before:content-['']"
+        className="flex items-center flex-wrap min-w-0 break-words min-h-6 gap-1 px-1 py-0 bg-transparent text-[12px] font-semibold uppercase tracking-wider text-text-dim hover:text-text"
       >
         {LABELS[section]()}
+        {collapsed && activeCount > 0 && (
+          <span className="normal-case tracking-normal text-accent">
+            {m.price_check_active_count({ count: activeCount })}
+          </span>
+        )}
         <Chevron size={9} theme="outline" fill="currentColor" className="flex" />
       </button>
       <span className="h-px flex-1 bg-white/15" />
+      {activeCount > 0 && (
+        <button
+          type="button"
+          className="min-h-6 shrink-0 mr-2 px-2 py-0 bg-transparent text-[12px] text-text-dim hover:text-text"
+          aria-label={m.price_check_clear_section({ section: LABELS[section]() })}
+          onClick={() => {
+            disclosure.current?.focus({ preventScroll: true })
+            onClear()
+          }}
+        >
+          {m.price_check_clear()}
+        </button>
+      )}
     </div>
   )
 }
