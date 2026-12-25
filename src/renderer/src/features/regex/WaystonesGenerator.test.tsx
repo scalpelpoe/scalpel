@@ -67,6 +67,44 @@ describe('Waystone modifier lists', () => {
     vi.useRealTimers()
   })
 
+  it('keeps selection separate from the roll editor and restores focus after a keyboard edit', () => {
+    openWaystones()
+    click('Avoid')
+    expect(screen.getByRole('button', { name: 'Avoid', pressed: true })).toBeVisible()
+    const name = /increased Monster Damage/
+    const checkbox = screen.getByRole('checkbox', { name, checked: false })
+    fireEvent.click(checkbox)
+    const editor = screen.getByRole('button', { name: /increased Monster Damage.*5-24/ })
+    fireEvent.keyDown(editor, { key: 'Enter' })
+    const field = screen.getByRole('spinbutton', { name })
+    expect(field).toHaveFocus()
+    fireEvent.change(field, { target: { value: '17' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(editor).toHaveFocus()
+    expect(editor).toHaveTextContent('17')
+    expect(checkbox).toBeChecked()
+  })
+
+  it('labels the qualifiers, accepts zero revives, clamps tiers and cancels edits with Escape', () => {
+    openWaystones()
+    const normal = screen.getByRole('checkbox', { name: 'Normal' })
+    fireEvent.click(normal)
+    expect(normal).toBeChecked()
+    const edit = (name: string, value: string, key = 'Enter') => {
+      const editor = screen.getByRole('button', { name: new RegExp(name) })
+      fireEvent.keyDown(editor, { key: ' ' })
+      const field = screen.getByRole('spinbutton', { name })
+      fireEvent.change(field, { target: { value } })
+      fireEvent.keyDown(field, { key })
+      expect(editor).toHaveFocus()
+      return editor
+    }
+    expect(edit('Max revives', '0')).toHaveTextContent('0')
+    expect(edit('Max revives', '4', 'Escape')).toHaveTextContent('0')
+    expect(edit('Max revives', '')).toHaveTextContent('6')
+    expect(edit('Min tier', '21')).toHaveTextContent('16')
+  })
+
   it('matches saved filters by their active rolls, mode and qualifiers regardless of tag text or selection order', () => {
     const { ref } = openWaystones()
     const saved = {

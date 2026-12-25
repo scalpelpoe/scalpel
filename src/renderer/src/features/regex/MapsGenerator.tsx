@@ -23,6 +23,7 @@ import {
   ROW_LABEL_CLASS,
   TAB_COLORS,
   RegexCheckbox,
+  ToggleRow,
   loadSet,
   loadStorage,
   useRegexKey,
@@ -574,6 +575,7 @@ function MapsGeneratorBody({
           return (
             <button
               key={t}
+              aria-pressed={isActive}
               onClick={() => setTab(t)}
               className={`flex-1 flex items-center justify-between px-3 text-[11px] py-[5px] border-none cursor-pointer transition-colors relative ${isActive ? 'regex-tab-active' : ''}`}
               style={{
@@ -742,6 +744,7 @@ function MapsGeneratorBody({
                     >
                       <span className={`${ROW_LABEL_CLASS} flex-1`}>{localizeQualifierLabel(q.id, q.label)}</span>
                       <ScrubInput
+                        label={localizeQualifierLabel(q.id, q.label)}
                         value={qualifiers[q.id] ?? null}
                         placeholder="--"
                         max={999}
@@ -798,10 +801,7 @@ function MapsGeneratorBody({
 }
 
 // ============================================================================
-// Map State group -- poe.re's rarity/corrupted/unidentified filters. Small local
-// row helpers modeled on WaystonesGenerator.tsx's ToggleRow, using this file's own
-// zebraRowBg striping (rather than an `alt` boolean) to match its neighboring
-// qualifier rows.
+// Map State group -- poe.re's rarity/corrupted/unidentified filters.
 // ============================================================================
 
 interface MapStateGroupProps {
@@ -859,19 +859,17 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
             onExclude={() => setMapState((prev) => ({ ...prev, corrupted: 'exclude' }))}
           />
           <ToggleRow
-            index={1}
             label={m.regex_maps_normal_maps()}
             checked={mapState.rarityNormal}
             onChange={() => setMapState((prev) => ({ ...prev, rarityNormal: !prev.rarityNormal }))}
           />
           <ToggleRow
-            index={2}
+            alt
             label={m.regex_maps_magic_maps()}
             checked={mapState.rarityMagic}
             onChange={() => setMapState((prev) => ({ ...prev, rarityMagic: !prev.rarityMagic }))}
           />
           <ToggleRow
-            index={3}
             label={m.regex_maps_rare_maps()}
             checked={mapState.rarityRare}
             onChange={() => setMapState((prev) => ({ ...prev, rarityRare: !prev.rarityRare }))}
@@ -909,29 +907,6 @@ function MapStateGroup({ mapState, setMapState, collapsed, setQualCollapsed }: M
   )
 }
 
-function ToggleRow({
-  index,
-  label,
-  checked,
-  onChange,
-}: {
-  index: number
-  label: string
-  checked: boolean
-  onChange: () => void
-}): JSX.Element {
-  return (
-    <div
-      className="flex items-center gap-2 px-3 py-[6px] cursor-pointer select-none"
-      style={{ background: zebraRowBg(index) }}
-      onClick={onChange}
-    >
-      <RegexCheckbox checked={checked} color={TAB_COLORS.qualifiers} />
-      <span className={`${ROW_LABEL_CLASS} flex-1`}>{label}</span>
-    </div>
-  )
-}
-
 function MapStateFilterRow({
   index,
   label,
@@ -953,10 +928,16 @@ function MapStateFilterRow({
 }): JSX.Element {
   return (
     <div className="flex flex-wrap items-center gap-2 px-3 py-[6px]" style={{ background: zebraRowBg(index) }}>
-      <div className="flex items-center gap-2 grow basis-[12em] cursor-pointer select-none" onClick={onToggle}>
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={active}
+        className="flex items-center gap-2 grow basis-[12em] select-none bg-transparent text-left p-0"
+        onClick={onToggle}
+      >
         <RegexCheckbox checked={active} color={TAB_COLORS.qualifiers} />
         <span className={ROW_LABEL_CLASS}>{label}</span>
-      </div>
+      </button>
       <div className="ml-auto flex flex-wrap gap-2">
         <FilterChip
           label={m.regex_maps_include()}
