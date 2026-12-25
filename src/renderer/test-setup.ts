@@ -1,8 +1,10 @@
-// Static import is required so the matcher type augmentation
-// (toBeInTheDocument et al) is visible to .test.tsx files at compile time.
-// jest-dom only patches `expect` matchers - no DOM access at import time -
-// so it's harmless to load in the node env that .test.ts files run under.
-import '@testing-library/jest-dom'
+// Type-only: makes the matcher augmentation (toBeInTheDocument et al) visible to
+// .test.tsx files at compile time without loading the package.
+import type {} from '@testing-library/jest-dom'
+
+// Loading jest-dom costs ~250ms per file on Windows, and most test files run in
+// the node env, where its DOM matchers have nothing to act on.
+if (typeof document !== 'undefined') await import('@testing-library/jest-dom')
 
 function installLocalStorageShim(): void {
   const store = new Map<string, string>()

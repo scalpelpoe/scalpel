@@ -12,7 +12,28 @@ on:
         type: boolean
 permissions:
   contents: write
+# Tests and builds run side by side; only the publish-* jobs touch the GitHub
+# Release. publish-win creates it, once the Windows tests and build have both
+# passed, and the Linux and Mac publish jobs append to it.
 jobs:
+  test-win:
+    if: ${{ github.event_name == 'push' }}
+    # Pinned for the same reason as release-win.
+    runs-on: windows-2022
+    strategy:
+      matrix:
+        shard: ['1/2', '2/2']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Python setuptools (needed by node-gyp)
+        run: pip install setuptools
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npx vitest run --shard=${{ matrix.shard }}
   release-win:
     if: ${{ github.event_name == 'push' }}
     # Pinned: windows-latest rotated to an image where node-gyp couldn't locate
@@ -29,32 +50,48 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
-      - name: Test
-        run: npm run test
       - name: Build
         run: npm run build
       - name: Pack ASAR
         run: node scripts/pack-asar.js
       - name: Build installer (no publish - we handle that separately)
         run: npx electron-builder --win --x64 --publish never
-      - name: Extract version
-        id: version
-        shell: bash
-        run: echo "version=$(node -p 'require("./package.json").version')" >>$GITHUB_OUTPUT
+      - name: Upload build for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: win
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          path: |
+            dist/v*/app.asar
+            dist/v*/app.asar.unpacked.zip
+            dist/v*/manifest.json
+            dist/Scalpel-Setup.exe
+            dist/Scalpel-Portable.zip
+  publish-win:
+    if: ${{ github.event_name == 'push' }}
+    needs: [test-win, release-win]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: win
+          path: dist
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, '-exp') }}
+          fail_on_unmatched_files: true
           files: |
-            dist/v${{ steps.version.outputs.version }}/app.asar
-            dist/v${{ steps.version.outputs.version }}/app.asar.unpacked.zip
-            dist/v${{ steps.version.outputs.version }}/manifest.json
+            dist/v*/app.asar
+            dist/v*/app.asar.unpacked.zip
+            dist/v*/manifest.json
             dist/Scalpel-Setup.exe
             dist/Scalpel-Portable.zip
   release-linux:
     if: ${{ github.event_name == 'push' }}
-    needs: release-win
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -82,21 +119,35 @@ jobs:
         run: npm run build
       - name: Build AppImage
         run: npx electron-builder --linux AppImage --x64 --publish never
-      - name: Extract version
-        id: version
-        run: echo "version=$(node -p 'require("./package.json").version')" >>$GITHUB_OUTPUT
+      - name: Upload build for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          path: dist/Scalpel.AppImage
+  publish-linux:
+    if: ${{ github.event_name == 'push' }}
+    # publish-win creates the release with notes; this appends the AppImage.
+    # softprops/action-gh-release upserts on tag.
+    needs: [release-linux, publish-win]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux
+          path: dist
       - name: Append AppImage to GitHub Release
-        # The Windows job creates the release with notes; this appends the
-        # AppImage artifact. softprops/action-gh-release upserts on tag.
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: false
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, '-exp') }}
+          fail_on_unmatched_files: true
           files: |
             dist/Scalpel.AppImage
   release-mac:
     if: ${{ github.event_name == 'push' }}
-    needs: release-win
     # Apple Silicon runner. Pinned like the others: `macos-latest` moves between
     # major versions.
     runs-on: macos-26
@@ -121,16 +172,34 @@ jobs:
         run: npx electron-builder --mac dmg --arm64 --publish never
       - name: Verify signature
         run: codesign --verify --deep --strict dist/mac-arm64/Scalpel.app
+      - name: Upload build for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+          path: dist/Scalpel-arm64.dmg
+  publish-mac:
+    if: ${{ github.event_name == 'push' }}
+    # Same as publish-linux: publish-win created the release.
+    needs: [release-mac, publish-win]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac
+          path: dist
       - name: Append DMG to GitHub Release
-        # Same as the Linux job: the Windows job created the release.
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: false
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, '-exp') }}
+          fail_on_unmatched_files: true
           files: |
             dist/Scalpel-arm64.dmg
   publish-aur:
-    needs: release-linux
+    needs: publish-linux
     if: ${{ github.event_name == 'push' && !contains(github.ref_name, 'alpha') && !contains(github.ref_name, 'beta') && !contains(github.ref_name, 'rc') && !contains(github.ref_name, '-exp') }}
     runs-on: ubuntu-latest
     container: archlinux:latest
