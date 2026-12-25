@@ -8,6 +8,7 @@ import {
   useRegexKey,
   ensureLegacyRegexKeysMigrated,
   usePersistedBool,
+  usePersistedStorage,
   usePersistedString,
 } from './mapmods-helpers'
 import poereIconTight from '../../assets/other/poere-logo-tight.svg'
@@ -36,6 +37,7 @@ import type { AppSettings, RegexPreset, RegexPresetTag, RuntimeSettings } from '
 import type { HotkeySlot } from '../../components/primitives/hotkey-collisions'
 
 interface Props {
+  /** Default for Save & Bind until the player opens or closes it. Undefined while the panel height is unknown. */
   initialSaveOpen?: boolean
   settings: RuntimeSettings
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
@@ -70,7 +72,7 @@ const GENERATORS_POE2 = [
   { key: 'custom', label: () => m.regex_tab_custom() },
 ] as const
 
-export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen = true }: Props): JSX.Element {
+export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }: Props): JSX.Element {
   // Move legacy unsuffixed regex-tool keys into the poe1: namespace before any
   // child component reads from localStorage. Idempotent + module-flagged.
   ensureLegacyRegexKeysMigrated()
@@ -99,8 +101,16 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen = 
   const [presetName, setPresetName] = useState('')
   const [presets, setPresets] = useState<RegexPreset[]>([])
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
-  // A short panel starts on the filters. An explicit choice still wins on reopen.
-  const [saveOpen, setSaveOpen] = usePersistedBool(key('saveOpen'), initialSaveOpen)
+  // A short panel starts on the filters. The first known default is kept so resizing
+  // the panel doesn't fold it. Only a real choice is stored, never the default.
+  const [defaultSaveOpen, setDefaultSaveOpen] = useState(initialSaveOpen)
+  if (defaultSaveOpen === undefined && initialSaveOpen !== undefined) setDefaultSaveOpen(initialSaveOpen)
+  const [saveChoice, setSaveOpen] = usePersistedStorage<boolean | null>(
+    key('saveOpen'),
+    () => loadStorage<boolean | null>(key('saveOpen'), null),
+    String,
+  )
+  const saveOpen = saveChoice ?? defaultSaveOpen ?? true
   const [loadOpen, setLoadOpen] = usePersistedBool(key('loadOpen'), false)
   /** Active save target. When set, Save updates this preset id instead of dedup-or-creating;
    *  null means "create new". Saves keep it set so further edits keep updating. */
@@ -467,9 +477,12 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen = 
       }}
     >
       <div className="flex flex-col gap-2">
-        <span className="text-[12px] text-text">
-          {editingPreset ? m.regex_saved_name_label() : m.regex_save_help()}
-        </span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+          <span className="text-[9px] text-text-dim font-semibold uppercase tracking-wider">
+            {m.regex_saved_name_label()}
+          </span>
+          {!editingPreset && <span className="text-[10px] text-text-dim">{m.regex_save_help()}</span>}
+        </div>
         {/* Name + color row */}
         <div className="flex gap-2 items-center">
           <input
@@ -604,13 +617,14 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen = 
             {m.regex_copy_failed()}
           </div>
         )}
-        {editingPreset && (
-          <div role="status" className="mt-1 text-[12px] text-text break-words">
-            {m.regex_autosave_target({ name: editingPreset.name ?? presetName })}
+        {/* Autosave skips an empty regex, so don't claim a target then. */}
+        {editingPreset && regex && (
+          <div role="status" title={editingPreset.name} className="mt-1 text-[10px] text-text-dim truncate">
+            {m.regex_editing()} <span className="text-accent">{editingPreset.name ?? presetName}</span>
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-1 mt-1">
-          <div className="flex justify-start items-center gap-1">
+          <div className="flex justify-start items-stretch gap-1">
             <InfoChip size="sm">
               <span role="status" className="text-text text-[12px]">
                 {isOverLimit ? m.regex_over_limit() : regex ? m.regex_status_active() : m.regex_status_empty()}

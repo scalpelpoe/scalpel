@@ -1082,7 +1082,10 @@ export default function App(): JSX.Element {
                   // Also gate on settings so the hotkey bind row has live data.
                   <div className="flex-col flex-1 min-h-0" style={{ display: view === 'regex' ? 'flex' : 'none' }}>
                     <RegexTool
-                      initialSaveOpen={layout.maxHeight > 720 * (settings.fontScale ?? 1)}
+                      // Mounts hidden before the game attaches, so wait for the real height.
+                      initialSaveOpen={
+                        gameBounds && view === 'regex' ? layout.maxHeight > 720 * (settings.fontScale ?? 1) : undefined
+                      }
                       settings={settings}
                       update={updateSetting}
                       tryHotkey={regexTryHotkey}
