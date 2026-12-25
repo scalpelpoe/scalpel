@@ -136,6 +136,7 @@ import { createTray, refreshTrayMenu } from './app/tray'
 import { startLiveServices } from './app/lifecycle'
 import { getOverlayAttachStrategy } from './experimental'
 import { relaunchApp } from './relaunch'
+import { applyGpuWorkaround } from './gpu-workaround'
 
 // ---- Linux display-server setup --------------------------------------------
 
@@ -208,6 +209,9 @@ const store = new Store<AppSettings>({
     onboardingCompleted: false,
   },
 })
+
+// Chromium only reads its switches before `ready`, so this can't move later.
+applyGpuWorkaround(store.get('disableGpuRasterization'))
 
 // Backfill defaults for keys added after initial release
 if (store.get('reloadOnSave') === undefined) store.set('reloadOnSave', true)

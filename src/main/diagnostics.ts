@@ -213,6 +213,7 @@ function settingsSummary(): Record<string, unknown> {
     filterDirConfigured: Boolean(profile?.filterDir),
     closeOnClickOutside: s.closeOnClickOutside,
     overlayScale: s.overlayScale,
+    disableGpuRasterization: s.disableGpuRasterization,
     openSide: s.openSide,
     stashScrollEnabled: s.stashScrollEnabled,
     stashScrollModifier: s.stashScrollModifier,

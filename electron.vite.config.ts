@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
 import pkg from './package.json'
+import { paraglideReload } from './scripts/paraglide-reload'
 
 const resolveAlias = {
   '@shared': resolve(__dirname, 'src/shared'),
@@ -34,7 +35,7 @@ export default defineConfig({
   },
   renderer: {
     resolve: { alias: resolveAlias },
-    plugins: [react()],
+    plugins: [react(), paraglideReload(resolve(__dirname, 'src/shared'))],
     // The renderer server also serves transparent, click-through game windows.
     // Keep hot reload and console errors without a full-screen panel over PoE.
     server: { hmr: { overlay: false } },

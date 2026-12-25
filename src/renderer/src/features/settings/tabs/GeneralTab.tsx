@@ -31,6 +31,7 @@ export function GeneralTab({
   const locale = useCurrentLocale()
   const [reportMessage, setReportMessage] = useState<string | null>(null)
   const [reporting, setReporting] = useState(false)
+  const [launchGpuFix] = useState(settings.disableGpuRasterization === true)
   const [simulateCrash, setSimulateCrash] = useState(false)
   const [debugLog, setDebugLog] = useState('')
   const loadDebugLog = (): void => {
@@ -348,6 +349,27 @@ export function GeneralTab({
           {reportMessage && <div className="text-[10px] text-text-dim break-all">{reportMessage}</div>}
         </div>
       </section>
+
+      {settings.platform === 'win32' && (
+        <>
+          <div className="settings-section-title mt-3">{m.settings_troubleshooting()}</div>
+          <div>
+            <SettingToggleBox
+              label={m.settings_black_screen_fix()}
+              checked={settings.disableGpuRasterization === true}
+              onChange={(val) => update('disableGpuRasterization', val)}
+              action={
+                (settings.disableGpuRasterization === true) !== launchGpuFix && (
+                  <button className="primary" onClick={() => window.api.restartApp()}>
+                    {m.common_restart()}
+                  </button>
+                )
+              }
+            />
+            <p className="text-[10px] text-text-dim mt-[6px]">{m.settings_black_screen_fix_hint()}</p>
+          </div>
+        </>
+      )}
 
       <section>
         <div className="settings-section-title mt-3">{m.settings_support_development()}</div>

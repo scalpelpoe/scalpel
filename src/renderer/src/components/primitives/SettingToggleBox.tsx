@@ -23,7 +23,7 @@ export function SettingToggleBox({
   inlineLabel?: boolean
   /** Inline variant only: a dim description under the label. */
   hint?: string
-  /** Inline variant only: a control shown left of the toggle. */
+  /** A control shown left of the toggle. */
   action?: ReactNode
   disabled?: boolean
 }): JSX.Element {
@@ -87,8 +87,13 @@ export function SettingToggleBox({
         aria-disabled={disabled || undefined}
       >
         <span className={disabled ? 'value dim' : 'value'}>{checked ? 'Yes' : 'No'}</span>
-        {/* Stop click bubbling so we don't fire onChange twice when the user clicks the toggle. */}
-        <div onClick={(e) => e.stopPropagation()}>
+        {/* Stop bubbling so the box doesn't also flip when the user clicks the toggle or uses the action. */}
+        <div
+          className="flex shrink-0 items-center gap-2"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          {action}
           <Toggle checked={checked} disabled={disabled} onChange={onChange} />
         </div>
       </div>

@@ -115,6 +115,9 @@ export interface AppSettings {
   lastProfileIdPoe1: string
   lastProfileIdPoe2: string
   startInTray: boolean
+  /** Windows only, read once at launch. Works around GPU drivers that paint the
+   *  transparent overlay opaque black over the game (#49). */
+  disableGpuRasterization?: boolean
   appWindowPosition?: { x: number; y: number }
   /** Per-plugin overlay window geometry, keyed by plugin id. Written when the
    *  user moves or resizes a plugin's overlay window, read back when the plugin

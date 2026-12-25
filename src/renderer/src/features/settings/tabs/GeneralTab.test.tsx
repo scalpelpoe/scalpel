@@ -50,10 +50,33 @@ beforeEach(() => {
     refreshLeagues: vi.fn(async () => ({})),
     getSettings: vi.fn(async () => makeSettings()),
     createBugReport: vi.fn(),
+    restartApp: vi.fn(),
   }
 })
 
 afterEach(() => vi.restoreAllMocks())
+
+describe('GeneralTab black screen fix', () => {
+  it('is only offered on Windows', () => {
+    const { show } = renderTab(makeSettings({ platform: 'linux' }))
+    expect(screen.queryByRole('button', { name: 'Black screen fix' })).not.toBeInTheDocument()
+    show(makeSettings({ platform: 'win32' }))
+    expect(screen.getByRole('button', { name: 'Black screen fix' })).toBeInTheDocument()
+  })
+
+  it('offers a restart once the value changes', () => {
+    const { show } = renderTab(makeSettings({ platform: 'win32' }))
+    expect(screen.queryByRole('button', { name: 'Restart' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Black screen fix' }))
+    expect(props.update).toHaveBeenCalledWith('disableGpuRasterization', true)
+
+    show(makeSettings({ platform: 'win32', disableGpuRasterization: true }))
+    props.update.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
+    expect(window.api.restartApp).toHaveBeenCalledOnce()
+    expect(props.update).not.toHaveBeenCalled()
+  })
+})
 
 describe('GeneralTab league row', () => {
   it('shows the active league when it is on the fetched list', async () => {
