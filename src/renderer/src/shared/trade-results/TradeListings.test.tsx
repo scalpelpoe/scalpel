@@ -140,6 +140,33 @@ describe('TradeListings modifier display', () => {
   })
 })
 
+describe('TradeListings item levels', () => {
+  afterEach(cleanup)
+
+  it.each([
+    [{ ilvl: 82, requiredLevel: 65 }, 'Steelmail Gauntlets (iLvl 82, Req. Level 65)'],
+    [{ ilvl: 82 }, 'Steelmail Gauntlets (iLvl 82)'],
+    [{ requiredLevel: 65 }, 'Steelmail Gauntlets (Req. Level 65)'],
+    [{}, 'Steelmail Gauntlets'],
+  ])('shows the levels a listing has: %o', (levels, expected) => {
+    render(
+      <TradeListings
+        listings={[{ ...LISTING, itemData: { name: 'Blood Fist', baseType: 'Steelmail Gauntlets', ...levels } }]}
+        expandedListing={LISTING.id}
+        setExpandedListing={() => {}}
+        total={1}
+        itemClass="Gloves"
+        itemName="Dusk Paw"
+        itemRarity="Rare"
+        priceChipMinWidth={64}
+        queryId="query-1"
+        league="Standard"
+      />,
+    )
+    expect(screen.getByText(/^Steelmail Gauntlets/).textContent?.trim()).toBe(expected)
+  })
+})
+
 describe('TradeListings socketed runes', () => {
   afterEach(cleanup)
 

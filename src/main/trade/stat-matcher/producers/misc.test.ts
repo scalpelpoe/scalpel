@@ -86,10 +86,10 @@ describe('buildMiscFilters level requirement row (#570)', () => {
     })
   })
 
-  it.each([1, 2])('PoE%i includes the cap level (48) and excludes one above it', (version) => {
+  it.each([1, 2])('PoE%i ticks the row at the cap level (48) and leaves it unticked above', (version) => {
     setPoeVersion(version as 1 | 2)
-    expect(reqLevelRow({ requiredLevel: 48 })).toBeDefined()
-    expect(reqLevelRow({ requiredLevel: 49 })).toBeUndefined()
+    expect(reqLevelRow({ requiredLevel: 48 })).toMatchObject({ max: 48, enabled: true })
+    expect(reqLevelRow({ requiredLevel: 49 })).toMatchObject({ min: null, max: 49, enabled: false })
   })
 
   it.each([
@@ -118,11 +118,16 @@ describe('buildMiscFilters level requirement row (#570)', () => {
     expect(reqLevelRow({ requiredLevel: 45 })).toMatchObject({ max: 45, enabled: true })
   })
 
-  it('is rares only', () => {
+  it('offers the row unticked on normal and magic gear', () => {
     setPoeVersion(1)
-    for (const rarity of ['Normal', 'Magic', 'Unique']) {
-      expect(reqLevelRow({ rarity })).toBeUndefined()
+    for (const rarity of ['Normal', 'Magic']) {
+      expect(reqLevelRow({ rarity })).toMatchObject({ max: 40, enabled: false })
     }
+  })
+
+  it('skips uniques, which search by name', () => {
+    setPoeVersion(1)
+    expect(reqLevelRow({ rarity: 'Unique' })).toBeUndefined()
   })
 
   it('skips jewels and flasks, whose requirement comes from the base', () => {

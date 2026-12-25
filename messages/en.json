@@ -911,6 +911,7 @@
   "trade_better_roll": "Better roll than your item ({value})",
   "trade_worse_roll": "Worse roll than your item ({value})",
   "trade_ilvl": "iLvl {level}",
+  "trade_required_level": "Req. Level {level}",
   "trade_memory_strands": "Memory Strands:",
   "trade_intangibility": "Intangibility:",
   "trade_stored_experience": "Stored Experience:",

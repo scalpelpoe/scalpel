@@ -911,6 +911,7 @@
   "trade_better_roll": "Eşyanızdaki değerden ({value}) daha iyi",
   "trade_worse_roll": "Eşyanızdaki değerden ({value}) daha kötü",
   "trade_ilvl": "Eşya Sv {level}",
+  "trade_required_level": "Gerekli Sv {level}",
   "trade_memory_strands": "Hafıza İplikleri:",
   "trade_intangibility": "Soyutluk:",
   "trade_stored_experience": "Depolanan Deneyim:",

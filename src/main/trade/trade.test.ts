@@ -309,6 +309,23 @@ describe('parseFetchedListings', () => {
     ])
     expect(listing.itemData?.gemLevel).toBe(20)
   })
+
+  it.each([
+    ['PoE1', [{ name: 'Level', values: [['65', 0]] }], 65],
+    ['PoE2 tagged', [{ name: '[Level]', values: [['65', 0]] }], 65],
+    ['attribute-only', [{ name: '[Dexterity|Dex]', values: [['163', 1]] }], undefined],
+    ['missing', undefined, undefined],
+  ])('reads the level requirement from %s requirements', (_label, requirements, expected) => {
+    const [listing] = parseFetchedListings([
+      {
+        id: 'req',
+        listing: { account: { name: 'seller' } },
+        item: { baseType: 'Steelmail Gauntlets', ilvl: 82, requirements },
+      } as FetchEntry,
+    ])
+    expect(listing.itemData?.requiredLevel).toBe(expected)
+  })
+
   const baseListing: FetchEntry['listing'] = {
     price: { amount: 5, currency: 'exalted' },
     account: { name: 'Tester', lastCharacterName: 'Hero', online: { status: 'online' } },

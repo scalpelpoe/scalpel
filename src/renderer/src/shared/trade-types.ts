@@ -23,6 +23,8 @@ export interface Listing {
     /** Unrevealed veiled affixes, in listing order (#693). Shown as grey "Veiled Mod" lines. */
     veiledSlots?: Array<'prefix' | 'suffix'>
     ilvl?: number
+    /** Level needed to equip the item. Absent when it has no level requirement. */
+    requiredLevel?: number
     sockets?: Array<{ group: number; sColour: string; rune?: SocketedRune }>
     gemLevel?: number
     quality?: number

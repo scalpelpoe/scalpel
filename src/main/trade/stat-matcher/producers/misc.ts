@@ -27,10 +27,10 @@ type MiscItemInfo = {
 }
 
 /** Level requirement at or below which a rare is leveling stock rather than
- *  endgame gear. Hard-coded rather than a setting: a wrong value silently narrows
- *  every search it touches (#570). PoE2 started at 36, which hid the row on the
- *  mid-campaign gear people price most (a req-45 piece had none), so both games
- *  now share 48. */
+ *  endgame gear, so its Level Requirement row starts ticked. Above it the row is
+ *  still there, just unticked. Hard-coded rather than a setting: a wrong value
+ *  silently narrows every search it touches (#570). PoE2 started at 36, which
+ *  missed the mid-campaign gear people price most, so both games now share 48. */
 const LEVELING_REQ_CAP = 48
 
 /** Item kinds whose level requirement tracks a leveling curve worth searching on.
@@ -119,19 +119,19 @@ export function buildMiscFilters(
     })
   }
 
-  // Level Requirement row for leveling gear. A low-req rare sells on how early you
-  // can equip it, so searching it without a cap prices a twink piece against the
-  // same base at req 68. Only emitted below the cap -- above it the requirement
-  // carries no signal, so there is nothing to show.
+  // Level Requirement row. A low-req rare sells on how early you can equip it, so
+  // searching it without a cap prices a twink piece against the same base at req 68
+  // -- those start ticked. Everything else ships unticked, for anyone shopping for
+  // gear they can wear now. Uniques are skipped: they search by name, and copies of
+  // one share a requirement, so the row would filter nothing.
   // type 'gem' (instead of 'misc') routes through StatFilterRow for an editable
   // min/max pair, and lets Base mode pass the row through untouched so a base
   // search on a twink rare stays a low-req search. trade.ts routes the id to
   // req_filters.filters.lvl -- the same group in both games, unlike ilvl.
   if (
-    itemInfo.rarity === 'Rare' &&
+    itemInfo.rarity !== 'Unique' &&
     itemInfo.requiredLevel != null &&
     itemInfo.requiredLevel > 0 &&
-    itemInfo.requiredLevel <= LEVELING_REQ_CAP &&
     REQ_LEVEL_CATEGORIES.test(ITEM_CLASS_TO_CATEGORY[itemInfo.itemClass] ?? '')
   ) {
     out.push({
@@ -140,7 +140,7 @@ export function buildMiscFilters(
       value: itemInfo.requiredLevel,
       min: null,
       max: itemInfo.requiredLevel,
-      enabled: true,
+      enabled: itemInfo.rarity === 'Rare' && itemInfo.requiredLevel <= LEVELING_REQ_CAP,
       type: 'gem',
     })
   }
