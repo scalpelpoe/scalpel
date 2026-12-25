@@ -35,8 +35,8 @@ export interface AppSettings {
   overlayOpacity: number
   /** Original frame scale, including automatic high-resolution defaults. */
   overlayScale: number
-  /** Content zoom. Until the first zoom gesture, follow the original scale. */
-  overlayZoom?: number
+  /** Content zoom. A missing or reset override follows the fitted frame scale. */
+  overlayZoom?: number | null
   /** Panel width and maximum height before zoom. Omit either axis to fit it automatically. */
   overlaySize?: { width?: number; height?: number }
   /** Shows the drag handles on the panel edges. Off by default. */

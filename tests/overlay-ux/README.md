@@ -21,6 +21,10 @@ and press Enter to see the original size. Each run replaces this report.
 - Hit-test the same row after Ctrl+wheel, keyboard zoom, reset and height changes
   across compact mode. Exercise keyboard focus, filter toggles, edge and corner
   drags, cancellation, docking, saved sizes and restoring a price check.
+- Zoom to 300%, shrink the frame to 440×300 and enlarge it again. Check that the
+  title and zoom status leave space for content, Waystone tabs stay readable,
+  the resize label remains visible and price filters fit without horizontal scrolling.
+  Verify zoom reset at both 150% and 200% starting scale.
 
 The tests simulate game bounds in CSS pixels and inject fixture items. Use a live
 game for native click-through, monitor DPI changes and perceived readability over

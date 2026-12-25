@@ -46,6 +46,9 @@ type Tab = 'qualifiers' | 'avoid' | 'want'
 type WantMode = 'any' | 'all'
 type TradePanel = 'picker' | 'results' | null
 
+const QUALIFIER_ROW = 'flex flex-wrap items-center justify-end gap-2 px-3 py-[6px]'
+const QUALIFIER_LABEL = `${ROW_LABEL_CLASS} min-w-0 grow basis-[min(9em,100%)] break-words`
+
 const ENGLISH_TEXT_BY_ID = new Map(WAYSTONE_MODS.map((m) => [m.id, formatModText(m.text)]))
 
 // Unchecked modifiers keep their last roll in the editor. Only active rolls
@@ -571,7 +574,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                   key={t}
                   aria-pressed={isActive}
                   onClick={() => setTab(t)}
-                  className={`flex-1 flex items-center justify-between px-3 text-[11px] py-[5px] border-none cursor-pointer transition-colors relative ${isActive ? 'regex-tab-active' : ''}`}
+                  className={`flex-1 min-w-[min(100%,9em)] flex flex-wrap items-center justify-between px-3 text-[11px] py-[5px] border-none cursor-pointer transition-colors relative ${isActive ? 'regex-tab-active' : ''}`}
                   style={{
                     background: isActive ? 'var(--bg-solid)' : 'transparent',
                     color: isActive ? color : 'var(--text-dim)',
@@ -588,7 +591,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                     if (!isActive) e.currentTarget.style.background = 'transparent'
                   }}
                 >
-                  <span className="flex items-center gap-[6px]">
+                  <span className="flex items-center gap-[6px] [overflow-wrap:anywhere]">
                     {t === 'qualifiers' && (
                       <AddOne size={18} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} />
                     )}
@@ -626,10 +629,10 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                 {quantityRows.map(([label, value, setValue], i) => (
                   <div
                     key={label}
-                    className="flex items-center gap-2 px-3 py-[6px]"
+                    className={QUALIFIER_ROW}
                     style={{ background: i % 2 ? 'rgba(255,255,255,0.02)' : 'transparent' }}
                   >
-                    <span className={`${ROW_LABEL_CLASS} flex-1`}>{label}</span>
+                    <span className={QUALIFIER_LABEL}>{label}</span>
                     <ScrubInput
                       label={label}
                       value={value > 0 ? value : null}
@@ -643,8 +646,8 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
               </QualifierSection>
 
               <QualifierSection label={m.regex_waystone_sec_tier()}>
-                <div className="flex items-center gap-2 px-3 py-[6px]">
-                  <span className={`${ROW_LABEL_CLASS} flex-1`}>{m.regex_waystone_min_tier()}</span>
+                <div className={QUALIFIER_ROW}>
+                  <span className={QUALIFIER_LABEL}>{m.regex_waystone_min_tier()}</span>
                   <ScrubInput
                     label={m.regex_waystone_min_tier()}
                     min={1}
@@ -655,8 +658,8 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                     onChange={(v) => setTierMin(v == null ? 1 : Math.max(1, Math.min(16, v)))}
                   />
                 </div>
-                <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: 'rgba(255,255,255,0.02)' }}>
-                  <span className={`${ROW_LABEL_CLASS} flex-1`}>{m.regex_waystone_max_tier()}</span>
+                <div className={QUALIFIER_ROW} style={{ background: 'rgba(255,255,255,0.02)' }}>
+                  <span className={QUALIFIER_LABEL}>{m.regex_waystone_max_tier()}</span>
                   <ScrubInput
                     label={m.regex_waystone_max_tier()}
                     min={1}
@@ -689,8 +692,8 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
               </QualifierSection>
 
               <QualifierSection label={m.regex_waystone_sec_revives()}>
-                <div className="flex items-center gap-2 px-3 py-[6px]">
-                  <span className={`${ROW_LABEL_CLASS} flex-1`}>{m.regex_waystone_min_revives()}</span>
+                <div className={QUALIFIER_ROW}>
+                  <span className={QUALIFIER_LABEL}>{m.regex_waystone_min_revives()}</span>
                   <ScrubInput
                     label={m.regex_waystone_min_revives()}
                     allowZero
@@ -702,8 +705,8 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
                     onChange={(v) => setRevivesMin(v == null ? 0 : Math.max(0, Math.min(6, v)))}
                   />
                 </div>
-                <div className="flex items-center gap-2 px-3 py-[6px]" style={{ background: 'rgba(255,255,255,0.02)' }}>
-                  <span className={`${ROW_LABEL_CLASS} flex-1`}>{m.regex_waystone_max_revives()}</span>
+                <div className={QUALIFIER_ROW} style={{ background: 'rgba(255,255,255,0.02)' }}>
+                  <span className={QUALIFIER_LABEL}>{m.regex_waystone_max_revives()}</span>
                   <ScrubInput
                     label={m.regex_waystone_max_revives()}
                     allowZero

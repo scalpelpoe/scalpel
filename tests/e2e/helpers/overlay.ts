@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { ScalpelE2EApp } from './electron'
 import en from '../../../messages/en.json'
 
@@ -42,6 +42,11 @@ export async function openOverlay(
   return { page, panel, send, saved }
 }
 
+// Compare rendered pixels with layout pixels, including zoom on ancestors.
+export function renderedZoom(workspace: Locator) {
+  return workspace.evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth)
+}
+
 export async function drag(page: Page, name: string, dx: number, dy: number) {
   const handle = page.getByRole('button', { name, exact: true })
   const box = (await handle.boundingBox())!
@@ -58,5 +63,6 @@ export const seedConfig = {
   startInTray: true,
   poeVersion: 2,
   overlayScale: 1,
+  overlayScaleSet: true,
   overlayResizable: true,
 }

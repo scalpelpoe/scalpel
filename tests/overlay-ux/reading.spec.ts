@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { launchScalpelE2E } from '../e2e/helpers/electron'
-import { drag, openOverlay, seedConfig } from '../e2e/helpers/overlay'
+import { drag, openOverlay, renderedZoom, seedConfig } from '../e2e/helpers/overlay'
 import { capture } from './capture'
 import { statFilters, rareBow } from '../e2e/helpers/price-item'
 
@@ -43,7 +43,9 @@ for (const [name, width, height, cap] of [
         [120, 1],
       ]) {
         await wheel.send('Input.dispatchMouseEvent', { type: 'mouseWheel', ...point, deltaX: 0, deltaY, modifiers: 2 })
-        await expect.poll(() => page.evaluate(async () => (await window.api.getSettings()).overlayZoom)).toBe(expected)
+        await expect
+          .poll(() => page.evaluate(async () => (await window.api.getSettings()).overlayZoom ?? 1))
+          .toBe(expected)
         if (deltaY < 0) await capture(panel, 'After zoom')
         await expectReadingPosition(row, point)
       }
@@ -85,6 +87,69 @@ test('A bottom edge drag preserves the reading row across compact mode', async (
   }
 })
 
+test('Zoom to 300% then shrink to the minimum without losing tools, labels or filters', async () => {
+  const scalpel = await launchScalpelE2E({
+    seedConfig: {
+      ...seedConfig,
+      overlaySize: { width: 680, height: 500 },
+      overlayZoom: 2.5,
+      fontScale: 1.25,
+      tradeNeverAutoSearch: true,
+    },
+  })
+  try {
+    const { panel, page, send, saved } = await openOverlay(scalpel)
+    const regex = panel.locator('.regex-workspace')
+    const fits = (locator: Locator) =>
+      locator.evaluate((el) => el.clientWidth > 0 && el.scrollWidth <= el.clientWidth + 1)
+    const zoom = () => renderedZoom(regex)
+    await page.keyboard.press('Control+=')
+    const badge = panel.locator('output')
+    await expect(badge).toHaveText('300%')
+    const status = (await badge.boundingBox())!
+    expect(status.y + status.height).toBeLessThanOrEqual((await regex.boundingBox())!.y)
+    expect(await zoom()).toBeCloseTo(3, 1)
+    await drag(page, 'Resize overlay', 240, -200)
+    await expect.poll(saved).toEqual({ width: 440, height: 300 })
+    expect(await zoom()).toBeCloseTo(3, 1)
+    expect((await regex.boundingBox())!.height).toBeGreaterThan(200)
+    expect(await fits(regex)).toBe(true)
+    const tab = panel.getByRole('button', { name: 'Qualifiers', exact: true })
+    await center(tab)
+    // Don't let a tab shrink until its label is a single column of letters.
+    expect((await tab.boundingBox())!.height).toBeLessThan(140)
+    await capture(panel, 'Waystone tabs after shrinking')
+    await send('open-view', 'setup', 'view')
+    const toggle = panel.getByRole('switch', { name: 'Drag edges to resize' })
+    await center(toggle)
+    expect(await fits(toggle.locator('.value'))).toBe(true)
+    expect(await fits(toggle)).toBe(true)
+    await capture(panel, 'Resize settings at 300%')
+    await send('poe-version', 1)
+    await send('price-check-open')
+    await send('price-check', {
+      item: rareBow(100),
+      statFilters,
+      league: 'Standard',
+      chaosPerDivine: 200,
+      sessionId: 102,
+      learnedDecisions: {},
+    })
+    const price = panel.locator('.price-workspace')
+    const filter = price.locator('[data-reading-row]').first()
+    await center(filter)
+    expect(await fits(price)).toBe(true)
+    expect(await fits(filter)).toBe(true)
+    await capture(panel, 'Price filter after shrinking')
+    await drag(page, 'Resize overlay', -240, 200)
+    await expect.poll(saved).toEqual({ width: 680, height: 500 })
+    expect(await fits(price)).toBe(true)
+    expect(await page.evaluate(async () => (await window.api.getSettings()).overlayZoom)).toBe(3)
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
 test('Keyboard zoom keeps a focused price filter visible when the header starts scrolling', async () => {
   const scalpel = await launchScalpelE2E({
     seedConfig: { ...seedConfig, tradeNeverAutoSearch: true, overlaySize: { height: 480 } },
@@ -112,7 +177,9 @@ test('Keyboard zoom keeps a focused price filter visible when the header starts 
         ['Control+0', 1],
       ] as const) {
         await page.keyboard.press(key)
-        await expect.poll(() => page.evaluate(async () => (await window.api.getSettings()).overlayZoom)).toBe(value)
+        await expect
+          .poll(() => page.evaluate(async () => (await window.api.getSettings()).overlayZoom ?? 1))
+          .toBe(value)
         await expect(checkbox).toBeFocused()
         await expect(checkbox).toBeInViewport()
         await expectReadingPosition(row, point)

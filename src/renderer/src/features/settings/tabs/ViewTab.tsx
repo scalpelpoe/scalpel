@@ -45,7 +45,7 @@ function SizeControl({
   onChange: (next: number) => void
 }): JSX.Element {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
       <span className="text-[11px] text-text">{label}</span>
       <ScrubInput
         label={label}
@@ -61,7 +61,7 @@ function SizeControl({
 }
 
 export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.Element {
-  const zoom = settings.overlayZoom ?? settings.overlayScale
+  const defaultZoom = layout?.zoom ?? settings.overlayScale
   const fontScale = settings.fontScale ?? 1
   const { width, height } = settings.overlaySize ?? {}
   const [customFontScale, setCustomFontScale] = useState<boolean>(
@@ -240,7 +240,7 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
           Turning this off hides the grips but keeps the saved size. */}
       <section>
         <label>{m.settings_overlay_size()}</label>
-        <div className="mt-[2px] rounded bg-black/30 select-none [&>.setting-box]:mt-0 [&>.setting-box]:bg-transparent">
+        <div className="mt-[2px] rounded bg-black/30 select-none [&>.setting-box]:mt-0 [&>.setting-box]:bg-transparent [&>.setting-box]:flex-wrap [&>.setting-box]:gap-1.5 [&>.setting-box]:px-[min(6%,12px)] [&>.setting-box>div]:ml-auto">
           <SettingToggleBox
             inlineLabel
             label={m.settings_overlay_drag_resize()}
@@ -278,9 +278,9 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
 
       <div className="flex flex-wrap items-center gap-2">
         <p className="grow basis-[16em] text-text-dim text-[13px]">{m.settings_overlay_zoom_hint()}</p>
-        {zoom !== 1 && (
-          <button type="button" className="tabular-nums" onClick={() => update('overlayZoom', 1)}>
-            {m.settings_overlay_zoom_reset()} ({Math.round(zoom * 100)}%)
+        {settings.overlayZoom != null && (
+          <button type="button" className="tabular-nums" onClick={() => update('overlayZoom', null)}>
+            {m.settings_overlay_zoom_reset()} ({Math.round(defaultZoom * 100)}%)
           </button>
         )}
       </div>

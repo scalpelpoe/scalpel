@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { launchScalpelE2E } from './helpers/electron'
-import { drag, openOverlay, seedConfig } from './helpers/overlay'
+import { drag, openOverlay, renderedZoom, seedConfig } from './helpers/overlay'
 
 test('Ctrl+wheel zooms the content under the pointer without resizing or changing font scale', async () => {
   const overlaySize = { width: 640, height: 540 }
@@ -96,11 +96,44 @@ test('existing scale keeps the default frame when zooming with resize disabled',
     await expect(panel).toHaveCSS('width', '810px')
     const label = panel.getByRole('button', { name: 'Avoid', exact: true })
     const initialHeight = (await label.boundingBox())!.height
-    await page.keyboard.press('Control+0')
-    await expect(panel.locator('output')).toHaveText('100%')
-    await expect(panel).toHaveCSS('width', '810px')
+    await page.keyboard.press('Control+-')
+    await expect(panel.locator('output')).toHaveText('125%')
     expect((await label.boundingBox())!.height).toBeLessThan(initialHeight)
+    await page.keyboard.press('Control+0')
+    await expect(panel.locator('output')).toHaveText('150%')
+    await expect(panel).toHaveCSS('width', '810px')
+    expect((await label.boundingBox())!.height).toBeCloseTo(initialHeight, 0)
+    await expect.poll(() => page.evaluate(async () => (await window.api.getSettings()).overlayZoom)).toBeNull()
     expect(await saved()).toBeUndefined()
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
+test('Reset zoom releases the override even when the current zoom is 100%', async () => {
+  const overlaySize = { width: 440, height: 320 }
+  const scalpel = await launchScalpelE2E({
+    seedConfig: { ...seedConfig, overlaySize, overlayScale: 2, overlayZoom: 1, fontScale: 1.25 },
+  })
+  try {
+    const { panel, send, page, saved } = await openOverlay(scalpel, true, 3840, 2160)
+    await send('open-view', 'setup', 'view')
+    const reset = panel.getByRole('button', { name: 'Reset zoom (200%)' })
+    await reset.click()
+    await expect(reset).toHaveCount(0)
+    await expect.poll(() => page.evaluate(async () => (await window.api.getSettings()).overlayZoom)).toBeNull()
+    await expect(panel).toHaveCSS('width', '880px')
+    expect(await saved()).toEqual(overlaySize)
+    await send('open-view', 'regex')
+    const workspace = panel.locator('.regex-workspace')
+    const zoom = () => renderedZoom(workspace)
+    await expect.poll(zoom).toBeCloseTo(2, 1)
+    // A reset follows the fitted scale on smaller displays and on return.
+    await send('game-bounds', { gameWidth: 1280, gameHeight: 339, sidebarWidth: 208 })
+    await expect.poll(zoom).toBeCloseTo(1, 1)
+    await send('game-bounds', { gameWidth: 3840, gameHeight: 2160, sidebarWidth: 1332 })
+    await expect.poll(zoom).toBeCloseTo(2, 1)
+    expect(await page.evaluate(async () => (await window.api.getSettings()).fontScale)).toBe(1.25)
   } finally {
     await scalpel.cleanup()
   }
@@ -166,8 +199,10 @@ test('zoomed drags preview without writing, cancel cleanly and restore a tempora
     await expect(panel).toHaveCSS('width', '650px')
     await drag(page, 'Overlay width', -100, 0)
     await expect.poll(saved).toEqual({ width: 600, height: 420 })
+    await page.keyboard.press('Control+-')
+    await expect(panel.locator('output')).toHaveText('110%')
     await page.keyboard.press('Control+0')
-    await expect(panel.locator('output')).toHaveText('100%')
+    await expect(panel.locator('output')).toHaveText('125%')
     await expect(panel).toHaveCSS('width', '750px')
     await expect(panel).toHaveCSS('height', '525px')
     expect(await saved()).toEqual({ width: 600, height: 420 })

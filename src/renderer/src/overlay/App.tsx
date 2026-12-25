@@ -485,7 +485,7 @@ export default function App(): JSX.Element {
 
   const rememberRow = useReadingAnchor(contentRef, zoom, resizePreview, settings?.overlaySize)
   const changeZoom = useCallback(
-    (value: number, event: WheelEvent | KeyboardEvent) => {
+    (value: number | null, event: WheelEvent | KeyboardEvent) => {
       rememberRow(event)
       updateSetting('overlayZoom', value)
     },
@@ -494,7 +494,8 @@ export default function App(): JSX.Element {
   const showZoom = usePanelZoom(
     wrapperRef,
     !!settings && !isHidden && !closing,
-    zoom,
+    settings?.overlayZoom,
+    frameScale,
     layout.maxHeight * frameScale,
     changeZoom,
   )
@@ -717,7 +718,7 @@ export default function App(): JSX.Element {
     observer.observe(title)
     return () => observer.disconnect()
   }, [hasSister])
-  const sisterMaxHeight = Math.max(0, layout.fitHeight - (navHeight * zoom) / frameScale)
+  const sisterMaxHeight = Math.max(0, layout.fitHeight - navHeight)
   // Short panels scroll their header controls together with the list.
   const compactBelow = view === 'pricecheck' ? 460 : view === 'regex' ? 645 : 0
   const compactClass = view === 'pricecheck' ? ' compact-price' : ' compact-regex'
@@ -813,7 +814,7 @@ export default function App(): JSX.Element {
             league={settings?.activeProfile?.league ?? ''}
             uniqueTier={tierSisterData?.uniqueTier}
             left={sisterLeft}
-            top={PANEL_TOP + navHeight * zoom}
+            top={PANEL_TOP + navHeight * frameScale}
             width={SISTER_WIDTH}
             dragOffset={dragOffset}
             scale={frameScale}
@@ -832,7 +833,7 @@ export default function App(): JSX.Element {
             league={priceCheckData.league}
             chaosPerDivine={priceCheckData.chaosPerDivine}
             left={sisterLeft}
-            top={PANEL_TOP + navHeight * zoom}
+            top={PANEL_TOP + navHeight * frameScale}
             width={SISTER_WIDTH}
             dragOffset={dragOffset}
             scale={frameScale}
@@ -896,8 +897,10 @@ export default function App(): JSX.Element {
               }}
             >
               <TitleBar
-                panelWidth={contentWidth}
-                maxHeight={Math.max(44, contentMaxHeight * 0.4)}
+                panelWidth={layout.width}
+                maxHeight={Math.max(44, layout.maxHeight * 0.4)}
+                scale={frameScale / zoom}
+                zoomPercent={showZoom ? Math.round(zoom * 100) : undefined}
                 fontScale={settings?.fontScale}
                 view={view}
                 overlayData={overlayData}
@@ -1133,11 +1136,6 @@ export default function App(): JSX.Element {
               </div>
             </div>
           </div>
-          {showZoom && (
-            <output className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10 rounded bg-bg-solid border border-accent px-3 py-1 font-semibold tabular-nums text-accent shadow-lg">
-              {Math.round(zoom * 100)}%
-            </output>
-          )}
           {!isHidden && !closing && settings?.overlayResizable && (
             <PanelResize
               side={cursorSide}

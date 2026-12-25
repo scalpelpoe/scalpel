@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 
 const levels = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3]
 
-export function nextZoom(current: number, direction: number, frame: Pick<DOMRect, 'width' | 'height'>): number {
-  if (direction === 0) return 1
+export function nextZoom(current: number, direction: number, frame: Pick<DOMRect, 'width' | 'height'>): number | null {
+  if (direction === 0) return null
   if (direction > 0) {
     // Leave room for a row of tools and usable content. This limit only
     // applies to zoom-in gestures. Resizing must never change text size.
@@ -21,13 +21,14 @@ export function nextZoom(current: number, direction: number, frame: Pick<DOMRect
 export function usePanelZoom(
   wrapper: RefObject<HTMLDivElement>,
   enabled: boolean,
-  zoom: number,
+  override: number | null | undefined,
+  frameScale: number,
   maxHeight: number,
-  onZoom: (zoom: number, event: WheelEvent | KeyboardEvent) => void,
+  onZoom: (zoom: number | null, event: WheelEvent | KeyboardEvent) => void,
 ) {
   // A second wheel event can arrive before React renders the first change.
-  const current = useRef(zoom)
-  current.current = zoom
+  const current = useRef(override ?? null)
+  current.current = override ?? null
   const [showZoom, setShowZoom] = useState(false)
 
   useEffect(() => {
@@ -40,11 +41,12 @@ export function usePanelZoom(
     let lastTime = -Infinity
     const step = (direction: number, event: WheelEvent | KeyboardEvent) => {
       // A short tab can grow up to the same limit as a long list.
-      const next = nextZoom(current.current, direction, { width: panel.clientWidth, height: maxHeight })
-      if (next !== current.current) {
-        current.current = next
-        onZoom(next, event)
-      }
+      const next = nextZoom(current.current ?? frameScale, direction, { width: panel.clientWidth, height: maxHeight })
+      // Returning to the default releases the override, including on a temporarily smaller display.
+      const value = next === frameScale ? null : next
+      if (value === current.current) return
+      current.current = value
+      onZoom(value, event)
       setShowZoom(true)
       window.clearTimeout(hideTimer)
       hideTimer = window.setTimeout(() => setShowZoom(false), 1100)
@@ -81,6 +83,6 @@ export function usePanelZoom(
       panel.removeEventListener('wheel', wheel, true)
       window.removeEventListener('keydown', key)
     }
-  }, [wrapper, enabled, maxHeight, onZoom])
+  }, [wrapper, enabled, frameScale, maxHeight, onZoom])
   return showZoom
 }
