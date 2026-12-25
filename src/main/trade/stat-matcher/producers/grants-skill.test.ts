@@ -57,6 +57,34 @@ describe('buildGrantsSkillFilters', () => {
     expect(f.type).toBe('skill')
   })
 
+  describe('bases that roll their granted skill', () => {
+    const grantedSkills = ['Grants Skill: Level 11 Frost Shield']
+
+    it.each(['Normal', 'Magic', 'Rare'])('pre-checks the skill on a %s Lament Amulet', (rarity) => {
+      const [f] = buildGrantsSkillFilters({
+        grantedSkills,
+        itemClass: 'Amulets',
+        baseType: 'Lament Amulet',
+        rarity,
+      })
+      expect(f).toMatchObject({ id: 'skill.frost_shield', min: 11, enabled: true, premium: true })
+    })
+
+    it('sees through a rune prefix on the base', () => {
+      const [f] = buildGrantsSkillFilters({ grantedSkills, baseType: 'Runeforged Lament Amulet', rarity: 'Rare' })
+      expect(f.enabled).toBe(true)
+    })
+
+    it.each([
+      ['Stellar Amulet', 'Rare'],
+      ['Lament Amulet', 'Unique'],
+    ])('leaves the skill unchecked on %s (%s)', (baseType, rarity) => {
+      const [f] = buildGrantsSkillFilters({ grantedSkills, itemClass: 'Amulets', baseType, rarity })
+      expect(f.enabled).toBe(false)
+      expect(f.premium).toBeUndefined()
+    })
+  })
+
   it('emits two filters for two granted skills', () => {
     const filters = buildGrantsSkillFilters({
       grantedSkills: ['Grants Skill: Level 15 Runic Tempering', 'Grants Skill: Level 10 Frost Shield'],

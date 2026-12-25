@@ -210,6 +210,7 @@ export function isCraftingReadyState(filters: StatFilter[], includeImplicits: bo
         f.type !== 'explicit' &&
         f.type !== 'gem' &&
         !f.foulborn &&
+        !f.premium &&
         f.enabled,
     ).length === 0
   return basetypeOn && ilvlOn && rarityOk && explicitsAllOn && implicitsOk && noOtherModsOn

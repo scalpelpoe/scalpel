@@ -1,9 +1,12 @@
+import { splitRuneTier } from '@shared/poe-item'
 import type { StatFilter } from '../../trade'
 import { matchModToStat } from '../mod-matcher'
 
 type GrantsSkillItemInfo = {
   grantedSkills?: string[]
   itemClass?: string
+  baseType?: string
+  rarity?: string
 }
 
 // A few granted skills appear under two trade stat ids that share the exact
@@ -57,11 +60,24 @@ function resolveStatId(skill: string, matchedId: string, itemClass: string | und
   return (itemClass && ambiguous.byClass[itemClass]) || ambiguous.fallback
 }
 
-// One price-check chip per granted skill, disabled by default.
+// Bases whose granted skill is rolled from a pool rather than fixed. Elsewhere the
+// base or unique name already implies the skill, so the row is redundant; here the
+// rolled skill is what separates one copy from the next.
+const RANDOM_SKILL_BASES = new Set(['Lament Amulet'])
+
+function hasRandomGrantedSkill(itemInfo: GrantsSkillItemInfo): boolean {
+  if (!itemInfo.baseType || itemInfo.rarity === 'Unique') return false
+  return RANDOM_SKILL_BASES.has(splitRuneTier(itemInfo.baseType).bare)
+}
+
+// One price-check chip per granted skill, disabled by default except on bases that
+// roll their skill. Those are also flagged premium so the Base and Crafting Ready
+// presets keep the row ticked.
 // Level is pre-dialed into the min box.
 export function buildGrantsSkillFilters(itemInfo: GrantsSkillItemInfo | undefined): StatFilter[] {
   if (!itemInfo?.grantedSkills?.length) return []
 
+  const isRandomSkill = hasRandomGrantedSkill(itemInfo)
   const out: StatFilter[] = []
   for (const line of itemInfo.grantedSkills) {
     const matched = matchModToStat(line, false, 'skill')
@@ -74,7 +90,8 @@ export function buildGrantsSkillFilters(itemInfo: GrantsSkillItemInfo | undefine
       value: level,
       min: level,
       max: null,
-      enabled: false,
+      enabled: isRandomSkill,
+      premium: isRandomSkill || undefined,
       type: 'skill',
     })
   }
