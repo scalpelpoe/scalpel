@@ -54,6 +54,32 @@ describe('ExchangeRateChip', () => {
     expect(shown()).toBe('93=1')
   })
 
+  it('keeps hidden rates out of the reading order and lets keyboard users dismiss the table', () => {
+    const { chip, tooltip } = renderChip([CHAOS])
+    const trigger = chip.querySelector('button')!
+    expect(tooltip()).toBeUndefined()
+    fireEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(tooltip()).toContain('0.1=2.1')
+    fireEvent.keyDown(trigger, { key: 'Escape' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(tooltip()).toBeUndefined()
+    fireEvent.mouseEnter(chip)
+    fireEvent.blur(trigger)
+    expect(tooltip()).toBeUndefined()
+  })
+
+  it('stays open when the hovered pill is clicked with the mouse', () => {
+    const { chip, tooltip } = renderChip([CHAOS])
+    const trigger = chip.querySelector('button')!
+    fireEvent.mouseEnter(chip)
+    fireEvent.click(trigger, { detail: 1 })
+    expect(tooltip()).toContain('0.1=2.1')
+    // Enter and Space arrive as clicks with no detail, and still toggle.
+    fireEvent.click(trigger, { detail: 0 })
+    expect(tooltip()).toBeUndefined()
+  })
+
   it('stays put with a single rate', () => {
     const { shown } = renderChip([CHAOS])
     advance(9000)

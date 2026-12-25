@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupBySection, reopenActiveSections, statSection, uncheckSection } from './StatSections'
+import { groupBySection, statSection, uncheckSection } from './StatSections'
 import type { StatFilter } from './types'
 
 const row = (type: string, id: string): { f: StatFilter } => ({
@@ -23,14 +23,5 @@ describe('stat sections', () => {
   it('unticks every row of a section and nothing else', () => {
     const filters = [row('explicit', 'a'), row('crafted', 'b'), row('pseudo', 'c'), row('misc', 'chip')].map((r) => r.f)
     expect(uncheckSection(filters, 'explicit').map((f) => f.enabled)).toEqual([false, false, true, true])
-  })
-
-  it('reopens a collapsed section only once one of its rows is ticked', () => {
-    // An item chip has no section of its own, so a ticked one must not reopen explicits.
-    const filters = [row('explicit', 'a'), row('pseudo', 'b'), row('misc', 'chip')].map((r) => r.f)
-    const collapsed = new Set(['explicit', 'pseudo'] as const)
-    const unticked = uncheckSection(uncheckSection(filters, 'explicit'), 'pseudo')
-    expect(reopenActiveSections(collapsed, unticked)).toBe(collapsed)
-    expect([...reopenActiveSections(collapsed, uncheckSection(filters, 'explicit'))]).toEqual(['explicit'])
   })
 })

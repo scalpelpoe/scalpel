@@ -1048,6 +1048,7 @@ export default function App(): JSX.Element {
                       modHighlight={settings?.tradeModHighlight}
                       showNudger={settings?.tradeShowNudger}
                       showSearchLabels={settings?.tradeShowSearchLabels}
+                      searchOnHover={settings?.tradeSearchOnHover}
                       league={priceCheckData.league}
                       poeVersion={poeVersion ?? 1}
                       chaosPerDivine={priceCheckData.chaosPerDivine}

@@ -72,6 +72,7 @@ export interface PriceCheckProps {
   modHighlight?: ModHighlight
   showNudger?: boolean
   showSearchLabels?: boolean
+  searchOnHover?: boolean
   league: string
   poeVersion: 1 | 2
   chaosPerDivine?: number
