@@ -20,7 +20,6 @@ interface Props {
   updateMany: (patch: Partial<AppSettings>) => void
 }
 
-const SCALE_PRESETS = [0.75, 1, 1.25, 1.5, 2] as const
 const FONT_SCALE_PRESETS = [1, 1.1, 1.25, 1.5, 2] as const
 const SCALE_BUTTON = 'text-[12px] px-3 py-1.5 text-text aria-pressed:bg-accent aria-pressed:text-bg-solid'
 
@@ -62,11 +61,7 @@ function SizeControl({
 }
 
 export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.Element {
-  // Custom scale mode is auto-enabled when the saved scale isn't one of the presets,
-  // and toggled by the Custom/preset buttons otherwise.
-  const [customScale, setCustomScale] = useState<boolean>(
-    !(SCALE_PRESETS as readonly number[]).includes(settings.overlayScale),
-  )
+  const zoom = settings.overlayZoom ?? settings.overlayScale
   const fontScale = settings.fontScale ?? 1
   const { width, height } = settings.overlaySize ?? {}
   const [customFontScale, setCustomFontScale] = useState<boolean>(
@@ -281,45 +276,14 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
         </div>
       </section>
 
-      {/* Overlay scale */}
-      <section>
-        <label>{m.settings_overlay_scale()}</label>
-        <div
-          role="group"
-          aria-label={m.settings_overlay_scale()}
-          className="flex flex-wrap items-center gap-1.5 mt-[6px]"
-        >
-          {SCALE_PRESETS.map((scale) => (
-            <button
-              key={scale}
-              aria-pressed={!customScale && settings.overlayScale === scale}
-              onClick={() => {
-                setCustomScale(false)
-                update('overlayScale', scale)
-              }}
-              className={SCALE_BUTTON}
-            >
-              {Math.round(scale * 100)}%
-            </button>
-          ))}
-          <button onClick={() => setCustomScale(true)} aria-pressed={customScale} className={SCALE_BUTTON}>
-            {m.common_custom()}
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="grow basis-[16em] text-text-dim text-[13px]">{m.settings_overlay_zoom_hint()}</p>
+        {zoom !== 1 && (
+          <button type="button" className="tabular-nums" onClick={() => update('overlayZoom', 1)}>
+            {m.settings_overlay_zoom_reset()} ({Math.round(zoom * 100)}%)
           </button>
-          {customScale && (
-            <ScrubInput
-              label={m.settings_overlay_scale()}
-              value={Math.round(settings.overlayScale * 100)}
-              onChange={(v) => {
-                if (v != null) update('overlayScale', v / 100)
-              }}
-              min={50}
-              max={300}
-              step={5}
-              suffix="%"
-            />
-          )}
-        </div>
-      </section>
+        )}
+      </div>
 
       {/* Font scale is independent of panel zoom. */}
       <section>

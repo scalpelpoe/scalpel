@@ -11,7 +11,7 @@ export function ExternalLinkButton({ label, title, onClick }: ExternalLinkButton
   return (
     <button
       onClick={onClick}
-      className="text-[9px] font-semibold text-accent border-none rounded-full cursor-pointer px-2 py-[2px] bg-white/[0.08]"
+      className="text-[11px] font-semibold text-accent border-none rounded-full cursor-pointer px-2 py-[2px] bg-white/[0.08]"
       onMouseEnter={(e) => {
         e.currentTarget.style.background = 'rgba(255,255,255,0.15)'
       }}

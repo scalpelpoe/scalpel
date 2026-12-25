@@ -25,6 +25,8 @@ import { PriceCheck } from '../features/price-check'
 import { PriceCheckSkeleton } from '../features/price-check/PriceCheckSkeleton'
 import { SnapGhosts } from './SnapGhosts'
 import { PanelResize } from './PanelResize'
+import { usePanelZoom } from './usePanelZoom'
+import { useReadingAnchor } from './useReadingAnchor'
 import { panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
 import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
@@ -211,10 +213,10 @@ export default function App(): JSX.Element {
     },
   })
 
-  const updateSetting = <K extends keyof AppSettings>(key: K, value: AppSettings[K]): void => {
+  const updateSetting = useCallback(<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void => {
     window.api.setSetting(key, value)
     setSettings((prev) => (prev ? { ...prev, [key]: value } : prev))
-  }
+  }, [])
   const regexTryHotkey = createTryHotkey(() => settings as RuntimeSettings, poeVersion ?? 1, showSettingsError)
 
   // Elevation warning
@@ -465,7 +467,12 @@ export default function App(): JSX.Element {
     savedOffset,
     hasSister,
   )
-  const { leftMountX, rightMountX, basePanelLeft, offset: dragOffset, zoom, sisterLeft } = layout
+  const { leftMountX, rightMountX, basePanelLeft, offset: dragOffset, zoom: frameScale, sisterLeft } = layout
+  // Keep saved dimensions in the original frame units, including automatic
+  // sizing on high-resolution displays. Zoom only changes the content area.
+  const zoom = settings?.overlayZoom ?? frameScale
+  const contentWidth = layout.visualWidth / zoom
+  const contentMaxHeight = (layout.maxHeight * frameScale) / zoom
 
   const skipAnimRef = useRef(false)
   const isMounted = dragOffset.x === 0 && dragOffset.y === 0
@@ -475,6 +482,22 @@ export default function App(): JSX.Element {
   const snapTargetRef = useRef<'left' | 'right' | null>(null)
   snapTargetRef.current = snapTarget
   const isHidden = view === 'idle' && !closing && !justUpdated
+
+  const rememberRow = useReadingAnchor(contentRef, zoom, resizePreview, settings?.overlaySize)
+  const changeZoom = useCallback(
+    (value: number, event: WheelEvent | KeyboardEvent) => {
+      rememberRow(event)
+      updateSetting('overlayZoom', value)
+    },
+    [rememberRow, updateSetting],
+  )
+  const showZoom = usePanelZoom(
+    wrapperRef,
+    !!settings && !isHidden && !closing,
+    zoom,
+    layout.maxHeight * frameScale,
+    changeZoom,
+  )
 
   // Increment showCount only on hidden -> visible transition
   if (wasHiddenRef.current && !isHidden) {
@@ -551,7 +574,7 @@ export default function App(): JSX.Element {
     }
     document.body.classList.add('dragging')
     const SNAP_RANGE = 60
-    const scaleStr = zoom === 1 ? '' : ` scale(${zoom})`
+    const scaleStr = frameScale === 1 ? '' : ` scale(${frameScale})`
     const setTranslate = (el: HTMLElement | null, x: number, y: number): void => {
       if (!el) return
       // Zoom already sizes the main panel. The sister panels still need their scale transform during drag and snap.
@@ -694,11 +717,11 @@ export default function App(): JSX.Element {
     observer.observe(title)
     return () => observer.disconnect()
   }, [hasSister])
-  const sisterMaxHeight = layout.fitHeight - navHeight
+  const sisterMaxHeight = Math.max(0, layout.fitHeight - (navHeight * zoom) / frameScale)
   // Short panels scroll their header controls together with the list.
   const compactBelow = view === 'pricecheck' ? 460 : view === 'regex' ? 645 : 0
   const compactClass = view === 'pricecheck' ? ' compact-price' : ' compact-regex'
-  const compact = layout.maxHeight < compactBelow * (settings?.fontScale ?? 1)
+  const compact = contentMaxHeight < compactBelow * (settings?.fontScale ?? 1)
 
   // Compute baseTypes for the tier sister on the filter page. Uses the shared
   // getActiveMatch so the sister's items match whatever tier FilterPanel is showing.
@@ -793,7 +816,7 @@ export default function App(): JSX.Element {
             top={PANEL_TOP + navHeight * zoom}
             width={SISTER_WIDTH}
             dragOffset={dragOffset}
-            scale={zoom}
+            scale={frameScale}
             scaleOrigin={cursorSide === 'left' ? 'top right' : 'top left'}
             maxHeight={sisterMaxHeight}
             onDrillDown={() => {
@@ -812,7 +835,7 @@ export default function App(): JSX.Element {
             top={PANEL_TOP + navHeight * zoom}
             width={SISTER_WIDTH}
             dragOffset={dragOffset}
-            scale={zoom}
+            scale={frameScale}
             scaleOrigin={cursorSide === 'left' ? 'top right' : 'top left'}
             maxHeight={sisterMaxHeight}
           />
@@ -838,7 +861,7 @@ export default function App(): JSX.Element {
           }}
         >
           {/* Size content at its final scale before Chromium animates the panel (#337). */}
-          <div style={{ zoom, width: layout.width }}>
+          <div style={{ zoom, width: contentWidth }}>
             <div
               ref={panelRef}
               key={isHidden ? 'hidden' : `show-${showCountRef.current}`}
@@ -862,7 +885,7 @@ export default function App(): JSX.Element {
                           ? 'panel-slide-in-left 0.2s ease-out'
                           : 'panel-slide-in 0.2s ease-out'
                         : 'panel-fade-in 0.15s ease-out',
-                maxHeight: layout.maxHeight,
+                maxHeight: contentMaxHeight,
                 // Room for the resize grips.
                 paddingBottom: settings?.overlayResizable ? 6 : 0,
                 paddingRight: settings?.overlayResizable && cursorSide === 'left' ? 5 : 0,
@@ -873,7 +896,8 @@ export default function App(): JSX.Element {
               }}
             >
               <TitleBar
-                panelWidth={layout.width}
+                panelWidth={contentWidth}
+                maxHeight={Math.max(44, contentMaxHeight * 0.4)}
                 fontScale={settings?.fontScale}
                 view={view}
                 overlayData={overlayData}
@@ -918,6 +942,7 @@ export default function App(): JSX.Element {
               {/* Content */}
               <div
                 ref={contentRef}
+                style={view === 'regex' ? { containerType: 'inline-size', containerName: 'regex' } : undefined}
                 className={
                   (isFullHeightView ? 'flex flex-col flex-1 overflow-hidden' : 'flex-1 overflow-y-auto p-3') +
                   ' relative' +
@@ -1049,7 +1074,7 @@ export default function App(): JSX.Element {
                     <RegexTool
                       // Mounts hidden before the game attaches, so wait for the real height.
                       initialSaveOpen={
-                        gameBounds && view === 'regex' ? layout.maxHeight > 720 * (settings.fontScale ?? 1) : undefined
+                        gameBounds && view === 'regex' ? contentMaxHeight > 720 * (settings.fontScale ?? 1) : undefined
                       }
                       settings={settings}
                       update={updateSetting}
@@ -1108,11 +1133,17 @@ export default function App(): JSX.Element {
               </div>
             </div>
           </div>
+          {showZoom && (
+            <output className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10 rounded bg-bg-solid border border-accent px-3 py-1 font-semibold tabular-nums text-accent shadow-lg">
+              {Math.round(zoom * 100)}%
+            </output>
+          )}
           {!isHidden && !closing && settings?.overlayResizable && (
             <PanelResize
               side={cursorSide}
               layout={layout}
               size={settings.overlaySize ?? {}}
+              beforeResize={rememberRow}
               preview={setResizePreview}
               commit={(size) => updateSetting('overlaySize', size)}
             />

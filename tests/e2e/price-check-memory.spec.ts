@@ -1,71 +1,10 @@
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { launchScalpelE2E } from './helpers/electron'
+import { filtersFor, rareBow } from './helpers/price-item'
 
 // Exact-item filter memory: re-checking an item the user adjusted reopens where
 // they left it; a different item opens on its own defaults; Reset goes back.
-
-function rareBow(life: number) {
-  return {
-    itemClass: 'Bows',
-    rarity: 'Rare',
-    name: `Doom Thirst ${life}`,
-    baseType: 'Spine Bow',
-    mapTier: 0,
-    itemLevel: 84,
-    quality: 0,
-    sockets: '',
-    linkedSockets: 0,
-    armour: 0,
-    evasion: 0,
-    energyShield: 0,
-    ward: 0,
-    block: 0,
-    reqStr: 0,
-    reqDex: 0,
-    reqInt: 0,
-    corrupted: false,
-    identified: true,
-    mirrored: false,
-    synthesised: false,
-    fractured: false,
-    transfigured: false,
-    blighted: false,
-    scourged: false,
-    zanaMemory: false,
-    implicitCount: 0,
-    gemLevel: 0,
-    stackSize: 1,
-    influence: [],
-    explicits: [`+${life} to maximum Life`, '+40% to Fire Resistance'],
-    implicits: [],
-    enchants: [],
-    imbues: [],
-  }
-}
-
-function filtersFor(life: number) {
-  return [
-    {
-      id: 'explicit.stat_3299347043',
-      text: '+# to maximum Life',
-      value: life,
-      min: Math.floor(life * 0.9),
-      max: null,
-      enabled: true,
-      type: 'explicit',
-    },
-    {
-      id: 'explicit.stat_3372524247',
-      text: '+#% to Fire Resistance',
-      value: 40,
-      min: 36,
-      max: null,
-      enabled: true,
-      type: 'explicit',
-    },
-  ]
-}
 
 async function priceCheck(scalpel: Awaited<ReturnType<typeof launchScalpelE2E>>, life: number): Promise<void> {
   await scalpel.app.evaluate(
@@ -86,11 +25,14 @@ async function priceCheck(scalpel: Awaited<ReturnType<typeof launchScalpelE2E>>,
   )
 }
 
-async function closeOverlay(scalpel: Awaited<ReturnType<typeof launchScalpelE2E>>): Promise<void> {
+async function closeOverlay(scalpel: Awaited<ReturnType<typeof launchScalpelE2E>>, page: Page): Promise<void> {
   await scalpel.app.evaluate(({ BrowserWindow }) => {
     const overlay = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith('index.html'))
     overlay?.webContents.send('overlay-hide')
   })
+  // The renderer finishes the close animation asynchronously. Opening the next
+  // item before that transition ends lets its completion hide the new item.
+  await expect(page.getByTestId('overlay-panel')).toBeHidden()
 }
 
 const row = (page: Page, text: string) => page.locator('div.group, div').filter({ hasText: text }).last()
@@ -125,14 +67,14 @@ test('re-checking an adjusted item restores its filters; Reset goes back to defa
     await page.getByText('+#% to Fire Resistance').click()
     await expect(page.getByText('95', { exact: true })).toBeVisible()
     await expect(page.getByText('Reset', { exact: true })).toBeVisible()
-    await closeOverlay(scalpel)
+    await closeOverlay(scalpel, page)
     await expect(page.getByText('+# to maximum Life')).toHaveCount(0)
 
     // Item B (different roll): opens on its own defaults, no Reset chip.
     await priceCheck(scalpel, 120)
     await expect(page.getByText('108', { exact: true })).toBeVisible()
     await expect(page.getByText('Reset', { exact: true })).toHaveCount(0)
-    await closeOverlay(scalpel)
+    await closeOverlay(scalpel, page)
 
     // Item A again: restored.
     await priceCheck(scalpel, 100)
@@ -145,7 +87,7 @@ test('re-checking an adjusted item restores its filters; Reset goes back to defa
     await page.getByText('Reset', { exact: true }).click()
     await expect(page.getByText('90', { exact: true })).toBeVisible()
     await expect(page.getByText('Reset', { exact: true })).toHaveCount(0)
-    await closeOverlay(scalpel)
+    await closeOverlay(scalpel, page)
     await priceCheck(scalpel, 100)
     await expect(page.getByText('90', { exact: true })).toBeVisible()
     await expect(page.getByText('Reset', { exact: true })).toHaveCount(0)

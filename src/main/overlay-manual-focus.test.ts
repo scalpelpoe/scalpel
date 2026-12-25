@@ -114,6 +114,7 @@ import {
   createOverlayWindow,
   hideOverlay,
   isGameActive,
+  isOverOverlayPanel,
   showOverlay,
   setCloseOnClickOutside,
   setOverlayVisibilityListener,
@@ -135,6 +136,16 @@ describe('failed game overlay', () => {
     vi.clearAllMocks()
     vi.useRealTimers()
     mock.compositorFocus = true
+  })
+
+  it('claims wheel input only over a visible panel and releases it on hide', () => {
+    window = createOverlayWindow(2)
+    showOverlay()
+    mock.ipc['report-panel-rect']({ sender: window.webContents }, { left: 100, top: 100, width: 200, height: 200 })
+    expect(isOverOverlayPanel(150, 150)).toBe(true)
+    expect(isOverOverlayPanel(320, 150)).toBe(false)
+    hideOverlay()
+    expect(isOverOverlayPanel(150, 150)).toBe(false)
   })
 
   it.each([

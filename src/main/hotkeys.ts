@@ -10,7 +10,7 @@ import {
   registerDiagnosticProvider,
 } from './diagnostics'
 import { getPoeVersion } from './game-state'
-import { focusGameWindow, isTypingInOverlay, setOverlayVisibilityListener } from './overlay'
+import { focusGameWindow, isOverOverlayPanel, isTypingInOverlay, setOverlayVisibilityListener } from './overlay'
 import { Key, platform } from '@scalpel/platform'
 import { advancedCopyTracker } from './trade/advanced-copy'
 import { hideFocusedOrAnyVisibleSecondaryOverlay, isAnyScalpelBrowserWindowFocused } from './windowing'
@@ -344,7 +344,7 @@ export function startHotkeyListener(handler: () => void): void {
       if (!point) return
       const { x, y } = point
       if (x < tb.x || x > tb.x + tb.width || y < tb.y || y > tb.y + tb.height) return
-      if (isStashGridArea(x, y, tb)) return
+      if (isStashGridArea(x, y, tb) || isOverOverlayPanel(x, y)) return
       if (e.rotation > 0) {
         input.keyTap(Key.ArrowRight)
       } else if (e.rotation < 0) {

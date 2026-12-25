@@ -21,7 +21,7 @@ export function Tip({ children, onDismiss, dismissLabel, tone = 'accent' }: TipP
   const { rgb, color } = TONES[tone]
   return (
     <div
-      className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[11px]"
+      className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[12px]"
       style={{ background: `rgba(${rgb}, 0.10)`, border: `1px solid rgba(${rgb}, 0.15)`, color }}
     >
       <span

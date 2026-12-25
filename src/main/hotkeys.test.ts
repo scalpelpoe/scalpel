@@ -121,7 +121,9 @@ vi.mock('@scalpel/platform', () => ({
   }),
 }))
 
+const overPanel = vi.fn((_x: number, _y: number) => false)
 vi.mock('./overlay', () => ({
+  isOverOverlayPanel: overPanel,
   isTypingInOverlay: () => overlayMockState.isTypingInOverlay,
   focusGameWindow: vi.fn(),
   setOverlayVisibilityListener: (cb: ((visible: boolean) => void) | null) => {
@@ -280,6 +282,16 @@ describe('stash tab scrolling', () => {
   afterEach(() => {
     overlayControllerState.targetBounds = null
     vi.useRealTimers()
+  })
+
+  it('leaves Ctrl+wheel to the panel while hovered and resumes stash scrolling outside it', async () => {
+    await setUpScroll(false, null)
+    overPanel.mockReturnValueOnce(true)
+    scroll(outsideGrid)
+    expect(overPanel).toHaveBeenCalledWith(outsideGrid.x, outsideGrid.y)
+    expect(inputMock.keyTap).not.toHaveBeenCalled()
+    scroll(outsideGrid)
+    expect(inputMock.keyTap).toHaveBeenCalledTimes(1)
   })
 
   it.each([
