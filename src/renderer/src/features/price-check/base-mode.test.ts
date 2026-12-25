@@ -713,6 +713,19 @@ describe('applyAllModsToFilters', () => {
   })
 })
 
+describe('Level Requirement row', () => {
+  it.each([
+    ['Base', applyBaseModeToFilters],
+    ['All', applyAllModsToFilters],
+    ['Crafting Ready', applyCraftingReadyToFilters],
+  ])('%s keeps the producer state', (_preset, apply) => {
+    for (const enabled of [true, false]) {
+      const [row] = apply([f({ id: 'misc.req_level', type: 'gem', min: null, max: 60, enabled })], 'Magic', false)
+      expect(row).toMatchObject({ min: null, max: 60, enabled })
+    }
+  })
+})
+
 describe('resolveDefaultPreset', () => {
   const base = { mode: 'default' as const, craftingReadyDefault: false, isClassDefault: false, isUnique: false }
 
