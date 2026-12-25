@@ -69,6 +69,17 @@ describe('ExchangeRateChip', () => {
     expect(tooltip()).toBeUndefined()
   })
 
+  it('stays open when the hovered pill is clicked with the mouse', () => {
+    const { chip, tooltip } = renderChip([CHAOS])
+    const trigger = chip.querySelector('button')!
+    fireEvent.mouseEnter(chip)
+    fireEvent.click(trigger, { detail: 1 })
+    expect(tooltip()).toContain('0.1=2.1')
+    // Enter and Space arrive as clicks with no detail, and still toggle.
+    fireEvent.click(trigger, { detail: 0 })
+    expect(tooltip()).toBeUndefined()
+  })
+
   it('stays put with a single rate', () => {
     const { shown } = renderChip([CHAOS])
     advance(9000)

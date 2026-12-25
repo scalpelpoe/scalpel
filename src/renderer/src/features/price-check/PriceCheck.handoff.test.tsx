@@ -287,6 +287,43 @@ describe('PriceCheck search lifecycle', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('keeps the opening warrant results when the automatic narrowing search fails', async () => {
+    const api = stubApi()
+    api.tradeSearch
+      .mockResolvedValueOnce({
+        total: 5000,
+        queryId: 'broad',
+        remainingIds: [],
+        listings: [
+          {
+            id: 'one',
+            account: 'Broad seller',
+            price: { amount: 42, currency: 'chaos' },
+            online: true,
+            instantBuyout: false,
+            itemData: { explicitMods: [], implicitMods: [], mercenarySkills: [{ name: 'Bladefall', supports: [] }] },
+          } as unknown as Listing,
+        ],
+      })
+      .mockRejectedValueOnce(new Error('Trade unavailable'))
+    const row = { value: null, min: null, max: null, type: 'mercenary' }
+    renderPriceCheck([
+      { ...row, id: 'mercenary.skill_1', text: 'Bladefall', enabled: true },
+      {
+        ...row,
+        id: 'mercenary.support_1',
+        text: 'Echo (Tier: 1)',
+        enabled: false,
+        mercenarySkillId: 'mercenary.skill_1',
+      },
+    ])
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trade unavailable')
+    expect(api.tradeSearch).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Broad seller')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Open in Trade'))
+    expect(api.openExternal).toHaveBeenCalledWith(expect.stringContaining('broad'))
+  })
+
   it('also retires a previous bulk search when a retry fails', async () => {
     const api = stubApi()
     api.checkBulkItem.mockResolvedValue(true)

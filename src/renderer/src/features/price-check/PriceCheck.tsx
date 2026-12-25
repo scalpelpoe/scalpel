@@ -537,9 +537,12 @@ export function PriceCheck({
   // array travels by argument rather than through state.
   const doSearch = async (overrideFilters?: StatFilter[]): Promise<void> => {
     const active = overrideFilters ?? filters
-    beginSearch()
+    // The tightening pass follows a search that just succeeded. Keep those results until
+    // it lands, so a failure (a rate limit, usually) leaves them on screen.
+    if (overrideFilters) setSearching(true)
+    else beginSearch()
     // With "don't hide unchecked" on, still collapse on the first auto-search, then skip
-    // re-collapse on subsequent manual searches. If "skip search on open" is also on, there
+    // re-collapse on subsequent manual searches. If "don't auto-search initially" is also on, there
     // is no auto-search -- the user is actively unchecking from the start, so skip even the
     // first manual search.
     const skipCollapse = keepUncheckedVisible.current && (searched || neverAutoSearch.current)
@@ -632,7 +635,7 @@ export function PriceCheck({
   }
 
   // Auto-search on first mount (wait for bulk check AND settings load first).
-  // Gated by the "Skip search on open" setting -- user must click Search manually in that case.
+  // Gated by the "Don't auto-search initially" setting -- user must click Search manually in that case.
   useEffect(() => {
     if (isBulk === null) return // still checking
     if (!settingsLoaded) return

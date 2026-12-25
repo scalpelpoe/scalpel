@@ -58,7 +58,12 @@ export function ExchangeRateChip({ rates }: { rates: ExchangeRate[] }): JSX.Elem
         aria-expanded={open}
         aria-controls={open ? tableId : undefined}
         className="grid bg-black/30 rounded-full px-2 py-[3px] text-[12px] leading-normal"
-        onClick={() => setOpen((v) => !v)}
+        // Hovering already opened the table, so a mouse click keeps it open. Keyboard
+        // activation arrives as a click with detail 0 and toggles.
+        onClick={(e) => {
+          const byMouse = e.detail > 0
+          setOpen((v) => byMouse || !v)
+        }}
       >
         {/* Every rate shares one grid cell, so the pill keeps the widest rate's width. */}
         {rates.map((rate, i) => (

@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { CloseSmall } from '@icon-park/react'
+import { Close } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { zebraRowBg } from '../../shared/utils'
 import { isItemChip } from './stat-ranges'
@@ -102,13 +102,23 @@ export function SectionLabel({
   const above = rowIdx === 0 ? 'transparent' : zebraRowBg(rowIdx - 1)
   return (
     <div
-      className="flex items-center gap-1 min-h-6 pl-2 select-none"
+      className="flex items-center gap-1.5 min-h-6 select-none"
       style={{ background: `linear-gradient(${above} ${LINE_TOP}, ${zebraRowBg(rowIdx)} ${LINE_TOP})` }}
     >
-      {active ? (
+      <span className="h-px w-1.5 shrink-0 bg-white/15" />
+      <span
+        ref={heading}
+        tabIndex={-1}
+        // Capitals sit below the middle of their line box, so lift them onto the line.
+        className="relative -top-[0.06em] min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider text-text-dim"
+      >
+        {label}
+      </span>
+      {active && (
+        // The margins cancel the padding, which is only there to widen the click target.
         <button
           type="button"
-          className="size-6 min-h-[1em] min-w-[1em] shrink-0 grid place-items-center p-0 text-[18px] bg-transparent text-text-dim hover:text-text"
+          className="-mx-1 min-h-6 shrink-0 flex items-center px-1 py-0 text-[12px] bg-transparent hover:bg-transparent active:bg-transparent text-text-dim hover:text-text"
           aria-label={clear}
           title={clear}
           onClick={() => {
@@ -117,18 +127,9 @@ export function SectionLabel({
             onClear()
           }}
         >
-          <CloseSmall size="1em" theme="outline" fill="currentColor" className="flex" aria-hidden />
+          <Close size="0.75em" theme="outline" fill="currentColor" className="flex" aria-hidden />
         </button>
-      ) : (
-        <span className="h-px w-6 min-w-[1em] shrink-0 text-[18px] bg-white/15" />
       )}
-      <span
-        ref={heading}
-        tabIndex={-1}
-        className="min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider text-text-dim"
-      >
-        {label}
-      </span>
       <span className="h-px flex-1 bg-white/15" />
     </div>
   )
