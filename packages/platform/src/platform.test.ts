@@ -7,8 +7,9 @@ const mock = vi.hoisted(() => ({
 }))
 vi.mock('node:child_process', () => ({ execFileSync: mock.version }))
 vi.mock('electron-overlay-window', () => ({ OverlayController: mock.controller }))
-// input.ts resolves layout keycodes through user32; the native module cannot load under vite.
+// input.ts resolves layout keycodes and polls the pointer through user32; the native module cannot load under vite.
 vi.mock('./native/windows-keyboard-layout', () => ({ layoutKeycode: (keycode: number) => keycode }))
+vi.mock('./native/windows-pointer-fallback', () => ({ loadWindowsPointerReaders: () => null }))
 vi.mock('./hyprland/backend', () => ({
   createHyprlandBackend: () => ({
     traits: { compositorFocus: mock.hyprland.compositorFocus },

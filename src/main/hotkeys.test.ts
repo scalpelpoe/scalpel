@@ -42,6 +42,7 @@ const inputMock = {
   keyTap: vi.fn(),
   seesInjectedKeys: true,
   physicallyHeld: vi.fn((_key: number): boolean | null => null),
+  mousePolled: () => false,
 }
 
 function emitKeydown(e: {

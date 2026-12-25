@@ -53,6 +53,7 @@ vi.mock('@scalpel/platform', () => ({
       keyTap: vi.fn(),
       seesInjectedKeys: true,
       physicallyHeld: () => null,
+      mousePolled: () => false,
     },
     traits: { compositorFocus: false },
     windowTracker: {

@@ -1198,6 +1198,7 @@ function getHotkeyDiagnostics(): Record<string, unknown> {
     game: getPoeVersion(),
     hookStarted,
     hookSuspended,
+    mousePolled: input.mousePolled(),
     focusAway,
     suspendDepth,
     hotkeysSuspended: hotkeysAreSuspended(),
