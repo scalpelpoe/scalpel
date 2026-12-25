@@ -12,6 +12,8 @@ export interface Settings {
     pinnable: boolean
     tierBadges: boolean
   }
+  /** Puts a `~` (the site's fuzzy search) in front of what you type in the stat filter box. */
+  fuzzyStats: boolean
   sidebarSide: 'left' | 'right'
   /** Collapsed/expanded is per-tab state (R32), not a setting. */
   sidebarWidth: number
@@ -29,6 +31,7 @@ export const defaultSettings = (): Settings => ({
     pinnable: true,
     tierBadges: true,
   },
+  fuzzyStats: false,
   sidebarSide: 'right',
   sidebarWidth: 340,
   liveMuted: [],
@@ -59,6 +62,7 @@ export function normalizeSettings(raw: unknown): Settings {
   }
   return {
     enhancers,
+    fuzzyStats: typeof r.fuzzyStats === 'boolean' ? r.fuzzyStats : d.fuzzyStats,
     sidebarSide: r.sidebarSide === 'left' || r.sidebarSide === 'right' ? r.sidebarSide : d.sidebarSide,
     sidebarWidth:
       typeof r.sidebarWidth === 'number' && Number.isFinite(r.sidebarWidth) ? r.sidebarWidth : d.sidebarWidth,

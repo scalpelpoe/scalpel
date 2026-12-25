@@ -73,6 +73,17 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         ))}
       </Section>
 
+      <Section title={t('settings_search_title')}>
+        <SettingToggleBox
+          inlineLabel
+          label={t('settings_fuzzyStats')}
+          hint={t('settings_fuzzyStats_desc')}
+          checked={settings.fuzzyStats}
+          disabled={!status.writable}
+          onChange={(v) => attempt(() => env.settings.getState().update({ fuzzyStats: v }))}
+        />
+      </Section>
+
       <Section title={t('settings_theme_title')}>
         <ThemePresetGrid
           presets={THEME_CHOICES.map((c) => ({

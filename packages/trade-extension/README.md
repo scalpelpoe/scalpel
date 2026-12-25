@@ -77,7 +77,7 @@ The trade-site selector table has a remote copy: the background fetches `data/se
 What it doesn't do:
 
 - It never reads cookies or session data, and never asks for the `cookies` permission.
-- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded.
+- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. The one thing it types is the `~` in front of your stat search, and only when you turn on Always fuzzy stat search.
 
 ## WXT version
 

@@ -170,6 +170,10 @@ export const messages = {
     'Shows sockets and the max on PoE2 listings. On PoE1, only when an item has fewer than its max.',
   settings_pinnable_desc: 'Adds a Pin button to each listing. Pins show up in the Pinned tab.',
   settings_tierBadges_desc: 'Fades the weaker mod tiers. Hover a tier to see how good the roll is.',
+  settings_search_title: 'Search',
+  settings_fuzzyStats: 'Always fuzzy stat search',
+  settings_fuzzyStats_desc:
+    'Adds a ~ when you type in the stat filter box, so you can find a mod from just parts of its words.',
   settings_theme_title: 'Theme',
   settings_theme_charcoal: 'Charcoal',
   settings_theme_game: 'Game',

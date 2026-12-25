@@ -25,6 +25,7 @@ import { askForLiveSocket, connectTap } from '../tap/connect'
 import { askForLookup } from '../tap/lookup'
 import { createCurrentSearch } from './current-search'
 import { explainFailedSearch } from './failed-search'
+import { startFuzzyStats } from './fuzzy-stats'
 import { featureHealth } from './health'
 import { type MountController, startMount } from './mount'
 import { createSearchLogger } from './search-log'
@@ -205,6 +206,11 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     turnedOn.length > 0 ? mount?.rePrepare(turnedOn) : mount?.refreshEnhancers(),
   )
 
+  const offFuzzyStats = startFuzzyStats(
+    win.document,
+    () => settingsStore.getState().settings.fuzzyStats && isTradePath(getUrl()),
+  )
+
   // Per tab (R32): the open/closed state lives here, so it survives leaving and re-entering /trade.
   // Session storage carries it over page loads; merely touching it can throw when it is blocked.
   let session: Storage | undefined
@@ -255,6 +261,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       offTap()
       offSettings()
       offTheme()
+      offFuzzyStats()
       mount?.stop()
       mount = null
       sidebar?.stop()
