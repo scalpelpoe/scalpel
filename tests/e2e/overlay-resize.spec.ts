@@ -146,9 +146,46 @@ test('200% text keeps the waystone list and custom font control usable in a shor
     await expect(input).toBeFocused()
     await input.fill('125')
     await input.press('Enter')
-    await expect(fonts.getByRole('button', { name: 'Custom' })).toHaveCSS('font-size', '13.75px')
+    await expect(fonts.getByRole('button', { name: 'Custom' })).toHaveCSS('font-size', '15px')
     await panel.getByRole('button', { name: 'Reset', exact: true }).click()
     await expect.poll(saved).toEqual({})
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
+test('View has independent size controls that fit at 200% text without dragging', async () => {
+  const scalpel = await launchScalpelE2E({
+    seedConfig: { ...seedConfig, fontScale: 2, overlaySize: { width: 440, height: 350 } },
+  })
+  try {
+    const { page, panel, send, saved } = await openOverlay(scalpel)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await send('open-view', 'setup', 'view')
+    const toggle = panel.getByRole('switch', { name: 'Drag edges to resize' })
+    await expect(toggle).toBeChecked()
+    await expect(toggle.getByRole('button')).toHaveCount(0)
+    const label = toggle.locator('.value')
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await expect(panel.getByRole('button', { name: 'View', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(panel.getByTitle('Settings', { exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(panel.getByTitle('Settings', { exact: true })).toHaveCSS('transition-duration', '0.001s')
+    const button = (name: string) => panel.getByRole('button', { name, exact: true })
+    await expect(button('Decrease width')).toBeDisabled()
+    await button('Increase width').click()
+    await expect.poll(saved).toEqual({ width: 450, height: 350 })
+    await expect(panel).toHaveCSS('width', '450px')
+    await button('Decrease maximum height').click()
+    await expect.poll(saved).toEqual({ width: 450, height: 340 })
+    await expect(panel).toHaveCSS('height', '340px')
+    await button('Width 450').click()
+    const input = panel.getByRole('spinbutton', { name: 'Width', exact: true })
+    await input.fill('503')
+    await input.press('Enter')
+    await expect.poll(saved).toEqual({ width: 503, height: 340 })
+    await button('Reset').click()
+    await expect.poll(saved).toEqual({})
+    await expect(toggle).toBeChecked()
   } finally {
     await scalpel.cleanup()
   }

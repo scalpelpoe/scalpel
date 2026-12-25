@@ -961,6 +961,7 @@ export default function App(): JSX.Element {
                 <ErrorBanner message={settingsError} tone={settingsErrorTone} />
                 {view === 'setup' && settings && (
                   <SettingsPanel
+                    layout={layout}
                     settings={settings}
                     onSettingsChange={(s) => setSettings(s)}
                     mode="overlay"

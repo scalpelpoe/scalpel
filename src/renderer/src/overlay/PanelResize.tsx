@@ -76,6 +76,7 @@ export function PanelResize({ side, layout, size, preview, commit }: Props): JSX
       <button
         type="button"
         aria-label={label}
+        title={m.overlay_resize_hint()}
         className={`panel-resize panel-resize-${axis} ${side === 'left' ? 'right-0' : 'left-0'}`}
         onPointerDown={(e) => start(e, axis)}
         onPointerMove={(e) => {

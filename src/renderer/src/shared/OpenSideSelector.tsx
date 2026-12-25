@@ -23,7 +23,7 @@ export function OpenSideSelector({
           key={option}
           onClick={() => onChange(option)}
           aria-pressed={(value ?? 'both') === option}
-          className="text-[11px] px-3 py-1.5 text-text-dim aria-pressed:bg-accent aria-pressed:text-bg-solid"
+          className="text-[12px] px-3 py-1.5 text-text aria-pressed:bg-accent aria-pressed:text-bg-solid"
         >
           {label}
         </button>
