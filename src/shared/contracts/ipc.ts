@@ -60,6 +60,7 @@ export const IPC_CHANNELS = {
     QUICK_UPDATE: 'quick-update-filter',
     MERGE: 'merge-online-filter',
     ONLINE_FILTER_CHANGED_EVENT: 'online-filter-changed',
+    STATE_EVENT: 'online-sync-state',
   },
 
   PRICES: {

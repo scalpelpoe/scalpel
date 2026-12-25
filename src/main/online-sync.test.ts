@@ -21,7 +21,6 @@ vi.mock('electron', () => ({
 let checkForChanges: (filterDir: string) => void
 let scanOnlineFilters: (filterDir: string) => Array<{ path: string; name: string; hash: string }>
 let updateOnlineSyncDir: (filterDir: string) => void
-let checkOnlineSyncNow: () => void
 let startOnlineSync: (filterDir: string, windowProvider: () => BrowserWindow[]) => void
 let stopOnlineSync: () => void
 
@@ -30,7 +29,6 @@ beforeAll(async () => {
   checkForChanges = mod.checkForChanges
   scanOnlineFilters = mod.scanOnlineFilters
   updateOnlineSyncDir = mod.updateOnlineSyncDir
-  checkOnlineSyncNow = mod.checkOnlineSyncNow
   startOnlineSync = mod.startOnlineSync
   stopOnlineSync = mod.stopOnlineSync
 })
@@ -168,6 +166,5 @@ describe('updateOnlineSyncDir lifecycle', () => {
   it('does not throw when startOnlineSync is called with empty dir', () => {
     stopOnlineSync()
     expect(() => startOnlineSync('', () => [])).not.toThrow()
-    expect(() => checkOnlineSyncNow()).not.toThrow()
   })
 })

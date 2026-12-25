@@ -1,108 +1,122 @@
 // @vitest-environment jsdom
+import { act } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { FilterSyncStatus } from '@shared/filter-sync'
 import { m } from '@shared/paraglide/messages.js'
 import { FilterInfoBanner } from './FilterInfoBanner'
+import { useFilterSync } from './useFilterSync'
 
-function installApi(hasOnlineSource: boolean): void {
-  ;(window as unknown as { api: Partial<typeof window.api> }).api = {
-    getOnlineSyncStatus: vi.fn(async () => ({ hasOnlineSource })),
-  }
+const IDLE: FilterSyncStatus = { hasOnlineSource: true, updateAvailable: false, phase: 'idle' }
+
+let status: FilterSyncStatus
+let emit: (next: FilterSyncStatus) => void
+
+const api = {
+  getOnlineSyncStatus: vi.fn(async () => status),
+  onOnlineSyncState: vi.fn((cb: (s: FilterSyncStatus) => void) => {
+    emit = (next) => {
+      status = next
+      act(() => cb(next))
+    }
+    return () => {}
+  }),
+  onOnlineFilterChanged: vi.fn(() => () => {}),
+  checkForOnlineUpdate: vi.fn(async (): Promise<{ ok: boolean; error?: string }> => ({ ok: true })),
+  quickUpdateFilter: vi.fn(
+    async (): Promise<Awaited<ReturnType<typeof window.api.quickUpdateFilter>>> => ({ ok: true }),
+  ),
 }
 
-const baseProps = {
-  updatedOnlineFilters: new Set<string>(),
-  checkingUpdate: false,
-  updatingFilter: false,
-  mergeMessage: null,
-  onQuickUpdate: vi.fn(),
-  onCheckForUpdate: vi.fn(),
-  onFilterUpdated: vi.fn(),
-  onMergeMessage: vi.fn(),
-  onSetUpdatingFilter: vi.fn(),
-  onSetCheckingUpdate: vi.fn(),
+function Banner({ filterPath }: { filterPath: string }): JSX.Element {
+  const filterSync = useFilterSync(filterPath)
+  return (
+    <div data-locked={filterSync.locked}>
+      <FilterInfoBanner filterPath={filterPath} filterSync={filterSync} />
+    </div>
+  )
 }
 
-describe('FilterInfoBanner online-source state', () => {
-  beforeEach(() => vi.restoreAllMocks())
+function show(initial: Partial<FilterSyncStatus> = {}, filterPath = 'C:/x/.5regular-local.filter'): HTMLElement {
+  status = { ...IDLE, ...initial }
+  return render(<Banner filterPath={filterPath} />).container.firstElementChild as HTMLElement
+}
 
-  it('shows the guidance message when the online source is missing', async () => {
-    installApi(false)
-    const { findByText, queryByText } = render(
-      <FilterInfoBanner {...baseProps} filterPath={'C:/x/.5regular-local.filter'} />,
-    )
-    await findByText(m.filterbanner_load_online_to_sync({ name: '.5regular' }))
-    expect(queryByText(m.filterbanner_check_for_updates())).toBeNull()
-  })
-
-  it('shows Check for Updates when the online source is present', async () => {
-    installApi(true)
-    const { findByText, queryByText } = render(
-      <FilterInfoBanner {...baseProps} filterPath={'C:/x/.5regular-local.filter'} />,
-    )
-    await findByText(m.filterbanner_check_for_updates())
-    expect(queryByText(m.filterbanner_load_online_to_sync({ name: '.5regular' }))).toBeNull()
-  })
-
-  it('shows neither for a non-local (hand-made) filter', () => {
-    installApi(true)
-    const { queryByText } = render(<FilterInfoBanner {...baseProps} filterPath={'C:/x/myfilter.filter'} />)
-    expect(queryByText(m.filterbanner_check_for_updates())).toBeNull()
-    expect(queryByText(m.filterbanner_load_online_to_sync({ name: 'myfilter' }))).toBeNull()
-  })
-
-  it('rechecks when the guidance message is clicked', async () => {
-    installApi(false)
-    const { findByText } = render(<FilterInfoBanner {...baseProps} filterPath={'C:/x/.5regular-local.filter'} />)
-    const msg = await findByText(m.filterbanner_load_online_to_sync({ name: '.5regular' }))
-    ;(window.api.getOnlineSyncStatus as ReturnType<typeof vi.fn>).mockClear()
-    fireEvent.click(msg)
-    await waitFor(() => expect(window.api.getOnlineSyncStatus).toHaveBeenCalled())
-  })
+const stats = (userOnly: number) => ({
+  unchanged: 0,
+  upstreamOnly: 0,
+  userOnly,
+  bothChanged: 0,
+  added: 0,
+  removed: 0,
 })
 
-describe('FilterInfoBanner sync result', () => {
-  beforeEach(() => vi.restoreAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  ;(window as unknown as { api: unknown }).api = api
+})
 
-  // hasUpdate matches by appending '-local' to the ONLINE filter name, so the set
-  // holds '.5regular' while the active file is '.5regular-local'.
-  const updateProps = {
-    ...baseProps,
-    filterPath: 'C:/x/.5regular-local.filter',
-    updatedOnlineFilters: new Set(['.5regular']),
-  }
-
-  it('reports edits that could not be reapplied', async () => {
-    installApi(true)
-    const onMergeMessage = vi.fn()
-    const onQuickUpdate = vi.fn(async () => ({
-      ok: true,
-      stats: { userOnly: 2, upstreamOnly: 0, bothChanged: 0, added: 0, removed: 0 },
-      unresolved: ['Couldn\u2019t re-apply: "Sapphire Ring" is no longer in rings/t1.'],
-    }))
-
-    const { findByText } = render(
-      <FilterInfoBanner {...updateProps} onQuickUpdate={onQuickUpdate} onMergeMessage={onMergeMessage} />,
-    )
-    fireEvent.click(await findByText(m.common_update()))
-
-    await waitFor(() => expect(onMergeMessage).toHaveBeenCalledWith(m.filterbanner_edits_not_reapplied({ count: 1 })))
+describe('FilterInfoBanner', () => {
+  it('asks to load the filter when its online source is unknown, and rechecks on click', async () => {
+    show({ hasOnlineSource: false })
+    const prompt = await screen.findByText(m.filterbanner_load_online_to_sync({ name: '.5regular' }))
+    expect(screen.queryByText(m.filterbanner_check_for_updates())).toBeNull()
+    api.getOnlineSyncStatus.mockClear()
+    fireEvent.click(prompt)
+    expect(api.getOnlineSyncStatus).toHaveBeenCalled()
   })
 
-  it('reports the plain reapplied message when nothing failed', async () => {
-    installApi(true)
-    const onMergeMessage = vi.fn()
-    const onQuickUpdate = vi.fn(async () => ({
-      ok: true,
-      stats: { userOnly: 2, upstreamOnly: 0, bothChanged: 0, added: 0, removed: 0 },
-      unresolved: [],
-    }))
+  it('has no actions for a hand-made filter', async () => {
+    show({ hasOnlineSource: false }, 'C:/x/myfilter.filter')
+    await act(async () => {})
+    expect(screen.queryByRole('button')).toBeNull()
+  })
 
-    const { findByText } = render(
-      <FilterInfoBanner {...updateProps} onQuickUpdate={onQuickUpdate} onMergeMessage={onMergeMessage} />,
-    )
-    fireEvent.click(await findByText(m.common_update()))
+  it('offers a sync when an update is detected', async () => {
+    show()
+    await screen.findByText(m.filterbanner_check_for_updates())
+    emit({ ...IDLE, updateAvailable: true })
+    expect(screen.getByText(m.filterbanner_update_available())).toBeTruthy()
+    fireEvent.click(screen.getByText(m.filterbanner_sync()))
+    await act(async () => {})
+    expect(api.checkForOnlineUpdate).toHaveBeenCalledTimes(1)
+  })
 
-    await waitFor(() => expect(onMergeMessage).toHaveBeenCalledWith(m.filterbanner_changes_reapplied({ changes: 2 })))
+  it('locks edits from sync to apply', async () => {
+    const root = show()
+    await screen.findByText(m.filterbanner_check_for_updates())
+    expect(root.dataset.locked).toBe('false')
+    emit({ ...IDLE, phase: 'syncing' })
+    expect(root.dataset.locked).toBe('true')
+    emit({ ...IDLE, phase: 'ready' })
+    expect(screen.getByText(m.filterbanner_apply_update())).toBeTruthy()
+    expect(screen.getByText(m.filterbanner_edits_paused())).toBeTruthy()
+    expect(root.dataset.locked).toBe('true')
+  })
+
+  it.each([
+    ['current', m.filterbanner_up_to_date],
+    ['failed', m.filterbanner_download_failed],
+    ['applied', m.filterbanner_not_switched_back],
+  ] as const)('offers to switch back when %s', async (phase, text) => {
+    show({ phase })
+    await screen.findByText(text())
+    fireEvent.click(screen.getByText(m.filterbanner_switch_back()))
+    await act(async () => {})
+    expect(api.quickUpdateFilter).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    [{ ok: true, stats: stats(2), unresolved: ['gone'] }, () => m.filterbanner_edits_not_reapplied_one({ count: 1 })],
+    [{ ok: true, stats: stats(2), unresolved: ['a', 'b'] }, () => m.filterbanner_edits_not_reapplied({ count: 2 })],
+    [{ ok: true, stats: stats(1), unresolved: [] }, () => m.filterbanner_changes_reapplied_one({ changes: 1 })],
+    [{ ok: true, stats: stats(2), unresolved: [] }, () => m.filterbanner_changes_reapplied({ changes: 2 })],
+    [{ ok: true, stats: stats(0), unresolved: [] }, () => m.filterbanner_filter_updated()],
+    [{ ok: false, error: 'x' }, () => m.filterbanner_action_failed()],
+  ])('reports the result of applying (%#)', async (result, text) => {
+    show({ phase: 'ready' })
+    api.quickUpdateFilter.mockResolvedValueOnce(result)
+    fireEvent.click(await screen.findByText(m.filterbanner_apply_update()))
+    await screen.findByText(text())
   })
 })

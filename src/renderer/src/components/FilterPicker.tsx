@@ -14,8 +14,6 @@ interface Props {
   mode?: 'folder' | 'list'
   /** Max height of the filter list in px (default 200) */
   maxListHeight?: number
-  /** Called when an online filter has been merged/overwritten so parent can clear update state */
-  onOnlineFilterUpdated?: (name: string) => void
 }
 
 export function FilterPicker({
@@ -25,7 +23,6 @@ export function FilterPicker({
   autoSwitchInGame,
   mode,
   maxListHeight = 200,
-  onOnlineFilterUpdated,
 }: Props): JSX.Element {
   const [filters, setFilters] = useState<FilterListEntry[]>([])
   const [scanning, setScanning] = useState(false)
@@ -117,12 +114,10 @@ export function FilterPicker({
       // Check if local copy already exists by attempting a non-force import
       const result = await window.api.importOnlineFilter(entry.path, entry.name, dir, false)
       if (result.conflict) {
-        // Local copy exists - switch to it and check for updates
+        // Local copy exists - switch to it. The overlay banner offers any update.
         const updated = await window.api.setProfileSettingForGame(gameVariant, 'filterPath', localPath)
         onSettingsChange(updated)
         filterName = localName
-        // Trigger update check in the background (same as overlay's "Check for Updates")
-        window.api.checkForOnlineUpdate().catch(() => {})
       } else if (result.ok && result.path) {
         // First import - set up the local copy
         const updated = await window.api.setProfileSettingForGame(gameVariant, 'filterPath', result.path)
@@ -173,7 +168,6 @@ export function FilterPicker({
       next.delete(entry.name)
       return next
     })
-    onOnlineFilterUpdated?.(entry.name)
 
     if (result.stats) {
       setMergeResult({
@@ -204,7 +198,6 @@ export function FilterPicker({
       next.delete(entry.name)
       return next
     })
-    onOnlineFilterUpdated?.(entry.name)
     const filterName = entry.name.replace(/[<>:"/\\|?*]/g, '_') + '-local'
     if (autoSwitchInGame) {
       setSwitching(true)
@@ -333,8 +326,10 @@ export function FilterPicker({
               const skipped = s.skipped ?? 0
               return (
                 <>
-                  {applied > 0 && <div>{m.filter_picker_reapplied({ count: applied })}</div>}
-                  {skipped > 0 && <div>{m.filter_picker_skipped({ count: skipped })}</div>}
+                  {applied === 1 && <div>{m.filter_picker_reapplied_one({ count: applied })}</div>}
+                  {applied > 1 && <div>{m.filter_picker_reapplied({ count: applied })}</div>}
+                  {skipped === 1 && <div>{m.filter_picker_skipped_one({ count: skipped })}</div>}
+                  {skipped > 1 && <div>{m.filter_picker_skipped({ count: skipped })}</div>}
                   {applied === 0 && skipped === 0 && <div>{m.filter_picker_up_to_date()}</div>}
                 </>
               )

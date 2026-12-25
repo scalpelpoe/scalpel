@@ -30,6 +30,7 @@ import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { UpdateBanner } from './UpdateBanner'
 import { FilterInfoBanner } from './FilterInfoBanner'
+import { useFilterSync } from './useFilterSync'
 import { AuditView } from './AuditView'
 import { Notice } from './Notice'
 import { SisterOverlay } from './SisterOverlay'
@@ -219,11 +220,7 @@ export default function App(): JSX.Element {
   // Elevation warning
   const [needsElevation, setNeedsElevation] = useState(false)
 
-  // Online filter update tracking
-  const [updatedOnlineFilters, setUpdatedOnlineFilters] = useState<Set<string>>(new Set())
-  const [checkingUpdate, setCheckingUpdate] = useState(false)
-  const [updatingFilter, setUpdatingFilter] = useState(false)
-  const [mergeMessage, setMergeMessage] = useState<string | null>(null)
+  const filterSync = useFilterSync(settings?.activeProfile?.filterPath)
 
   const currentZone = useCurrentZone()
 
@@ -413,13 +410,6 @@ export default function App(): JSX.Element {
       }),
       window.api.onSettingUpdated((key, value) => {
         setSettings((prev) => (prev ? { ...prev, [key]: value } : prev))
-      }),
-      window.api.onOnlineFilterChanged((changed) => {
-        setUpdatedOnlineFilters((prev) => {
-          const next = new Set(prev)
-          for (const c of changed) next.add(c.name)
-          return next
-        })
       }),
     ]
 
@@ -922,29 +912,7 @@ export default function App(): JSX.Element {
               />
 
               {view === 'item' && settings?.activeProfile?.filterPath && (
-                <FilterInfoBanner
-                  filterPath={settings.activeProfile.filterPath}
-                  updatedOnlineFilters={updatedOnlineFilters}
-                  checkingUpdate={checkingUpdate}
-                  updatingFilter={updatingFilter}
-                  mergeMessage={mergeMessage}
-                  onQuickUpdate={() => window.api.quickUpdateFilter()}
-                  onCheckForUpdate={async () => {
-                    await window.api.checkForOnlineUpdate()
-                  }}
-                  onFilterUpdated={(activeFile) => {
-                    setUpdatedOnlineFilters((prev) => {
-                      const next = new Set(prev)
-                      for (const name of prev) {
-                        if (name.replace(/[<>:"/\\|?*]/g, '_') + '-local' === activeFile) next.delete(name)
-                      }
-                      return next
-                    })
-                  }}
-                  onMergeMessage={setMergeMessage}
-                  onSetUpdatingFilter={setUpdatingFilter}
-                  onSetCheckingUpdate={setCheckingUpdate}
-                />
+                <FilterInfoBanner filterPath={settings.activeProfile.filterPath} filterSync={filterSync} />
               )}
 
               {/* Content */}
@@ -969,13 +937,6 @@ export default function App(): JSX.Element {
                     currentItem={overlayData?.item}
                     onError={showSettingsError}
                     tabRequest={settingsTabRequest}
-                    onOnlineFilterUpdated={(name) =>
-                      setUpdatedOnlineFilters((prev) => {
-                        const next = new Set(prev)
-                        next.delete(name)
-                        return next
-                      })
-                    }
                   />
                 )}
                 {view === 'no-filter' && (
@@ -1001,33 +962,35 @@ export default function App(): JSX.Element {
                   </>
                 )}
                 {view === 'item' && overlayData && (
-                  <FilterPanel
-                    key={searchId}
-                    data={overlayData}
-                    selectedBpIndex={selectedBpIndex}
-                    onSelectBp={setSelectedBpIndex}
-                    selectedQualityBpIndex={selectedQualityBpIndex}
-                    onSelectQualityBp={setSelectedQualityBpIndex}
-                    selectedStrandBpIndex={selectedStrandBpIndex}
-                    onSelectStrandBp={setSelectedStrandBpIndex}
-                    onClose={close}
-                    onOpenAudit={() => {
-                      setAuditBlockIndex(null)
-                      setView('audit')
-                    }}
-                    onOpenTools={features.socketRecolor ? () => setView('tools') : undefined}
-                    onOpenDustExplore={features.dustExplorer ? () => setView('dust') : undefined}
-                    onOpenDivExplore={features.divCards ? () => setView('divcards') : undefined}
-                    onOpenWiki={externalLinkHandler('wiki', overlayData?.item)}
-                    onOpenPoeDb={externalLinkHandler('poedb', overlayData?.item)}
-                    onOpenNinja={ninjaLinkHandler(overlayData?.item, overlayData?.priceInfo)}
-                    tierSisterOpen={tierSisterOpen}
-                    onToggleTierSister={() => setTierSisterOpen((v) => !v)}
-                    tierSisterSide={cursorSide === 'left' ? 'right' : 'left'}
-                    currentZone={currentZone}
-                    useCurrentZoneAreaLevel={settings?.useCurrentZoneAreaLevel ?? false}
-                    onToggleZoneAreaLevel={handleToggleZoneAreaLevel}
-                  />
+                  <div className={filterSync.locked ? 'pointer-events-none opacity-50' : undefined}>
+                    <FilterPanel
+                      key={searchId}
+                      data={overlayData}
+                      selectedBpIndex={selectedBpIndex}
+                      onSelectBp={setSelectedBpIndex}
+                      selectedQualityBpIndex={selectedQualityBpIndex}
+                      onSelectQualityBp={setSelectedQualityBpIndex}
+                      selectedStrandBpIndex={selectedStrandBpIndex}
+                      onSelectStrandBp={setSelectedStrandBpIndex}
+                      onClose={close}
+                      onOpenAudit={() => {
+                        setAuditBlockIndex(null)
+                        setView('audit')
+                      }}
+                      onOpenTools={features.socketRecolor ? () => setView('tools') : undefined}
+                      onOpenDustExplore={features.dustExplorer ? () => setView('dust') : undefined}
+                      onOpenDivExplore={features.divCards ? () => setView('divcards') : undefined}
+                      onOpenWiki={externalLinkHandler('wiki', overlayData?.item)}
+                      onOpenPoeDb={externalLinkHandler('poedb', overlayData?.item)}
+                      onOpenNinja={ninjaLinkHandler(overlayData?.item, overlayData?.priceInfo)}
+                      tierSisterOpen={tierSisterOpen}
+                      onToggleTierSister={() => setTierSisterOpen((v) => !v)}
+                      tierSisterSide={cursorSide === 'left' ? 'right' : 'left'}
+                      currentZone={currentZone}
+                      useCurrentZoneAreaLevel={settings?.useCurrentZoneAreaLevel ?? false}
+                      onToggleZoneAreaLevel={handleToggleZoneAreaLevel}
+                    />
+                  </div>
                 )}
                 {view === 'tools' && overlayData && features.socketRecolor && (
                   <SocketRecolor

@@ -12,7 +12,6 @@ interface Props {
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
   updateProfile: <K extends 'filterPath' | 'filterDir'>(key: K, value: ProfileSettingValue<K>) => Promise<void>
   isOverlay: boolean
-  onOnlineFilterUpdated?: (name: string) => void
   onOnlineImport?: (name: string) => void
   onSettingsChange: (s: RuntimeSettings) => void
   tryHotkey: (hotkey: string, slot: { kind: 'filter' }) => boolean
@@ -24,7 +23,6 @@ export function FilterTab({
   update,
   updateProfile: _updateProfile,
   isOverlay,
-  onOnlineFilterUpdated,
   onOnlineImport,
   onSettingsChange,
   tryHotkey,
@@ -50,7 +48,6 @@ export function FilterTab({
               settings={settings}
               onSettingsChange={onSettingsChange}
               autoSwitchInGame={true}
-              onOnlineFilterUpdated={onOnlineFilterUpdated}
               onOnlineImport={onOnlineImport}
               mode={undefined}
             />
@@ -72,7 +69,6 @@ export function FilterTab({
             settings={settings}
             onSettingsChange={onSettingsChange}
             autoSwitchInGame={isOverlay || undefined}
-            onOnlineFilterUpdated={onOnlineFilterUpdated}
             onOnlineImport={onOnlineImport}
           />
         </div>

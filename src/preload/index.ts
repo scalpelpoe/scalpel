@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
+import type { FilterSyncStatus } from '@shared/filter-sync'
 import type { BugReportResult, RendererDiagnosticPayload } from '@shared/diagnostics'
 import type {
   AppSettings,
@@ -800,7 +801,12 @@ export const api = {
 
   // Online filter sync
   checkForOnlineUpdate: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('check-online-update'),
-  getOnlineSyncStatus: (): Promise<{ hasOnlineSource: boolean }> => ipcRenderer.invoke('online-sync-status'),
+  getOnlineSyncStatus: (): Promise<FilterSyncStatus> => ipcRenderer.invoke('online-sync-status'),
+  onOnlineSyncState: (cb: (status: FilterSyncStatus) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, status: FilterSyncStatus): void => cb(status)
+    ipcRenderer.on('online-sync-state', handler)
+    return () => ipcRenderer.removeListener('online-sync-state', handler)
+  },
   getFilterResetAvailability: (): Promise<{ canReset: boolean }> => ipcRenderer.invoke('filter-reset-availability'),
   resetFilterToOnline: (): Promise<{ ok: boolean; error?: string }> => ipcRenderer.invoke('reset-filter-to-online'),
   getFilterChanges: (): Promise<FilterChange[]> => ipcRenderer.invoke('get-filter-changes'),
@@ -816,6 +822,7 @@ export const api = {
       removed: number
     }
     conflicts?: Array<{ description: string; actionType: string }>
+    unresolved?: string[]
   }> => ipcRenderer.invoke('quick-update-filter'),
   mergeOnlineFilter: (
     onlineFilterName: string,

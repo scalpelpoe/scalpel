@@ -16,6 +16,7 @@ import { planHide, planRemoval } from '../filter/removal-plan'
 import { evaluateBlock, findMatchingBlocks } from '../filter/matcher'
 import { describeIntent } from '../filter/intent-describe'
 import { getIntents, record } from '../filter/intent-recorder'
+import { handleFilterEdit } from '../filter/sync-lock'
 import {
   moveBaseTypeBetweenTiers,
   addBaseTypeToTier,
@@ -147,7 +148,7 @@ function checkTierMove(
 // ---- IPC handlers ----------------------------------------------------------
 
 export function register(store: Store<AppSettings>): void {
-  ipcMain.handle('save-block-edit', (_event, blockIndex: number, updatedBlock: FilterBlock, itemJson?: string) => {
+  handleFilterEdit('save-block-edit', (_event, blockIndex: number, updatedBlock: FilterBlock, itemJson?: string) => {
     const currentFilter = getCurrentFilter()
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     try {
@@ -226,7 +227,7 @@ export function register(store: Store<AppSettings>): void {
     }
   })
 
-  ipcMain.handle(
+  handleFilterEdit(
     'move-item-tier',
     (_event, baseType: string, fromBlockIndex: number, toBlockIndex: number, itemJson: string) => {
       const currentFilter = getCurrentFilter()
@@ -325,7 +326,7 @@ export function register(store: Store<AppSettings>): void {
    * names it and added to the nearest Hide tier; the strip is required, because
    * appending alone would not work while an earlier tier still names the base.
    */
-  ipcMain.handle('hide-item', (_event, baseType: string, itemJson: string) => {
+  handleFilterEdit('hide-item', (_event, baseType: string, itemJson: string) => {
     const currentFilter = getCurrentFilter()
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     if (!itemJson) return { ok: false, error: 'No item supplied' }
@@ -414,7 +415,7 @@ export function register(store: Store<AppSettings>): void {
     }
   })
 
-  ipcMain.handle('remove-item-from-tier', (_event, baseType: string, _blockIndex: number, itemJson: string) => {
+  handleFilterEdit('remove-item-from-tier', (_event, baseType: string, _blockIndex: number, itemJson: string) => {
     const currentFilter = getCurrentFilter()
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     if (!itemJson) return { ok: false, error: 'No item supplied' }
@@ -471,7 +472,7 @@ export function register(store: Store<AppSettings>): void {
     }
   })
 
-  ipcMain.handle(
+  handleFilterEdit(
     'batch-move-item-tier',
     (_event, baseTypes: string[], fromBlockIndex: number, toBlockIndex: number, itemJson: string) => {
       const currentFilter = getCurrentFilter()
@@ -529,7 +530,7 @@ export function register(store: Store<AppSettings>): void {
     },
   )
 
-  ipcMain.handle('update-stack-thresholds', (_event, oldBoundary: number, newBoundary: number, itemJson: string) => {
+  handleFilterEdit('update-stack-thresholds', (_event, oldBoundary: number, newBoundary: number, itemJson: string) => {
     const currentFilter = getCurrentFilter()
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     try {
@@ -577,51 +578,54 @@ export function register(store: Store<AppSettings>): void {
     }
   })
 
-  ipcMain.handle('update-quality-thresholds', (_event, oldBoundary: number, newBoundary: number, itemJson: string) => {
-    const currentFilter = getCurrentFilter()
-    if (!currentFilter) return { ok: false, error: 'No filter loaded' }
-    try {
-      const item: PoeItem | undefined = itemJson ? JSON.parse(itemJson) : undefined
-      captureSnapshot(
-        currentFilter.path,
-        'stack-threshold',
-        `Changed quality boundary ${oldBoundary} \u2192 ${newBoundary}`,
-        item?.baseType,
-      )
-      // Record threshold intent
-      for (const block of currentFilter.blocks) {
-        if (!block.tierTag) continue
-        const hasThreshold = block.conditions.some(
-          (c) => c.type === 'Quality' && parseInt(c.values[0], 10) === oldBoundary,
+  handleFilterEdit(
+    'update-quality-thresholds',
+    (_event, oldBoundary: number, newBoundary: number, itemJson: string) => {
+      const currentFilter = getCurrentFilter()
+      if (!currentFilter) return { ok: false, error: 'No filter loaded' }
+      try {
+        const item: PoeItem | undefined = itemJson ? JSON.parse(itemJson) : undefined
+        captureSnapshot(
+          currentFilter.path,
+          'stack-threshold',
+          `Changed quality boundary ${oldBoundary} \u2192 ${newBoundary}`,
+          item?.baseType,
         )
-        if (hasThreshold) {
-          record({
-            type: 'set-threshold',
-            target: { typePath: block.tierTag.typePath, tier: block.tierTag.tier },
-            payload: {
-              condition: 'Quality',
-              operator: block.conditions.find((c) => c.type === 'Quality')?.operator ?? '>=',
-              value: newBoundary,
-            },
-            timestamp: Date.now(),
-          })
+        // Record threshold intent
+        for (const block of currentFilter.blocks) {
+          if (!block.tierTag) continue
+          const hasThreshold = block.conditions.some(
+            (c) => c.type === 'Quality' && parseInt(c.values[0], 10) === oldBoundary,
+          )
+          if (hasThreshold) {
+            record({
+              type: 'set-threshold',
+              target: { typePath: block.tierTag.typePath, tier: block.tierTag.tier },
+              payload: {
+                condition: 'Quality',
+                operator: block.conditions.find((c) => c.type === 'Quality')?.operator ?? '>=',
+                value: newBoundary,
+              },
+              timestamp: Date.now(),
+            })
+          }
         }
+        updateQualityThresholds(currentFilter, oldBoundary, newBoundary)
+        const path = getProfileBackedSetting(store, 'filterPath')
+        if (path) loadFilter(path)
+        const freshFilter = getCurrentFilter()
+        if (freshFilter && item) {
+          evaluateAndSend(item)
+        }
+        if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+        return { ok: true }
+      } catch (err) {
+        return { ok: false, error: String(err) }
       }
-      updateQualityThresholds(currentFilter, oldBoundary, newBoundary)
-      const path = getProfileBackedSetting(store, 'filterPath')
-      if (path) loadFilter(path)
-      const freshFilter = getCurrentFilter()
-      if (freshFilter && item) {
-        evaluateAndSend(item)
-      }
-      if (store.get('reloadOnSave') !== false) reloadFilterInGame()
-      return { ok: true }
-    } catch (err) {
-      return { ok: false, error: String(err) }
-    }
-  })
+    },
+  )
 
-  ipcMain.handle('update-strand-thresholds', (_event, oldBoundary: number, newBoundary: number, itemJson: string) => {
+  handleFilterEdit('update-strand-thresholds', (_event, oldBoundary: number, newBoundary: number, itemJson: string) => {
     const currentFilter = getCurrentFilter()
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     try {

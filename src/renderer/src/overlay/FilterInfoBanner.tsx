@@ -1,152 +1,91 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
 import { m } from '@shared/paraglide/messages.js'
-import { scaledPx } from '@renderer/shared/font-scale'
+import type { FilterSyncPhase } from '@shared/filter-sync'
+import type { FilterSync } from './useFilterSync'
 
-interface FilterInfoBannerProps {
-  filterPath: string
-  updatedOnlineFilters: Set<string>
-  checkingUpdate: boolean
-  updatingFilter: boolean
-  mergeMessage: string | null
-  onQuickUpdate: () => Promise<{
-    ok: boolean
-    stats?: { userOnly: number; upstreamOnly: number; bothChanged: number; added: number; removed: number }
-    /** Recorded edits the sync could not re-apply. Reported instead of the plain
-     *  success message so a dropped removal never looks like the item returning
-     *  on its own. */
-    unresolved?: string[]
-  }>
-  onCheckForUpdate: () => Promise<void>
-  onFilterUpdated: (activeFile: string) => void
-  onMergeMessage: (msg: string | null) => void
-  onSetUpdatingFilter: (v: boolean) => void
-  onSetCheckingUpdate: (v: boolean) => void
+/** What the sync found, for the phases that wait on the user. */
+const PHASE_TEXT: Partial<Record<FilterSyncPhase, () => string>> = {
+  ready: m.filterbanner_update_ready,
+  current: m.filterbanner_up_to_date,
+  failed: m.filterbanner_download_failed,
+  applied: m.filterbanner_not_switched_back,
 }
+
+const BUTTON = 'shrink-0 text-[11px] px-3 py-1 disabled:opacity-50'
 
 export function FilterInfoBanner({
   filterPath,
-  updatedOnlineFilters,
-  checkingUpdate,
-  updatingFilter,
-  mergeMessage,
-  onQuickUpdate,
-  onCheckForUpdate,
-  onFilterUpdated,
-  onMergeMessage,
-  onSetUpdatingFilter,
-  onSetCheckingUpdate,
-}: FilterInfoBannerProps): JSX.Element {
-  const mergeMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const checkingTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => {
-    return () => {
-      if (mergeMsgTimer.current) clearTimeout(mergeMsgTimer.current)
-      if (checkingTimer.current) clearTimeout(checkingTimer.current)
-    }
-  }, [])
-
-  const [hasOnlineSource, setHasOnlineSource] = useState<boolean | null>(null)
-  const recheckSource = useCallback(() => {
-    const isLocal = filterPath
-      .replace(/^.*[\\/]/, '')
-      .replace(/\.filter$/i, '')
-      .endsWith('-local')
-    if (!isLocal) {
-      setHasOnlineSource(null)
-      return
-    }
-    window.api
-      .getOnlineSyncStatus()
-      .then((r) => setHasOnlineSource(r.hasOnlineSource))
-      .catch(() => setHasOnlineSource(null))
-  }, [filterPath])
-  useEffect(() => {
-    recheckSource()
-    window.addEventListener('focus', recheckSource)
-    return () => window.removeEventListener('focus', recheckSource)
-  }, [recheckSource])
-
+  filterSync,
+}: {
+  filterPath: string
+  filterSync: FilterSync
+}): JSX.Element {
+  const { status, message, busy, recheck, sync, finish } = filterSync
   const activeFile = filterPath.replace(/^.*[\\/]/, '').replace(/\.filter$/i, '')
   const isOnlineFilter = activeFile.endsWith('-local')
-  const hasUpdate =
-    isOnlineFilter &&
-    [...updatedOnlineFilters].some((name) => {
-      const safeName = name.replace(/[<>:"/\\|?*]/g, '_') + '-local'
-      return safeName === activeFile
-    })
+  const displayName = isOnlineFilter ? activeFile.slice(0, -'-local'.length) : activeFile
+
+  const phase = status?.phase ?? 'idle'
+  const phaseText = PHASE_TEXT[phase]
+  const highlight = phaseText?.() ?? (phase === 'idle' && status?.updateAvailable && m.filterbanner_update_available())
+
+  const action = (): JSX.Element | null => {
+    if (!isOnlineFilter || !status) return null
+    if (phaseText) {
+      const applies = phase === 'ready'
+      return (
+        <button
+          onClick={() => void finish()}
+          disabled={busy}
+          className={`primary font-semibold ${BUTTON} ${applies && !busy ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+        >
+          {applies ? (busy ? m.common_updating() : m.filterbanner_apply_update()) : m.filterbanner_switch_back()}
+        </button>
+      )
+    }
+    if (!status.hasOnlineSource) {
+      return (
+        <button
+          onClick={recheck}
+          className={`${BUTTON} text-text-dim`}
+          title="Re-check after loading the filter in-game"
+        >
+          {m.filterbanner_load_online_to_sync({ name: displayName })}
+        </button>
+      )
+    }
+    if (busy || phase === 'syncing') {
+      return (
+        <button disabled className={BUTTON}>
+          {m.common_checking()}
+        </button>
+      )
+    }
+    if (message) return null
+    return status.updateAvailable ? (
+      <button onClick={() => void sync()} className={`primary font-semibold ${BUTTON}`}>
+        {m.filterbanner_sync()}
+      </button>
+    ) : (
+      <button onClick={() => void sync()} className={BUTTON}>
+        {m.filterbanner_check_for_updates()}
+      </button>
+    )
+  }
 
   return (
-    <div className="flex items-center justify-between px-3.5 py-2 border-b border-border text-[11px] bg-bg-solid">
-      <span className="text-text-dim truncate">
-        {hasUpdate && <span className="text-accent font-semibold mr-1.5">{m.filterbanner_update_available()}</span>}
-        {!hasUpdate &&
-          (isOnlineFilter ? (
-            <strong className="text-text">{activeFile.slice(0, -'-local'.length)}</strong>
+    <div className="px-3.5 py-2 border-b border-border text-[11px] bg-bg-solid">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-text-dim truncate">
+          {highlight ? (
+            <span className="text-accent font-semibold">{highlight}</span>
           ) : (
-            <strong className="text-text">{activeFile}</strong>
-          ))}
-      </span>
-      {isOnlineFilter &&
-        (hasUpdate ? (
-          <button
-            onClick={async () => {
-              onSetUpdatingFilter(true)
-              const result = await onQuickUpdate()
-              onSetUpdatingFilter(false)
-              if (result.ok) {
-                onFilterUpdated(activeFile)
-                const s = result.stats
-                const changes = s ? s.userOnly || s.upstreamOnly + s.bothChanged + s.added + s.removed : 0
-                const failed = result.unresolved?.length ?? 0
-                onMergeMessage(
-                  failed > 0
-                    ? m.filterbanner_edits_not_reapplied({ count: failed })
-                    : changes > 0
-                      ? m.filterbanner_changes_reapplied({ changes })
-                      : m.filterbanner_filter_updated(),
-                )
-                if (mergeMsgTimer.current) clearTimeout(mergeMsgTimer.current)
-                mergeMsgTimer.current = setTimeout(() => onMergeMessage(null), 10000)
-              }
-            }}
-            disabled={updatingFilter}
-            className="primary"
-            style={{
-              padding: '4px 12px',
-              fontSize: scaledPx(11),
-              fontWeight: 600,
-              flexShrink: 0,
-              opacity: updatingFilter ? 0.5 : 1,
-            }}
-          >
-            {updatingFilter ? m.common_updating() : m.common_update()}
-          </button>
-        ) : mergeMessage ? (
-          <span className="text-[11px] text-accent font-semibold shrink-0">{mergeMessage}</span>
-        ) : hasOnlineSource === false ? (
-          <button
-            onClick={recheckSource}
-            className="shrink-0 text-[11px] text-text-dim"
-            style={{ padding: '4px 12px' }}
-            title="Re-check after loading the filter in-game"
-          >
-            {m.filterbanner_load_online_to_sync({ name: activeFile.slice(0, -'-local'.length) })}
-          </button>
-        ) : (
-          <button
-            onClick={async () => {
-              onSetCheckingUpdate(true)
-              await onCheckForUpdate()
-              if (checkingTimer.current) clearTimeout(checkingTimer.current)
-              checkingTimer.current = setTimeout(() => onSetCheckingUpdate(false), 2000)
-            }}
-            disabled={checkingUpdate}
-            className="shrink-0 text-[11px]"
-            style={{ padding: '4px 12px', opacity: checkingUpdate ? 0.5 : 1 }}
-          >
-            {checkingUpdate ? m.common_checking() : m.filterbanner_check_for_updates()}
-          </button>
-        ))}
+            <strong className="text-text">{displayName}</strong>
+          )}
+        </span>
+        {message && <span className="text-accent font-semibold shrink-0">{message}</span>}
+        {action()}
+      </div>
+      {phaseText && <p className="m-0 mt-1 text-[10px] text-text-dim">{m.filterbanner_edits_paused()}</p>}
     </div>
   )
 }

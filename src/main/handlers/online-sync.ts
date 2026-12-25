@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { ipcMain } from 'electron'
 import type Store from 'electron-store'
@@ -8,53 +8,70 @@ import { clearIntents, getIntents } from '../filter/intent-recorder'
 import { replayIntents } from '../filter/intent-replay'
 import { applyLocalNameHeader } from '../filter/local-name'
 import { writeFilterSelective } from '../filter/writer'
-import { loadFilter } from '../filter-state'
-import { switchFilterInGame } from '../overlay'
+import { handleFilterEdit } from '../filter/sync-lock'
+import { onFilterLogEvent } from '../client-log/filter-log'
+import { loadFilter, onFilterLoaded } from '../filter-state'
+import {
+  cancelFilterSync,
+  finishFilterSync,
+  getFilterSyncStatus,
+  type OnlineFilterRef,
+  setFilterSyncListener,
+  startFilterSync,
+} from '../filter-sync'
+import { getOverlayWindow, switchFilterInGame } from '../overlay'
 import { saveVersion } from '../update/versions'
-import { checkOnlineSyncNow } from '../online-sync'
 import { getProfileBackedSetting } from '../profiles/profile-settings'
-import { onlineFiltersDir } from '../mac-game-dirs'
 
-/** Look up the online filter name and path for the currently active local filter */
-function findOnlineFilter(
-  store: Store<AppSettings>,
-): { onlineFilterName: string; onlineFilePath: string; localFileName: string; localPath: string } | { error: string } {
-  const filterDir = getProfileBackedSetting(store, 'filterDir') as string
-  const filterPath = getProfileBackedSetting(store, 'filterPath') as string
-  if (!filterDir || !filterPath) return { error: 'No filter configured' }
+/** Rewrite the active local copy from the new online version, with the user's
+ *  recorded edits replayed on top. */
+function applyUpstream(
+  ref: OnlineFilterRef,
+  upstreamContent: string,
+): { reapplied: number; skippedForValidity: number; unresolved: string[] } {
+  // Keep the local copy's "-local" #name header (matching import); the
+  // baseline below still stores the original upstream content.
+  const localContent = applyLocalNameHeader(upstreamContent, ref.localFileName)
+  const intentLog = getIntents()
+  const reapplied = intentLog.intents.length
 
-  const localFileName = basename(filterPath, '.filter')
-  if (!localFileName.endsWith('-local')) return { error: 'Active filter is not an imported online filter' }
-
-  const safeName = localFileName.slice(0, -'-local'.length)
-
-  const onlineDirPath = onlineFiltersDir(filterDir)
-  if (!onlineDirPath) return { error: 'No OnlineFilters folder found' }
-
-  for (const f of readdirSync(onlineDirPath)) {
-    const fullPath = join(onlineDirPath, f)
-    try {
-      if (statSync(fullPath).isDirectory()) continue
-      const content = readFileSync(fullPath, 'utf-8')
-      for (const line of content.split('\n').slice(0, 15)) {
-        const match = line.match(/^#name:(.+)/)
-        if (match) {
-          const name = match[1].trim()
-          if (name.replace(/[<>:"/\\|?*]/g, '_') === safeName) {
-            return { onlineFilterName: name, onlineFilePath: fullPath, localFileName, localPath: filterPath }
-          }
-          break
-        }
-      }
-    } catch {
-      /* skip */
+  let skippedForValidity = 0
+  let unresolved: string[] = []
+  if (reapplied === 0) {
+    writeFileSync(ref.localPath, localContent, 'utf-8')
+  } else {
+    const result = replayIntents(localContent, ref.localPath, intentLog, { forceApply: true })
+    const { fallbackBlocks } = writeFilterSelective(result.filter, result.modifiedBlocks, result.removedBlocks)
+    skippedForValidity = fallbackBlocks.length
+    unresolved = result.conflicts.map((c) => c.description)
+    if (fallbackBlocks.length > 0 && process.env.SCALPEL_DEBUG_LOG) {
+      console.warn(
+        '[online-sync] quick-update dropped edits to keep filter valid:',
+        fallbackBlocks.map((i) => result.filter.blocks[i].tierTag ?? `block ${i}`),
+      )
     }
   }
 
-  return { error: 'Could not find matching online filter' }
+  saveBaseline(ref.name, upstreamContent, join(ref.onlineDir, ref.id), ref.localPath)
+  saveVersion(ref.localPath, false, 'Online Filter Merged')
+  loadFilter(ref.localPath, 'Online Filter Merged')
+  return { reapplied, skippedForValidity, unresolved }
 }
 
 export function register(store: Store<AppSettings>): void {
+  // The game logs every followed filter at once, so batch the updates.
+  let broadcastTimer: NodeJS.Timeout | null = null
+  const broadcast = (): void => {
+    broadcastTimer ??= setTimeout(() => {
+      broadcastTimer = null
+      const win = getOverlayWindow()
+      if (win && !win.isDestroyed()) win.webContents.send('online-sync-state', getFilterSyncStatus(store))
+    }, 50)
+  }
+  setFilterSyncListener(broadcast)
+  onFilterLoaded(broadcast)
+  onFilterLogEvent(broadcast)
+
   ipcMain.handle(
     'import-online-filter',
     (
@@ -92,33 +109,16 @@ export function register(store: Store<AppSettings>): void {
   ipcMain.handle('switch-ingame-filter', async (_event, filterName: string, currentFilter?: string) => {
     try {
       await switchFilterInGame(filterName, currentFilter)
+      cancelFilterSync()
       return { ok: true }
     } catch (err) {
       return { ok: false, error: String(err) }
     }
   })
 
-  ipcMain.handle('check-online-update', async (): Promise<{ ok: boolean; error?: string }> => {
-    const result = findOnlineFilter(store)
-    if ('error' in result) return { ok: false, error: result.error }
+  ipcMain.handle('check-online-update', () => startFilterSync(store))
 
-    try {
-      // Switch to online filter (triggers PoE to download latest), then switch back to local
-      await switchFilterInGame(result.localFileName, result.onlineFilterName)
-    } catch (err) {
-      return { ok: false, error: String(err) }
-    }
-    // Force an immediate hash check after a short delay to let PoE write the file
-    setTimeout(() => checkOnlineSyncNow(), 2000)
-    return { ok: true }
-  })
-
-  ipcMain.handle('online-sync-status', (): { hasOnlineSource: boolean } => {
-    // True only when the online source file is actually present in OnlineFilters.
-    // Every error case (no folder, no #name match, not a -local filter) -> false.
-    const result = findOnlineFilter(store)
-    return { hasOnlineSource: !('error' in result) }
-  })
+  ipcMain.handle('online-sync-status', () => getFilterSyncStatus(store))
 
   ipcMain.handle('filter-reset-availability', (): { canReset: boolean } => {
     const filterPath = getProfileBackedSetting(store, 'filterPath') as string
@@ -126,7 +126,7 @@ export function register(store: Store<AppSettings>): void {
     return { canReset: getBaselineByLocalPath(filterPath) !== null }
   })
 
-  ipcMain.handle('reset-filter-to-online', async (): Promise<{ ok: boolean; error?: string }> => {
+  handleFilterEdit('reset-filter-to-online', async (): Promise<{ ok: boolean; error?: string }> => {
     const filterPath = getProfileBackedSetting(store, 'filterPath') as string
     if (!filterPath) return { ok: false, error: 'No filter configured' }
     const localFileName = basename(filterPath, '.filter')
@@ -168,62 +168,23 @@ export function register(store: Store<AppSettings>): void {
        *  item coming back on its own. */
       unresolved?: string[]
     }> => {
-      const info = findOnlineFilter(store)
-      if ('error' in info) return { ok: false, error: info.error }
-
-      try {
-        const upstreamContent = readFileSync(info.onlineFilePath, 'utf-8')
-        // Keep the local copy's "-local" #name header (matching import); the
-        // baseline below still stores the original upstream content.
-        const localContent = applyLocalNameHeader(upstreamContent, info.localFileName)
-        const intentLog = getIntents()
-
-        let skippedForValidity = 0
-        let unresolved: string[] = []
-        if (intentLog.intents.length === 0) {
-          // No intents - overwrite with upstream
-          writeFileSync(info.localPath, localContent, 'utf-8')
-        } else {
-          const result = replayIntents(localContent, info.localPath, intentLog, { forceApply: true })
-          const { fallbackBlocks } = writeFilterSelective(result.filter, result.modifiedBlocks, result.removedBlocks)
-          skippedForValidity = fallbackBlocks.length
-          unresolved = result.conflicts.map((c) => c.description)
-          if (fallbackBlocks.length > 0 && process.env.SCALPEL_DEBUG_LOG) {
-            console.warn(
-              '[online-sync] quick-update dropped edits to keep filter valid:',
-              fallbackBlocks.map((i) => result.filter.blocks[i].tierTag ?? `block ${i}`),
-            )
-          }
-        }
-
-        // Update baseline for migration-era compatibility
-        saveBaseline(info.onlineFilterName, upstreamContent, info.onlineFilePath, info.localPath)
-        saveVersion(info.localPath, false, 'Online Filter Merged')
-
-        const currentPath = getProfileBackedSetting(store, 'filterPath')
-        if (currentPath === info.localPath) {
-          loadFilter(info.localPath, 'Online Filter Merged')
-        }
-
-        // Reload in game
-        await switchFilterInGame(info.localFileName, info.localFileName)
-
-        // Return stats in the old format the renderer expects
-        return {
-          ok: true,
-          stats: {
-            unchanged: 0,
-            upstreamOnly: 0,
-            userOnly: intentLog.intents.length,
-            bothChanged: 0,
-            added: 0,
-            removed: 0,
-            skippedForValidity,
-          },
-          unresolved,
-        }
-      } catch (err) {
-        return { ok: false, error: String(err) }
+      const result = await finishFilterSync(store, applyUpstream)
+      if (!result.ok) return result
+      if (!result.merged) return { ok: true }
+      const { reapplied, skippedForValidity, unresolved } = result.merged
+      return {
+        ok: true,
+        // The renderer still expects the old three-way merge stats.
+        stats: {
+          unchanged: 0,
+          upstreamOnly: 0,
+          userOnly: reapplied,
+          bothChanged: 0,
+          added: 0,
+          removed: 0,
+          skippedForValidity,
+        },
+        unresolved,
       }
     },
   )

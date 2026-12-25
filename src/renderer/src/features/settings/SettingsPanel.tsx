@@ -26,7 +26,6 @@ interface Props {
   onSettingsChange: (s: RuntimeSettings) => void
   mode: 'overlay' | 'app'
   onDone?: () => void
-  onOnlineFilterUpdated?: (name: string) => void
   onOnlineImport?: (name: string) => void
   onEditProfile?: (profile: PoeProfileSummary) => void
   /** Dev-only: re-enter the onboarding flow to review it. App mode only. */
@@ -76,7 +75,6 @@ export function SettingsPanel({
   onSettingsChange,
   mode,
   onDone: _onDone,
-  onOnlineFilterUpdated,
   onOnlineImport,
   onEditProfile,
   onShowOnboarding,
@@ -205,7 +203,6 @@ export function SettingsPanel({
           update={update}
           updateProfile={updateProfile}
           isOverlay={isOverlay}
-          onOnlineFilterUpdated={onOnlineFilterUpdated}
           onOnlineImport={onOnlineImport}
           onSettingsChange={onSettingsChange}
           tryHotkey={tryHotkey}

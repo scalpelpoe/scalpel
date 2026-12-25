@@ -118,10 +118,5 @@ export function stopOnlineSync(): void {
   knownHashes.clear()
 }
 
-/** Force an immediate check (e.g. when app regains focus) */
-export function checkOnlineSyncNow(): void {
-  if (currentFilterDir) checkForChanges(currentFilterDir)
-}
-
 // ---- test-only exports (used by unit tests) ---------------------------
 export { checkForChanges, scanOnlineFilters }

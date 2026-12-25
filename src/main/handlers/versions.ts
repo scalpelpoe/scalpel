@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import type Store from 'electron-store'
 import type { AppSettings, PoeItem } from '@shared/types'
 import { evaluateAndSend } from '../evaluation'
+import { handleFilterEdit } from '../filter/sync-lock'
 import { getCurrentFilter, loadFilter } from '../filter-state'
 import { clearHistory, getHistory, undoLast } from '../history'
 import { reloadFilterInGame } from '../overlay'
@@ -24,7 +25,7 @@ export function register(store: Store<AppSettings>): void {
     return version ? { ok: true } : { ok: false, error: 'Failed to save checkpoint' }
   })
 
-  ipcMain.handle('restore-version', (_event, versionFilename: string, itemJson?: string) => {
+  handleFilterEdit('restore-version', (_event, versionFilename: string, itemJson?: string) => {
     const filterPath = getProfileBackedSetting(store, 'filterPath')
     if (!filterPath) return { ok: false, error: 'No filter path set' }
     // Save current state as auto-version before restoring
@@ -47,7 +48,7 @@ export function register(store: Store<AppSettings>): void {
     return deleteVersion(versionFilename)
   })
 
-  ipcMain.handle('undo-edit', (_event, itemJson?: string) => {
+  handleFilterEdit('undo-edit', (_event, itemJson?: string) => {
     const filterPath = getProfileBackedSetting(store, 'filterPath')
     if (!filterPath) return { ok: false, error: 'No filter path set' }
     const result = undoLast(filterPath)
