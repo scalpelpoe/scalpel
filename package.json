@@ -120,8 +120,12 @@
     },
     "afterPack": "./scripts/afterPack.js",
     "win": {
-      "target": "nsis",
+      "target": [
+        "nsis",
+        "zip"
+      ],
       "icon": "resources/icon.ico",
+      "artifactName": "Scalpel-Portable.${ext}",
       "signAndEditExecutable": true
     },
     "mac": {

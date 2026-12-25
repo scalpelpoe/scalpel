@@ -51,6 +51,7 @@ jobs:
             dist/v${{ steps.version.outputs.version }}/app.asar.unpacked.zip
             dist/v${{ steps.version.outputs.version }}/manifest.json
             dist/Scalpel-Setup.exe
+            dist/Scalpel-Portable.zip
   release-linux:
     if: ${{ github.event_name == 'push' }}
     needs: release-win

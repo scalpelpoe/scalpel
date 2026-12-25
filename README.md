@@ -35,6 +35,11 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 
 Pre-built releases are available on the [Releases](https://github.com/scalpelpoe/scalpel/releases) page.
 
+### Windows
+
+- **Installer (recommended):** download and run `Scalpel-Setup.exe`.
+- **Portable:** download `Scalpel-Portable.zip`, extract it into its own folder (not Program Files), then run `Scalpel.exe`. Your settings are still kept in AppData.
+
 ### macOS (alpha, Apple Silicon)
 
 Download `Scalpel-arm64.dmg` from the Releases page and drag Scalpel into your Applications folder.
