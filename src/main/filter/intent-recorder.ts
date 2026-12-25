@@ -80,6 +80,20 @@ export function compactIntents(intents: Intent[]): Intent[] {
   for (const intent of sorted) {
     if (intent.type === 'move-basetype') {
       const p = intent.payload as import('./intents').MoveBaseTypePayload
+      // Moving a base off a tier we added it to: the add just changes destination.
+      // Any removal recorded alongside that add still stands, so this comes first.
+      const addIdx = compacted.findIndex(
+        (i) =>
+          i.type === 'add-basetype' &&
+          (i.payload as import('./intents').AddBaseTypePayload).value === p.value &&
+          i.target.typePath === intent.target.typePath &&
+          i.target.tier === p.fromTier,
+      )
+      if (addIdx !== -1) {
+        compacted.splice(addIdx, 1)
+        compacted.push({ ...intent, type: 'add-basetype' })
+        continue
+      }
       // A move re-homes the base, superseding any pending removal of it.
       const removalIdx = compacted.findIndex(
         (i) =>

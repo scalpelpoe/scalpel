@@ -84,3 +84,23 @@ describe('compactIntents add-basetype', () => {
     expect(out.map((i) => i.type).sort()).toEqual(['add-basetype', 'remove-basetype'])
   })
 })
+
+describe('compactIntents move of an added base', () => {
+  it('retargets the add, and keeps the removal recorded with it', () => {
+    const at = (type: Intent['type'], tier: string, payload: Intent['payload'], timestamp: number): Intent => ({
+      type,
+      target: { typePath: 'uniques', tier },
+      payload,
+      timestamp,
+    })
+    const out = compactIntents([
+      at('remove-basetype', 't3', { value: 'Steel Kite Shield' }, 1),
+      at('add-basetype', 'hideable', { value: 'Steel Kite Shield' }, 2),
+      at('move-basetype', 't1', { value: 'Steel Kite Shield', fromTier: 'hideable' }, 3),
+    ])
+    expect(out.map((i) => [i.type, i.target.tier])).toEqual([
+      ['remove-basetype', 't3'],
+      ['add-basetype', 't1'],
+    ])
+  })
+})

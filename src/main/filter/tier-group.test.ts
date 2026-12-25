@@ -142,3 +142,50 @@ describe('buildTierGroup destination gating', () => {
     expect(group?.siblings.map((s) => s.tier)).toEqual(['early', 'late'])
   })
 })
+
+/** #595: no uniques fallback, so an unlisted unique drops to the last hide block. */
+const CATCH_ALL = [
+  'Show # $type->rares $tier->crafting',
+  '\tRarity Rare',
+  '\tBaseType == "Riveted Boots" "Steel Kite Shield"',
+  '',
+  'Show # $type->uniques $tier->t1',
+  '\tRarity Unique',
+  '\tBaseType == "Glorious Plate"',
+  '',
+  'Hide # $type->uniques $tier->hideable',
+  '\tRarity Unique',
+  '\tBaseType == "Coral Amulet"',
+  '',
+  'Hide # $type->hidelayer $tier->outdatedlevelflaska',
+  '\tQuality 0',
+  '\tClass == "Life Flasks" "Mana Flasks"',
+  '\tBaseType "Large" "Medium" "Small"',
+  '',
+  'Hide # $type->hidelayer $tier->final',
+  '\tClass "Life Flasks" "Mana Flasks" "Hybrid Flasks" "Shields"',
+  '\tSetFontSize 18',
+  '',
+].join('\n')
+
+describe('buildTierGroup on a catch-all', () => {
+  const tiers = (over: Partial<PoeItem>): string[] | undefined =>
+    groupFor(CATCH_ALL, item({ itemLevel: 83, ...over }))?.siblings.map((s) => s.tier)
+
+  it('offers an unlisted unique the uniques tiers, plus where it sits now', () => {
+    const shield = { itemClass: 'Shields', baseType: 'Steel Kite Shield', rarity: 'Unique', identified: false } as const
+    expect(tiers(shield)).toEqual(['t1', 'hideable', 'final'])
+    expect(groupFor(CATCH_ALL, item(shield))?.currentTier).toBe('final')
+  })
+
+  it('does not offer a non-unique the uniques tiers', () => {
+    expect(tiers({ itemClass: 'Shields', baseType: 'Steel Kite Shield', rarity: 'Normal' })).toEqual(['final'])
+  })
+
+  it('offers a flask only the flask tiers that would take it', () => {
+    const flask = { itemClass: 'Life Flasks', baseType: 'Divine Life Flask', rarity: 'Magic' } as const
+    expect(tiers(flask)).toEqual(['outdatedlevelflaska', 'final'])
+    expect(tiers({ ...flask, quality: 12 })).toEqual(['final'])
+    expect(tiers({ ...flask, itemClass: 'Hybrid Flasks', baseType: 'Hallowed Hybrid Flask' })).toEqual(['final'])
+  })
+})

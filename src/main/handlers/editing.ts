@@ -10,6 +10,7 @@ import type {
   RemovalPreview,
 } from '@shared/types'
 import { destinationBlocked, planBatchMove, sourceLockFor } from '@shared/filter-move'
+import { checkRemovable } from '@shared/filter-removal'
 import { evaluateAndSend } from '../evaluation'
 import { planHide, planRemoval } from '../filter/removal-plan'
 import { evaluateBlock, findMatchingBlocks } from '../filter/matcher'
@@ -246,11 +247,18 @@ export function register(store: Store<AppSettings>): void {
         const fromBlock = currentFilter.blocks[fromBlockIndex]
         const toBlock = currentFilter.blocks[toBlockIndex]
         if (toBlock.tierTag && fromBlock.tierTag) {
+          const target = { typePath: toBlock.tierTag.typePath, tier: toBlock.tierTag.tier }
+          const timestamp = Date.now()
+          // A catch-all never named the base, so nothing leaves it: the edit is
+          // only an addition. Replaying it as a move would look for the base in
+          // whichever unrelated tier names it and report a false conflict.
+          const check = checkRemovable(fromBlock, baseType)
+          const sourceNamesBase = check.removable || check.reason !== 'not-by-name'
           record({
-            type: 'move-basetype',
-            target: { typePath: toBlock.tierTag.typePath, tier: toBlock.tierTag.tier },
+            type: sourceNamesBase ? 'move-basetype' : 'add-basetype',
+            target,
             payload: { value: baseType, fromTier: fromBlock.tierTag.tier },
-            timestamp: Date.now(),
+            timestamp,
           })
         }
         moveBaseTypeBetweenTiers(currentFilter, baseType, fromBlockIndex, toBlockIndex)

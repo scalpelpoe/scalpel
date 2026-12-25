@@ -74,4 +74,14 @@ describe('describeIntent add-basetype', () => {
     }
     expect(describeIntent(intent)).toEqual({ description: 'Hidden in twisdom', itemName: 'Chaos Orb' })
   })
+
+  it('reads as a move when the user moved the base off a catch-all', () => {
+    const intent: Intent = {
+      type: 'add-basetype',
+      target: { typePath: 'uniques', tier: 't1' },
+      payload: { value: 'Steel Kite Shield', fromTier: 'final' },
+      timestamp: 0,
+    }
+    expect(describeIntent(intent)).toEqual({ description: 'Moved to t1', itemName: 'Steel Kite Shield' })
+  })
 })

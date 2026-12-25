@@ -21,7 +21,7 @@ export function describeIntent(intent: Intent): { description: string; itemName?
   }
   if (intent.type === 'add-basetype') {
     const p = intent.payload as AddBaseTypePayload
-    return { description: `Hidden in ${tier}`, itemName: p.value }
+    return { description: p.fromTier ? `Moved to ${tier}` : `Hidden in ${tier}`, itemName: p.value }
   }
   if (intent.type === 'set-visibility') {
     const p = intent.payload as SetVisibilityPayload

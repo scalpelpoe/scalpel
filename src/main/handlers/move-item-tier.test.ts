@@ -16,6 +16,7 @@ vi.mock('../overlay', () => ({ reloadFilterInGame: vi.fn() }))
 
 import { ipcMain } from 'electron'
 import { getIntents, loadIntents } from '../filter/intent-recorder'
+import { replayIntents } from '../filter/intent-replay'
 import { loadFilter } from '../filter-state'
 import { register } from './editing'
 
@@ -206,5 +207,60 @@ describe('batch-move-item-tier', () => {
     expect(result.stranded).toEqual(['Chaos Orb'])
     // The source keeps a name, so it never widens to "every stackable currency".
     expect(readFileSync(path, 'utf-8')).toContain('BaseType == "Chaos Orb"')
+  })
+})
+
+const CATCH_ALL = [
+  'Show # $type->rares $tier->crafting',
+  '\tRarity Rare',
+  '\tBaseType == "Riveted Boots" "Steel Kite Shield"',
+  '',
+  'Show # $type->uniques $tier->t1',
+  '\tRarity Unique',
+  '\tBaseType == "Glorious Plate"',
+  '',
+  'Hide # $type->uniques $tier->hideable',
+  '\tRarity Unique',
+  '\tBaseType == "Coral Amulet"',
+  '',
+  'Hide # $type->hidelayer $tier->outdatedlevelflaska',
+  '\tQuality 0',
+  '\tClass == "Life Flasks" "Mana Flasks"',
+  '\tBaseType "Large" "Medium" "Small"',
+  '',
+  'Hide # $type->hidelayer $tier->final',
+  '\tClass "Life Flasks" "Mana Flasks" "Hybrid Flasks" "Shields"',
+  '\tSetFontSize 18',
+  '',
+]
+
+describe('move-item-tier off a catch-all (#595)', () => {
+  it('adds the unique to the tier, leaves the catch-all alone, and survives a sync', () => {
+    const path = writeFilter(CATCH_ALL)
+    loadFilter(path)
+    loadIntents(path, 'test')
+
+    const result = handlerFor('move-item-tier', path)(
+      null,
+      'Steel Kite Shield',
+      4,
+      1,
+      itemJson({ itemClass: 'Shields', baseType: 'Steel Kite Shield', rarity: 'Unique' }),
+    )
+
+    expect(result.ok).toBe(true)
+    const upstream = CATCH_ALL.join('\n')
+    expect(readFileSync(path, 'utf-8')).toBe(
+      upstream.replace('BaseType == "Glorious Plate"', 'BaseType == "Glorious Plate" "Steel Kite Shield"'),
+    )
+
+    // The base is also named by an unrelated rares tier. Replayed as a move, it
+    // would be mistaken for an upstream retier and reported as a conflict.
+    const replay = replayIntents(upstream, path, getIntents())
+    expect(replay.conflicts).toEqual([])
+    const bases = (i: number): string[] | undefined =>
+      replay.filter.blocks[i].conditions.find((c) => c.type === 'BaseType')?.values
+    expect(bases(1)).toEqual(['Glorious Plate', 'Steel Kite Shield'])
+    expect(bases(0)).toEqual(['Riveted Boots', 'Steel Kite Shield'])
   })
 })

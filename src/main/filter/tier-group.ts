@@ -3,8 +3,28 @@ import { destinationBlocked, sourceLockFor } from '@shared/filter-move'
 import { evaluateBlock } from './matcher'
 
 /**
- * Build the tier dropdown for the block an item landed on: the tiers sharing its
- * typePath that could actually receive it.
+ * FilterBlade tags its catch-alls by what they do, not by what they catch: every
+ * leftover hide block in the file is `hidelayer`, whether it is about rares,
+ * flasks or everything. Sharing one of these typePaths does not make two blocks
+ * tiers of the same list.
+ */
+const CATCH_ALL_TYPE_PATHS = new Set(['hidelayer', 'anyremaining'])
+
+/**
+ * The typePath whose tiers this item should be offered.
+ *
+ * Normally the one it landed on. A unique that no `uniques` tier names, in a
+ * filter without the `uniques->restex` fallback, drops to a catch-all instead.
+ * Its real tiers are still the `uniques` ones, and without them the only way to
+ * show the item is to show the whole catch-all (#595).
+ */
+function destinationTypePath(activeTypePath: string, item: PoeItem): string {
+  return item.rarity === 'Unique' && CATCH_ALL_TYPE_PATHS.has(activeTypePath) ? 'uniques' : activeTypePath
+}
+
+/**
+ * Build the tier dropdown for the block an item landed on: the tiers of its
+ * list (see `destinationTypePath`) that could actually receive it.
  *
  * "Could receive it" does a lot of work. A tier is only a destination if naming
  * the base there would change which block catches the item -- so a tier gated on
@@ -26,10 +46,12 @@ export function buildTierGroup(filter: FilterFile, activeMatch: MatchResult, ite
   // earlier in the file can take effect.
   const sourceLock = sourceLockFor(activeMatch.block, item.baseType)
 
+  const typePath = destinationTypePath(tag.typePath, item)
+
   const siblings: TierSibling[] = []
   for (let i = 0; i < filter.blocks.length; i++) {
     const b = filter.blocks[i]
-    if (b.tierTag && b.tierTag.typePath === tag.typePath) {
+    if (b.tierTag && (b.tierTag.typePath === typePath || i === activeMatch.blockIndex)) {
       const evaluation = evaluateBlock(b, item)
       const blocked =
         i === activeMatch.blockIndex
@@ -89,5 +111,5 @@ export function buildTierGroup(filter: FilterFile, activeMatch: MatchResult, ite
     if (differByThresholdOnly) return undefined
   }
 
-  return { typePath: tag.typePath, siblings, currentTier: tag.tier }
+  return { typePath, siblings, currentTier: tag.tier }
 }

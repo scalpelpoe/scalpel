@@ -11,6 +11,9 @@ export interface RemoveBaseTypePayload {
 
 export interface AddBaseTypePayload {
   value: string
+  /** Set when the user moved the base off a block that never named it, such as a
+   *  catch-all. Absent when the add is the second half of a hide. */
+  fromTier?: string
 }
 
 export interface SetVisibilityPayload {

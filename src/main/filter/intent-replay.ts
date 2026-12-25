@@ -103,7 +103,7 @@ export function replayIntents(
       if (!resolved) {
         conflicts.push({
           intent,
-          description: `Couldn't re-hide "${p.value}": ${typePath}/${tier} no longer exists.`,
+          description: `Couldn't re-add "${p.value}": ${typePath}/${tier} no longer exists.`,
           options: [],
         })
         skipped++
@@ -116,7 +116,7 @@ export function replayIntents(
         // one base. Refuse rather than silently break the tier.
         conflicts.push({
           intent,
-          description: `Couldn't re-hide "${p.value}": ${typePath}/${tier} no longer lists bases by name.`,
+          description: `Couldn't re-add "${p.value}": ${typePath}/${tier} no longer lists bases by name.`,
           options: [],
         })
         skipped++
