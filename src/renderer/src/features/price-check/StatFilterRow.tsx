@@ -108,6 +108,9 @@ export function StatFilterRow({
   /** False when the tradeNoFadeUnchecked accessibility setting is on. */
   fadeUnchecked?: boolean
 }): JSX.Element {
+  // Mute the modifier's hue while keeping its text and controls readable.
+  const color = getModColor(f.type, f.foulborn)
+  const labelColor = fadeUnchecked && !f.enabled ? `color-mix(in srgb, ${color} 40%, var(--text-dim))` : color
   const minTint = getSearchTint(f.min, null, f.modRange, itemRarity, f.type)
   const maxTint = getSearchTint(null, f.max, f.modRange, itemRarity, f.type)
   const decimals = statDecimals(f)
@@ -189,10 +192,7 @@ export function StatFilterRow({
   return (
     <div
       className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-[2px] text-xs"
-      style={{
-        opacity: f.enabled || !fadeUnchecked ? 1 : 0.4,
-        background: zebraRowBg(rowIdx),
-      }}
+      style={{ background: zebraRowBg(rowIdx) }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onContextMenu={(e) => {
@@ -224,9 +224,9 @@ export function StatFilterRow({
       </button>
       <span
         onClick={() => toggleFilter(i)}
-        className="min-w-0 grow basis-[min(12em,80%)] text-[11px] break-words cursor-pointer select-none flex flex-wrap items-center gap-1"
+        className="min-w-0 grow basis-[min(12em,80%)] text-[13px] leading-snug break-words cursor-pointer select-none flex flex-wrap items-center gap-1"
         style={{
-          color: getModColor(f.type, f.foulborn),
+          color: labelColor,
           // A warrant support belongs to the skill above it -- indent so the rows
           // read as the item prints them, and dim it so the skill heads its block.
           fontWeight: MOD_BOLD_TYPES.has(f.type) ? 600 : f.mercenarySkillId ? 400 : f.type === 'mercenary' ? 600 : 400,
@@ -292,7 +292,7 @@ export function StatFilterRow({
         // API id like "Exterminate") directly via the query builder.
         <StaticValueBox value={f.displayValue ?? (typeof f.option === 'string' ? f.option : '')} />
       ) : presenceOnly ? null : (
-        <div className="ml-auto flex gap-2">
+        <div className="ml-auto flex max-w-full flex-wrap justify-end gap-2">
           <ScrubInput
             label={`${f.text} ${m.price_check_min()}`}
             value={f.min}

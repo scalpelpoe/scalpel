@@ -210,6 +210,8 @@ interface TradeListing {
     /** Unrevealed veiled affixes, in listing order (#693). Shown as grey "Veiled Mod" lines. */
     veiledSlots?: Array<'prefix' | 'suffix'>
     ilvl?: number
+    /** Level needed to equip the item. Absent when it has no level requirement. */
+    requiredLevel?: number
     sockets?: Array<{ group: number; sColour: string; rune?: SocketedRune }>
     gemLevel?: number
     quality?: number
@@ -1756,6 +1758,12 @@ function listingModStatIds(item: NonNullable<FetchEntry['item']>): Record<string
   return ids
 }
 
+/** Level needed to equip a listed item. PoE2 can wrap the name in a localization tag. */
+function listingRequiredLevel(item: NonNullable<FetchEntry['item']>): number | undefined {
+  const value = item.requirements?.find((r) => stripTradeTokens(r.name) === 'Level')?.values?.[0]?.[0]
+  return value ? parseInt(value, 10) || undefined : undefined
+}
+
 /** Item sockets with each PoE2 rune attached to the socket it sits in. */
 function socketsWithRunes(item: NonNullable<FetchEntry['item']>) {
   const { sockets, socketedItems } = item
@@ -1849,6 +1857,7 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
               ? r.item.veiledMods.map((e) => (/^suffix/i.test(modEntryText(e)) ? 'suffix' : 'prefix'))
               : undefined,
             ilvl: r.item.ilvl,
+            requiredLevel: listingRequiredLevel(r.item),
             sockets: socketsWithRunes(r.item),
             gemLevel: (() => {
               const value = r.item.properties?.find((p) => stripTradeTokens(p.name) === 'Level')?.values?.[0]?.[0]
@@ -2376,6 +2385,7 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
           foulbornMods: pickCategory(r.item.explicitMods, 'mutated'),
           desecratedMods: pickCategory(r.item.explicitMods, 'desecrated'),
           ilvl: r.item.ilvl,
+          requiredLevel: listingRequiredLevel(r.item),
           sockets: socketsWithRunes(r.item),
           // ExpandedListing surfaces these flags as status chips (Corrupted, Mirrored,
           // Unidentified); the regular trade path includes them, so map-regex listings

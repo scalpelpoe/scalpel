@@ -176,6 +176,7 @@ const store = new Store<AppSettings>({
     tradeAffixesPrechecked: 'default',
     tradePoe2CraftingReadyDefault: true,
     tradeShowSearchLabels: true,
+    tradeSearchOnHover: true,
     chatCommands: [],
     appMacros: [],
     stashScrollEnabled: false,

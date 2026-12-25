@@ -89,6 +89,13 @@ export function ExpandedListing({
   // PoE2 skill gems can have up to 5 sockets which render as a 2x3 grid 90px tall; bump the art tile so the overlay fits.
   const artH = isSkillGem({ itemClass }) ? 100 : slotH * 40
 
+  const levels = [
+    d.ilvl ? m.trade_ilvl({ level: d.ilvl }) : null,
+    d.requiredLevel ? m.trade_required_level({ level: d.requiredLevel }) : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+
   return (
     <div
       className="px-4 py-3 bg-black/25 flex items-center gap-[14px] relative overflow-hidden border-l-[3px] border-l-[rgba(200,169,110,0.7)]"
@@ -150,7 +157,7 @@ export function ExpandedListing({
         {d.baseType && (
           <div className="text-[10px] text-text-dim">
             {d.name !== d.baseType ? d.baseType : ''}
-            {d.ilvl ? `${d.name !== d.baseType ? ' ' : ''}(${m.trade_ilvl({ level: d.ilvl })})` : ''}
+            {levels ? `${d.name !== d.baseType ? ' ' : ''}(${levels})` : ''}
           </div>
         )}
         {d.memoryStrands != null && (

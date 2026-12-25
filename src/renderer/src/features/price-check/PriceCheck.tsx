@@ -23,11 +23,9 @@ import { isItemChip } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
 import {
   LABELED_LIST_STYLE,
-  type LabelNeighbor,
   SectionLabel,
   type StatSection,
   groupBySection,
-  reopenActiveSections,
   statSection,
   uncheckSection,
 } from './StatSections'
@@ -87,6 +85,7 @@ export function PriceCheck({
   modHighlight,
   showNudger,
   showSearchLabels = true,
+  searchOnHover = true,
   league,
   poeVersion,
   chaosPerDivine,
@@ -193,10 +192,6 @@ export function PriceCheck({
   )
   const [filtersCollapsed, setFiltersCollapsed] = useState(false)
   const [collapsedVisibleIndices, setCollapsedVisibleIndices] = useState<Set<number> | null>(null)
-  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<StatSection>>(new Set())
-  useEffect(() => {
-    setCollapsedSections((prev) => reopenActiveSections(prev, filters))
-  }, [filters])
   const [expandedListing, setExpandedListing] = useState<string | null>(null)
   const [actionStatus, setActionStatus] = useState<Record<string, TradeActionStatus>>({})
   const [listings, setListings] = useState<Listing[]>([])
@@ -486,7 +481,6 @@ export function PriceCheck({
     setFilters(df)
     // Bring back rows a search or "hide unused" folded away while they were unticked.
     setCollapsedVisibleIndices((prev) => prev && new Set([...prev, ...rowsAboveFold(df)]))
-    setCollapsedSections(new Set())
     setListedTime(ds.listedTime)
     setPriceOption(ds.priceOption)
     setStatusOption(ds.statusOption)
@@ -495,11 +489,28 @@ export function PriceCheck({
   // The Currency Exchange dashboard is up and has taken over the results area.
   const showExchangePanel = shouldShowExchangePanel({ isBulk, details: exchange })
 
-  const doBulkSearch = async (): Promise<void> => {
+  // Retire the previous query before requesting a new one. A failure must not
+  // bring back its listings, trade handoff or a late page of prefetched results.
+  const beginSearch = (): void => {
+    queryIdRef.current = null
+    searchedWithRef.current = null
+    autoPrefetchedFor.current = null
+    setQueryId(null)
+    setRemainingIds([])
+    setListings([])
+    setBulkListings([])
+    setTotal(null)
+    setExpandedListing(null)
+    setLoginRequiredPseudoIds([])
+    setLoginRequiredMercenaryIds([])
     setSearching(true)
     setError(null)
     setPenaltyUntil(null)
     setSearched(true)
+  }
+
+  const doBulkSearch = async (): Promise<void> => {
+    beginSearch()
     try {
       // PriceInfo.chaosValue keeps its PoE1 name but semantically means
       // "baseline currency count" -- chaos in PoE1, exalted in PoE2 -- so the
@@ -521,37 +532,23 @@ export function PriceCheck({
     setSearching(false)
   }
 
-  // Rows of a collapsed section are all unticked, but they stay above the "more filters"
-  // fold if they were there before. Otherwise the section's label, and the chevron that
-  // reopens it, would vanish on the next search.
-  const addCollapsedSectionRows = (visible: Set<number>): void => {
-    if (!showSearchLabels) return
-    filters.forEach((f, i) => {
-      if (isItemChip(f) || !collapsedSections.has(statSection(f.type))) return
-      if (!collapsedVisibleIndices || collapsedVisibleIndices.has(i)) visible.add(i)
-    })
-  }
-
   // `overrideFilters` is the tightening pass re-searching with rows it has just
   // switched on: setFilters won't have landed by the time we need them, so the
   // array travels by argument rather than through state.
   const doSearch = async (overrideFilters?: StatFilter[]): Promise<void> => {
     const active = overrideFilters ?? filters
-    setSearching(true)
-    setError(null)
-    setPenaltyUntil(null)
-    setLoginRequiredPseudoIds([])
+    // The tightening pass follows a search that just succeeded. Keep those results until
+    // it lands, so a failure (a rate limit, usually) leaves them on screen.
+    if (overrideFilters) setSearching(true)
+    else beginSearch()
     // With "don't hide unchecked" on, still collapse on the first auto-search, then skip
-    // re-collapse on subsequent manual searches. If "never auto-search" is also on, there
+    // re-collapse on subsequent manual searches. If "don't auto-search initially" is also on, there
     // is no auto-search -- the user is actively unchecking from the start, so skip even the
     // first manual search.
     const skipCollapse = keepUncheckedVisible.current && (searched || neverAutoSearch.current)
-    setSearched(true)
     if (!skipCollapse) {
       setFiltersCollapsed(true)
-      const enabledIndices = rowsAboveFold(active)
-      addCollapsedSectionRows(enabledIndices)
-      setCollapsedVisibleIndices(enabledIndices)
+      setCollapsedVisibleIndices(rowsAboveFold(active))
     }
     lastSearchedSig.current = searchSignature(active, { listedTime, priceOption, statusOption })
     try {
@@ -638,7 +635,7 @@ export function PriceCheck({
   }
 
   // Auto-search on first mount (wait for bulk check AND settings load first).
-  // Gated by the "Never auto-search" setting -- user must click Search manually in that case.
+  // Gated by the "Don't auto-search initially" setting -- user must click Search manually in that case.
   useEffect(() => {
     if (isBulk === null) return // still checking
     if (!settingsLoaded) return
@@ -658,19 +655,6 @@ export function PriceCheck({
 
   const toggleFilter = (idx: number): void => {
     setFilters((prev) => toggleFilterAt(prev, idx))
-  }
-
-  // Collapsing takes the section out of the search. Expanding only shows the rows again;
-  // it leaves them unticked.
-  const toggleSection = (section: StatSection): void => {
-    const collapsing = !collapsedSections.has(section)
-    if (collapsing) setFilters((prev) => uncheckSection(prev, section))
-    setCollapsedSections((prev) => {
-      const next = new Set(prev)
-      if (collapsing) next.add(section)
-      else next.delete(section)
-      return next
-    })
   }
 
   const updateFilterMin = (idx: number, val: string): void => {
@@ -908,15 +892,6 @@ export function PriceCheck({
         {!isBulk &&
           (() => {
             const statFilters = filters.map((f, i) => ({ f, i })).filter(({ f }) => !isItemChip(f))
-            const isSectionCollapsed = (f: StatFilter): boolean =>
-              showSearchLabels && collapsedSections.has(statSection(f.type))
-            // "More filters" also reopens collapsed sections, so their rows count as hidden.
-            const hiddenCount = statFilters.filter(({ f, i }) =>
-              filtersCollapsed && collapsedVisibleIndices
-                ? !collapsedVisibleIndices.has(i) || isSectionCollapsed(f)
-                : !f.enabled,
-            ).length
-
             if (statFilters.length === 0) return null
 
             // When collapsed, show filters that were enabled at time of search (snapshot)
@@ -926,8 +901,15 @@ export function PriceCheck({
                 ? statFilters.filter(({ i }) => collapsedVisibleIndices.has(i))
                 : statFilters
             const visibleStats = showSearchLabels ? groupBySection(shownStats) : shownStats
-            let drawnRows = 0
-            let above: LabelNeighbor | null = null
+            const hiddenCount = filtersCollapsed
+              ? statFilters.length - visibleStats.length
+              : statFilters.filter(({ f }) => !f.enabled).length
+            const activeSections = new Set<StatSection>()
+            if (showSearchLabels) {
+              for (const { f } of statFilters) {
+                if (f.enabled) activeSections.add(statSection(f.type))
+              }
+            }
 
             return (
               <div
@@ -935,29 +917,19 @@ export function PriceCheck({
                 style={showSearchLabels ? LABELED_LIST_STYLE : undefined}
               >
                 {/* Visible filters */}
-                {visibleStats.map(({ f, i }, listIdx) => {
+                {visibleStats.map(({ f, i }, rowIdx) => {
                   const section = statSection(f.type)
-                  const collapsed = isSectionCollapsed(f)
-                  const startsSection = listIdx === 0 || section !== statSection(visibleStats[listIdx - 1].f.type)
-                  // Rows of collapsed sections aren't drawn, so they don't take a stripe.
-                  const rowIdx = drawnRows
-                  const row: LabelNeighbor | null = collapsed ? null : { f, rowIdx }
-                  const label = showSearchLabels && startsSection && (
-                    <SectionLabel
-                      section={section}
-                      above={above}
-                      below={row}
-                      fadeUnchecked={!noFadeUnchecked}
-                      collapsed={collapsed}
-                      onToggle={() => toggleSection(section)}
-                    />
-                  )
-                  above = row
-                  if (collapsed) return <Fragment key={i}>{label}</Fragment>
-                  drawnRows++
+                  const startsSection = rowIdx === 0 || section !== statSection(visibleStats[rowIdx - 1].f.type)
                   return (
                     <Fragment key={i}>
-                      {label}
+                      {showSearchLabels && startsSection && (
+                        <SectionLabel
+                          section={section}
+                          rowIdx={rowIdx}
+                          active={activeSections.has(section)}
+                          onClear={() => setFilters((prev) => uncheckSection(prev, section))}
+                        />
+                      )}
                       <StatFilterRow
                         fadeUnchecked={!noFadeUnchecked}
                         f={f}
@@ -1015,39 +987,33 @@ export function PriceCheck({
 
                 {/* Footer: collapse toggle on the left, range steps on the right */}
                 <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
-                  {/* Show more / hide toggle when collapsed after search */}
-                  {filtersCollapsed && hiddenCount > 0 && (
-                    <div
+                  {searched && hiddenCount > 0 && (
+                    <button
+                      type="button"
+                      aria-expanded={!filtersCollapsed}
                       onClick={() => {
-                        setFiltersCollapsed(false)
-                        setCollapsedVisibleIndices(null)
-                        setCollapsedSections(new Set())
+                        if (filtersCollapsed) {
+                          setFiltersCollapsed(false)
+                          setCollapsedVisibleIndices(null)
+                        } else {
+                          setFiltersCollapsed(true)
+                          const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
+                          setCollapsedVisibleIndices(visible)
+                        }
                       }}
-                      className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
+                      className="flex flex-1 items-center gap-[6px] p-0 py-[6px] text-left text-[12px] text-text bg-transparent"
                     >
-                      <span className="text-[10px] text-text-dim">&#9654;</span>
-                      <span className="text-[11px] text-text-dim">
-                        {hiddenCount === 1
-                          ? m.price_check_more_filters_one({ count: hiddenCount })
-                          : m.price_check_more_filters_many({ count: hiddenCount })}
+                      <span aria-hidden="true" className="text-[10px]">
+                        {filtersCollapsed ? '▶' : '▲'}
                       </span>
-                    </div>
-                  )}
-
-                  {/* Collapse toggle when expanded and has disabled */}
-                  {!filtersCollapsed && searched && hiddenCount > 0 && (
-                    <div
-                      onClick={() => {
-                        setFiltersCollapsed(true)
-                        const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
-                        addCollapsedSectionRows(visible)
-                        setCollapsedVisibleIndices(visible)
-                      }}
-                      className="flex flex-1 items-center gap-[6px] py-[6px] cursor-pointer select-none"
-                    >
-                      <span className="text-[10px] text-text-dim">&#9650;</span>
-                      <span className="text-[11px] text-text-dim">{m.price_check_hide_unused_filters()}</span>
-                    </div>
+                      <span>
+                        {!filtersCollapsed
+                          ? m.price_check_hide_unused_filters()
+                          : hiddenCount === 1
+                            ? m.price_check_more_filters_one({ count: hiddenCount })
+                            : m.price_check_more_filters_many({ count: hiddenCount })}
+                      </span>
+                    </button>
                   )}
                   {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
                 </div>
@@ -1077,7 +1043,7 @@ export function PriceCheck({
             <button
               onClick={() => (isBulk ? doBulkSearch() : doSearch())}
               onMouseEnter={() => {
-                if (searchDirty) void doSearch()
+                if (searchOnHover && searchDirty) void doSearch()
               }}
               disabled={searching}
               className="flex-1 px-4 py-2 text-xs font-semibold border-none rounded"
@@ -1157,7 +1123,11 @@ export function PriceCheck({
             onLogin={login}
           />
         ) : (
-          error && <div className="text-[10px] text-[#ef5350] px-1">{error}</div>
+          error && (
+            <div role="alert" className="text-[13px] text-danger px-1 break-words">
+              {error}
+            </div>
+          )
         )}
 
         {/* Searching placeholder rows so the results area isn't empty while the trade
@@ -1211,7 +1181,9 @@ export function PriceCheck({
         )}
 
         {isBulk && searched && !searching && bulkListings.length === 0 && !error && (
-          <div className="text-[11px] text-text-dim text-center p-2">{m.price_check_no_sellers()}</div>
+          <div role="status" className="text-[13px] text-text text-center p-2">
+            {m.price_check_no_sellers()}
+          </div>
         )}
 
         {/* Regular Trade Results */}
@@ -1243,7 +1215,9 @@ export function PriceCheck({
         )}
 
         {!isBulk && searched && !searching && listings.length === 0 && !error && (
-          <div className="text-[11px] text-text-dim text-center p-2">{m.price_check_no_listings()}</div>
+          <div role="status" className="text-[13px] text-text text-center p-2">
+            {m.price_check_no_listings()}
+          </div>
         )}
       </div>
       {searched && !searching && <RateLimitBar rateLimitTiers={rateLimitTiers} />}

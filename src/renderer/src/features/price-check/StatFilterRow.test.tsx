@@ -46,7 +46,7 @@ describe('getSearchTint', () => {
   })
 })
 
-describe('mod source badge (#565)', () => {
+describe('stat filter row', () => {
   const baseFilter: StatFilter = {
     id: 'explicit.stat_crit_multi',
     text: '+38% to Global Critical Strike Multiplier',
@@ -57,10 +57,11 @@ describe('mod source badge (#565)', () => {
     type: 'explicit',
   }
 
-  function renderRow(overrides: Partial<StatFilter> = {}) {
+  function renderRow(overrides: Partial<StatFilter> = {}, fadeUnchecked = true) {
     return render(
       <StatFilterRow
         f={{ ...baseFilter, ...overrides }}
+        fadeUnchecked={fadeUnchecked}
         i={0}
         rowIdx={0}
         toggleFilter={() => {}}
@@ -72,7 +73,23 @@ describe('mod source badge (#565)', () => {
     )
   }
 
-  it('shows the symbol without hovering the row', () => {
+  it('does not dim the controls of an unchecked filter', () => {
+    const unchecked = renderRow({ enabled: false })
+    const checkbox = unchecked.getByRole('checkbox')
+    expect(checkbox.parentElement?.style.opacity).toBe('')
+    expect(checkbox).not.toBeChecked()
+    unchecked.unmount()
+  })
+
+  it('keeps the modifier color when fading is turned off', () => {
+    const checked = renderRow()
+    const color = checked.getByText(baseFilter.text).style.color
+    checked.unmount()
+    const unchecked = renderRow({ enabled: false }, false)
+    expect(unchecked.getByText(baseFilter.text).style.color).toBe(color)
+  })
+
+  it('shows the source symbol without hovering the row (#565)', () => {
     // The tier chip is hover-gated; the source badge must not be.
     const { container } = renderRow({ modSource: 'shaper' })
     expect(container.querySelector('img[title="Shaper mod"]')).not.toBeNull()

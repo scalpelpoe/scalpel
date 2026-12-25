@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import { Toggle } from '../Toggle'
 
 /**
@@ -31,6 +31,11 @@ export function SettingToggleBox({
   const flip = (): void => {
     if (!disabled) onChange(!checked)
   }
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>): void => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    if (!e.repeat) flip()
+  }
   if (inlineLabel) {
     return (
       <div
@@ -43,11 +48,7 @@ export function SettingToggleBox({
         aria-describedby={hint ? hintId : undefined}
         tabIndex={disabled ? -1 : 0}
         onClick={flip}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' && e.key !== ' ') return
-          e.preventDefault()
-          flip()
-        }}
+        onKeyDown={onKeyDown}
       >
         {hint ? (
           <div className="min-w-0 mr-3">
@@ -79,6 +80,10 @@ export function SettingToggleBox({
         style={disabled ? { cursor: 'default' } : undefined}
         onClick={flip}
         role="button"
+        aria-label={label}
+        aria-pressed={checked}
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={onKeyDown}
         aria-disabled={disabled || undefined}
       >
         <span className={disabled ? 'value dim' : 'value'}>{checked ? 'Yes' : 'No'}</span>

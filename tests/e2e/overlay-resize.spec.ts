@@ -4,7 +4,7 @@ import { launchScalpelE2E, type ScalpelE2EApp } from './helpers/electron'
 
 // Use the real renderer and preload with synthetic game geometry. E2E runs
 // without the native tracker, so no game or user settings are needed.
-async function openOverlay({ app }: ScalpelE2EApp, resizable = true) {
+async function openOverlay({ app }: ScalpelE2EApp, resizable = true, game = { width: 1280, height: 720 }) {
   const opening = app.waitForEvent('window')
   await app.evaluate(
     async ({ BrowserWindow }, dir) => {
@@ -24,8 +24,14 @@ async function openOverlay({ app }: ScalpelE2EApp, resizable = true) {
   const win = await app.browserWindow(page)
   const send = async (channel: string, ...args: unknown[]) =>
     win.evaluate((w, event) => w.webContents.send(event.channel, ...event.args), { channel, args })
-  await send('game-bounds', { gameWidth: 1280, gameHeight: 720, sidebarWidth: 444 })
+  // The tools mount hidden before the game attaches, as on a normal launch.
   await send('poe-version', 2)
+  await expect(page.getByRole('button', { name: 'Waystones', includeHidden: true })).toBeAttached()
+  await send('game-bounds', {
+    gameWidth: game.width,
+    gameHeight: game.height,
+    sidebarWidth: Math.round(game.height * 0.6166),
+  })
   await send('open-view', 'regex')
   await expect(panel.getByRole('button', { name: 'Overlay width' })).toHaveCount(resizable ? 1 : 0)
   const saved = () => page.evaluate(async () => (await window.api.getSettings()).overlaySize)
@@ -130,11 +136,30 @@ test('200% text keeps the waystone list and custom font control usable in a shor
     const { panel, send, saved } = await openOverlay(scalpel)
     await expect(panel).toHaveCSS('width', '440px')
     await expect(panel).toHaveCSS('height', '350px')
+    const save = panel.getByRole('button', { name: 'Save & Bind' })
+    await expect(save).toHaveAttribute('aria-pressed', 'false')
+    await save.click()
     await expect(panel.getByLabel('Saved regex name')).toBeVisible()
+    await save.click()
     await panel.getByRole('button', { name: 'Avoid', exact: true }).click()
-    const row = panel.locator('.sticky-group-header + div').first()
-    await expect(row.locator('span').first()).toHaveCSS('font-size', '24px')
-    await row.click()
+    const name = /increased Monster Damage/
+    const checkbox = panel.getByRole('checkbox', { name })
+    await expect(panel.getByText(name).first()).toHaveCSS('font-size', '28px')
+    await panel.getByRole('button', { name: /^Prefixes/ }).focus()
+    const keyboard = panel.page().keyboard
+    await keyboard.press('Tab')
+    await expect(checkbox).toBeFocused()
+    await keyboard.press('Space')
+    await expect(checkbox).toBeChecked()
+    await keyboard.press('Tab')
+    await keyboard.press('Enter')
+    const roll = panel.getByRole('spinbutton', { name })
+    await expect(roll).toBeFocused()
+    await roll.fill('17')
+    await roll.press('Enter')
+    await expect(panel.getByRole('button', { name: /increased Monster Damage.*17/ })).toBeFocused()
+    await keyboard.press('Tab')
+    await expect(panel.getByRole('button', { name: /Dangerous risk .*increased Monster Damage/ })).toBeFocused()
     await expect(panel.getByRole('button', { name: 'Copy', exact: true })).toBeEnabled()
     const workspace = panel.locator('.regex-workspace')
     expect(await workspace.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -195,6 +220,16 @@ test('View has independent size scrubbers inside the resize box that fit at 200%
     await button('Reset').click()
     await expect.poll(saved).toEqual({})
     await expect(toggle).toBeChecked()
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
+test('Save & Bind starts open on a tall game that attaches after the tools mount', async () => {
+  const scalpel = await launchScalpelE2E({ seedConfig })
+  try {
+    const { panel } = await openOverlay(scalpel, true, { width: 2560, height: 1440 })
+    await expect(panel.getByRole('button', { name: 'Save & Bind' })).toHaveAttribute('aria-pressed', 'true')
   } finally {
     await scalpel.cleanup()
   }

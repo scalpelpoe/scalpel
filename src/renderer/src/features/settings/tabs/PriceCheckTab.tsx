@@ -121,9 +121,50 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
         />
       </div>
 
-      <div className="settings-section-title mt-3">{m.settings_pc_additional()}</div>
+      <div className="settings-section-title mt-3">{m.settings_pc_search_behavior()}</div>
 
-      {/* items-end keeps the boxes in a row aligned when one label wraps. */}
+      {/* Most useful first. items-end keeps the boxes in a row aligned when one label wraps. */}
+      <div className="grid grid-cols-2 items-end gap-x-2 gap-y-[10px]">
+        <SettingToggleBox
+          label={m.settings_pc_never_autosearch()}
+          checked={settings.tradeNeverAutoSearch ?? false}
+          onChange={(val) => update('tradeNeverAutoSearch', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_search_on_hover()}
+          checked={settings.tradeSearchOnHover ?? true}
+          onChange={(val) => update('tradeSearchOnHover', val)}
+        />
+        <SettingSelectBox
+          label={m.settings_pc_mods_highlighted()}
+          value={settings.tradeModHighlight ?? 'none'}
+          options={getModHighlightOptions()}
+          onChange={(v) => update('tradeModHighlight', v)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_show_nudger()}
+          checked={settings.tradeShowNudger ?? false}
+          onChange={(val) => update('tradeShowNudger', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_keep_unchecked()}
+          checked={settings.tradeKeepUncheckedVisible ?? false}
+          onChange={(val) => update('tradeKeepUncheckedVisible', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_show_search_labels()}
+          checked={settings.tradeShowSearchLabels ?? true}
+          onChange={(val) => update('tradeShowSearchLabels', val)}
+        />
+        <SettingToggleBox
+          label={m.settings_pc_no_fade_unchecked()}
+          checked={settings.tradeNoFadeUnchecked ?? false}
+          onChange={(val) => update('tradeNoFadeUnchecked', val)}
+        />
+      </div>
+
+      <div className="settings-section-title mt-3">{m.settings_pc_game_specific()}</div>
+
       <div className="grid grid-cols-2 items-end gap-x-2 gap-y-[10px]">
         <SettingToggleBox
           label={m.settings_pc_crafting_ready()}
@@ -140,37 +181,6 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           value={settings.tradeTimelessSearch ?? 'seed'}
           options={getTimelessSearchOptions()}
           onChange={(v) => update('tradeTimelessSearch', v)}
-        />
-        <SettingSelectBox
-          label={m.settings_pc_mods_highlighted()}
-          value={settings.tradeModHighlight ?? 'none'}
-          options={getModHighlightOptions()}
-          onChange={(v) => update('tradeModHighlight', v)}
-        />
-        <SettingToggleBox
-          label={m.settings_pc_show_nudger()}
-          checked={settings.tradeShowNudger ?? false}
-          onChange={(val) => update('tradeShowNudger', val)}
-        />
-        <SettingToggleBox
-          label={m.settings_pc_show_search_labels()}
-          checked={settings.tradeShowSearchLabels ?? true}
-          onChange={(val) => update('tradeShowSearchLabels', val)}
-        />
-        <SettingToggleBox
-          label={m.settings_pc_never_autosearch()}
-          checked={settings.tradeNeverAutoSearch ?? false}
-          onChange={(val) => update('tradeNeverAutoSearch', val)}
-        />
-        <SettingToggleBox
-          label={m.settings_pc_keep_unchecked()}
-          checked={settings.tradeKeepUncheckedVisible ?? false}
-          onChange={(val) => update('tradeKeepUncheckedVisible', val)}
-        />
-        <SettingToggleBox
-          label={m.settings_pc_no_fade_unchecked()}
-          checked={settings.tradeNoFadeUnchecked ?? false}
-          onChange={(val) => update('tradeNoFadeUnchecked', val)}
         />
       </div>
 

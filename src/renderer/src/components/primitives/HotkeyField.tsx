@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { m } from '@shared/paraglide/messages.js'
 import { CloseSmall } from '@icon-park/react'
 import { keyEventToAccelerator, prettyHotkey } from './hotkey-utils'
 
@@ -13,7 +14,7 @@ import { keyEventToAccelerator, prettyHotkey } from './hotkey-utils'
 export function HotkeyField({
   value,
   onChange,
-  placeholder = 'No Hotkey Set',
+  placeholder = m.hotkey_unset(),
 }: {
   value: string
   onChange: (v: string) => void
@@ -49,7 +50,7 @@ export function HotkeyField({
     <div ref={ref}>
       <div className="setting-box group min-h-[40px]" onClick={() => setRecording(true)}>
         <span className={`value ${recording ? 'recording' : ''}`}>
-          {recording ? 'Press your desired key combo...' : prettyHotkey(value) || placeholder}
+          {recording ? m.hotkey_record_prompt() : prettyHotkey(value) || placeholder}
         </span>
         {!recording && (
           // Wrap so the two buttons stay clustered to the right - the
@@ -62,8 +63,9 @@ export function HotkeyField({
                   e.stopPropagation()
                   onChange('')
                 }}
-                title="Clear hotkey"
-                className="flex items-center justify-center w-5 h-5 shrink-0 rounded bg-white/[0.06] border-none cursor-pointer text-text-dim p-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-[rgba(239,83,80,0.2)] hover:text-white"
+                aria-label={m.hotkey_clear_binding()}
+                title={m.hotkey_clear_binding()}
+                className="flex items-center justify-center w-5 h-5 shrink-0 rounded bg-white/[0.06] border-none cursor-pointer text-text-dim p-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity hover:bg-[rgba(239,83,80,0.2)] hover:text-white"
               >
                 <CloseSmall size={14} theme="outline" fill="currentColor" className="flex" />
               </button>
@@ -75,7 +77,7 @@ export function HotkeyField({
                 setRecording(true)
               }}
             >
-              Change
+              {m.common_change()}
             </button>
           </div>
         )}

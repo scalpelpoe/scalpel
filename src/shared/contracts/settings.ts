@@ -76,7 +76,10 @@ export interface AppSettings {
   tradeKeepUncheckedVisible?: boolean
   /** Accessibility: render unchecked price-check rows at full opacity. */
   tradeNoFadeUnchecked?: boolean
+  /** Skip the initial search when opening Price Check. */
   tradeNeverAutoSearch?: boolean
+  /** Run a changed search on entering Search Again. Defaults to on. */
+  tradeSearchOnHover?: boolean
   /** Talk to the Scalpel Trade browser extension over a loopback link. */
   tradeLinkEnabled: boolean
   /** The Firefox installs the user allowed: `moz-extension://` origins, one random id per install. */

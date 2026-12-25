@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { m } from '@shared/paraglide/messages.js'
 import { Tip } from './Tip'
 
 const TIP_KEY_PREFIX = 'tip.'
@@ -36,5 +37,9 @@ export function DismissibleTip({ id, children, dismissible = true }: Dismissible
     setDismissed(true)
     window.dispatchEvent(new CustomEvent(DISMISS_EVENT, { detail: id }))
   }
-  return <Tip onDismiss={dismissible ? dismiss : undefined}>{children}</Tip>
+  return (
+    <Tip dismissLabel={m.plugin_dismiss()} onDismiss={dismissible ? dismiss : undefined}>
+      {children}
+    </Tip>
+  )
 }
