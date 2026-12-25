@@ -34,53 +34,29 @@ const TAB_FILL_FIXED = 'rgba(255,255,255,0.12)'
 
 function SizeControl({
   label,
-  decrease,
-  increase,
   value,
   min,
   max,
   onChange,
 }: {
   label: string
-  decrease: string
-  increase: string
   value: number
   min: number
   max: number
   onChange: (next: number) => void
 }): JSX.Element {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-1.5" role="group" aria-label={label}>
-      <span className="text-[13px] text-text">{label}</span>
-      <div className="ml-auto flex gap-1 items-center">
-        <button
-          type="button"
-          aria-label={decrease}
-          className="min-h-7 min-w-7 p-1 disabled:opacity-40"
-          disabled={value <= min}
-          onClick={() => onChange(Math.max(min, value - 10))}
-        >
-          −
-        </button>
-        <ScrubInput
-          label={label}
-          value={value}
-          min={min}
-          max={max}
-          onChange={(next) => {
-            if (next != null) onChange(next)
-          }}
-        />
-        <button
-          type="button"
-          aria-label={increase}
-          className="min-h-7 min-w-7 p-1 disabled:opacity-40"
-          disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + 10))}
-        >
-          +
-        </button>
-      </div>
+    <div className="flex items-center gap-1.5">
+      <span className="text-[11px] text-text">{label}</span>
+      <ScrubInput
+        label={label}
+        value={value}
+        min={min}
+        max={max}
+        onChange={(next) => {
+          if (next != null) onChange(next)
+        }}
+      />
     </div>
   )
 }
@@ -242,41 +218,67 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
         </div>
       </section>
 
-      {/* Only the overlay knows the current size and available game bounds. */}
-      <section className="flex flex-col gap-2">
+      {/* Open side (mount side at scan time; doesn't affect dragging) */}
+      <section>
+        <label>{m.settings_open_scalpel_on()}</label>
+        <OpenSideSelector value={settings.openSide} onChange={(v) => update('openSide', v)} />
+      </section>
+
+      {/* Close on click outside */}
+      {settings.platform !== 'linux' && (
         <SettingToggleBox
-          inlineLabel
-          label={m.settings_overlay_drag_resize()}
-          checked={settings.overlayResizable ?? false}
-          onChange={(val) => update('overlayResizable', val)}
+          label={m.settings_close_on_click_outside()}
+          checked={settings.closeOnClickOutside}
+          onChange={(val) => update('closeOnClickOutside', val)}
         />
-        {layout && settings.overlayResizable && (
-          <>
-            <SizeControl
-              label={m.settings_width()}
-              decrease={m.settings_width_less()}
-              increase={m.settings_width_more()}
-              value={layout.width}
-              min={layout.minWidth}
-              max={layout.maxWidth}
-              onChange={(next) => update('overlaySize', { ...settings.overlaySize, width: next })}
-            />
-            <SizeControl
-              label={m.settings_max_height()}
-              decrease={m.settings_height_less()}
-              increase={m.settings_height_more()}
-              value={layout.maxHeight}
-              min={layout.minHeight}
-              max={layout.fitHeight}
-              onChange={(next) => update('overlaySize', { ...settings.overlaySize, height: next })}
-            />
-          </>
-        )}
-        {(width || height) && (
-          <button type="button" className="self-end text-[12px] px-3 py-1.5" onClick={() => update('overlaySize', {})}>
-            {m.settings_overlay_reset()}
-          </button>
-        )}
+      )}
+      <SettingToggleBox
+        label={m.settings_currency_names()}
+        checked={settings.currencyLabelsAsText}
+        onChange={(val) => update('currencyLabelsAsText', val)}
+      />
+
+      <div className="settings-section-title mt-3">{m.settings_size_scale()}</div>
+
+      {/* One box for the switch and its sizes. The wrapper paints the background so the
+          sizes can sit outside the switch, where using them can't flip it.
+          Turning this off hides the grips but keeps the saved size. */}
+      <section>
+        <label>{m.settings_overlay_size()}</label>
+        <div className="mt-[2px] rounded bg-black/30 select-none [&>.setting-box]:mt-0 [&>.setting-box]:bg-transparent">
+          <SettingToggleBox
+            inlineLabel
+            label={m.settings_overlay_drag_resize()}
+            checked={settings.overlayResizable ?? false}
+            onChange={(val) => update('overlayResizable', val)}
+            action={
+              (width || height) && (
+                <button type="button" className="text-[11px] px-3 py-1" onClick={() => update('overlaySize', {})}>
+                  {m.settings_overlay_reset()}
+                </button>
+              )
+            }
+          />
+          {/* Only the overlay knows the current size and available game bounds. */}
+          {layout && settings.overlayResizable && (
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1.5 px-3 pb-2">
+              <SizeControl
+                label={m.settings_width()}
+                value={layout.width}
+                min={layout.minWidth}
+                max={layout.maxWidth}
+                onChange={(next) => update('overlaySize', { ...settings.overlaySize, width: next })}
+              />
+              <SizeControl
+                label={m.settings_max_height()}
+                value={layout.maxHeight}
+                min={layout.minHeight}
+                max={layout.fitHeight}
+                onChange={(next) => update('overlaySize', { ...settings.overlaySize, height: next })}
+              />
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Overlay scale */}
@@ -355,25 +357,6 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
         </div>
       </section>
 
-      {/* Open side (mount side at scan time; doesn't affect dragging) */}
-      <section>
-        <label>{m.settings_open_scalpel_on()}</label>
-        <OpenSideSelector value={settings.openSide} onChange={(v) => update('openSide', v)} />
-      </section>
-
-      {/* Close on click outside */}
-      {settings.platform !== 'linux' && (
-        <SettingToggleBox
-          label={m.settings_close_on_click_outside()}
-          checked={settings.closeOnClickOutside}
-          onChange={(val) => update('closeOnClickOutside', val)}
-        />
-      )}
-      <SettingToggleBox
-        label={m.settings_currency_names()}
-        checked={settings.currencyLabelsAsText}
-        onChange={(val) => update('currencyLabelsAsText', val)}
-      />
       <ThemeSettings settings={settings} update={update} updateMany={updateMany} />
     </>
   )
