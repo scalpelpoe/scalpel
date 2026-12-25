@@ -36,9 +36,8 @@ export function ThemePresetGrid({
           key={p.id}
           onClick={() => onSelect(p.id)}
           title={p.name}
-          className={`text-[11px] px-3 py-1.5 flex items-center gap-2 ${
-            selectedId === p.id ? 'bg-accent text-bg-solid' : 'text-text-dim'
-          }`}
+          aria-pressed={selectedId === p.id}
+          className="text-[12px] px-3 py-1.5 flex items-center gap-2 text-text aria-pressed:bg-accent aria-pressed:text-bg-solid"
         >
           <span className="flex">
             {[p.palette.bgCard, p.palette.accent].map((c, i) => (

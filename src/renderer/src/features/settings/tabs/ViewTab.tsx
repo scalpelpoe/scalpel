@@ -11,8 +11,10 @@ import dustIconAsset from '@renderer/assets/currency/thaumaturgic-dust.png'
 import poereIcon from '@renderer/assets/other/poere-logo.svg'
 import { m } from '@shared/paraglide/messages.js'
 import { applyFontScale } from '@renderer/shared/apply-theme'
+import type { PanelLayout } from '@renderer/overlay/size'
 
 interface Props {
+  layout?: PanelLayout
   settings: RuntimeSettings
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
   updateMany: (patch: Partial<AppSettings>) => void
@@ -20,17 +22,46 @@ interface Props {
 
 const SCALE_PRESETS = [0.75, 1, 1.25, 1.5, 2] as const
 const FONT_SCALE_PRESETS = [1, 1.1, 1.25, 1.5, 2] as const
-const SCALE_BUTTON = 'text-[11px] px-3 py-1.5 text-text-dim aria-pressed:bg-accent aria-pressed:text-bg-solid'
+const SCALE_BUTTON = 'text-[12px] px-3 py-1.5 text-text aria-pressed:bg-accent aria-pressed:text-bg-solid'
 
-const TAB_BUTTON_BASE = 'w-[30px] h-[30px] flex items-center justify-center'
-// Three button states for the Show/Hide Tabs preview, communicated by fill color.
+const TAB_BUTTON_BASE = 'tab-visibility relative w-[30px] h-[30px] flex items-center justify-center'
+// Hidden tabs also show a slash so the preview works without colour.
 // Active = accent gold (matches the active state in the actual TitleBar buttons).
 // Hidden = muted red. Ineligible = neutral grey for Settings/Close.
 const TAB_FILL_ON = 'var(--accent)'
 const TAB_FILL_OFF = 'rgba(239,83,80,0.85)'
 const TAB_FILL_FIXED = 'rgba(255,255,255,0.12)'
 
-export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
+function SizeControl({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  onChange: (next: number) => void
+}): JSX.Element {
+  return (
+    <div className="flex items-center gap-1.5">
+      <span className="text-[11px] text-text">{label}</span>
+      <ScrubInput
+        label={label}
+        value={value}
+        min={min}
+        max={max}
+        onChange={(next) => {
+          if (next != null) onChange(next)
+        }}
+      />
+    </div>
+  )
+}
+
+export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.Element {
   // Custom scale mode is auto-enabled when the saved scale isn't one of the presets,
   // and toggled by the Custom/preset buttons otherwise.
   const [customScale, setCustomScale] = useState<boolean>(
@@ -133,6 +164,8 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
             return (
               <button
                 key={t.key}
+                aria-pressed={!isHidden}
+                aria-label={t.title}
                 onClick={() => toggleHidden(t.key)}
                 title={t.title}
                 className={TAB_BUTTON_BASE}
@@ -153,6 +186,8 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
             return (
               <button
                 key={t.pluginId}
+                aria-pressed={!isHidden}
+                aria-label={t.label}
                 onClick={() => togglePluginHidden(t.pluginId)}
                 title={t.label}
                 className={`${TAB_BUTTON_BASE} [&_svg]:w-4 [&_svg]:h-4 [&_svg]:block`}
@@ -183,20 +218,68 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
         </div>
       </section>
 
-      {/* Turning this off hides the grips but keeps the saved size. */}
+      {/* Open side (mount side at scan time; doesn't affect dragging) */}
+      <section>
+        <label>{m.settings_open_scalpel_on()}</label>
+        <OpenSideSelector value={settings.openSide} onChange={(v) => update('openSide', v)} />
+      </section>
+
+      {/* Close on click outside */}
+      {settings.platform !== 'linux' && (
+        <SettingToggleBox
+          label={m.settings_close_on_click_outside()}
+          checked={settings.closeOnClickOutside}
+          onChange={(val) => update('closeOnClickOutside', val)}
+        />
+      )}
       <SettingToggleBox
-        inlineLabel
-        label={m.settings_overlay_drag_resize()}
-        checked={settings.overlayResizable ?? false}
-        onChange={(val) => update('overlayResizable', val)}
-        action={
-          (width || height) && (
-            <button type="button" className="text-[11px] px-3 py-1" onClick={() => update('overlaySize', {})}>
-              {m.settings_overlay_reset()}
-            </button>
-          )
-        }
+        label={m.settings_currency_names()}
+        checked={settings.currencyLabelsAsText}
+        onChange={(val) => update('currencyLabelsAsText', val)}
       />
+
+      <div className="settings-section-title mt-3">{m.settings_size_scale()}</div>
+
+      {/* One box for the switch and its sizes. The wrapper paints the background so the
+          sizes can sit outside the switch, where using them can't flip it.
+          Turning this off hides the grips but keeps the saved size. */}
+      <section>
+        <label>{m.settings_overlay_size()}</label>
+        <div className="mt-[2px] rounded bg-black/30 select-none [&>.setting-box]:mt-0 [&>.setting-box]:bg-transparent">
+          <SettingToggleBox
+            inlineLabel
+            label={m.settings_overlay_drag_resize()}
+            checked={settings.overlayResizable ?? false}
+            onChange={(val) => update('overlayResizable', val)}
+            action={
+              (width || height) && (
+                <button type="button" className="text-[11px] px-3 py-1" onClick={() => update('overlaySize', {})}>
+                  {m.settings_overlay_reset()}
+                </button>
+              )
+            }
+          />
+          {/* Only the overlay knows the current size and available game bounds. */}
+          {layout && settings.overlayResizable && (
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1.5 px-3 pb-2">
+              <SizeControl
+                label={m.settings_width()}
+                value={layout.width}
+                min={layout.minWidth}
+                max={layout.maxWidth}
+                onChange={(next) => update('overlaySize', { ...settings.overlaySize, width: next })}
+              />
+              <SizeControl
+                label={m.settings_max_height()}
+                value={layout.maxHeight}
+                min={layout.minHeight}
+                max={layout.fitHeight}
+                onChange={(next) => update('overlaySize', { ...settings.overlaySize, height: next })}
+              />
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Overlay scale */}
       <section>
@@ -274,25 +357,6 @@ export function ViewTab({ settings, update, updateMany }: Props): JSX.Element {
         </div>
       </section>
 
-      {/* Open side (mount side at scan time; doesn't affect dragging) */}
-      <section>
-        <label>{m.settings_open_scalpel_on()}</label>
-        <OpenSideSelector value={settings.openSide} onChange={(v) => update('openSide', v)} />
-      </section>
-
-      {/* Close on click outside */}
-      {settings.platform !== 'linux' && (
-        <SettingToggleBox
-          label={m.settings_close_on_click_outside()}
-          checked={settings.closeOnClickOutside}
-          onChange={(val) => update('closeOnClickOutside', val)}
-        />
-      )}
-      <SettingToggleBox
-        label={m.settings_currency_names()}
-        checked={settings.currencyLabelsAsText}
-        onChange={(val) => update('currencyLabelsAsText', val)}
-      />
       <ThemeSettings settings={settings} update={update} updateMany={updateMany} />
     </>
   )

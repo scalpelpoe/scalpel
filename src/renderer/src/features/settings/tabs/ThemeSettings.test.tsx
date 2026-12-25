@@ -65,10 +65,10 @@ describe('ThemeSettings custom save sequence', () => {
     fireEvent.change(colorInput('Accent'), { target: { value: '#abcdef' } })
     fireEvent.click(screen.getByText('Save custom theme'))
 
-    // Exactly one "Custom" chip, and it is the selected preset (bg-accent class).
+    // Exactly one "Custom" chip, and it is the selected preset.
     const customChips = screen.getAllByRole('button', { name: /Custom/ }).filter((b) => b.textContent === 'Custom')
     expect(customChips).toHaveLength(1)
-    expect(customChips[0].className).toContain('bg-accent')
+    expect(customChips[0]).toHaveAttribute('aria-pressed', 'true')
 
     // Saving again (no new edits) must not create a second "Custom" chip.
     // The Customize section stayed open after the first save (CollapsibleSection

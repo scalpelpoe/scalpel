@@ -78,6 +78,7 @@ export function TitleBar({
     return (
       <button
         key={t.pluginId}
+        aria-current={view === `plugin:${t.pluginId}` ? 'page' : undefined}
         onClick={() => onSetView(`plugin:${t.pluginId}`)}
         title={t.label}
         className={className}
@@ -101,6 +102,7 @@ export function TitleBar({
           {/* Tools tab -- only visible when active */}
           {view === 'tools' && (
             <button
+              aria-current={view === 'tools' ? 'page' : undefined}
               onClick={() => onSetView('tools')}
               title={m.feature_tools()}
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center bg-accent text-[#171821]"
@@ -113,6 +115,7 @@ export function TitleBar({
             re-affirm (matches Tools); navigation away clears it. */}
           {view === 'audit' && (
             <button
+              aria-current={view === 'audit' ? 'page' : undefined}
               onClick={() => onSetView('audit')}
               title={m.feature_price_audit()}
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center bg-accent text-[#171821]"
@@ -123,6 +126,7 @@ export function TitleBar({
           {/* Search tab -- the one button that's always here, in the same slot, whether or
             not anything is copied. Opens the same view a dry-fired hotkey lands on. */}
           <button
+            aria-current={view === 'no-item' ? 'page' : undefined}
             onClick={() => onSetView('no-item')}
             title={m.overlay_no_item_title()}
             className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"
@@ -137,6 +141,7 @@ export function TitleBar({
             art and nowhere to navigate, so the tab isn't rendered at all. */}
           {overlayData && !hiddenTabs.has('item') && (
             <button
+              aria-current={view === 'item' ? 'page' : undefined}
               onClick={() => onSetView('item')}
               title={m.feature_filter_editor()}
               className="btn-bounce p-0.5 w-[30px] h-[30px] flex items-center justify-center"
@@ -169,6 +174,7 @@ export function TitleBar({
           )}
           {!hiddenTabs.has('pricecheck') && (
             <button
+              aria-current={view === 'pricecheck' ? 'page' : undefined}
               onClick={() => hasPriceCheckData && onSetView('pricecheck')}
               disabled={!hasPriceCheckData}
               title={hasPriceCheckData ? m.feature_price_checker() : m.titlebar_price_checker_empty()}
@@ -184,6 +190,7 @@ export function TitleBar({
           )}
           {features.dustExplorer && !hiddenTabs.has('dust') && (
             <button
+              aria-current={view === 'dust' ? 'page' : undefined}
               onClick={() => onSetView('dust')}
               title={m.feature_dust_explorer()}
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center p-0.5"
@@ -196,6 +203,7 @@ export function TitleBar({
           )}
           {features.divCards && !hiddenTabs.has('divcards') && (
             <button
+              aria-current={view === 'divcards' ? 'page' : undefined}
               onClick={() => onSetView('divcards')}
               title={m.feature_div_card_explorer()}
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center p-0.5 text-[15px]"
@@ -208,6 +216,7 @@ export function TitleBar({
           )}
           {features.regexTool && !hiddenTabs.has('regex') && (
             <button
+              aria-current={view === 'regex' ? 'page' : undefined}
               onClick={() => onSetView('regex')}
               title={m.feature_regex_tool()}
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center p-0.5"
@@ -226,6 +235,7 @@ export function TitleBar({
           {/* Live-search hits -- only once the browser extension has sent some. */}
           {showLiveHits && (
             <button
+              aria-current={view === 'livehits' ? 'page' : undefined}
               onClick={() => onSetView('livehits')}
               title={m.live_hits_title()}
               // The dot, for a screen reader.
@@ -250,6 +260,7 @@ export function TitleBar({
           {rowOnePluginTabs.map(renderPluginTab)}
           {!hiddenTabs.has('extras') && (
             <button
+              aria-current={view === 'extras' ? 'page' : undefined}
               onClick={() => onSetView('extras')}
               title={m.feature_extra_features()}
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"
@@ -262,6 +273,7 @@ export function TitleBar({
             </button>
           )}
           <button
+            aria-current={view === 'setup' ? 'page' : undefined}
             onClick={() => onSetView('setup')}
             title={m.settings_title()}
             className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"

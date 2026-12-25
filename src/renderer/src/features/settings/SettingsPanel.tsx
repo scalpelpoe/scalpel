@@ -18,8 +18,10 @@ import { ProfileManagerTab } from '../profiles/ProfileManagerTab'
 import { m } from '@shared/paraglide/messages.js'
 import { usePluginUpdates } from '../../plugins/use-plugin-updates'
 import { scaledPx } from '@renderer/shared/font-scale'
+import type { PanelLayout } from '@renderer/overlay/size'
 
 interface Props {
+  layout?: PanelLayout
   settings: RuntimeSettings
   onSettingsChange: (s: RuntimeSettings) => void
   mode: 'overlay' | 'app'
@@ -69,6 +71,7 @@ const TAB_LABELS: Record<TabKey, () => string> = {
 }
 
 export function SettingsPanel({
+  layout,
   settings,
   onSettingsChange,
   mode,
@@ -152,7 +155,7 @@ export function SettingsPanel({
           >
             {m.settings_title()}
           </h2>
-          <span className="text-[9px] text-text-dim">v{__APP_VERSION__}</span>
+          <span className="text-[11px] text-text">v{__APP_VERSION__}</span>
         </div>
         <div className="flex flex-wrap gap-[6px]">
           {(TAB_KEYS as readonly TabKey[])
@@ -165,8 +168,9 @@ export function SettingsPanel({
             .map((t) => (
               <button
                 key={t}
+                aria-pressed={tab === t}
                 onClick={() => setTab(t)}
-                className={`text-[11px] px-3 py-1.5 inline-flex items-center gap-1.5 ${tab === t ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
+                className="text-[12px] px-3 py-1.5 inline-flex items-center gap-1.5 text-text aria-pressed:bg-accent aria-pressed:text-bg-solid"
               >
                 {TAB_LABELS[t]()}
                 {t === 'plugins' && pluginUpdateCount > 0 && (
@@ -188,7 +192,7 @@ export function SettingsPanel({
           onShowOnboarding={onShowOnboarding}
         />
       )}
-      {tab === 'view' && <ViewTab settings={settings} update={update} updateMany={updateMany} />}
+      {tab === 'view' && <ViewTab layout={layout} settings={settings} update={update} updateMany={updateMany} />}
       {tab === 'macros' && (
         <MacrosTab settings={settings} update={update} updateMany={updateMany} tryHotkey={tryHotkey} />
       )}

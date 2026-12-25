@@ -114,6 +114,21 @@ button.btn-bounce:active {
   transform: scale(1.18);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  button.btn-bounce:active {
+    transform: none;
+  }
+  .readable-ui,
+  .readable-ui *,
+  button.btn-bounce {
+    /* Keep animationend and transitionend for panel cleanup. */
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Ghost variant: no idle bg, opaque hover/selected. Used for the whiteboard
  * toolbar's tool buttons, where the toolbar pill itself provides the surface
  * and tool buttons should melt into it until interacted with. */
@@ -253,6 +268,7 @@ input[type='range']:focus {
   text-wrap: balance;
 }
 .readable-ui :is(button, input, select, textarea, [role='button']):focus-visible,
+.readable-ui [role='switch']:focus-visible,
 .readable-ui .setting-box:has(select:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -264,6 +280,16 @@ input[type='range']:focus {
 .readable-ui .setting-box .value.placeholder {
   color: var(--text-dim);
   opacity: 1;
+}
+
+.tab-visibility[aria-pressed='false']::after {
+  content: '';
+  position: absolute;
+  width: 85%;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 0 0 1px #171821;
+  transform: rotate(-45deg);
 }
 
 /* The hit zones are inside the overlay's click-through rectangle. The grip
@@ -297,7 +323,7 @@ button.panel-resize:is(.panel-resize-width, .panel-resize-height)::after {
   position: absolute;
   inset: 0;
   margin: auto;
-  opacity: 0;
+  opacity: 0.75;
 }
 button.panel-resize-width::after {
   width: 4px;
@@ -397,7 +423,7 @@ input[type='number']::-webkit-outer-spin-button {
   }
 
   .settings-section-title {
-    @apply text-[10px] text-accent tracking-[0.15em] uppercase font-bold;
+    @apply text-[12px] text-accent tracking-[0.12em] uppercase font-bold;
   }
 
   .setting-box {
@@ -406,6 +432,10 @@ input[type='number']::-webkit-outer-spin-button {
   }
   .setting-box .value {
     @apply font-mono text-xs text-text truncate;
+  }
+  .setting-box[role='switch'] .value {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .setting-box .value.dim {
     @apply text-text-dim;
