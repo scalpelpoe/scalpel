@@ -72,6 +72,9 @@ export interface InputHook {
   /** Whether the user physically holds `key`, or null when injected keys make
    *  that unknowable. */
   physicallyHeld(key: number): boolean | null
+  /** Whether mouse events come from polling because the hook delivers none.
+   *  Wheel events are missing while this is true. */
+  mousePolled(): boolean
   /** The keycode this hook reports, under the keyboard layout now active, for
    *  the key at the US-layout position `positionKeycode` (a `Key` value). The
    *  identity where the hook already reports positions; on Windows uiohook

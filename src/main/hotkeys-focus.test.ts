@@ -71,6 +71,7 @@ const mock = vi.hoisted(() => {
     keyTap: vi.fn(),
     seesInjectedKeys: true,
     physicallyHeld: () => null,
+    mousePolled: () => false,
     layoutKeycode: (keycode: number) => state.layout[keycode] ?? keycode,
   }
   const trigger = vi.fn()

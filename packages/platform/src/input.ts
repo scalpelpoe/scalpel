@@ -1,7 +1,8 @@
-import { UiohookKey, uIOhook } from 'uiohook-napi'
+import { EventType, UiohookKey, uIOhook } from 'uiohook-napi'
 import { gateOnAccessibility } from './native/macos'
 import { syncGameModifiers } from './native/macos-keys'
 import { layoutKeycode } from './native/windows-keyboard-layout'
+import { createPointerFallback, loadWindowsPointerReaders } from './native/windows-pointer-fallback'
 import type { InputEvents, InputHook } from './types'
 
 /** Key codes for `InputHook`: PC scancodes as uiohook reports them. */
@@ -34,7 +35,33 @@ const uiohookKeys: Pick<InputHook, 'keyTap' | 'keyToggle'> = {
 const keys =
   process.platform === 'darwin' ? syncGameModifiers(uiohookKeys, (key) => MODIFIER_KEYS.has(key)) : uiohookKeys
 
-const hook = { start: () => uIOhook.start(), stop: () => uIOhook.stop() }
+const pointerReaders = loadWindowsPointerReaders()
+const pointerFallback = pointerReaders
+  ? createPointerFallback({
+      ...pointerReaders,
+      // Emitted as the specific event only, never as 'input', so the listener
+      // below keeps seeing nothing but real hook events.
+      emit: (event, payload) => uIOhook.emit(event, payload),
+    })
+  : null
+if (pointerFallback) {
+  uIOhook.on('input', (e) => {
+    if (e.type !== EventType.EVENT_KEY_PRESSED && e.type !== EventType.EVENT_KEY_RELEASED)
+      pointerFallback.hookDelivered()
+  })
+}
+
+const hook = {
+  start: () => {
+    // Before the hook, which can throw: polling covers a failed start too.
+    pointerFallback?.start()
+    uIOhook.start()
+  },
+  stop: () => {
+    pointerFallback?.stop()
+    uIOhook.stop()
+  },
+}
 const lifecycle = process.platform === 'darwin' ? gateOnAccessibility(hook) : hook
 
 /** uiohook-napi's global hook. Its listeners also see the keys this process
@@ -47,5 +74,6 @@ export const uiohookInput: InputHook = {
   keyToggle: keys.keyToggle,
   seesInjectedKeys: true,
   physicallyHeld: () => null,
+  mousePolled: () => pointerFallback?.active() ?? false,
   layoutKeycode,
 }

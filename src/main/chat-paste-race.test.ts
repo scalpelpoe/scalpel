@@ -102,6 +102,7 @@ const inputMock = {
   keyTap: vi.fn((code: number) => queue(() => handleKey(code))),
   seesInjectedKeys: true,
   physicallyHeld: () => null,
+  mousePolled: () => false,
 }
 const overlayControllerState = { targetHasFocus: false, events: new EventEmitter(), targetBounds: null }
 /** How long the OS takes to hand foreground to PoE. Infinity = it never does
