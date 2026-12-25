@@ -10,6 +10,8 @@ interface ScrubInputProps {
   min?: number
   max?: number
   step?: number
+  /** Keep a literal zero for ranges where it differs from an empty field. */
+  allowZero?: boolean
   /** Value to prefill when clicking into an empty input */
   defaultValue?: number | null
   /** Override text color (e.g. to tint when the value is invalid) */
@@ -30,6 +32,7 @@ export function ScrubInput({
   min = 0,
   max = 99999,
   step,
+  allowZero = false,
   defaultValue,
   color,
   suffix,
@@ -47,6 +50,8 @@ export function ScrubInput({
   }
   const [editing, setEditing] = useState(false)
   const [editText, setEditText] = useState('')
+  const controlRef = useRef<HTMLDivElement>(null)
+  const restoreFocus = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const scrubRef = useRef<{ startX: number; startVal: number } | null>(null)
 
@@ -54,13 +59,16 @@ export function ScrubInput({
     if (editing && inputRef.current) {
       inputRef.current.focus()
       inputRef.current.select()
+    } else if (restoreFocus.current) {
+      restoreFocus.current = false
+      controlRef.current?.focus()
     }
   }, [editing])
 
   const commitEdit = () => {
     setEditing(false)
     const parsed = parseValue(editText)
-    if (Number.isNaN(parsed) || parsed === 0) onChange(null)
+    if (Number.isNaN(parsed) || (!allowZero && parsed === 0)) onChange(null)
     else onChange(snapToPrecision(Math.min(max, Math.max(min, parsed))))
   }
 
@@ -92,7 +100,7 @@ export function ScrubInput({
       accumulator = scrubAccumulate(accumulator, dx, effectiveStep)
       const clamped = Math.min(max, Math.max(min, accumulator))
       const snapped = snapToPrecision(Math.round(clamped / effectiveStep) * effectiveStep)
-      onChange(snapped !== 0 ? snapped : null)
+      onChange(allowZero || snapped !== 0 ? snapped : null)
     }
 
     const onUp = () => {
@@ -141,6 +149,7 @@ export function ScrubInput({
   const widthPx = max > 99999 ? Math.min(120, 20 + String(max).length * 9) : 70
   return (
     <div
+      ref={controlRef}
       role={label && !editing ? 'button' : undefined}
       tabIndex={label && !editing ? 0 : undefined}
       aria-label={label && !editing ? `${label} ${value ?? placeholder}${suffix ?? ''}` : undefined}
@@ -169,8 +178,12 @@ export function ScrubInput({
           onChange={(e) => setEditText(e.target.value)}
           onBlur={commitEdit}
           onKeyDown={(e) => {
+            if (e.key !== 'Enter' && e.key !== 'Escape') return
+            e.preventDefault()
+            e.stopPropagation()
+            restoreFocus.current = Boolean(label)
             if (e.key === 'Enter') commitEdit()
-            if (e.key === 'Escape') setEditing(false)
+            else setEditing(false)
           }}
           className="w-full bg-transparent border-none outline-none text-[13px] text-inherit"
           style={{ padding: 0 }}
