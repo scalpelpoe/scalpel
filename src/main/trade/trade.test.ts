@@ -3435,6 +3435,60 @@ describe('searchTabletsByRegex', () => {
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     expect(body.query.type).toBe('Temple Tablet')
   })
+
+  it('expedition type flag maps to the Expedition Tablet base name', async () => {
+    await searchTabletsByRegex(
+      'Standard',
+      [],
+      'any',
+      {},
+      { normal: false, magic: false, rare: false },
+      { expedition: true },
+      { enabled: false, value: 1 },
+      'any',
+      'exalted_divine',
+      true,
+    )
+    const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
+    expect(body.query.type).toBe('Expedition Tablet')
+  })
+
+  it('minimum uses is a required filter, separate from the any-of mod group', async () => {
+    await searchTabletsByRegex(
+      'Standard',
+      ['20% increased Pack Size in Map'],
+      'any',
+      {},
+      { normal: false, magic: false, rare: false },
+      {},
+      { enabled: true, value: 10 },
+      'any',
+      'exalted_divine',
+      true,
+    )
+    const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
+    expect(body.query.stats).toEqual([
+      { type: 'count', filters: [{ id: 'explicit.stat_2017682521', value: {} }], value: { min: 1 } },
+      { type: 'and', filters: [{ id: 'pseudo.pseudo_number_of_uses_remaining', value: { min: 10 } }] },
+    ])
+  })
+
+  it('unticked minimum uses sends no uses filter', async () => {
+    await searchTabletsByRegex(
+      'Standard',
+      [],
+      'any',
+      {},
+      { normal: false, magic: false, rare: false },
+      {},
+      { enabled: false, value: 10 },
+      'any',
+      'exalted_divine',
+      true,
+    )
+    const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
+    expect(body.query.stats).toEqual([{ type: 'and', filters: [] }])
+  })
 })
 
 describe('searchTrade rune-base handling', () => {

@@ -2735,7 +2735,12 @@ const TABLET_TYPE_BASE_NAMES: Record<string, string> = {
   ritual: 'Ritual Tablet',
   overseer: 'Overseer Tablet',
   irradiated: 'Irradiated Tablet',
+  expedition: 'Expedition Tablet',
 }
+
+/** Covers every tablet type. The implicits don't: each type has its own
+ *  "Adds X to a Map / # use remaining" stat id. */
+const TABLET_USES_STAT_ID = 'pseudo.pseudo_number_of_uses_remaining'
 
 /** Tablet text -> trade stat id. tablet-mods.json first (handles the "...in Map"
  *  clipboard phrasing for mods present in that table), then raw matchModToStat, then a
@@ -2772,10 +2777,14 @@ export async function searchTabletsByRegex(
   collapseListings = true,
 ): Promise<TradeResult> {
   void wantValues
-  void uses
   await _ensureStatsLoaded()
   const dialect = TRADE_DIALECTS[getPoeVersion()]
   const statGroups = buildRegexStatGroups([], wantTexts, wantMode, {}, resolveTabletText)
+  // Always its own required group: in "any" mode the mods sit in a count group,
+  // and the regex ANDs the uses term with them.
+  if (uses.enabled) {
+    statGroups.push({ type: 'and', filters: [{ id: TABLET_USES_STAT_ID, value: { min: uses.value } }] })
+  }
 
   const typeFilterFilters: Record<string, unknown> = { category: { option: 'map.tablet' } }
   const selectedRarities = (['normal', 'magic', 'rare'] as const).filter((k) => rarity[k])
