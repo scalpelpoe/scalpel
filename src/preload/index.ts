@@ -857,6 +857,7 @@ const api = {
   installUpdate: (): Promise<void> => ipcRenderer.invoke('install-update'),
   getUpdateState: (): Promise<{
     updateVersion: string | null
+    updateProgress: number | null
     requiresInstaller: boolean
     updateReady: boolean
     brickedRelease: { version: string; message: string | null } | null

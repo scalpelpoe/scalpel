@@ -1,20 +1,8 @@
-export interface WindowsPackage {
-  size: number
-  sha512: string
-}
-
+/** Only used for release advisories and the one-time handoff from Electron 32. */
 export interface InstallManifest {
   version: string
   electronVersion: string
-  asarUrl: string
-  asarSha512: string
-  asarSize: number
-  unpackedUrl?: string
-  unpackedSha512?: string
-  unpackedSize?: number
-  nativeModules: Record<string, string>
-  windows?: { installer: WindowsPackage; portable: WindowsPackage }
-  // Only present on an Electron 32 bridge delivered alongside a newer release.
+  bridge?: boolean
   continueTo?: string
   brickedReleases?: string[]
   brickedMessage?: string

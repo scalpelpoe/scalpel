@@ -59,6 +59,8 @@
     "@scalpel/item-data": "file:vendor/scalpel-item-data-0.1.1.tgz",
     "electron-overlay-window": "github:scalpelpoe/electron-overlay-window#c78dc44651cac99c462eefa5654a628c545e07ba",
     "electron-store": "^8.2.0",
+    "electron-updater": "^6.8.12",
+    "extract-zip": "^2.0.1",
     "koffi": "^3.1.6",
     "konva": "^9.3.22",
     "react-konva": "^18.2.14",
@@ -121,6 +123,12 @@
   "build": {
     "appId": "com.filterscalpel.app",
     "productName": "Scalpel",
+    "publish": {
+      "provider": "github",
+      "owner": "scalpelpoe",
+      "repo": "scalpel",
+      "channel": "latest"
+    },
     "directories": {
       "output": "dist"
     },
@@ -188,6 +196,7 @@
     ],
     "files": [
       "out/**/*",
+      "scripts/bridge-update.yml",
       "node_modules/**/*",
       "!node_modules/.cache",
       "!node_modules/*/{test,tests,__tests__}/**",

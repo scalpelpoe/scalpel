@@ -52,15 +52,13 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
-      - name: Pack ASAR
-        run: node scripts/pack-asar.js
       - name: Carry forward the Electron 32 bridge from the latest stable release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release download --repo "$env:GITHUB_REPOSITORY" --pattern manifest.json --pattern app.asar --dir dist/bridge
       - name: Build installer (no publish - we handle that separately)
         run: npx electron-builder --win --x64 --publish never
-      - name: Prepare Windows update manifests
+      - name: Verify the legacy Electron 32 bridge
         run: node scripts/prepare-windows-update.mjs
       - name: Upload build for publishing
         uses: actions/upload-artifact@v4
@@ -70,11 +68,10 @@ jobs:
           retention-days: 1
           compression-level: 0
           path: |
-            dist/v*/app.asar
-            dist/v*/app-v2.asar
-            dist/v*/app-v2.asar.unpacked.zip
-            dist/v*/manifest.json
-            dist/v*/manifest-v2.json
+            dist/app.asar
+            dist/manifest.json
+            dist/latest.yml
+            dist/Scalpel-Setup.exe.blockmap
             dist/Scalpel-Setup.exe
             dist/Scalpel-Portable.zip
   publish-win:
@@ -93,11 +90,10 @@ jobs:
           prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, '-exp') }}
           fail_on_unmatched_files: true
           files: |
-            dist/v*/app.asar
-            dist/v*/app-v2.asar
-            dist/v*/app-v2.asar.unpacked.zip
-            dist/v*/manifest.json
-            dist/v*/manifest-v2.json
+            dist/app.asar
+            dist/manifest.json
+            dist/latest.yml
+            dist/Scalpel-Setup.exe.blockmap
             dist/Scalpel-Setup.exe
             dist/Scalpel-Portable.zip
   release-linux:
@@ -136,7 +132,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
-          path: dist/Scalpel.AppImage
+          path: |
+            dist/Scalpel.AppImage
+            dist/latest-linux.yml
   publish-linux:
     if: ${{ github.event_name == 'push' }}
     # publish-win creates the release with notes; this appends the AppImage.
@@ -156,6 +154,7 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/Scalpel.AppImage
+            dist/latest-linux.yml
   release-mac:
     if: ${{ github.event_name == 'push' }}
     # Apple Silicon runner. Pinned like the others: `macos-latest` moves between
