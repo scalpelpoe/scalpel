@@ -1,3 +1,4 @@
+import type { BrowserWindow } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
 import {
   clampRadialScale,
@@ -187,7 +188,39 @@ export function toggleRadialMenu(regex?: RegexRing): void {
   }
   overlay.show()
   overlay.send(IPC_CHANNELS.RADIAL.OPEN_EVENT, lastPayload)
-  if (slices.length) requestBackdrop(center, nonce, regex ? REGEX_RADIAL_BACKDROP_HALF_PX : RADIAL_BACKDROP_HALF_PX)
+  if (slices.length)
+    void requestBackdrop(center, nonce, regex ? REGEX_RADIAL_BACKDROP_HALF_PX : RADIAL_BACKDROP_HALF_PX)
+}
+
+// A rapid close/reopen can start another grab before the first one completes.
+// Only release protection we enabled, after the last grab on that window.
+const protectedGrabs = new WeakMap<BrowserWindow, number>()
+
+function protectDuringGrab(win: BrowserWindow | null): (() => void) | undefined {
+  if (!win) return
+  const active = protectedGrabs.get(win) ?? 0
+  if (!active) {
+    try {
+      if (win.isContentProtected()) return
+      win.setContentProtection(true)
+    } catch {
+      return // Unsupported on this platform or the window has closed.
+    }
+  }
+  protectedGrabs.set(win, active + 1)
+  return () => {
+    const remaining = (protectedGrabs.get(win) ?? 1) - 1
+    if (remaining) {
+      protectedGrabs.set(win, remaining)
+      return
+    }
+    protectedGrabs.delete(win)
+    try {
+      if (!win.isDestroyed()) win.setContentProtection(false)
+    } catch {
+      // The window can close while the grab is in flight.
+    }
+  }
 }
 
 /** Kick off the backdrop grab and forget about it. Deliberately NOT awaited by
@@ -205,44 +238,30 @@ export function toggleRadialMenu(regex?: RegexRing): void {
  *  A content-protected window is excluded from screen capture (on Windows via
  *  WDA_EXCLUDEFROMCAPTURE, so the capture sees the game *behind* us rather than
  *  a hole), which means the fix does not depend on winning a race with our own
- *  paint. Held for exactly as long as the grab and released in a finally, so a
- *  capture that throws cannot leave the window permanently unrecordable - and
- *  the window is only unrecordable for the ~100ms the grab takes, which no
- *  stream capture will resolve as anything. */
-function requestBackdrop(center: { x: number; y: number }, nonce: number, half: number): void {
+ *  paint. */
+async function requestBackdrop(center: { x: number; y: number }, nonce: number, half: number): Promise<void> {
   const capture = deps?.captureBackdrop
   if (!capture) return
-  // Non-null in practice - the caller shows the overlay first, and show()
-  // creates the window - but a null here just means "no protection available",
-  // which is the pre-existing behaviour rather than a reason to skip the grab.
-  const win = overlay?.getWindow() ?? null
-  const protect = (on: boolean): void => {
-    try {
-      win?.setContentProtection(on)
-    } catch {
-      // Not supported everywhere; a captured menu is a cosmetic problem.
-    }
+  const release = protectDuringGrab(overlay?.getWindow() ?? null)
+  try {
+    const res = await capture(center, half)
+    // Two ways to go stale, and both matter: a newer open (nonce moved on)
+    // and a close (lastPayload cleared). Painting the previous menu's game
+    // pixels under this one would be worse than showing no backdrop at all.
+    if (!res || nonce !== openSeq || lastPayload === null) return
+    // A failure goes down the same channel rather than being swallowed: the
+    // ring ignores it, but the developer panel can name the gate that closed
+    // instead of leaving every cause looking like "capture: none".
+    const event: RadialBackdropEvent = { ...res, nonce }
+    // Stored as well as sent, because the send has no queue and this lands
+    // during the lazy window's first load. See lastBackdrop.
+    lastBackdrop = event
+    overlay?.send(IPC_CHANNELS.RADIAL.BACKDROP_EVENT, event)
+  } catch {
+    // Best-effort by design; the plain disc is the fallback.
+  } finally {
+    release?.()
   }
-  protect(true)
-  void capture(center, half)
-    .then((res) => {
-      // Two ways to go stale, and both matter: a newer open (nonce moved on)
-      // and a close (lastPayload cleared). Painting the previous menu's game
-      // pixels under this one would be worse than showing no backdrop at all.
-      if (!res || nonce !== openSeq || lastPayload === null) return
-      // A failure goes down the same channel rather than being swallowed: the
-      // ring ignores it, but the developer panel can name the gate that closed
-      // instead of leaving every cause looking like "capture: none".
-      const event: RadialBackdropEvent = { ...res, nonce }
-      // Stored as well as sent, because the send has no queue and this lands
-      // during the lazy window's first load. See lastBackdrop.
-      lastBackdrop = event
-      overlay?.send(IPC_CHANNELS.RADIAL.BACKDROP_EVENT, event)
-    })
-    .catch(() => {
-      // Best-effort by design; the plain disc is the fallback.
-    })
-    .finally(() => protect(false))
 }
 
 /** The single close path: drop the open state, unmount the renderer's view,

@@ -1,3 +1,4 @@
+import type { BrowserWindow } from 'electron'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   pluginSliceIcon,
@@ -22,7 +23,9 @@ const fakeOverlay = {
   toggle: vi.fn(),
   isVisible: vi.fn(() => false),
   send: vi.fn(),
-  getWindow: vi.fn(() => null),
+  getWindow: vi.fn<() => Pick<BrowserWindow, 'isContentProtected' | 'setContentProtection' | 'isDestroyed'> | null>(
+    () => null,
+  ),
   setPersistOverOthers: vi.fn(),
   getPersistOverOthers: vi.fn(() => false),
   setBoundsProgrammatic: vi.fn(),
@@ -309,9 +312,45 @@ describe('backdrop capture', () => {
     (sendsOn('radial:open').at(-1)?.[1] as RadialOpenPayload | undefined)?.nonce
   const backdropSends = (): unknown[][] => sendsOn('radial:backdrop')
 
-  it('hides this window from the screen grab for exactly as long as the grab runs', async () => {
+  function mockProtection(enabled: boolean) {
     const setContentProtection = vi.fn()
-    fakeOverlay.getWindow.mockReturnValue({ setContentProtection } as never)
+    fakeOverlay.getWindow.mockReturnValue({
+      isContentProtected: () => enabled,
+      isDestroyed: () => false,
+      setContentProtection,
+    })
+    return setContentProtection
+  }
+
+  it('leaves existing protection in place', async () => {
+    const setContentProtection = mockProtection(true)
+    registerRadialMenuOverlay(makeDeps({ captureBackdrop: async () => image }))
+    toggleRadialMenu()
+    await vi.waitFor(() => expect(backdropSends()).toHaveLength(1))
+    expect(setContentProtection).not.toHaveBeenCalled()
+    cancelRadialMenu()
+  })
+
+  it('keeps the window protected until both overlapping grabs finish', async () => {
+    const setContentProtection = mockProtection(false)
+    const first = Promise.withResolvers<RadialBackdropImage>()
+    const second = Promise.withResolvers<RadialBackdropImage>()
+    const captureBackdrop = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    registerRadialMenuOverlay(makeDeps({ captureBackdrop }))
+    toggleRadialMenu()
+    cancelRadialMenu()
+    toggleRadialMenu()
+    first.resolve(image)
+    await first.promise
+    expect(setContentProtection.mock.calls).toEqual([[true]])
+    second.resolve(image)
+    await second.promise
+    expect(setContentProtection.mock.calls).toEqual([[true], [false]])
+    cancelRadialMenu()
+  })
+
+  it('hides this window from the screen grab for exactly as long as the grab runs', async () => {
+    const setContentProtection = mockProtection(false)
     let land: (img: RadialBackdropImage | null) => void = () => {}
     const captureBackdrop = vi.fn(
       () =>
@@ -336,8 +375,7 @@ describe('backdrop capture', () => {
   })
 
   it('releases content protection even when the capture rejects', async () => {
-    const setContentProtection = vi.fn()
-    fakeOverlay.getWindow.mockReturnValue({ setContentProtection } as never)
+    const setContentProtection = mockProtection(false)
     registerRadialMenuOverlay(makeDeps({ captureBackdrop: () => Promise.reject(new Error('no frame')) }))
     toggleRadialMenu()
     await vi.waitFor(() => expect(setContentProtection).toHaveBeenLastCalledWith(false))

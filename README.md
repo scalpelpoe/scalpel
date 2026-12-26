@@ -111,6 +111,8 @@ npm run dev
 
 `npm run typecheck` uses tsrs with TypeScript 7. Run the unit suite with `npm test`.
 
+To diagnose a frozen overlay, set `SCALPEL_DEBUG_LOG=1` before starting Scalpel. When one of its pages hangs, Scalpel tries to save a JavaScript stack in the local `scalpel.log`. Electron may have no stack to report if the page is waiting outside JavaScript.
+
 ## License
 
 This project is licensed under the [GNU Affero General Public License v3.0](LICENSE).

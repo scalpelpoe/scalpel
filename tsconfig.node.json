@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "ES2025",
+    "target": "ES2024",
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
@@ -9,6 +9,7 @@
       "@renderer/*": ["./src/renderer/src/*"]
     },
     "jsx": "react-jsx",
+    "lib": ["ES2025", "DOM"],
     "types": ["node"],
     "strict": true,
     "allowJs": true,
