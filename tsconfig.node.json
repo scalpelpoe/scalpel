@@ -1,15 +1,16 @@
 {
   "compilerOptions": {
-    "target": "ES2020",
-    "module": "CommonJS",
-    "moduleResolution": "node",
-    "baseUrl": ".",
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "paths": {
-      "@shared/*": ["src/shared/*"],
-      "@main/*": ["src/main/*"],
-      "@renderer/*": ["src/renderer/src/*"]
+      "@shared/*": ["./src/shared/*"],
+      "@main/*": ["./src/main/*"],
+      "@renderer/*": ["./src/renderer/src/*"]
     },
     "jsx": "react-jsx",
+    "lib": ["ES2025", "DOM"],
+    "types": ["node"],
     "strict": true,
     "allowJs": true,
     "skipLibCheck": true,

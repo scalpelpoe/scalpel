@@ -1,9 +1,8 @@
 import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import autoprefixer from 'autoprefixer'
+import tailwindcss from '@tailwindcss/postcss'
 import type { Plugin as PostcssPlugin } from 'postcss'
-import tailwindcss from 'tailwindcss'
 import { defineConfig } from 'wxt'
 import { shadowScope } from './postcss-shadow'
 import { manifestFor } from './src/manifest-config'
@@ -54,12 +53,7 @@ export default defineConfig({
     },
     css: {
       postcss: {
-        plugins: [
-          tailwindcss({ config: resolve(__dirname, 'tailwind.config.cjs') }),
-          autoprefixer(),
-          remToPx(),
-          shadowScope({ dropFonts: true }),
-        ],
+        plugins: [tailwindcss(), remToPx(), shadowScope({ dropFonts: true })],
       },
     },
   }),

@@ -14,7 +14,7 @@ import { installProcessHealthLogging } from './process-health'
 // inside a uiohook/overlay-window event listener is dispatched from native code
 // and does NOT reach here -- those listeners are wrapped with guardNativeListener.
 installEarlyDiagnostics()
-installProcessHealthLogging(app, recordMainBreadcrumb)
+installProcessHealthLogging(app, recordMainBreadcrumb, process.env.SCALPEL_DEBUG_LOG === '1')
 
 // Capture native aborts (the tsfn proxy calling napi_fatal_error, etc.) as local
 // minidumps under userData/Crashpad. A C-level abort never reaches the JS
@@ -359,7 +359,9 @@ app.whenReady().then(() => {
     getOverlayAttachStrategy(store).createInitialOverlay((store.get(PROFILE_VERSION_KEY) as GameVariant) ?? 1)
   setMainOverlayGetter(getOverlayWindow)
   if (!IS_E2E) setOnLeaveScalpel(() => suspendHotkeysForFocusAway())
-  createAppWindow(store)
+  // Windows skips before-quit during shutdown or logout. Use the persistent
+  // settings window so each overlay doesn't flush the same pending writes.
+  createAppWindow(store).on('query-session-end', flushPendingPluginStorage)
   if (!IS_E2E) createTray({ store, showAppWindow })
 
   registerScalpelInternalProtocol()
@@ -722,6 +724,14 @@ app.whenReady().then(() => {
   }
 })
 
+function flushPendingPluginStorage(): void {
+  try {
+    flushPluginStorage()
+  } catch (err) {
+    recordMainDiagnostic('plugin-storage-flush', err)
+  }
+}
+
 app.on('before-quit', () => {
   recordMainBreadcrumb('before-quit')
   try {
@@ -729,11 +739,7 @@ app.on('before-quit', () => {
   } catch (err) {
     recordMainDiagnostic('release-lock', err)
   }
-  try {
-    flushPluginStorage()
-  } catch {
-    // best-effort
-  }
+  flushPendingPluginStorage()
 })
 
 app.on('will-quit', () => {

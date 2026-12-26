@@ -19,7 +19,7 @@ export async function openOverlay(
         width,
         height,
         frame: false,
-        webPreferences: { preload: `${dir}/preload/index.js`, sandbox: false, contextIsolation: true },
+        webPreferences: { preload: `${dir}/preload/index.js`, contextIsolation: true },
       })
       await win.loadFile(`${dir}/renderer/index.html`)
     },

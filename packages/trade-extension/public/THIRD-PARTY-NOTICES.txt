@@ -17,7 +17,7 @@ Packages in the built extension (checked against the bundled output):
   src/content/rail-icons.ts, ship in trade.js)
 - wxt 0.20.6 (MIT), used in: content scripts, background, sidebar (WXT's small runtime wrappers around each
   entrypoint)
-- tailwindcss 3.4.19 (MIT), used in: sidebar, popup (the Preflight base styles in the generated CSS)
+- tailwindcss 4.3.5 (MIT), used in: sidebar, popup (the Preflight base styles in the generated CSS)
 - Better Trading folder icons (MIT), shipped as folder-icons/*.png; bookmark backup format and several result
   enhancers are ported from Better Trading by intent.
 

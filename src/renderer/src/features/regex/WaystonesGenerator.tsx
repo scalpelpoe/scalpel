@@ -93,7 +93,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
   const activeMods = useMemo(() => getWaystoneMods(regexLang), [regexLang])
   const view = useMapModView('waystones')
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
-  const waystoneRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
+  const waystoneRangeHint = (id: number): string | undefined => rangeHints.get(id)
 
   // ---- Persisted state ------------------------------------------------------
   const [avoid, setAvoid] = usePersistedSet<number>(key('waystone-avoid'))
@@ -394,24 +394,22 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 
   const selected = tab === 'avoid' ? avoid : want
   const setSelected = tab === 'avoid' ? setAvoid : setWant
-  const toggle = (id: string | number): void => {
-    const numId = typeof id === 'string' ? Number(id) : id
+  const toggle = (id: number): void => {
     setSelected((prev) => {
       const next = new Set(prev)
-      if (next.has(numId)) next.delete(numId)
-      else next.add(numId)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
   const values = tab === 'avoid' ? avoidValues : wantValues
   const setValues = tab === 'avoid' ? setAvoidValues : setWantValues
-  const onValueChange = (id: string | number, v: number | null): void => {
-    const numId = Number(id)
+  const onValueChange = (id: number, v: number | null): void => {
     setValues((prev) => {
       const next = { ...prev }
-      if (v == null) delete next[numId]
-      else next[numId] = v
+      if (v == null) delete next[id]
+      else next[id] = v
       return next
     })
   }
@@ -759,7 +757,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
             <WaystoneRiskGroup>
               <ModList
                 grouped={modGroups}
-                selected={selected as Set<string | number>}
+                selected={selected}
                 collapsed={collapsed}
                 tabColor={tabColor}
                 selectedTint={tab === 'avoid' ? 'rgba(239,83,80,0.08)' : 'rgba(129,199,132,0.08)'}

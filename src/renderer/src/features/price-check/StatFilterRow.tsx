@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { SortFour, Star } from '@icon-park/react'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { scrubAccumulate, snapToStep } from '../../components/primitives/scrub-math'
@@ -115,7 +114,6 @@ export function StatFilterRow({
   const maxTint = getSearchTint(null, f.max, f.modRange, itemRarity, f.type)
   const decimals = statDecimals(f)
   const MAX_VALUE = statLimit(f)
-  const [hovered, setHovered] = useState(false)
   const hasTier = f.modTier != null && f.modTier > 0
   const hasRange = !!f.modRange
   const ladder = f.tierLadder && f.tierLadder.length > 0 ? f.tierLadder : null
@@ -142,7 +140,6 @@ export function StatFilterRow({
   const worstNum = tierNums.length ? Math.max(...tierNums) : 0
   const tierOpacity =
     ladder && liveTier && worstNum > bestNum ? 0.5 + (0.5 * (worstNum - liveTier.tier)) / (worstNum - bestNum) : 1
-  const showChip = (hovered || !!ladder) && (hasTier || hasRange || !!ladder)
   // Mercenary Warrant skills and supports are presence-only on trade -- a
   // support's tier is baked into its stat id, so there is nothing to dial. The
   // row is a pure toggle; min/max boxes would only invite input trade ignores.
@@ -192,10 +189,8 @@ export function StatFilterRow({
   return (
     <div
       data-reading-row
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-[2px] text-xs"
+      className="group/stat flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-[2px] text-xs"
       style={{ background: zebraRowBg(rowIdx) }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       onContextMenu={(e) => {
         if (!isLearnable(f)) return
         e.preventDefault()
@@ -255,11 +250,11 @@ export function StatFilterRow({
             className="inline-block shrink-0 ml-[3px] object-contain"
           />
         )}
-        {showChip && (
+        {(hasTier || hasRange || ladder) && (
           <span
             onMouseDown={ladder ? startTierScrub : undefined}
             title={ladder ? m.price_check_scrub_tier_title() : undefined}
-            className="inline-flex items-center gap-[4px] px-[5px] py-[2px] rounded text-[11px] leading-none bg-black/35 text-text-dim whitespace-nowrap shrink-0 ml-[3px]"
+            className={`${ladder ? 'inline-flex' : 'hidden group-hover/stat:inline-flex'} items-center gap-[4px] px-[5px] py-[2px] rounded text-[11px] leading-none bg-black/35 text-text-dim whitespace-nowrap shrink-0 ml-[3px]`}
             style={{ cursor: ladder ? 'ew-resize' : 'default' }}
           >
             {/* Tier + range share one inline run so they sit on the same text
@@ -273,7 +268,7 @@ export function StatFilterRow({
                   {tierLabel}
                 </span>
               )}
-              {rangeLabel && <span className={`relative -top-[1px]${tierLabel ? ' ml-[4px]' : ''}`}>{rangeLabel}</span>}
+              {rangeLabel && <span className={`relative -top-px ${tierLabel ? 'ml-[4px]' : ''}`}>{rangeLabel}</span>}
             </span>
             {ladder && (
               <SortFour

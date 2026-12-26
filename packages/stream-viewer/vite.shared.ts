@@ -1,6 +1,5 @@
 import { resolve } from 'node:path'
-import autoprefixer from 'autoprefixer'
-import tailwindcss from 'tailwindcss'
+import tailwindcss from '@tailwindcss/postcss'
 import type { UserConfig } from 'vite'
 
 /** Resolution and CSS shared by the extension and web builds. */
@@ -17,6 +16,6 @@ export const viewerShared: Pick<UserConfig, 'resolve' | 'css'> = {
     ],
   },
   css: {
-    postcss: { plugins: [tailwindcss({ config: resolve(__dirname, 'tailwind.config.cjs') }), autoprefixer()] },
+    postcss: { plugins: [tailwindcss()] },
   },
 }

@@ -6,11 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // Mock electron before importing the module under test so the ipcMain.handle
 // call at register-time finds a stub instead of crashing.
 vi.mock('electron', () => ({
-  clipboard: {
-    readImage: vi.fn(() => ({ isEmpty: () => true, toDataURL: () => '' })),
-    availableFormats: vi.fn(() => []),
-    read: vi.fn(() => ''),
-  },
+  clipboard: { read: vi.fn(async () => []) },
   ipcMain: { handle: vi.fn() },
 }))
 

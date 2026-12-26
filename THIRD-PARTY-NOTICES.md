@@ -114,7 +114,7 @@ Scalpel includes the following third-party software and data:
 
 ---
 
-## @electron/get@2.0.3
+## @electron/get@5.1.1
 
 - License: MIT
 - Copyright: Samuel Attard
@@ -156,7 +156,7 @@ Scalpel includes the following third-party software and data:
 
 ---
 
-## @types/node@20.19.37
+## @types/node@24.19.5
 
 - License: MIT
 - Copyright: Unknown
@@ -310,7 +310,7 @@ Scalpel includes the following third-party software and data:
 
 ---
 
-## electron@32.3.3
+## electron@45.8.2
 
 - License: MIT
 - Copyright: Electron Community

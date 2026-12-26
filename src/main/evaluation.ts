@@ -196,7 +196,7 @@ let consecutiveClipboardFailures = 0
 /** Poll the clipboard for a parseable item, giving PoE `tries` x 50ms to land it. */
 async function pollClipboardForItem(tries: number): Promise<PoeItem | null> {
   for (let i = 0; i < tries; i++) {
-    const item = parseItemText(platform().clipboard.readText())
+    const item = parseItemText(await platform().clipboard.readText())
     if (item) return item
     await new Promise((r) => setTimeout(r, 50))
   }
@@ -221,7 +221,7 @@ async function captureItemFromClipboard(
   opts?: { showOverlay?: boolean },
 ): Promise<PoeItem | null> {
   const showOverlayFlag = opts?.showOverlay ?? true
-  const restoreClip = snapshotClipboard()
+  const restoreClip = await snapshotClipboard()
 
   let item: PoeItem | null = null
   // Focusing the game and injecting keys are both native calls that can throw.
@@ -257,7 +257,7 @@ async function captureItemFromClipboard(
       item = advancedCopyTracker.recordProbe(await pollClipboardForItem(3)) ?? item
     }
   } finally {
-    restoreClip()
+    await restoreClip()
   }
 
   if (!item) {

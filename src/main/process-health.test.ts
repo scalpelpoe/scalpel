@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import type { App } from 'electron'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { installProcessHealthLogging } from './process-health'
 
 let app: EventEmitter
@@ -38,6 +38,38 @@ describe('process health logging', () => {
     expect(lines).toEqual(['renderer unresponsive page=https://www.pathofexile.com'])
   })
 
+  it('only collects debug stacks for Scalpel pages and strips file paths', async () => {
+    const commandLine = { getSwitchValue: () => 'OtherFeature', appendSwitch: vi.fn() }
+    app = Object.assign(new EventEmitter(), { commandLine })
+    installProcessHealthLogging(app as unknown as App, (line) => lines.push(line), true)
+    expect(commandLine.appendSwitch).toHaveBeenCalledWith(
+      'enable-features',
+      'OtherFeature,DocumentPolicyIncludeJSCallStacksInCrashReports',
+    )
+    const onHeadersReceived = vi.fn()
+    app.emit('session-created', { webRequest: { onHeadersReceived } })
+    const [setPolicy] = onHeadersReceived.mock.calls[0]
+    const collectJavaScriptCallStack = vi.fn(async () => 'at draw (file:///C:/Users/bob/Scalpel/draw.js:2:5)')
+    for (const url of [
+      'https://www.pathofexile.com/login?code=secret',
+      new URL('../renderer/index.html', import.meta.url).href,
+    ]) {
+      const callback = vi.fn()
+      setPolicy({ url, resourceType: 'mainFrame' }, callback)
+      const page = Object.assign(openPage(url), { mainFrame: { collectJavaScriptCallStack }, isDestroyed: () => false })
+      page.emit('unresponsive')
+      if (url.startsWith('https:')) {
+        expect(callback).toHaveBeenCalledWith({})
+        expect(collectJavaScriptCallStack).not.toHaveBeenCalled()
+      } else {
+        expect(callback).toHaveBeenCalledWith({
+          responseHeaders: { 'Document-Policy': ['include-js-call-stacks-in-crash-reports'] },
+        })
+      }
+    }
+    await vi.waitFor(() => expect(lines.at(-1)).toBe('renderer stack page=index.html\nat draw (draw.js:2:5)'))
+  })
+
   it('survives a page with no URL yet', () => {
     openPage('').emit('unresponsive')
     expect(lines).toEqual(['renderer unresponsive page=unknown'])
@@ -46,6 +78,11 @@ describe('process health logging', () => {
   it('logs a failed GPU process', () => {
     app.emit('child-process-gone', {}, { type: 'GPU', reason: 'crashed', exitCode: -1073741819, name: 'GPU' })
     expect(lines).toEqual(['child process gone type=GPU name=GPU reason=crashed exitCode=-1073741819'])
+  })
+
+  it('includes the Windows error code for a failed child process launch', () => {
+    app.emit('child-process-gone', {}, { type: 'Utility', reason: 'launch-failed', exitCode: 1, systemErrorCode: 5 })
+    expect(lines[0]).toContain('reason=launch-failed exitCode=1 systemErrorCode=5')
   })
 
   it('ignores processes that exit normally', () => {

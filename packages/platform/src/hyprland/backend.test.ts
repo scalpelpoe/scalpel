@@ -28,6 +28,7 @@ it('returns null when Hyprland has no attached game', () => {
 it('advertises a floating overlay before its first map', () => {
   expect(createHyprlandBackend().windowTracker.overlayWindowOptions()).toEqual({
     transparent: true,
+    roundedCorners: false,
     type: 'utility',
     title: 'Scalpel Overlay',
   })

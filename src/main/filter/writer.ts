@@ -261,7 +261,7 @@ export function removeBaseTypeFromTiers(filterFile: FilterFile, baseType: string
 }
 
 function removeBaseTypeFromRawLines(lines: string[], block: FilterBlock, baseType: string): void {
-  const escaped = escapeRegex(baseType)
+  const escaped = RegExp.escape(baseType)
   for (let i = block.lineStart - 1; i < block.lineEnd; i++) {
     const stripped = lines[i].replace(/#.*/, '').trim()
     if (!stripped.startsWith('BaseType')) continue
@@ -332,10 +332,6 @@ function addBaseTypeToRawLines(lines: string[], block: FilterBlock, baseType: st
   // class-rules tier to this single base. Both callers already refuse such a
   // destination; this is the backstop.
   return false
-}
-
-function escapeRegex(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 /**

@@ -18,7 +18,7 @@ const env = { ...process.env }
 
 // Compile Paraglide messages into src/shared/paraglide/ (gitignored, auto-generated).
 // Runs here so a fresh checkout has the i18n runtime before the husky pre-commit
-// hook (tsc + vitest, which do NOT run `npm run build`) ever needs to import it.
+// hook (tsrs + vitest, which do NOT run `npm run build`) ever needs to import it.
 const i18n = spawnSync(
   'paraglide-js',
   ['compile', '--project', './project.inlang', '--outdir', './src/shared/paraglide'],

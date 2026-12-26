@@ -29,7 +29,7 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 
 ## Requirements
 
-- Windows 10+, Linux, macOS on Apple Silicon (Alpha)
+- Windows 10+ (x64), Linux (x64), macOS 13+ on Apple Silicon (Alpha)
 
 ## Official Releases
 
@@ -102,12 +102,16 @@ There are two ways to contribute to Scalpel - fork this repo and make a PR (duh)
 
 ## Building from Source
 
-Running it is easy:
+Use Node.js 24.24.0 (see `.nvmrc`). The first dev run downloads Electron 45.
 
 ```
-npm install
+npm ci
 npm run dev
 ```
+
+`npm run typecheck` uses tsrs with TypeScript 7. Run the unit suite with `npm test`.
+
+To diagnose a frozen overlay, set `SCALPEL_DEBUG_LOG=1` before starting Scalpel. When one of its pages hangs, Scalpel tries to save a JavaScript stack in the local `scalpel.log`. Electron may have no stack to report if the page is waiting outside JavaScript.
 
 ## License
 

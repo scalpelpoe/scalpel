@@ -1,5 +1,3 @@
-import { forwardRef } from 'react'
-
 interface Props {
   icon: JSX.Element
   active?: boolean
@@ -14,14 +12,22 @@ interface Props {
    *  closing the popover for this click, so the trigger's own onClick can
    *  toggle it cleanly. */
   dismissAnchor?: boolean
+  /** The visible contextual pill points to this button. */
+  pillAnchor?: boolean
 }
 
 const SPRING = 'cubic-bezier(0.2, 1.4, 0.4, 1)'
 
-export const ToolButton = forwardRef<HTMLButtonElement, Props>(function ToolButton(
-  { icon, active, disabled, title, onClick, big, dismissAnchor },
-  ref,
-): JSX.Element {
+export function ToolButton({
+  icon,
+  active,
+  disabled,
+  title,
+  onClick,
+  big,
+  dismissAnchor,
+  pillAnchor,
+}: Props): JSX.Element {
   if (big) {
     /* Mounting math, with two knobs that have to move together:
      *
@@ -45,7 +51,7 @@ export const ToolButton = forwardRef<HTMLButtonElement, Props>(function ToolButt
      *  All transitions use the design's spring overshoot. */
     return (
       <button
-        ref={ref}
+        data-pill-anchor={pillAnchor || undefined}
         type="button"
         className={[
           'btn-ghost group relative flex items-center justify-center w-16 h-9',
@@ -91,7 +97,7 @@ export const ToolButton = forwardRef<HTMLButtonElement, Props>(function ToolButt
   }
   return (
     <button
-      ref={ref}
+      data-pill-anchor={pillAnchor || undefined}
       type="button"
       className={[
         'btn-ghost btn-bounce relative w-9 h-9 flex items-center justify-center',
@@ -114,4 +120,4 @@ export const ToolButton = forwardRef<HTMLButtonElement, Props>(function ToolButt
       )}
     </button>
   )
-})
+}

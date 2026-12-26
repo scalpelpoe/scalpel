@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import type { StorybookConfig } from '@storybook/react-vite'
 import type { AcceptedPlugin } from 'postcss'
-import { shadowScope } from '../packages/trade-extension/postcss-shadow'
+import { shadowScope } from '../packages/trade-extension/postcss-shadow.ts'
 
 // Read rather than import: Storybook evaluates this file through an ESM loader
 // that rejects JSON imports without an import attribute.

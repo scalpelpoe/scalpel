@@ -27,7 +27,7 @@ import type {
 } from '@shared/types'
 import type { BoardLibrary, BoardSnapshot, BoardState } from '@shared/whiteboard-types'
 
-export const api = {
+const api = {
   // Manifest
   getManifest: (): Promise<Manifest> => ipcRenderer.invoke('get-manifest'),
 

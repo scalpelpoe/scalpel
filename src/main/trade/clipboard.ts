@@ -22,7 +22,7 @@ function getStaticBaseTypes(): Set<string> {
 }
 
 function getKnownBaseTypes(): Set<string> {
-  return new Set([...getStaticBaseTypes(), ..._filterBaseTypes])
+  return getStaticBaseTypes().union(_filterBaseTypes)
 }
 
 let _itemSizes: Record<string, [number, number]> | null = null
@@ -101,20 +101,16 @@ function cleanBaseType(
     // item name ("Expedition Tablet of Verisium"), which the scan would return.
     let stripped = clean
     if (affixNames?.prefix) {
-      stripped = stripped.replace(new RegExp(`^${escapeRegex(affixNames.prefix)}\\s+`, 'i'), '')
+      stripped = stripped.replace(new RegExp(`^${RegExp.escape(affixNames.prefix)}\\s+`, 'i'), '')
     }
     if (affixNames?.suffix) {
-      stripped = stripped.replace(new RegExp(`\\s+${escapeRegex(affixNames.suffix)}$`, 'i'), '')
+      stripped = stripped.replace(new RegExp(`\\s+${RegExp.escape(affixNames.suffix)}$`, 'i'), '')
     }
     // Then any base type seen in the loaded filter (covers PoE2 bases the
     // shipped item-classes data doesn't enumerate yet).
     return findBaseInName(stripped, getKnownBaseTypes()) ?? stripped
   }
   return clean
-}
-
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 // PoE2's advanced clipboard format tags enchantments under { Enhancement }
@@ -324,7 +320,7 @@ export function parseItemText(rawText: string): PoeItem | null {
   // A contract prints exactly one; a blueprint prints one per revealed wing job (#591).
   const heistJobs = allLines
     .map((l) => l.match(/^Requires (\w[\w -]*?)\s*\(Level (\d+)/))
-    .filter((m): m is RegExpMatchArray => m != null)
+    .filter((m) => m != null)
     .map((m) => ({ skill: m[1].trim(), level: parseInt(m[2], 10) }))
 
   // Monster level (maps) or Area Level (heist contracts/blueprints)

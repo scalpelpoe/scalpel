@@ -1,6 +1,6 @@
 import type { Preview } from '@storybook/react-vite'
 import { PoeVersionProvider } from '../src/renderer/src/shared/poe-version-context'
-import '../src/renderer/src/styles.css'
+import '../src/renderer/src/desktop.css'
 
 /** Stub the renderer's `window.api` IPC surface for stories.
  *
