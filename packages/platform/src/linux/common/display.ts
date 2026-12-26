@@ -11,7 +11,8 @@ export function toLinuxDisplayMode(value: unknown): LinuxDisplayMode {
 }
 
 export function ozoneModeFromArgs(args: readonly string[]): LinuxDisplayMode | undefined {
-  const flag = args.find((arg) => arg.startsWith(PREFIX))
+  // Chromium takes the last one, and a wrapper may put its default first.
+  const flag = args.filter((arg) => arg.startsWith(PREFIX)).pop()
   return flag ? toLinuxDisplayMode(flag.slice(PREFIX.length)) : undefined
 }
 

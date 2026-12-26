@@ -33,6 +33,12 @@ describe('linux display mode', () => {
     expect(effectiveLinuxDisplayMode('x11', args)).toBe('wayland')
   })
 
+  it('takes the last flag, as Chromium does', () => {
+    const args = ['.', '--ozone-platform=x11', '--ozone-platform=wayland']
+    expect(effectiveLinuxDisplayMode('x11', args)).toBe('wayland')
+    expect(isNativeWayland(args)).toBe(true)
+  })
+
   it('reports native Wayland from the launch flag', () => {
     expect(isNativeWayland(['.', '--ozone-platform=wayland'])).toBe(true)
     expect(isNativeWayland(['.', '--ozone-platform=x11'])).toBe(false)
