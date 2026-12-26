@@ -48,9 +48,14 @@ const HANDLE_APP_ID = 1
 const HANDLE_STATE = 4
 const HANDLE_DONE = 5
 const HANDLE_CLOSED = 6
+const HANDLE_DESTROY = 7
+
+/** Minimum wait before reconnecting after the compositor drops the socket. */
+const RECONNECT_MS = 5000
 
 let socket: Socket | null = null
 let started = false
+let reconnectAt = 0
 let nextObject = REGISTRY_OBJECT + 1
 let managerObject: number | null = null
 const toplevels = new Map<number, Toplevel>()
@@ -247,6 +252,7 @@ function onMessage(frame: Buffer): void {
       break
     case HANDLE_CLOSED:
       toplevels.delete(object)
+      socket?.write(encodeMessage(object, HANDLE_DESTROY))
       if (publishedToplevelId === object) {
         // The focused window went away (game quit). Drop the cached focus, then
         // re-publish if another toplevel is already activated.
@@ -280,9 +286,11 @@ function reset(): void {
 }
 
 /** Begin tracking the compositor's activated toplevel. Safe to call repeatedly;
- *  failures leave focus detection disabled rather than affecting other code. */
+ *  failures leave focus detection disabled rather than affecting other code.
+ *  An X11/XWayland process never tracks here, even in a Wayland session: the X11
+ *  tracker owns focus there and a second opinion would fight it. */
 export function startWaylandFocusTracking(): void {
-  if (started || compositorFocusSourceOwned()) return
+  if (!isNativeWayland() || started || compositorFocusSourceOwned() || Date.now() < reconnectAt) return
   const path = waylandSocketPath()
   if (!path) return
   started = true
@@ -296,6 +304,7 @@ export function startWaylandFocusTracking(): void {
   connection.on('close', () => {
     reset()
     started = false
+    reconnectAt = Date.now() + RECONNECT_MS
   })
   connection.on('data', (chunk: Buffer) => {
     pending = Buffer.concat([pending, chunk])
@@ -320,27 +329,23 @@ export function startWaylandFocusTracking(): void {
   })
 }
 
-function ensureTracking(): void {
-  if (!started && !compositorFocusSourceOwned()) startWaylandFocusTracking()
-}
-
 /** Cached activated toplevel, or null when native Wayland focus is unknown. */
 export function readWaylandGameFocus(): WaylandGameFocus | null {
-  ensureTracking()
+  startWaylandFocusTracking()
   return currentWaylandGameFocus()
 }
 
 /** Most recent activated windows as paste-ready `title|appId` strings: current
  *  first, previous second. Empty when no native Wayland toplevel was observed. */
 export function readRecentWindowHints(): readonly string[] {
-  ensureTracking()
+  startWaylandFocusTracking()
   return currentRecentWindowHints()
 }
 
 /** Subscribe to Wayland activated-toplevel changes. Fires only when the
  *  published focus snapshot actually changes. Returns an unsubscribe function. */
 export function onWaylandGameFocusChange(listener: (focus: WaylandGameFocus | null) => void): () => void {
-  ensureTracking()
+  startWaylandFocusTracking()
   return subscribeWaylandFocus(listener)
 }
 

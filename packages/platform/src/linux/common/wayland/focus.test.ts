@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { activatedEntry, matchesWaylandGameToplevel } from './focus'
+import { EventEmitter } from 'node:events'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const net = vi.hoisted(() => ({ createConnection: vi.fn() }))
+vi.mock('node:net', () => net)
+
+import { activatedEntry, matchesWaylandGameToplevel, onWaylandGameFocusChange, readWaylandGameFocus } from './focus'
 
 describe('Wayland game toplevel matching', () => {
   it('accepts a native PoE window by title, app id, or known wrapper', () => {
@@ -38,5 +43,46 @@ describe('zwlr activated toplevel selection', () => {
         [2, active],
       ]),
     ).toEqual([2, active])
+  })
+})
+
+describe('Wayland focus tracking lifecycle', () => {
+  const argv = process.argv
+  const platform = process.platform
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    vi.stubEnv('WAYLAND_DISPLAY', 'wayland-1')
+    vi.stubEnv('XDG_RUNTIME_DIR', '/run/user/1000')
+    net.createConnection.mockReset().mockImplementation(() => Object.assign(new EventEmitter(), { write: vi.fn() }))
+  })
+  afterEach(() => {
+    process.argv = argv
+    Object.defineProperty(process, 'platform', { value: platform })
+    vi.unstubAllEnvs()
+    vi.useRealTimers()
+  })
+
+  it('stays off in an X11 process inside a Wayland session', () => {
+    process.argv = [...argv, '--ozone-platform=x11']
+    readWaylandGameFocus()
+    onWaylandGameFocusChange(() => {})()
+    expect(net.createConnection).not.toHaveBeenCalled()
+  })
+
+  it('waits before reconnecting after the compositor drops the socket', () => {
+    process.argv = [...argv, '--ozone-platform=wayland']
+    readWaylandGameFocus()
+    readWaylandGameFocus()
+    expect(net.createConnection).toHaveBeenCalledExactlyOnceWith('/run/user/1000/wayland-1')
+
+    net.createConnection.mock.results[0].value.emit('close')
+    readWaylandGameFocus()
+    expect(net.createConnection).toHaveBeenCalledOnce()
+
+    vi.advanceTimersByTime(5000)
+    readWaylandGameFocus()
+    expect(net.createConnection).toHaveBeenCalledTimes(2)
   })
 })
