@@ -85,13 +85,20 @@ export async function downloadPackage(
 /** Paths are data, including apostrophes, brackets and spaces. Run outside
  * the install directory so neither PowerShell nor its cwd locks it. */
 export function startPackageUpdate(update: PackageUpdate, dir: string, userData: string): Promise<void> {
-  const helper = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', applyPackage], {
+  // Directly detached Windows PowerShell can exit successfully without running
+  // the script. Detach cmd instead. Only the fixed command passes through cmd,
+  // keeping the bundled script and all paths out of its argument parser.
+  const command =
+    'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -Command "& ([scriptblock]::Create($env:SCALPEL_HELPER))"'
+  const helper = spawn('cmd.exe', ['/d', '/c', command], {
     cwd: dir,
     detached: true,
     windowsHide: true,
+    windowsVerbatimArguments: true,
     stdio: 'ignore',
     env: {
       ...process.env,
+      SCALPEL_HELPER: applyPackage,
       SCALPEL_PARENT: String(process.pid),
       SCALPEL_EXE: process.execPath,
       SCALPEL_DATA: userData,
