@@ -10,7 +10,7 @@ import type {
   RemovalPreview,
 } from '@shared/types'
 import { destinationBlocked, planBatchMove, sourceLockFor } from '@shared/filter-move'
-import { checkRemovable } from '@shared/filter-removal'
+import { checkRemovable, namesBase } from '@shared/filter-removal'
 import { evaluateAndSend } from '../evaluation'
 import { planHide, planRemoval } from '../filter/removal-plan'
 import { evaluateBlock, findMatchingBlocks } from '../filter/matcher'
@@ -250,18 +250,19 @@ export function register(store: Store<AppSettings>): void {
         if (toBlock.tierTag && fromBlock.tierTag) {
           const target = { typePath: toBlock.tierTag.typePath, tier: toBlock.tierTag.tier }
           const timestamp = Date.now()
-          // A catch-all never named the base, so nothing leaves it: the edit is
-          // only an addition. Replaying it as a move would look for the base in
-          // whichever unrelated tier names it and report a false conflict.
-          const check = checkRemovable(fromBlock, baseType)
-          const sourceNamesBase = check.removable || check.reason !== 'not-by-name'
+          // When the source cannot give the base up, the edit is only an addition.
+          // A catch-all never named it, so replaying a move would look for it in
+          // whichever unrelated tier does. A tier that names nothing else keeps it
+          // here, so replaying a move would delete a tier this edit left alone.
+          const leavesSource = checkRemovable(fromBlock, baseType).removable
           record({
-            type: sourceNamesBase ? 'move-basetype' : 'add-basetype',
+            type: leavesSource ? 'move-basetype' : 'add-basetype',
             target,
             payload: {
               value: baseType,
               fromTier: fromBlock.tierTag.tier,
               fromTypePath: fromBlock.tierTag.typePath,
+              ...(namesBase(toBlock, baseType) && { alreadyNamed: true as const }),
             },
             timestamp,
           })
@@ -394,7 +395,10 @@ export function register(store: Store<AppSettings>): void {
         record({
           type: 'add-basetype',
           target: { typePath: destination.tierTag.typePath, tier: destination.tierTag.tier },
-          payload: { value: baseType },
+          payload: {
+            value: baseType,
+            ...(namesBase(currentFilter.blocks[destination.blockIndex], baseType) && { alreadyNamed: true as const }),
+          },
           timestamp: now + 1,
         })
       }
@@ -506,7 +510,12 @@ export function register(store: Store<AppSettings>): void {
             record({
               type: 'move-basetype',
               target: { typePath: toBlock.tierTag.typePath, tier: toBlock.tierTag.tier },
-              payload: { value: bt, fromTier: fromBlock.tierTag.tier, fromTypePath: fromBlock.tierTag.typePath },
+              payload: {
+                value: bt,
+                fromTier: fromBlock.tierTag.tier,
+                fromTypePath: fromBlock.tierTag.typePath,
+                ...(namesBase(toBlock, bt) && { alreadyNamed: true as const }),
+              },
               timestamp: Date.now(),
             })
           }

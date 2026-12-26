@@ -160,6 +160,52 @@ describe('replayIntents move source', () => {
   })
 })
 
+describe('replayIntents when the update already made the move', () => {
+  it('leaves an earlier rule of the same family that also names the base', () => {
+    const upstream = [
+      'Show # $type->currency $tier->s1',
+      '\tBaseType == "Chaos Orb" "Orb of Alchemy"',
+      '',
+      'Show # $type->currency $tier->a',
+      '\tBaseType == "Chaos Orb" "Divine Orb"',
+      '',
+      'Show # $type->currency $tier->b',
+      '\tBaseType == "Orb of Transmutation"',
+      '',
+    ].join('\n')
+    const res = replayIntents(upstream, 't.filter', moveLog('Chaos Orb', 'b', 'a'), { forceApply: true })
+    expect(res.modifiedBlocks.size).toBe(0)
+    expect(res.stats).toEqual({ applied: 1, skipped: 0, conflicts: 0 })
+  })
+})
+
+describe('replayIntents of a move into a tier that already named the base', () => {
+  const log = moveLog('Chaos Orb', 'b', 'a')
+  Object.assign(log.intents[0].payload, { fromTypePath: 'currency', alreadyNamed: true })
+  const upstream = (source: string): string =>
+    [
+      'Show # $type->currency $tier->a',
+      '\tBaseType == "Chaos Orb" "Divine Orb"',
+      '',
+      `Show # $type->currency $tier->${source}`,
+      '\tBaseType == "Orb of Alchemy" "Chaos Orb"',
+      '',
+    ].join('\n')
+  const bases = (source: string): string[][] =>
+    replayIntents(upstream(source), 't.filter', log, { forceApply: true }).filter.blocks.map(
+      (b) => b.conditions[0].values,
+    )
+
+  it('takes the base out of its old tier when the update renamed that tier', () => {
+    expect(bases('b2')).toEqual([['Chaos Orb', 'Divine Orb'], ['Orb of Alchemy']])
+  })
+
+  it('leaves other tiers alone when the old tier is still there without the base', () => {
+    const filter = `${upstream('c')}\nShow # $type->currency $tier->b\n\tBaseType == "Orb of Fusing"\n`
+    expect(replayIntents(filter, 't.filter', log, { forceApply: true }).modifiedBlocks.size).toBe(0)
+  })
+})
+
 describe('replayIntents remove-basetype', () => {
   const upstream = [
     'Show # $type->rings $tier->t1',
