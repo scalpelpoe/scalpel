@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, existsSync, lstatSync, readdirSync } from 'node:fs'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import extract from 'extract-zip'
@@ -54,7 +54,7 @@ const SWAP = [
   'if errorlevel 1 move "%SCALPEL_BACKUP%" "%SCALPEL_ROOT%" >nul',
   ':restart',
   'start "" /d "%SCALPEL_ROOT%" "%SCALPEL_ROOT%\\Scalpel.exe"',
-  'del "%~f0"',
+  'cd .. & del "%~f0" & rd "%~dp0"',
 ].join('\r\n')
 
 /** electron-updater has no Windows ZIP target. Use the digest supplied by
@@ -111,7 +111,16 @@ export async function downloadPortable(
     return async () => {
       try {
         await verify()
-        await extract(zip, { dir: next })
+        // Electron treats .asar paths as a virtual filesystem, even while
+        // createWriteStream is still writing the file. Rename after close.
+        await extract(zip, {
+          dir: next,
+          onEntry(entry) {
+            if (entry.fileName === 'resources/app.asar') entry.fileName += '.tmp'
+          },
+        })
+        const archive = join(next, 'resources', 'app.asar')
+        await rename(archive + '.tmp', archive)
         await rm(zip)
         if (!isBundle(next) || !isPortableFolder(root, userData)) throw new Error('Unexpected portable layout')
         await writeFile(join(dir, 'apply.cmd'), SWAP)
