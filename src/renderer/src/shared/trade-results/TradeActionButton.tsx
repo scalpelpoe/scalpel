@@ -34,6 +34,7 @@ export function TradeActionButton({
   title,
   className = 'px-2 py-[3px] text-[9px]',
   primary = false,
+  disabled = false,
   onClick,
 }: {
   action: TradeActionStatus | undefined
@@ -46,6 +47,7 @@ export function TradeActionButton({
   className?: string
   /** The app's main button style, until there is an outcome to show. */
   primary?: boolean
+  disabled?: boolean
   onClick: (e: React.MouseEvent<HTMLButtonElement>) => void
 }): JSX.Element {
   const status = action?.status
@@ -55,13 +57,13 @@ export function TradeActionButton({
   return (
     <button
       onClick={onClick}
-      disabled={isActing}
+      disabled={isActing || disabled}
       title={title}
       className={`${accent ? 'primary ' : ''}${className} font-semibold border-none rounded-[3px] shrink-0 whitespace-nowrap`}
       style={{
         background: accent ? undefined : (outcome ?? 'rgba(255,255,255,0.06)'),
         color: accent ? undefined : outcome ? '#fff' : 'var(--text-dim)',
-        cursor: isActing ? 'default' : 'pointer',
+        cursor: isActing || disabled ? 'default' : 'pointer',
         opacity: isActing ? 0.6 : 1,
       }}
       onMouseEnter={(e) => {

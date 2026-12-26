@@ -38,6 +38,9 @@ export function TradeListings({
   loadingMore,
   resultsView = 'default',
   chaosRates,
+  stale = false,
+  loading = false,
+  keepVisible = false,
 }: {
   listings: Listing[]
   modSearch?: ModSearch
@@ -62,23 +65,40 @@ export function TradeListings({
   resultsView?: ResultsView
   /** PoE2 rates for the "≈ N chaos" part of each price tooltip; omitted, none. */
   chaosRates?: ChaosRates
+  /** The search changed after these came back, so they no longer match it. */
+  stale?: boolean
+  /** A new search is running. These stay up until it lands, with their buttons off. */
+  loading?: boolean
+  /** Hold room for the first few rows, for a parent that scrolls when they don't fit. */
+  keepVisible?: boolean
 }): JSX.Element {
   const poeVersion = usePoeVersion()
   const openAll = resultsView === 'open-all'
   const compact = resultsView === 'shrinkydink'
   const matchCount = total ?? listings.length
+  const heldRows = Math.min(listings.length, 4)
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col mx-[-14px] mt-0 -mb-[10px]">
-      {matchCount > 0 && (
-        // Anchored to this non-scrolling wrapper (not sticky inside the scroll
-        // area), so it stays put on scroll. `-top` lifts it above the list top.
-        <div className="absolute right-3 -top-[3px] z-10 pointer-events-none">
-          <span className="rounded-full bg-black/50 px-[8px] py-[2px] text-[9px] font-semibold text-text-dim">
-            {matchCount === 1 ? m.trade_match_one({ count: matchCount }) : m.trade_match_many({ count: matchCount })}
-          </span>
-        </div>
-      )}
-      <div className="bg-black/20 overflow-hidden flex-1 min-h-0 overflow-y-auto rounded-none">
+    <div
+      aria-busy={loading}
+      className="flex-1 min-h-0 flex flex-col mx-[-14px] mt-0 -mb-[10px] bg-black/20"
+      style={keepVisible ? { minHeight: 24 + heldRows * (compact ? 32 : 56) } : undefined}
+    >
+      <div
+        role="status"
+        className={`relative shrink-0 min-h-6 flex items-center justify-between gap-2 px-3 py-1 text-[11px] leading-tight overflow-hidden ${
+          stale ? 'text-accent' : 'text-text-dim'
+        }`}
+      >
+        <span className="min-w-0">{stale && m.trade_results_stale()}</span>
+        <span className="shrink-0 tabular-nums">
+          {matchCount === 1 ? m.trade_match_one({ count: matchCount }) : m.trade_match_many({ count: matchCount })}
+        </span>
+        {loading && <span aria-hidden="true" className="results-loading-line" />}
+      </div>
+      <div
+        className="overflow-hidden flex-1 min-h-0 overflow-y-auto rounded-none transition-opacity duration-150"
+        style={{ opacity: loading ? 0.25 : stale ? 0.42 : 1 }}
+      >
         {listings.map((l, i) => {
           const isExpanded = openAll || expandedListing === l.id
           return (
@@ -272,6 +292,7 @@ export function TradeListings({
                       <TradeActionButton
                         action={action}
                         instant={!!l.instantBuyout}
+                        disabled={loading}
                         title={tooltip}
                         onClick={async (e) => {
                           e.stopPropagation()

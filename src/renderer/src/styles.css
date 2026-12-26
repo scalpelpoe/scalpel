@@ -833,3 +833,22 @@ body.dragging * {
     )
     bottom / 100% 1lh no-repeat;
 }
+
+/* Runs along the top of the old results while a new search is out. */
+.results-loading-line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 35%;
+  height: 2px;
+  background: var(--accent);
+  animation: results-loading-line 1s linear infinite;
+}
+@keyframes results-loading-line {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(286%);
+  }
+}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { PoeItem } from '@shared/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PoeVersionProvider } from '../../shared/poe-version-context'
@@ -119,6 +119,9 @@ function renderPriceCheck(statFilters = FILTERS, searchOnHover?: boolean) {
   )
 }
 
+/** Let the hover delay run, or not. */
+const pause = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+
 afterEach(() => {
   // Unmount first: PriceCheck records the session through window.api on the way out.
   cleanup()
@@ -142,7 +145,7 @@ describe('PriceCheck section clearing', () => {
     expect(screen.getByRole('checkbox', { name: rune.text })).toBeChecked()
     expect(api.tradeSearch).toHaveBeenCalledOnce()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Search Again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search with changes' }))
     await screen.findByRole('button', { name: 'Open in Trade' })
     const sent = api.tradeSearch.mock.calls.at(-1) as unknown as [unknown, StatFilter[]]
     expect(sent[1].map((f) => f.enabled)).toEqual([false, false, true])
@@ -159,7 +162,7 @@ describe('PriceCheck section clearing', () => {
     renderPriceCheck()
     await screen.findByRole('button', { name: 'Open in Trade' })
     fireEvent.click(screen.getByRole('button', { name: 'Uncheck all in Explicits' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Search Again' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Search with changes' }))
     await screen.findByRole('button', { name: 'Open in Trade' })
     expect(screen.getByRole('checkbox', { name: FILTERS[0].text })).not.toBeChecked()
     expect(screen.getByRole('checkbox', { name: FILTERS[1].text })).not.toBeChecked()
@@ -233,9 +236,56 @@ describe('PriceCheck search lifecycle', () => {
     expect(api.tradeSearch).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByText(FILTERS[0].text))
     fireEvent.mouseEnter(again)
+    await waitFor(() => expect(api.tradeSearch).toHaveBeenCalledTimes(2))
     await screen.findByRole('button', { name: 'Open in Trade' })
+    // The row it unticked is still there: a hover search moves nothing.
+    expect(screen.getByRole('checkbox', { name: FILTERS[0].text })).not.toBeChecked()
     fireEvent.mouseEnter(again)
+    await pause(250)
     expect(api.tradeSearch).toHaveBeenCalledTimes(2)
+    // A click still folds it away.
+    fireEvent.click(again)
+    await waitFor(() => expect(screen.queryByRole('checkbox', { name: FILTERS[0].text })).toBeNull())
+  })
+
+  it('does not search when the pointer only passes over Search', async () => {
+    const api = stubApi()
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    fireEvent.click(screen.getByText(FILTERS[0].text))
+    const search = screen.getByRole('button', { name: 'Search with changes' })
+    fireEvent.mouseEnter(search)
+    await pause(60)
+    fireEvent.mouseLeave(search)
+    await pause(250)
+    expect(api.tradeSearch).toHaveBeenCalledOnce()
+  })
+
+  it('marks old results after a change and keeps them up until the new ones land', async () => {
+    const api = stubApi()
+    const page = (account: string, queryId: string) => ({
+      total: 1,
+      queryId,
+      remainingIds: [],
+      listings: [{ id: account, account, price: null, online: true, instantBuyout: false } as unknown as Listing],
+    })
+    let land = (_r: ReturnType<typeof page>): void => {}
+    api.tradeSearch
+      .mockResolvedValueOnce(page('Old seller', 'old'))
+      .mockImplementationOnce(() => new Promise((resolve) => (land = resolve)))
+    renderPriceCheck()
+    await screen.findByText('Old seller')
+    const label = 'Results from before your change'
+    expect(screen.queryByText(label)).toBeNull()
+    fireEvent.click(screen.getByText(FILTERS[0].text))
+    expect(screen.getByText(label)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Search with changes' }))
+    expect(screen.getByText('Old seller')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open in Trade' })).toBeNull()
+    await act(async () => land(page('New seller', 'new')))
+    expect(screen.getByText('New seller')).toBeInTheDocument()
+    expect(screen.queryByText('Old seller')).toBeNull()
+    expect(screen.queryByText(label)).toBeNull()
   })
 
   it('waits for the first manual search even when hover is on', async () => {
@@ -248,9 +298,8 @@ describe('PriceCheck search lifecycle', () => {
     fireEvent.click(search)
     await screen.findByRole('button', { name: 'Open in Trade' })
     fireEvent.click(screen.getByText(FILTERS[0].text))
-    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Search Again' }))
-    await screen.findByRole('button', { name: 'Open in Trade' })
-    expect(api.tradeSearch).toHaveBeenCalledTimes(2)
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Search with changes' }))
+    await waitFor(() => expect(api.tradeSearch).toHaveBeenCalledTimes(2))
   })
 
   it('waits for activation with hover off and drops stale results and links after failure', async () => {
@@ -274,8 +323,9 @@ describe('PriceCheck search lifecycle', () => {
     renderPriceCheck(FILTERS, false)
     await screen.findByText('Original seller')
     fireEvent.click(screen.getByText('+80 to maximum Life'))
-    const again = screen.getByRole('button', { name: 'Search Again' })
+    const again = screen.getByRole('button', { name: 'Search with changes' })
     fireEvent.mouseEnter(again)
+    await pause(250)
     expect(api.tradeSearch).toHaveBeenCalledOnce()
     fireEvent.click(again)
     expect(await screen.findByRole('alert')).toHaveTextContent('Trade unavailable')
@@ -394,7 +444,7 @@ describe('PriceCheck trade timeout', () => {
       act(() => vi.advanceTimersByTime(20_000))
       expect(locked).toHaveTextContent('Search again in 0:25')
       act(() => vi.advanceTimersByTime(25_000))
-      expect(screen.getByRole('button', { name: 'Search Again' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Search with changes' })).toBeEnabled()
     } finally {
       vi.useRealTimers()
     }
