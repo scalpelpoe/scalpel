@@ -35,11 +35,12 @@ export interface AppSettings {
   overlayOpacity: number
   /** Original frame scale, including automatic high-resolution defaults. */
   overlayScale: number
-  /** Content zoom. A missing or reset override follows the fitted frame scale. */
+  /** Content zoom. A missing or reset override follows the fitted frame scale.
+   *  Ignored, but kept, while overlayResizable is off. */
   overlayZoom?: number | null
   /** Panel width and maximum height before zoom. Omit either axis to fit it automatically. */
   overlaySize?: { width?: number; height?: number }
-  /** Shows the drag handles on the panel edges. Off by default. */
+  /** Shows the drag handles on the panel edges and allows content zoom. Off by default. */
   overlayResizable?: boolean
   /** Accessibility: multiplies every CSS font-size/line-height (see postcss.config.js). */
   fontScale?: number

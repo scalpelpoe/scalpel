@@ -75,8 +75,8 @@ test('a narrow frame keeps its tools reachable and the settings reset only chang
     await expect(panel.getByRole('button', { name: 'Copy', exact: true })).toBeEnabled()
     await row.screenshot({ path: test.info().outputPath('zoomed.png'), scale: 'css' })
     await send('open-view', 'setup', 'view')
-    await expect(panel.getByRole('switch', { name: 'Drag edges to resize' })).toBeVisible()
-    await expect(panel.getByText('Overlay scale', { exact: true })).toHaveCount(0)
+    await expect(panel.getByRole('button', { name: 'Allow resize & zoom' })).toBeVisible()
+    await expect(panel.getByRole('group', { name: 'Overlay scale' })).toBeVisible()
     await page.keyboard.press('Control+-')
     await expect(panel.locator('output')).toHaveText('175%')
     await panel.getByRole('button', { name: /Reset zoom/ }).click()
@@ -89,10 +89,10 @@ test('a narrow frame keeps its tools reachable and the settings reset only chang
   }
 })
 
-test('existing scale keeps the default frame when zooming with resize disabled', async () => {
-  const scalpel = await launchScalpelE2E({ seedConfig: { ...seedConfig, overlayScale: 1.5, overlayResizable: false } })
+test('existing scale keeps the default frame when zooming', async () => {
+  const scalpel = await launchScalpelE2E({ seedConfig: { ...seedConfig, overlayScale: 1.5 } })
   try {
-    const { page, panel, saved } = await openOverlay(scalpel, false)
+    const { page, panel, saved } = await openOverlay(scalpel)
     await expect(panel).toHaveCSS('width', '810px')
     const label = panel.getByRole('button', { name: 'Avoid', exact: true })
     const initialHeight = (await label.boundingBox())!.height
@@ -105,6 +105,54 @@ test('existing scale keeps the default frame when zooming with resize disabled',
     expect((await label.boundingBox())!.height).toBeCloseTo(initialHeight, 0)
     await expect.poll(() => page.evaluate(async () => (await window.api.getSettings()).overlayZoom)).toBeNull()
     expect(await saved()).toBeUndefined()
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
+test('zoom only works while drag to resize is on, and turning it back on restores the zoom', async () => {
+  const scalpel = await launchScalpelE2E({ seedConfig: { ...seedConfig, overlayResizable: false, overlayZoom: 1.5 } })
+  try {
+    const { page, panel, send } = await openOverlay(scalpel, false)
+    const zoom = () => renderedZoom(panel.locator('.regex-workspace'))
+    const savedZoom = () => page.evaluate(async () => (await window.api.getSettings()).overlayZoom)
+    expect(await zoom()).toBeCloseTo(1, 1)
+    await page.keyboard.press('Control+=')
+    const box = (await panel.boundingBox())!
+    await page.mouse.move(box.x + box.width / 2, box.y + 150)
+    await page.keyboard.down('Control')
+    await page.mouse.wheel(0, -120)
+    await page.keyboard.up('Control')
+    await page.waitForTimeout(300)
+    await expect(panel.locator('output')).toHaveCount(0)
+    expect(await savedZoom()).toBe(1.5)
+    await send('open-view', 'setup', 'view')
+    const reset = panel.getByRole('button', { name: /Reset zoom/ })
+    await expect(reset).toHaveCount(0)
+    await panel.getByRole('button', { name: 'Allow resize & zoom' }).click()
+    await expect(reset).toBeVisible()
+    await send('open-view', 'regex')
+    await expect.poll(zoom).toBeCloseTo(1.5, 1)
+  } finally {
+    await scalpel.cleanup()
+  }
+})
+
+test('picking an overlay scale resizes the frame and its content, and clears the zoom', async () => {
+  const scalpel = await launchScalpelE2E({ seedConfig: { ...seedConfig, overlayZoom: 1.25 } })
+  try {
+    const { page, panel, send } = await openOverlay(scalpel, true, 1920, 1080)
+    await expect(panel).toHaveCSS('width', '540px')
+    await send('open-view', 'setup', 'view')
+    const scale = panel.getByRole('group', { name: 'Overlay scale' })
+    await scale.getByRole('button', { name: '150%', exact: true }).click()
+    await expect(panel).toHaveCSS('width', '810px')
+    await expect(panel.getByRole('button', { name: /Reset zoom/ })).toHaveCount(0)
+    const settings = await page.evaluate(() => window.api.getSettings())
+    expect(settings.overlayScale).toBe(1.5)
+    expect(settings.overlayZoom).toBeNull()
+    await send('open-view', 'regex')
+    await expect.poll(() => renderedZoom(panel.locator('.regex-workspace'))).toBeCloseTo(1.5, 1)
   } finally {
     await scalpel.cleanup()
   }
@@ -276,8 +324,8 @@ test('View has independent size scrubbers inside the resize box that fit at 200%
     const { page, panel, send, saved } = await openOverlay(scalpel)
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await send('open-view', 'setup', 'view')
-    const toggle = panel.getByRole('switch', { name: 'Drag edges to resize' })
-    await expect(toggle).toBeChecked()
+    const toggle = panel.getByRole('button', { name: 'Allow resize & zoom' })
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await expect(toggle.getByRole('button', { name: 'Reset', exact: true })).toBeVisible()
     const label = toggle.locator('.value')
     expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
@@ -305,10 +353,10 @@ test('View has independent size scrubbers inside the resize box that fit at 200%
     await input.fill('503')
     await input.press('Enter')
     await expect.poll(saved).toEqual({ width: 503, height: 340 })
-    await expect(toggle).toBeChecked()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
     await button('Reset').click()
     await expect.poll(saved).toEqual({})
-    await expect(toggle).toBeChecked()
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   } finally {
     await scalpel.cleanup()
   }
@@ -334,7 +382,7 @@ test('resizing is off by default, and turning it off keeps the saved size', asyn
     await expect(panel).toHaveCSS('width', '600px')
     await expect(grip).toHaveCount(0)
     await send('open-view', 'setup', 'view')
-    const toggle = panel.getByRole('switch', { name: 'Drag edges to resize' })
+    const toggle = panel.getByRole('button', { name: 'Allow resize & zoom' })
     await toggle.click()
     await expect(grip).toBeVisible()
     await page.screenshot({ path: test.info().outputPath('box.png') })
@@ -351,7 +399,7 @@ test('resizing is off by default, and turning it off keeps the saved size', asyn
     await expect(panel).toHaveCSS('width', '540px')
     await expect(reset).toHaveCount(0)
     // Using Reset must not also flip the toggle around it.
-    await expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false')
   } finally {
     await scalpel.cleanup()
   }

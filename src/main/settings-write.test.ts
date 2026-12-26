@@ -67,6 +67,7 @@ vi.mock('./hotkeys', () => ({
   setChatCommands: vi.fn(),
   setHotkey: vi.fn(),
   setPriceCheckHotkey: vi.fn(),
+  setOverlayZoomEnabled: vi.fn(),
   setStashScrollEnabled: vi.fn(),
 }))
 

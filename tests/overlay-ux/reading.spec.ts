@@ -120,7 +120,7 @@ test('Zoom to 300% then shrink to the minimum without losing tools, labels or fi
     expect((await tab.boundingBox())!.height).toBeLessThan(140)
     await capture(panel, 'Waystone tabs after shrinking')
     await send('open-view', 'setup', 'view')
-    const toggle = panel.getByRole('switch', { name: 'Drag edges to resize' })
+    const toggle = panel.getByRole('button', { name: 'Allow resize & zoom' })
     await center(toggle)
     expect(await fits(toggle.locator('.value'))).toBe(true)
     expect(await fits(toggle)).toBe(true)

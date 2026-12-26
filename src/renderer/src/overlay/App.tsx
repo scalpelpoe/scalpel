@@ -470,7 +470,9 @@ export default function App(): JSX.Element {
   const { leftMountX, rightMountX, basePanelLeft, offset: dragOffset, zoom: frameScale, sisterLeft } = layout
   // Keep saved dimensions in the original frame units, including automatic
   // sizing on high-resolution displays. Zoom only changes the content area.
-  const zoom = settings?.overlayZoom ?? frameScale
+  // It comes with the resizable overlay, so a saved zoom waits while that's off.
+  const zoomEnabled = settings?.overlayResizable ?? false
+  const zoom = (zoomEnabled ? settings?.overlayZoom : null) ?? frameScale
   const contentWidth = layout.visualWidth / zoom
   const contentMaxHeight = (layout.maxHeight * frameScale) / zoom
 
@@ -493,7 +495,7 @@ export default function App(): JSX.Element {
   )
   const showZoom = usePanelZoom(
     wrapperRef,
-    !!settings && !isHidden && !closing,
+    zoomEnabled && !isHidden && !closing,
     settings?.overlayZoom,
     frameScale,
     layout.maxHeight * frameScale,

@@ -38,6 +38,7 @@ import {
   suspendHotkeys,
   resumeHotkeys,
   suspendHotkeysForFocusAway,
+  setOverlayZoomEnabled,
   setStashScrollEnabled,
   setStashScrollModifier,
   setWheelClickEnabled,
@@ -683,6 +684,7 @@ app.whenReady().then(() => {
   })
   subscribeToPoeMoves()
   setStashScrollEnabled(store.get('stashScrollEnabled') ?? false)
+  setOverlayZoomEnabled(store.get('overlayResizable') ?? false)
   setStashScrollModifier(store.get('stashScrollModifier') ?? 'Ctrl')
   setWheelClickToggleKey(store.get('wheelClickToggleKey'))
   if (!IS_E2E) setWheelClickEnabled(store.get('wheelClickEnabled') ?? false)
