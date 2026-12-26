@@ -316,7 +316,15 @@ describe('Windows runtime changes', () => {
   it('continues the exact release chosen before the bridge restart through Setup', async () => {
     await check('Scalpel-Setup.exe', bytes, true)
     await vi.waitFor(() => expect(APP_EXIT).toHaveBeenCalledWith(0))
-    expect(SPAWN).toHaveBeenCalledWith('powershell.exe', expect.anything(), expect.objectContaining({ detached: true }))
+    expect(SPAWN).toHaveBeenCalledWith(
+      'cmd.exe',
+      ['/d', '/c', expect.stringContaining('$env:SCALPEL_HELPER')],
+      expect.objectContaining({
+        detached: true,
+        windowsVerbatimArguments: true,
+        env: expect.objectContaining({ SCALPEL_HELPER: expect.stringContaining('Test-ScalpelPackage') }),
+      }),
+    )
     expect(existsSync(BAT_PATH)).toBe(false)
   })
 
