@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { PoeVersionProvider } from '../../shared/poe-version-context'
 import { ExtraFeaturesPanel } from './ExtraFeaturesPanel'
-import { SCALPEL_TRADE_STORE_URL } from '@shared/endpoints'
+import { SCALPEL_TRADE_FIREFOX_URL, SCALPEL_TRADE_STORE_URL } from '@shared/endpoints'
 import type { RuntimeSettings } from '@shared/types'
 
 // window.api is read by the internal updateProfile helper.
@@ -59,6 +59,12 @@ describe('ExtraFeaturesPanel', () => {
     renderPanel()
     fireEvent.click(screen.getByRole('button', { name: /chrome or edge/i }))
     expect(window.api.openExternal).toHaveBeenCalledWith(SCALPEL_TRADE_STORE_URL)
+  })
+
+  it('opens the Scalpel Trade Firefox page', () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: /firefox/i }))
+    expect(window.api.openExternal).toHaveBeenCalledWith(SCALPEL_TRADE_FIREFOX_URL)
   })
 
   it('deep-links to the stream settings tab on PoE2', () => {

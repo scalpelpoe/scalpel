@@ -1,5 +1,5 @@
 import type { AppSettings, ProfileSettingKey, ProfileSettingValue, RuntimeSettings } from '@shared/types'
-import { SCALPEL_TRADE_STORE_URL } from '@shared/endpoints'
+import { SCALPEL_TRADE_FIREFOX_URL, SCALPEL_TRADE_STORE_URL } from '@shared/endpoints'
 import { HotkeyField } from '../primitives/HotkeyField'
 import type { HotkeySlot } from '../primitives/hotkey-collisions'
 import { narrowScopeForCrossGameConflict } from '../primitives/hotkey-collisions'
@@ -96,7 +96,13 @@ export function ExtraFeaturesPanel({
         blurb={m.extras_trade_blurb()}
         bgArt={tradeArt}
       >
-        <CardLink label={m.extras_trade_link()} onClick={() => window.api.openExternal(SCALPEL_TRADE_STORE_URL)} />
+        <div className="flex flex-wrap justify-end">
+          <CardLink label={m.extras_trade_link()} onClick={() => window.api.openExternal(SCALPEL_TRADE_STORE_URL)} />
+          <CardLink
+            label={m.extras_trade_link_firefox()}
+            onClick={() => window.api.openExternal(SCALPEL_TRADE_FIREFOX_URL)}
+          />
+        </div>
       </FeatureCard>
 
       <FeatureCard

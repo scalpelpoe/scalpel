@@ -83,6 +83,9 @@ export const SCALPEL_SITE_URL = 'https://scalpel.fourth.party'
 export const SCALPEL_TRADE_STORE_URL =
   'https://chromewebstore.google.com/detail/scalpel-trade/cmfpimncnhihbfadlhibckbkoalohhna'
 
+/** Scalpel Trade on Firefox Add-ons. No locale in the path: Mozilla redirects to the visitor's own. */
+export const SCALPEL_TRADE_FIREFOX_URL = 'https://addons.mozilla.org/firefox/addon/scalpel-trade/'
+
 /** Scalpel's GitHub repo home. Base for the release/issue URLs below and the
  *  Support Development link in Settings. */
 export const GITHUB_REPO_URL = 'https://github.com/scalpelpoe/scalpel'

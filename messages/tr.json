@@ -1126,6 +1126,7 @@
   "extras_trade_title": "Scalpel Trade",
   "extras_trade_blurb": "Ticaret sitesi için Better Trading tabanlı bir tarayıcı eklentisi. Geliştirilmiş ilanlar, yer imleri, arama geçmişi, sabitlemeler... ve oyun içi canlı arama bildirimleri.",
   "extras_trade_link": "Chrome veya Edge için edinin",
+  "extras_trade_link_firefox": "Firefox için edinin",
   "extras_stream_title": "Scalpel Stream",
   "extras_stream_blurb": "İzleyiciler ekipmanınızı Twitch'te veya herkese açık bir sayfada incelesin.",
   "extras_stream_link": "Ayarlar'da kur",

@@ -1126,6 +1126,7 @@
   "extras_trade_title": "Scalpel Trade",
   "extras_trade_blurb": "A browser extension for the trade site based on Better Trading. Improved listings, bookmarks, search history, pins... and live search notifications in-game.",
   "extras_trade_link": "Get it for Chrome or Edge",
+  "extras_trade_link_firefox": "Get it for Firefox",
   "extras_stream_title": "Scalpel Stream",
   "extras_stream_blurb": "Let viewers hover your gear on Twitch or on a public page.",
   "extras_stream_link": "Set up in Settings",
