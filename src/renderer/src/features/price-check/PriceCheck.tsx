@@ -79,6 +79,9 @@ import { buildHandoff } from './trade-handoff'
 import { TimeoutSearchLabel } from './TimeoutSearchLabel'
 import { NoListings } from './NoListings'
 
+/** How long the pointer rests on Search before a hover search. Passing over it on the way to the listings is quicker. */
+const HOVER_SEARCH_DELAY_MS = 180
+
 export function PriceCheck({
   item,
   priceInfo,
@@ -501,18 +504,15 @@ export function PriceCheck({
   // The Currency Exchange dashboard is up and has taken over the results area.
   const showExchangePanel = shouldShowExchangePanel({ isBulk, details: exchange })
 
-  // Retire the previous query before requesting a new one. A failure must not
-  // bring back its listings, trade handoff or a late page of prefetched results.
+  // Retire the previous query before requesting a new one, so its trade handoff and any
+  // late page of prefetched results are gone. Its listings stay on screen, marked as old,
+  // until the new ones land or the search fails.
   const beginSearch = (): void => {
     queryIdRef.current = null
     searchedWithRef.current = null
     autoPrefetchedFor.current = null
     setQueryId(null)
     setRemainingIds([])
-    setListings([])
-    setBulkListings([])
-    setTotal(null)
-    setExpandedListing(null)
     setLoginRequiredPseudoIds([])
     setLoginRequiredMercenaryIds([])
     setSearching(true)
@@ -522,8 +522,16 @@ export function PriceCheck({
     setSearched(true)
   }
 
+  const dropResults = (): void => {
+    setListings([])
+    setBulkListings([])
+    setTotal(null)
+    setExpandedListing(null)
+  }
+
   const doBulkSearch = async (): Promise<void> => {
     beginSearch()
+    dropResults()
     try {
       // PriceInfo.chaosValue keeps its PoE1 name but semantically means
       // "baseline currency count" -- chaos in PoE1, exalted in PoE2 -- so the
@@ -548,10 +556,11 @@ export function PriceCheck({
   // `overrideFilters` is the tightening pass re-searching with rows it has just
   // switched on: setFilters won't have landed by the time we need them, so the
   // array travels by argument rather than through state. `changes` is the same for
-  // the suggestions under an empty result, which start a normal new search.
+  // the suggestions under an empty result, which start a normal new search. `keepRows`
+  // leaves unticked rows where they are: a hover search must not move what is under the pointer.
   const doSearch = async (
     overrideFilters?: StatFilter[],
-    changes: { filters?: StatFilter[]; statusOption?: StatusOption } = {},
+    changes: { filters?: StatFilter[]; statusOption?: StatusOption; keepRows?: boolean } = {},
   ): Promise<void> => {
     const active = overrideFilters ?? changes.filters ?? filters
     const status = changes.statusOption ?? statusOption
@@ -563,7 +572,7 @@ export function PriceCheck({
     // re-collapse on subsequent manual searches. If "don't auto-search initially" is also on, there
     // is no auto-search -- the user is actively unchecking from the start, so skip even the
     // first manual search.
-    const skipCollapse = keepUncheckedVisible.current && (searched || neverAutoSearch.current)
+    const skipCollapse = changes.keepRows || (keepUncheckedVisible.current && (searched || neverAutoSearch.current))
     if (!skipCollapse) {
       setFiltersCollapsed(true)
       setCollapsedVisibleIndices(rowsAboveFold(active))
@@ -587,6 +596,7 @@ export function PriceCheck({
         { listedTime, priceOption, statusOption: status },
       )
       setListings(result.listings)
+      if (!overrideFilters) setExpandedListing(null)
       setModSearch(buildModSearch(active, result.loginRequiredPseudoIds))
       setTotal(result.total)
       setQueryId(result.queryId)
@@ -628,10 +638,23 @@ export function PriceCheck({
         }
       }
     } catch (e) {
+      if (!overrideFilters) dropResults()
       setError(stripIpcErrorWrapper(e instanceof Error ? e.message : m.price_check_search_failed()))
     }
     setSearching(false)
   }
+
+  // Read when the wait is over, so it searches with the filters as they are then.
+  const hoverSearch = useRef(() => {})
+  hoverSearch.current = () => {
+    if (searchOnHover && searchDirty && !timedOut) void doSearch(undefined, { keepRows: true })
+  }
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>()
+  const cancelHoverSearch = (): void => clearTimeout(hoverTimer.current)
+  useEffect(() => cancelHoverSearch, [])
+  const searchLocked = searching || timedOut
+  // Gold only when there is something to search for: the first search, a change, or a failed one to retry.
+  const searchCalls = !searchLocked && (!searched || searchDirty || error != null)
 
   const loadMore = async (): Promise<void> => {
     if (!queryId || remainingIds.length === 0 || loadingMore) return
@@ -1074,23 +1097,29 @@ export function PriceCheck({
         {!showExchangePanel && (
           <div className="flex flex-wrap gap-[6px]">
             <button
-              onClick={() => (isBulk ? doBulkSearch() : doSearch())}
-              onMouseEnter={() => {
-                if (searchOnHover && searchDirty && !timedOut) void doSearch()
+              onClick={() => {
+                cancelHoverSearch()
+                void (isBulk ? doBulkSearch() : doSearch())
               }}
-              disabled={searching || timedOut}
+              onMouseEnter={() => {
+                cancelHoverSearch()
+                hoverTimer.current = setTimeout(() => hoverSearch.current(), HOVER_SEARCH_DELAY_MS)
+              }}
+              onMouseLeave={cancelHoverSearch}
+              disabled={searchLocked}
               className="flex-1 px-4 py-2 text-xs font-semibold border-none rounded"
               style={{
-                background: searching || timedOut ? 'rgba(255,255,255,0.1)' : 'var(--accent)',
-                color: searching || timedOut ? 'var(--text-dim)' : 'var(--bg-solid)',
-                cursor: searching || timedOut ? 'default' : 'pointer',
-                boxShadow: searchDirty && !timedOut ? '0 0 4px 0 var(--accent)' : undefined,
+                background: searchCalls ? 'var(--accent)' : 'rgba(255,255,255,0.1)',
+                color: searchCalls ? 'var(--bg-solid)' : searchLocked ? 'var(--text-dim)' : 'var(--text)',
+                cursor: searchLocked ? 'default' : 'pointer',
               }}
             >
               {searching ? (
                 m.price_check_searching()
               ) : timedOut && penaltyUntil != null ? (
                 <TimeoutSearchLabel until={penaltyUntil} />
+              ) : searchDirty ? (
+                m.price_check_search_changes()
               ) : searched ? (
                 m.price_check_search_again()
               ) : (
@@ -1174,7 +1203,7 @@ export function PriceCheck({
 
         {/* Searching placeholder rows so the results area isn't empty while the trade
             API is in flight (can take several seconds under rate limit). */}
-        {searching && <ListingRowsSkeleton />}
+        {searching && listings.length === 0 && <ListingRowsSkeleton />}
 
         {/* Bulk Exchange Results. With the dashboard up these are opt-in: the
             search only runs on the first expand. If the expand search failed
@@ -1229,8 +1258,11 @@ export function PriceCheck({
         )}
 
         {/* Regular Trade Results */}
-        {!isBulk && searched && !searching && listings.length > 0 && (
+        {!isBulk && searched && listings.length > 0 && (
           <TradeListings
+            keepVisible
+            stale={searchDirty}
+            loading={searching}
             listings={listings}
             modSearch={modSearch}
             hideBondedMods={hideBondedMods}
