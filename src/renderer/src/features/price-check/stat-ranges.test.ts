@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adjustStatRange, setExactRoll } from './stat-ranges'
+import { adjustStatRange, loosenStatRange, setExactRoll } from './stat-ranges'
 import type { StatFilter } from './types'
 
 function row(props: Partial<StatFilter> = {}): StatFilter {
@@ -98,5 +98,18 @@ describe('adjustStatRange', () => {
   it('returns to exact values without inverting a range or filling a max-only minimum', () => {
     expect(setExactRoll(adjustStatRange(row({ max: 120 }), -1))).toMatchObject({ min: 120, max: 120 })
     expect(setExactRoll(row({ min: null, max: 110 }))).toMatchObject({ min: null, max: 120 })
+  })
+})
+
+describe('loosenStatRange', () => {
+  it('lowers the minimum and raises the maximum', () => {
+    expect(loosenStatRange(row({ min: 100, max: 200 }), 10)).toMatchObject({ min: 90, max: 220 })
+    expect(loosenStatRange(row({ min: null, max: 100 }), 20)).toMatchObject({ min: null, max: 120 })
+    expect(loosenStatRange(row({ min: -10, max: null }), 30)).toMatchObject({ min: -13, max: null })
+  })
+
+  it('returns the same row when there is nothing to widen', () => {
+    const off = row({ enabled: false })
+    expect(loosenStatRange(off, 10)).toBe(off)
   })
 })

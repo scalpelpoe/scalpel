@@ -816,3 +816,30 @@ body.dragging * {
     transform: translateX(100%);
   }
 }
+
+/* A stat's text where its tier chip sits over the end of the last line. The text
+ * fades out before the chip; --under-chip: 1 brings the hidden part back. */
+@property --under-chip {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.stat-text-under-chip {
+  flex: 1;
+  transition: --under-chip 150ms;
+  mask:
+    linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat,
+    linear-gradient(
+      to right,
+      #000 calc(100% - var(--chip-width) - 32px),
+      rgb(0 0 0 / var(--under-chip)) calc(100% - var(--chip-width) - 4px)
+    )
+    bottom / 100% 1lh no-repeat;
+}
+
+body:not(.scrubbing) .stat-text-under-chip:hover {
+  --under-chip: 1;
+}
+body:not(.scrubbing) .stat-text-under-chip:hover + .stat-tier-chip {
+  opacity: 0;
+}

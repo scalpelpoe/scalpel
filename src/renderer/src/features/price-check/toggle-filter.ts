@@ -37,3 +37,11 @@ export function toggleFilterAt(prev: StatFilter[], idx: number): StatFilter[] {
     return f
   })
 }
+
+/** Set a row's min or max. A real change to an unticked row ticks it too, or the search would ignore it. */
+export function editBoundAt(prev: StatFilter[], idx: number, bound: 'min' | 'max', value: number | null): StatFilter[] {
+  const target = prev[idx]
+  if (!target || target[bound] === value) return prev
+  const ticked = target.enabled ? prev : toggleFilterAt(prev, idx)
+  return ticked.map((f, i) => (i === idx ? { ...f, [bound]: value } : f))
+}

@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { SortFour, Star } from '@icon-park/react'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { scrubAccumulate, snapToStep } from '../../components/primitives/scrub-math'
@@ -8,6 +9,7 @@ import { m } from '@shared/paraglide/messages.js'
 import { getModColor, MOD_BOLD_TYPES, uniqueToBase } from './constants'
 import type { StatFilter } from './types'
 import { statDecimals, statLimit } from './stat-ranges'
+import { useChipFit } from './use-chip-fit'
 import { zebraRowBg } from '../../shared/utils'
 import { valueToTier } from '@shared/data/tiers/resolve'
 import { isLearnable } from '@shared/learning'
@@ -140,6 +142,14 @@ export function StatFilterRow({
   const worstNum = tierNums.length ? Math.max(...tierNums) : 0
   const tierOpacity =
     ladder && liveTier && worstNum > bestNum ? 0.5 + (0.5 * (worstNum - liveTier.tier)) / (worstNum - bestNum) : 1
+  const showChip = hasTier || hasRange || !!ladder
+  // A chip that doesn't fit beside the text sits over the end of it, and the text fades out before it. Pointing
+  // at the text swaps them. The chip keeps its place while hidden, so moving onto it brings it back.
+  const labelRef = useRef<HTMLSpanElement>(null)
+  const textRef = useRef<HTMLSpanElement>(null)
+  const chipRef = useRef<HTMLSpanElement>(null)
+  const chipFit = useChipFit(labelRef, textRef, chipRef, showChip ? `${f.text} ${tierLabel} ${rangeLabel}` : '')
+  const chipOver = showChip && chipFit.over
   // Mercenary Warrant skills and supports are presence-only on trade -- a
   // support's tier is baked into its stat id, so there is nothing to dial. The
   // row is a pure toggle; min/max boxes would only invite input trade ignores.
@@ -219,8 +229,9 @@ export function StatFilterRow({
         {f.enabled && <span className="text-[11px] text-bg-solid font-bold leading-none">&#10003;</span>}
       </button>
       <span
+        ref={labelRef}
         onClick={() => toggleFilter(i)}
-        className="min-w-0 grow basis-[min(12em,80%)] text-[13px] leading-snug break-words cursor-pointer select-none flex flex-wrap items-center gap-1"
+        className="relative min-w-0 grow basis-[min(12em,80%)] text-[13px] leading-snug break-words cursor-pointer select-none flex items-center gap-1"
         style={{
           color: labelColor,
           // A warrant support belongs to the skill above it -- indent so the rows
@@ -229,55 +240,71 @@ export function StatFilterRow({
           ...(f.mercenarySkillId ? { paddingLeft: 12, opacity: 0.85 } : {}),
         }}
       >
-        {f.type === 'temple-key' && <Star size={12} theme="filled" fill="#ffd700" />}
-        {f.learned && (
-          <span
-            title={m.price_check_learned_tooltip()}
-            className="inline-flex items-center shrink-0"
-            style={{ color: 'var(--accent)' }}
-          >
-            <LearnedIcon size={12} />
-          </span>
-        )}
-        {f.text}
-        {f.modSource && (
-          <img
-            src={MOD_SOURCE_ICONS[f.modSource]}
-            alt=""
-            title={getModSourceLabel(f.modSource)}
-            width={18}
-            height={18}
-            className="inline-block shrink-0 ml-[3px] object-contain"
-          />
-        )}
-        {(hasTier || hasRange || ladder) && (
-          <span
-            onMouseDown={ladder ? startTierScrub : undefined}
-            title={ladder ? m.price_check_scrub_tier_title() : undefined}
-            className={`${ladder ? 'inline-flex' : 'hidden group-hover/stat:inline-flex'} items-center gap-[4px] px-[5px] py-[2px] rounded text-[11px] leading-none bg-black/35 text-text-dim whitespace-nowrap shrink-0 ml-[3px]`}
-            style={{ cursor: ladder ? 'ew-resize' : 'default' }}
-          >
-            {/* Tier + range share one inline run so they sit on the same text
-                baseline regardless of badge box height or font metrics. */}
-            <span>
-              {tierLabel && (
-                <span
-                  className="inline-block rounded-[2px] px-[2px] py-[1px] font-bold leading-none text-bg-solid"
-                  style={{ background: 'var(--accent)', opacity: ladder ? tierOpacity : 1 }}
-                >
-                  {tierLabel}
-                </span>
-              )}
-              {rangeLabel && <span className={`relative -top-px ${tierLabel ? 'ml-[4px]' : ''}`}>{rangeLabel}</span>}
+        <span
+          ref={textRef}
+          className={`min-w-0 ${chipOver && chipFit.covers ? 'stat-text-under-chip' : ''}`}
+          style={{ '--chip-width': `${chipFit.width}px` } as React.CSSProperties}
+        >
+          {f.type === 'temple-key' && (
+            <Star size={12} theme="filled" fill="#ffd700" className="inline-block align-[-1px] mr-1" />
+          )}
+          {f.learned && (
+            <span
+              title={m.price_check_learned_tooltip()}
+              className="inline-block align-[-2px] mr-1"
+              style={{ color: 'var(--accent)' }}
+            >
+              <LearnedIcon size={12} />
             </span>
-            {ladder && (
-              <SortFour
-                size={11}
-                theme="outline"
-                fill="currentColor"
-                style={{ transform: 'rotate(90deg)', opacity: 0.5 }}
-              />
-            )}
+          )}
+          {f.text}
+          {f.modSource && (
+            <img
+              src={MOD_SOURCE_ICONS[f.modSource]}
+              alt=""
+              title={getModSourceLabel(f.modSource)}
+              width={18}
+              height={18}
+              className="inline-block align-[-4px] -my-1 ml-[7px] object-contain"
+            />
+          )}
+        </span>
+        {showChip && (
+          // One line of text tall, so the chip centres on the last line when it sits over it.
+          <span
+            className={`stat-tier-chip transition-opacity duration-150 ${ladder ? 'flex' : 'hidden group-hover/stat:flex'} h-[1lh] items-center shrink-0 ${chipOver ? 'absolute right-0 bottom-0' : ''}`}
+          >
+            <span
+              ref={chipRef}
+              onMouseDown={ladder ? startTierScrub : undefined}
+              title={ladder ? m.price_check_scrub_tier_title() : undefined}
+              className={`inline-flex items-center gap-[4px] px-[5px] py-[2px] rounded text-[11px] leading-none bg-black/35 text-text-dim whitespace-nowrap shrink-0 ${
+                chipOver ? '' : 'ml-[3px]'
+              }`}
+              style={{ cursor: ladder ? 'ew-resize' : 'default' }}
+            >
+              {/* Tier + range share one inline run so they sit on the same text
+                baseline regardless of badge box height or font metrics. */}
+              <span>
+                {tierLabel && (
+                  <span
+                    className="inline-block rounded-[2px] px-[2px] py-[1px] font-bold leading-none text-bg-solid"
+                    style={{ background: 'var(--accent)', opacity: ladder ? tierOpacity : 1 }}
+                  >
+                    {tierLabel}
+                  </span>
+                )}
+                {rangeLabel && <span className={`relative -top-px ${tierLabel ? 'ml-[4px]' : ''}`}>{rangeLabel}</span>}
+              </span>
+              {ladder && (
+                <SortFour
+                  size={11}
+                  theme="outline"
+                  fill="currentColor"
+                  style={{ transform: 'rotate(90deg)', opacity: 0.5 }}
+                />
+              )}
+            </span>
           </span>
         )}
       </span>

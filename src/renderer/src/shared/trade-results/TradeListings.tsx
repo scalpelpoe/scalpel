@@ -195,12 +195,14 @@ export function TradeListings({
                 {(() => {
                   const kit = l.itemData?.mercenarySkills
                   const hasKit = !!kit && kit.length > 0
+                  const action = loggedIn ? actionStatus[l.id] : undefined
+                  const failure = action?.status === 'failed' ? action.message : undefined
                   return (
                     <>
                       <div
-                        className={`min-w-0 flex ${hasKit ? 'shrink-0 max-w-[96px]' : 'flex-1'} ${
-                          compact ? 'items-center gap-2' : 'flex-col'
-                        }`}
+                        className={`min-w-0 flex ${
+                          hasKit ? `shrink-0 ${failure ? 'max-w-[150px]' : 'max-w-[96px]'}` : 'flex-1'
+                        } ${compact ? 'items-center gap-2' : 'flex-col'}`}
                       >
                         <span
                           className="text-[10px] truncate"
@@ -208,8 +210,16 @@ export function TradeListings({
                         >
                           {l.account}
                         </span>
-                        {l.indexed && (
-                          <span className="text-[9px] text-text-dim whitespace-nowrap">{formatTimeAgo(l.indexed)}</span>
+                        {failure ? (
+                          <span role="status" className="text-[11px] leading-tight text-danger break-words min-w-0">
+                            {failure}
+                          </span>
+                        ) : (
+                          l.indexed && (
+                            <span className="text-[9px] text-text-dim whitespace-nowrap">
+                              {formatTimeAgo(l.indexed)}
+                            </span>
+                          )
                         )}
                       </div>
 
@@ -252,7 +262,7 @@ export function TradeListings({
                     const action = actionStatus[l.id]
                     const tooltip =
                       action?.status === 'failed'
-                        ? action.message
+                        ? undefined
                         : action?.status === 'in-demand'
                           ? m.trade_in_demand_title()
                           : l.instantBuyout
@@ -311,27 +321,22 @@ export function TradeListings({
             </div>
           )
         })}
-        {total != null && total > listings.length && (
-          <div className="px-[10px] py-1 text-[9px] text-text-dim text-center">
-            {m.trade_showing_results({ shown: listings.length, total })}
-            {onLoadMore && (
-              <button
-                style={{ marginLeft: 6 }}
-                onClick={onLoadMore}
-                disabled={loadingMore}
-                className="text-[9px] px-[6px] py-[1px] border-none cursor-pointer font-semibold bg-white/[0.06] text-text-dim rounded-[2px] disabled:opacity-40"
-                onMouseEnter={(e) => {
-                  if (!loadingMore) e.currentTarget.style.background = 'rgba(255,255,255,0.12)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
-                }}
-              >
-                {loadingMore ? m.trade_loading() : m.trade_load_more()}
-              </button>
-            )}
-          </div>
-        )}
+        {total != null &&
+          total > listings.length &&
+          (onLoadMore ? (
+            <button
+              type="button"
+              onClick={onLoadMore}
+              disabled={loadingMore}
+              className="flex w-full min-h-6 items-center justify-center rounded-none border-none px-3 py-1 text-[11px] font-semibold tabular-nums bg-white/[0.06] text-text enabled:hover:bg-white/[0.12] disabled:opacity-50 disabled:cursor-default focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+            >
+              {loadingMore ? m.trade_loading() : m.trade_load_more_count({ shown: listings.length, total })}
+            </button>
+          ) : (
+            <div className="px-3 py-1 text-[11px] text-text-dim text-center">
+              {m.trade_showing_results({ shown: listings.length, total })}
+            </div>
+          ))}
       </div>
     </div>
   )

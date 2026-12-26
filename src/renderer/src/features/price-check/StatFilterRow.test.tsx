@@ -121,10 +121,11 @@ describe('stat filter row', () => {
 
   it('keeps the modifier color when fading is turned off', () => {
     const checked = renderRow()
-    const color = checked.getByText(baseFilter.text).style.color
+    const color = checked.getByText(baseFilter.text).parentElement!.style.color
+    expect(color).not.toBe('')
     checked.unmount()
     const unchecked = renderRow({ enabled: false }, false)
-    expect(unchecked.getByText(baseFilter.text).style.color).toBe(color)
+    expect(unchecked.getByText(baseFilter.text).parentElement!.style.color).toBe(color)
   })
 
   it('shows the source symbol without hovering the row (#565)', () => {

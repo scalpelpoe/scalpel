@@ -60,7 +60,7 @@ function isDiscrete(f: StatFilter): boolean {
 }
 
 /** Scale the current search bounds, leaving the item's own roll untouched. */
-export function adjustStatRange(f: StatFilter, direction: -1 | 1): StatFilter {
+export function adjustStatRange(f: StatFilter, direction: -1 | 1, percent = 10): StatFilter {
   if (!f.enabled || isItemChip(f) || f.option != null || isDiscrete(f)) return f
   if (f.min == null && f.max == null) return f
   if (f.min != null && f.max != null && f.min > f.max) return f
@@ -74,10 +74,17 @@ export function adjustStatRange(f: StatFilter, direction: -1 | 1): StatFilter {
     // Work in scrub steps to avoid floating-point rounding at half steps.
     // Raising a negative bound moves it toward zero.
     const steps = factor === 1 ? n : Math.round(n * factor)
-    const next = Math.round(steps + direction * (Math.abs(steps) / 10)) / factor
+    const next = Math.round(steps + direction * ((Math.abs(steps) * percent) / 100)) / factor
     return Math.max(-limit, Math.min(limit, next))
   }
   const min = adjust(f.min)
   const max = adjust(f.max)
+  return min === f.min && max === f.max ? f : { ...f, min, max }
+}
+
+/** Widen a ticked row's range: the minimum goes down and the maximum goes up. */
+export function loosenStatRange(f: StatFilter, percent: number): StatFilter {
+  const { min } = adjustStatRange(f, -1, percent)
+  const { max } = adjustStatRange(f, 1, percent)
   return min === f.min && max === f.max ? f : { ...f, min, max }
 }

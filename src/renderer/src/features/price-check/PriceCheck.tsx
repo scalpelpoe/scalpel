@@ -19,7 +19,7 @@ import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { ExactChip, ItemFilterChips, StatRangeButtons } from './FilterControls'
-import { isItemChip } from './stat-ranges'
+import { isItemChip, loosenStatRange } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
 import {
   LABELED_LIST_STYLE,
@@ -48,7 +48,7 @@ import {
 } from './base-mode'
 import { applyLearnedDecisions } from './learned-decisions'
 import { pickMercenarySupportsToEnable } from './mercenary-tighten'
-import { toggleFilterAt } from './toggle-filter'
+import { editBoundAt, toggleFilterAt } from './toggle-filter'
 import { shouldAutoBulkSearch, shouldShowExchangePanel } from './exchange-view'
 import { BuyoutCurrencyChip } from './BuyoutCurrencyChip'
 import type { ListedTime, PriceOption, ResultsView, StatusOption } from './search-settings'
@@ -76,6 +76,8 @@ import {
   type SessionSettings,
 } from './filter-memory'
 import { buildHandoff } from './trade-handoff'
+import { TimeoutSearchLabel } from './TimeoutSearchLabel'
+import { NoListings } from './NoListings'
 
 export function PriceCheck({
   item,
@@ -136,6 +138,16 @@ export function PriceCheck({
       unsubPenalty()
     }
   }, [])
+
+  // Whether that penalty is still running. The trade site refuses every search until it ends.
+  const [timedOut, setTimedOut] = useState(false)
+  useEffect(() => {
+    const wait = penaltyUntil == null ? 0 : penaltyUntil - Date.now()
+    setTimedOut(wait > 0)
+    if (wait <= 0) return
+    const id = setTimeout(() => setTimedOut(false), wait)
+    return () => clearTimeout(id)
+  }, [penaltyUntil])
 
   const [filters, setFilters] = useState<StatFilter[]>(initialFilters)
   // Right-click learned-preference menu on a stat row: viewport coords + the
@@ -505,7 +517,8 @@ export function PriceCheck({
     setLoginRequiredMercenaryIds([])
     setSearching(true)
     setError(null)
-    setPenaltyUntil(null)
+    // Keep a countdown that is still running, whatever started this search.
+    setPenaltyUntil((until) => (until != null && until > Date.now() ? until : null))
     setSearched(true)
   }
 
@@ -534,9 +547,14 @@ export function PriceCheck({
 
   // `overrideFilters` is the tightening pass re-searching with rows it has just
   // switched on: setFilters won't have landed by the time we need them, so the
-  // array travels by argument rather than through state.
-  const doSearch = async (overrideFilters?: StatFilter[]): Promise<void> => {
-    const active = overrideFilters ?? filters
+  // array travels by argument rather than through state. `changes` is the same for
+  // the suggestions under an empty result, which start a normal new search.
+  const doSearch = async (
+    overrideFilters?: StatFilter[],
+    changes: { filters?: StatFilter[]; statusOption?: StatusOption } = {},
+  ): Promise<void> => {
+    const active = overrideFilters ?? changes.filters ?? filters
+    const status = changes.statusOption ?? statusOption
     // The tightening pass follows a search that just succeeded. Keep those results until
     // it lands, so a failure (a rate limit, usually) leaves them on screen.
     if (overrideFilters) setSearching(true)
@@ -550,7 +568,7 @@ export function PriceCheck({
       setFiltersCollapsed(true)
       setCollapsedVisibleIndices(rowsAboveFold(active))
     }
-    lastSearchedSig.current = searchSignature(active, { listedTime, priceOption, statusOption })
+    lastSearchedSig.current = searchSignature(active, { listedTime, priceOption, statusOption: status })
     try {
       const result = await window.api.tradeSearch(
         {
@@ -566,7 +584,7 @@ export function PriceCheck({
           vaalGem: item.vaalGem,
         },
         active,
-        { listedTime, priceOption, statusOption },
+        { listedTime, priceOption, statusOption: status },
       )
       setListings(result.listings)
       setModSearch(buildModSearch(active, result.loginRequiredPseudoIds))
@@ -606,7 +624,7 @@ export function PriceCheck({
           // `enabled`, so the indices still line up. If they did click, the query
           // we are about to send no longer matches state and the panel says so.
           setFilters((prev) => prev.map((f, i) => (picks.includes(i) ? { ...f, enabled: true } : f)))
-          await doSearch(tightened)
+          await doSearch(tightened, changes)
         }
       }
     } catch (e) {
@@ -658,12 +676,27 @@ export function PriceCheck({
   }
 
   const updateFilterMin = (idx: number, val: string): void => {
-    setFilters((prev) => prev.map((f, i) => (i === idx ? { ...f, min: val === '' ? null : parseFloat(val) } : f)))
+    setFilters((prev) => editBoundAt(prev, idx, 'min', val === '' ? null : parseFloat(val)))
   }
 
   const updateFilterMax = (idx: number, val: string): void => {
-    setFilters((prev) => prev.map((f, i) => (i === idx ? { ...f, max: val === '' ? null : parseFloat(val) } : f)))
+    setFilters((prev) => editBoundAt(prev, idx, 'max', val === '' ? null : parseFloat(val)))
   }
+
+  const loosen = (percent: number): StatFilter[] => filters.map((f) => loosenStatRange(f, percent))
+
+  // The seller type an empty search left out. Both and Any already include it.
+  const widenSellers =
+    statusOption === 'securable' || statusOption === 'online'
+      ? {
+          label:
+            statusOption === 'securable' ? m.price_check_suggest_in_person() : m.price_check_suggest_instant_buyout(),
+          onClick: () => {
+            setStatusOption('available')
+            void doSearch(undefined, { statusOption: 'available' })
+          },
+        }
+      : undefined
 
   const allIcons = iconMap as Record<string, string>
 
@@ -1043,22 +1076,26 @@ export function PriceCheck({
             <button
               onClick={() => (isBulk ? doBulkSearch() : doSearch())}
               onMouseEnter={() => {
-                if (searchOnHover && searchDirty) void doSearch()
+                if (searchOnHover && searchDirty && !timedOut) void doSearch()
               }}
-              disabled={searching}
+              disabled={searching || timedOut}
               className="flex-1 px-4 py-2 text-xs font-semibold border-none rounded"
               style={{
-                background: searching ? 'rgba(255,255,255,0.1)' : 'var(--accent)',
-                color: searching ? 'var(--text-dim)' : 'var(--bg-solid)',
-                cursor: searching ? 'default' : 'pointer',
-                boxShadow: searchDirty ? '0 0 4px 0 var(--accent)' : undefined,
+                background: searching || timedOut ? 'rgba(255,255,255,0.1)' : 'var(--accent)',
+                color: searching || timedOut ? 'var(--text-dim)' : 'var(--bg-solid)',
+                cursor: searching || timedOut ? 'default' : 'pointer',
+                boxShadow: searchDirty && !timedOut ? '0 0 4px 0 var(--accent)' : undefined,
               }}
             >
-              {searching
-                ? m.price_check_searching()
-                : searched
-                  ? m.price_check_search_again()
-                  : m.price_check_search_trade()}
+              {searching ? (
+                m.price_check_searching()
+              ) : timedOut && penaltyUntil != null ? (
+                <TimeoutSearchLabel until={penaltyUntil} />
+              ) : searched ? (
+                m.price_check_search_again()
+              ) : (
+                m.price_check_search_trade()
+              )}
             </button>
             {searched && !searching && queryId !== null && (
               <button
@@ -1120,7 +1157,12 @@ export function PriceCheck({
             key={penaltyUntil}
             until={penaltyUntil}
             showLogin={auth?.loggedIn === false}
-            onLogin={login}
+            // A logged-in session has its own limits, so let it try right away. Closing the
+            // login window without logging in leaves the countdown running.
+            onLogin={async () => {
+              await login()
+              if ((await window.api.poeCheckAuth()).loggedIn) setPenaltyUntil(null)
+            }}
           />
         ) : (
           error && (
@@ -1215,9 +1257,17 @@ export function PriceCheck({
         )}
 
         {!isBulk && searched && !searching && listings.length === 0 && !error && (
-          <div role="status" className="text-[13px] text-text text-center p-2">
-            {m.price_check_no_listings()}
-          </div>
+          <NoListings
+            statCount={searchedWithRef.current?.filters.filter((f) => f.enabled && !isItemChip(f)).length ?? 0}
+            canLoosen={(percent) => loosen(percent).some((f, i) => f !== filters[i])}
+            onLoosen={(percent) => {
+              const loosened = loosen(percent)
+              setFilters(loosened)
+              void doSearch(undefined, { filters: loosened })
+            }}
+            widen={widenSellers}
+            disabled={timedOut}
+          />
         )}
       </div>
       {searched && !searching && <RateLimitBar rateLimitTiers={rateLimitTiers} />}
