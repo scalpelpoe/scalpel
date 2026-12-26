@@ -18,7 +18,7 @@ it.each([
   { progress: null, ready: false },
   { progress: 50, ready: false },
   { progress: null, ready: true },
-])('offers only manual updates on Linux even with stale state: %j', (state) => {
+])('offers manual updates on managed Linux even with stale state: %j', (state) => {
   const openExternal = vi.fn()
   window.api = { openExternal } as unknown as typeof window.api
   render(<UpdateAvailableBanner {...props} {...state} platform="linux" />)
@@ -48,11 +48,11 @@ it('opens the exact Windows installer release even on a prerelease channel', () 
   expect(onRestart).not.toHaveBeenCalled()
 })
 
-it('keeps the Windows download and restart actions', () => {
-  const { rerender } = render(<UpdateAvailableBanner {...props} platform="win32" />)
+it.each(['win32', 'linux'] as const)('keeps the %s download and restart actions for supported packages', (platform) => {
+  const { rerender } = render(<UpdateAvailableBanner {...props} platform={platform} requiresInstaller={false} />)
   fireEvent.click(screen.getByRole('button', { name: 'Update' }))
   expect(onDownload).toHaveBeenCalledOnce()
-  rerender(<UpdateAvailableBanner {...props} platform="win32" ready />)
+  rerender(<UpdateAvailableBanner {...props} platform={platform} requiresInstaller={false} ready />)
   fireEvent.click(screen.getByRole('button', { name: 'Restart' }))
   expect(onRestart).toHaveBeenCalledOnce()
 })

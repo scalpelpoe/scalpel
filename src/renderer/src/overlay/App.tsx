@@ -277,6 +277,7 @@ export default function App(): JSX.Element {
     window.api.getUpdateState().then((s) => {
       if (s.updateVersion) setUpdateVersion(s.updateVersion)
       setRequiresInstaller(s.requiresInstaller)
+      setUpdateProgress(s.updateProgress)
       if (s.updateReady) setUpdateReady(true)
       if (s.brickedRelease) setBrickedRelease(s.brickedRelease)
     })

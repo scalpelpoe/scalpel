@@ -5,7 +5,7 @@ type Rel = { tag_name: string; assets: Array<{ name: string }> }
 
 const withManifest = (tag: string): Rel => ({
   tag_name: tag,
-  assets: [{ name: 'manifest.json' }, { name: 'manifest-v2.json' }, { name: 'app.asar' }],
+  assets: [{ name: 'manifest.json' }, { name: 'latest.yml' }, { name: 'app.asar' }],
 })
 const noManifest = (tag: string): Rel => ({ tag_name: tag, assets: [{ name: 'app.asar' }] })
 

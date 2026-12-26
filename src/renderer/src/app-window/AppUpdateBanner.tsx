@@ -22,6 +22,7 @@ export function AppUpdateBanner({ platform }: { platform: NodePlatform }): JSX.E
     window.api.getUpdateState().then((s) => {
       setUpdateVersion(s.updateVersion)
       setRequiresInstaller(s.requiresInstaller)
+      setUpdateProgress(s.updateProgress)
       setUpdateReady(s.updateReady)
       setBrickedRelease(s.brickedRelease)
     })

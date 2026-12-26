@@ -20,12 +20,13 @@ export function UpdateAvailableBanner({
   onDownload: () => void
   onRestart: () => void
 }): JSX.Element {
-  if (requiresInstaller || platform === 'linux' || platform === 'darwin') {
-    const instructions = requiresInstaller
-      ? m.banner_update_windows_manual()
-      : platform === 'darwin'
-        ? m.banner_update_mac_manual()
-        : m.banner_update_linux_manual()
+  if (requiresInstaller || platform === 'darwin' || (platform === 'linux' && requiresInstaller !== false)) {
+    const instructions =
+      platform === 'linux'
+        ? m.banner_update_linux_manual()
+        : platform === 'darwin'
+          ? m.banner_update_mac_manual()
+          : m.banner_update_windows_manual()
     return (
       <div className="flex items-center justify-between gap-3 px-3.5 py-2 text-[11px] shrink-0 bg-[rgba(255,183,77,0.24)]">
         <div className="text-text">

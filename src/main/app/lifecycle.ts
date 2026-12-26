@@ -25,7 +25,6 @@ import { showLiveNotifyCards } from '../live-notify'
 
 export interface LiveServicesDeps {
   store: Store<AppSettings>
-  installDir: string
 }
 
 export function startLiveServices(deps: LiveServicesDeps): void {
@@ -58,9 +57,7 @@ export function startLiveServices(deps: LiveServicesDeps): void {
     refreshPrices(getProfileBackedSetting(store, 'league'))
   })
 
-  const overlayWin = getOverlayWindow()
-  if (overlayWin)
-    initUpdater([getOverlayWindow, getAppWindow], deps.installDir, store.get('updateChannel'), () => showOverlay())
+  initUpdater([getOverlayWindow, getAppWindow], store.get('updateChannel'), () => showOverlay())
 
   if (process.env.NODE_ENV === 'development') {
     const ow = getOverlayWindow()
