@@ -1,7 +1,7 @@
 // "Wheel click": while the chosen lock key (CapsLock or ScrollLock) is on and
-// Path of Exile is focused, each scroll-wheel notch becomes a left click (and
-// the scroll itself is swallowed), for fast Ctrl+click stash sorting. Windows
-// only, opt-in.
+// Path of Exile is focused, each scroll-wheel notch becomes a click - up is
+// left, down is right - and the scroll itself is swallowed, for fast Ctrl+click
+// stash sorting. Windows only, opt-in.
 //
 // The hook lives in a worker_thread (wheel-click-worker.ts); this side only
 // starts/stops it and keeps the shared gate (enabled + game focused + game

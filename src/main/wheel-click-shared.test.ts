@@ -4,6 +4,7 @@ import {
   MAX_CLICKS_PER_EVENT,
   type NotchAccumulator,
   WHEEL_DELTA,
+  buttonForDelta,
   normalizeToggleKey,
   pointInBounds,
   takeNotches,
@@ -25,7 +26,15 @@ describe('toggle key', () => {
   })
 })
 
-const fresh = (): NotchAccumulator => ({ carry: 0, lastAt: 0 })
+const fresh = (): NotchAccumulator => ({ carry: 0, button: 'left', lastAt: 0 })
+
+describe('buttonForDelta', () => {
+  it('maps scroll up to left and scroll down to right', () => {
+    expect(buttonForDelta(WHEEL_DELTA)).toBe('left')
+    expect(buttonForDelta(-WHEEL_DELTA)).toBe('right')
+    expect(buttonForDelta(-15)).toBe('right')
+  })
+})
 
 describe('takeNotches', () => {
   it('clicks once per standard notch, in either direction', () => {
@@ -59,6 +68,15 @@ describe('takeNotches', () => {
     expect(acc.carry).toBe(0)
     expect(takeNotches(acc, WHEEL_DELTA * 50 + 30, 20)).toBe(1)
     expect(acc.carry).toBe(30)
+  })
+
+  it('drops the partial notch when the scroll reverses', () => {
+    const acc = fresh()
+    expect(takeNotches(acc, 90, 10)).toBe(0)
+    expect(takeNotches(acc, -30, 20)).toBe(0)
+    expect(acc.carry).toBe(30)
+    expect(takeNotches(acc, -90, 30)).toBe(1)
+    expect(acc.carry).toBe(0)
   })
 
   it('drops a stale partial notch after the idle window', () => {

@@ -69,18 +69,31 @@ export const ACCUMULATOR_IDLE_MS = 1000
  *  one-action-per-input rule). */
 export const MAX_CLICKS_PER_EVENT = 1
 
+export type WheelClickButton = 'left' | 'right'
+
+/** Scroll up (positive delta, wheel rolled away from the user) left-clicks,
+ *  scroll down right-clicks. */
+export function buttonForDelta(delta: number): WheelClickButton {
+  return delta < 0 ? 'right' : 'left'
+}
+
 export interface NotchAccumulator {
   /** Absolute wheel delta carried over from earlier events, always < WHEEL_DELTA. */
   carry: number
+  /** Button the carried delta is building toward. */
+  button: WheelClickButton
   lastAt: number
 }
 
 /** Fold one wheel event into the accumulator and return how many full
- *  notches - therefore clicks - it completes. Direction is ignored: scrolling
- *  either way clicks. One click per full 120-unit notch keeps a hi-res wheel
- *  (several small events per physical notch) at one click per notch. */
+ *  notches - therefore clicks of buttonForDelta(delta) - it completes. One
+ *  click per full 120-unit notch keeps a hi-res wheel (several small events per
+ *  physical notch) at one click per notch. Reversing direction drops the
+ *  partial notch, so an upward carry can't complete a right click. */
 export function takeNotches(acc: NotchAccumulator, delta: number, now: number): number {
-  if (now - acc.lastAt > ACCUMULATOR_IDLE_MS) acc.carry = 0
+  const button = buttonForDelta(delta)
+  if (now - acc.lastAt > ACCUMULATOR_IDLE_MS || button !== acc.button) acc.carry = 0
+  acc.button = button
   acc.lastAt = now
   const total = acc.carry + Math.abs(delta)
   const notches = Math.floor(total / WHEEL_DELTA)

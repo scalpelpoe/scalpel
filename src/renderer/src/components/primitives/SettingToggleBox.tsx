@@ -1,4 +1,6 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
+import { Info } from '@icon-park/react'
+import { HoverTooltip } from '@renderer/shared/HoverTooltip'
 import { Toggle } from '../Toggle'
 
 /**
@@ -6,7 +8,8 @@ import { Toggle } from '../Toggle'
  * grid. By default the label is a heading above the box (Yes/No on the left,
  * Toggle on the right). Pass `inlineLabel` for a compact single-row variant: the
  * label sits inside the box where the Yes/No readout would be, with an optional
- * `hint` line under it.
+ * `hint` line under it. In the default variant `hint` is an (i) icon beside the
+ * label that shows the text on hover.
  */
 export function SettingToggleBox({
   label,
@@ -21,7 +24,7 @@ export function SettingToggleBox({
   checked: boolean
   onChange: (next: boolean) => void
   inlineLabel?: boolean
-  /** Inline variant only: a dim description under the label. */
+  /** Extra description: a dim line under an inline label, else a hover (i) icon. */
   hint?: string
   /** A control shown left of the toggle. */
   action?: ReactNode
@@ -74,7 +77,22 @@ export function SettingToggleBox({
   }
   return (
     <section>
-      <label>{label}</label>
+      {hint ? (
+        <div>
+          <label>{label}</label>
+          <HoverTooltip
+            text={<div className="w-[240px] whitespace-normal font-normal">{hint}</div>}
+            className="ml-1 align-middle -top-px"
+          >
+            <Info size={12} theme="outline" fill="currentColor" className="flex shrink-0 text-text-dim" />
+          </HoverTooltip>
+          <span id={hintId} className="sr-only">
+            {hint}
+          </span>
+        </div>
+      ) : (
+        <label>{label}</label>
+      )}
       <div
         className="setting-box mt-[2px] min-h-[40px]"
         style={disabled ? { cursor: 'default' } : undefined}
@@ -82,6 +100,7 @@ export function SettingToggleBox({
         role="button"
         aria-label={label}
         aria-pressed={checked}
+        aria-describedby={hint ? hintId : undefined}
         tabIndex={disabled ? -1 : 0}
         onKeyDown={onKeyDown}
         aria-disabled={disabled || undefined}

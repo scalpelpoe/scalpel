@@ -1,6 +1,6 @@
-// worker_thread that turns scroll-wheel notches into left clicks while the
-// chosen lock key (CapsLock or ScrollLock) is on and Path of Exile is focused
-// (Windows only). Started and stopped by wheel-click.ts.
+// worker_thread that turns scroll-wheel notches into clicks (up = left, down =
+// right) while the chosen lock key (CapsLock or ScrollLock) is on and Path of
+// Exile is focused (Windows only). Started and stopped by wheel-click.ts.
 //
 // Why a dedicated thread: a WH_MOUSE_LL hook is called for every mouse event
 // system-wide and only on the thread that installed it, which must pump
@@ -26,6 +26,8 @@ import {
   SLOT,
   STATUS,
   type NotchAccumulator,
+  type WheelClickButton,
+  buttonForDelta,
   pointInBounds,
   takeNotches,
   toggleKeyVk,
@@ -125,7 +127,7 @@ function run(): void {
 
   const threadId = GetCurrentThreadId() as number
   const inputSize = koffi.sizeof(INPUT)
-  const acc: NotchAccumulator = { carry: 0, lastAt: 0 }
+  const acc: NotchAccumulator = { carry: 0, button: 'left', lastAt: 0 }
 
   function toggleKeyOn(): boolean {
     // Toggle bit of the system-wide lock state; readable from a thread that
@@ -159,21 +161,23 @@ function run(): void {
     // a click there would land in that other window.
     if (!pointInBounds(info.pt.x, info.pt.y, bounds)) return false
 
-    const clicks = takeNotches(acc, wheelDeltaFromMouseData(info.mouseData), Date.now())
+    const delta = wheelDeltaFromMouseData(info.mouseData)
+    const clicks = takeNotches(acc, delta, Date.now())
     Atomics.add(state, SLOT.CONVERTED, 1)
     // Inject from the message loop rather than inside the hook callback, so
     // the hook returns immediately and the injected events don't re-enter it
-    // mid-call.
-    if (clicks > 0) PostThreadMessageW(threadId, WM_APP_CLICK, clicks, 0)
+    // mid-call. lParam carries the button: 1 = right, 0 = left.
+    if (clicks > 0) PostThreadMessageW(threadId, WM_APP_CLICK, clicks, buttonForDelta(delta) === 'right' ? 1 : 0)
     return true
   }
 
-  function sendClicks(count: number): void {
-    // SendInput's LEFT flags are physical; honor a swapped primary button so
-    // the click is the user's primary click either way.
+  function sendClicks(count: number, button: WheelClickButton): void {
+    // SendInput's LEFT/RIGHT flags are physical; honor swapped buttons so
+    // 'left' is always the user's primary click and 'right' the secondary.
     const swapped = (GetSystemMetrics(SM_SWAPBUTTON) as number) !== 0
-    const down = swapped ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_LEFTDOWN
-    const up = swapped ? MOUSEEVENTF_RIGHTUP : MOUSEEVENTF_LEFTUP
+    const physicalRight = (button === 'right') !== swapped
+    const down = physicalRight ? MOUSEEVENTF_RIGHTDOWN : MOUSEEVENTF_LEFTDOWN
+    const up = physicalRight ? MOUSEEVENTF_RIGHTUP : MOUSEEVENTF_LEFTUP
     const inputs: unknown[] = []
     for (let i = 0; i < count; i++) {
       for (const dwFlags of [down, up]) {
@@ -225,13 +229,15 @@ function run(): void {
   try {
     syncHook()
     Atomics.store(state, SLOT.STATUS, STATUS.RUNNING)
-    const msg: { message?: number; wParam?: number } = {}
+    const msg: { message?: number; wParam?: number; lParam?: number } = {}
     while (Atomics.load(state, SLOT.STOP) !== 1) {
       const r = GetMessageW(msg, null, 0, 0) as number
       if (r === 0 || r === -1) break // WM_QUIT / error
       if (msg.message === WM_APP_CLICK) {
         // Re-check at injection time: focus may have left PoE in between.
-        if (Atomics.load(state, SLOT.ACTIVE) === 1) sendClicks(Number(msg.wParam))
+        if (Atomics.load(state, SLOT.ACTIVE) === 1) {
+          sendClicks(Number(msg.wParam), Number(msg.lParam) === 1 ? 'right' : 'left')
+        }
       } else if (msg.message === WM_TIMER) {
         syncHook()
       }

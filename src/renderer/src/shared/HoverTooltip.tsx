@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { scaledPx } from './font-scale'
 
@@ -6,6 +6,8 @@ import { scaledPx } from './font-scale'
 // configured, which reads as sluggish. This renders our own tooltip with a
 // snappy delay instead. Tune here if it feels too eager / too slow.
 const SHOW_DELAY_MS = 90
+/** Minimum gap between the tooltip and the viewport edge / cursor when shifted. */
+const EDGE_GAP_PX = 6
 
 interface HoverTooltipProps {
   /** Tooltip content, usually a string. */
@@ -35,6 +37,20 @@ export function HoverTooltip({ text, children, className }: HoverTooltipProps): 
   // Clear any pending show-timer if the chip unmounts mid-delay (list rows
   // recycle on every search), so the timer can't fire setState after unmount.
   useEffect(() => () => clearTimeout(timer.current), [])
+
+  // Keep the box on screen: slide left at the right edge, flip above the cursor
+  // at the bottom edge. `translate` applies outside the scale transform, so it
+  // takes viewport px directly.
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || !tip) return
+    el.style.translate = ''
+    const r = el.getBoundingClientRect()
+    const dx = Math.min(0, window.innerWidth - EDGE_GAP_PX - r.right)
+    const dy = r.bottom > window.innerHeight - EDGE_GAP_PX ? tip.y - EDGE_GAP_PX - r.bottom : 0
+    if (dx || dy) el.style.translate = `${dx}px ${dy}px`
+  }, [tip, text])
 
   function track(e: React.MouseEvent<HTMLSpanElement>): TipState {
     const el = e.currentTarget
@@ -66,6 +82,7 @@ export function HoverTooltip({ text, children, className }: HoverTooltipProps): 
       {tip &&
         createPortal(
           <div
+            ref={box}
             data-testid="hover-tooltip"
             style={{
               position: 'fixed',

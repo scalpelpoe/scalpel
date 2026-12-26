@@ -6,7 +6,7 @@
 //
 // Run via: node scripts/build-internal-assets.mjs
 
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
@@ -38,8 +38,14 @@ await build({
   // unified bundle. Without this, esbuild would inline a second React copy
   // into sdk.js and createRoot's hook dispatcher (set by the renderer's
   // React instance) would not match the SDK's React.useState references.
-  external: ['react', 'react-dom/client', 'react/jsx-runtime'],
+  external: ['react', 'react-dom', 'react-dom/client', 'react/jsx-runtime'],
 })
+
+// A bundled CJS dependency that requires an external leaves a stub that throws
+// as soon as the SDK loads, which crashes every plugin. Fail here instead.
+if (readFileSync(join(outDir, 'sdk.js'), 'utf8').includes('Dynamic require of')) {
+  throw new Error('sdk.js contains a dynamic require stub: externalize the CommonJS package that requires React')
+}
 
 // React + react-dom/client + react/jsx-runtime are CommonJS. Esbuild's CJS-to-ESM
 // converter emits a single `default` export for these, which breaks plugin

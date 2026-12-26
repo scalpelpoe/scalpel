@@ -478,6 +478,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
       <div className={settings.stashScrollEnabled ? 'grid grid-cols-2 gap-x-2 gap-y-[10px]' : ''}>
         <SettingToggleBox
           label={m.settings_mac_stash_scroll()}
+          hint={m.settings_mac_stash_scroll_hint()}
           checked={settings.stashScrollEnabled ?? false}
           onChange={(val) => update('stashScrollEnabled', val)}
         />
@@ -496,6 +497,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
           <div className={settings.wheelClickEnabled ? 'grid grid-cols-2 gap-x-2 gap-y-[10px]' : ''}>
             <SettingToggleBox
               label={m.settings_mac_wheel_click()}
+              hint={m.settings_mac_wheel_click_hint()}
               checked={settings.wheelClickEnabled ?? false}
               onChange={(val) => update('wheelClickEnabled', val)}
             />
@@ -508,7 +510,6 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
               />
             )}
           </div>
-          <p className="text-[11px] text-text-dim mt-1">{m.settings_mac_wheel_click_hint()}</p>
         </div>
       )}
     </>
