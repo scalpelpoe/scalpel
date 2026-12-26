@@ -282,14 +282,23 @@ export class KWinSession {
     this.scriptDir = null
   }
 
-  private scriptNameFile(): string {
-    return join(this.options.env?.XDG_RUNTIME_DIR ?? tmpdir(), SCRIPT_NAME_FILE)
+  private runtimeDir(): string | undefined {
+    return (this.options.env ?? process.env).XDG_RUNTIME_DIR || undefined
+  }
+
+  /** Only inside the per-user runtime dir: a fixed name in the shared temp dir
+   *  could be read or planted by another user. */
+  private scriptNameFile(): string | null {
+    const runtime = this.runtimeDir()
+    return runtime ? join(runtime, SCRIPT_NAME_FILE) : null
   }
 
   /** The previous run writes its unique name here so a crash can be cleaned. */
   private previousScriptNames(): string[] {
+    const file = this.scriptNameFile()
+    if (!file) return []
     try {
-      const previous = readFileSync(this.scriptNameFile(), 'utf8').trim()
+      const previous = readFileSync(file, 'utf8').trim()
       return previous ? [previous] : []
     } catch {
       return []
@@ -297,8 +306,10 @@ export class KWinSession {
   }
 
   private rememberScriptName(): void {
+    const file = this.scriptNameFile()
+    if (!file) return
     try {
-      writeFileSync(this.scriptNameFile(), this.scriptName, { mode: 0o600 })
+      writeFileSync(file, this.scriptName, { mode: 0o600 })
     } catch {
       // Cleanup is best-effort; a stale script is still unloaded by its name.
     }
@@ -404,8 +415,7 @@ export class KWinSession {
     this.rememberScriptName()
     this.removeScriptDir()
 
-    const runtime = this.options.env?.XDG_RUNTIME_DIR ?? tmpdir()
-    const dir = mkdtempSync(join(runtime, 'scalpel-kwin-'))
+    const dir = mkdtempSync(join(this.runtimeDir() ?? tmpdir(), 'scalpel-kwin-'))
     this.scriptDir = dir
     const file = join(dir, 'tracker.js')
     writeFileSync(file, script(), { mode: 0o600 })

@@ -1,10 +1,21 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+const mock = vi.hoisted(() => ({ once: vi.fn(), start: vi.fn(), stop: vi.fn() }))
+
+vi.mock('electron', () => ({ app: { once: mock.once } }))
+vi.mock('./session', () => ({
+  KWinSession: class {
+    start = mock.start
+    stop = mock.stop
+  },
+}))
+
 import {
   __resetWaylandFocusCacheForTests,
   currentRecentWindowHints,
   currentWaylandGameFocus,
 } from '@platform/linux/common/wayland/focus-cache'
-import { publishKWinFocus } from './focus'
+import { __resetKWinFocusTrackingForTests, publishKWinFocus, startKWinFocusTracking } from './focus'
 import type { KWinSnapshot, KWinWindow } from './session'
 
 const window = (overrides: Partial<KWinWindow> = {}): KWinWindow => ({
@@ -27,7 +38,10 @@ const snapshot = (active: string | null, windows: KWinWindow[]): KWinSnapshot =>
   pointer: null,
 })
 
-afterEach(() => __resetWaylandFocusCacheForTests())
+afterEach(() => {
+  __resetWaylandFocusCacheForTests()
+  __resetKWinFocusTrackingForTests()
+})
 
 describe('publishKWinFocus', () => {
   it('publishes a game window with its full identity', () => {
@@ -66,5 +80,17 @@ describe('publishKWinFocus', () => {
     publishKWinFocus(snapshot('game', [window()]))
     publishKWinFocus(snapshot(null, [window()]))
     expect(currentWaylandGameFocus()).toBeNull()
+  })
+})
+
+describe('startKWinFocusTracking', () => {
+  it('unloads the KWin script on quit', () => {
+    startKWinFocusTracking()
+    startKWinFocusTracking()
+    expect(mock.start).toHaveBeenCalledOnce()
+    expect(mock.once).toHaveBeenCalledExactlyOnceWith('will-quit', expect.any(Function))
+
+    mock.once.mock.calls[0][1]()
+    expect(mock.stop).toHaveBeenCalledOnce()
   })
 })

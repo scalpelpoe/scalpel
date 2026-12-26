@@ -1,3 +1,4 @@
+import { app } from 'electron'
 import {
   publishCompositorFocus,
   publishRecentWindow,
@@ -46,6 +47,11 @@ export function startKWinFocusTracking(): void {
   setCompositorFocusSource(true)
   watcher = new KWinSession({ onSnapshot: publishKWinFocus })
   watcher.start()
+  // The script runs inside KWin and would keep reporting after Scalpel exits.
+  app.once('will-quit', () => {
+    watcher?.stop()
+    watcher = null
+  })
 }
 
 /** @internal Test-only reset. */
