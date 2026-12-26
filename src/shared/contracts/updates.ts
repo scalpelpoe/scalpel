@@ -1,3 +1,18 @@
+export interface UpdateState {
+  updateVersion: string | null
+  updateProgress: number | null
+  requiresInstaller: boolean
+  updateReady: boolean
+  installing: boolean
+  brickedRelease: { version: string; message: string | null } | null
+}
+
+export interface UpdateOverlayState {
+  view: string
+  overlayData: unknown
+  priceCheckData: unknown
+}
+
 /** Only used for release advisories and the one-time handoff from Electron 32. */
 export interface InstallManifest {
   version: string
