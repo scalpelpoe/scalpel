@@ -317,6 +317,7 @@
   "banner_downloading": "Downloading v{version}... {progress}%",
   "banner_update_linux_manual": "Replace your AppImage manually, or update through your package manager.",
   "banner_update_mac_manual": "Download the new version and replace Scalpel in your Applications folder.",
+  "banner_update_windows_manual": "Close Scalpel and run Scalpel-Setup.exe, or extract the portable ZIP into a new folder.",
   "banner_view_release": "View release",
   "banner_update_available": "Scalpel Update Available (v{version})",
   "banner_updated_to": "Updated to v{version}",

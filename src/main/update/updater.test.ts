@@ -15,7 +15,7 @@ const HANDLERS = vi.hoisted(() => new Map<string, (...args: unknown[]) => unknow
 const SPAWN = vi.hoisted(() => vi.fn(() => ({ unref: vi.fn() })))
 const APP_EXIT = vi.hoisted(() => vi.fn())
 
-vi.mock('node:child_process', () => ({ spawn: SPAWN, execSync: vi.fn() }))
+vi.mock('node:child_process', () => ({ spawn: SPAWN, execFileSync: vi.fn() }))
 vi.mock('electron', () => ({
   app: {
     getPath: vi.fn(() => MOCK_USER_DATA),
@@ -31,7 +31,7 @@ vi.mock('electron', () => ({
 vi.mock('../diagnostics', () => ({ recordMainBreadcrumb: vi.fn(), registerDiagnosticProvider: vi.fn() }))
 vi.mock('../hotkeys', () => ({ stopHotkeyListener: vi.fn() }))
 
-import { initUpdater } from './updater'
+import { initUpdater, setUpdateChannel } from './updater'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -43,6 +43,12 @@ const STAGING = join(MOCK_USER_DATA, 'update-staging')
 const RESOURCES = join(MOCK_USER_DATA, 'resources')
 const BAT_PATH = join(MOCK_USER_DATA, 'apply-update.bat')
 const NATIVE = { 'electron-overlay-window': '4.1.0', 'uiohook-napi': '1.5.4' }
+const ASSETS = [
+  { name: 'manifest.json', browser_download_url: 'legacy' },
+  { name: 'manifest-v2.json', browser_download_url: 'current' },
+  { name: 'app.asar', browser_download_url: 'app' },
+  { name: 'app.asar.unpacked.zip', browser_download_url: 'native' },
+]
 
 /** Executables that allocate their own visible console when launched from the detached,
  *  console-less cmd the applier runs in. This list is the whole of #543. */
@@ -58,7 +64,10 @@ function stage({ installedNative = NATIVE }: { installedNative?: Record<string, 
   mkdirSync(join(STAGING, 'app.asar.unpacked'), { recursive: true })
   mkdirSync(join(RESOURCES, 'app.asar.unpacked'), { recursive: true })
   writeFileSync(join(STAGING, 'app.asar.new'), 'asar bytes')
-  writeFileSync(join(STAGING, 'manifest.pending.json'), JSON.stringify({ version: '1.0.2-rc5', nativeModules: NATIVE }))
+  writeFileSync(
+    join(STAGING, 'manifest.pending.json'),
+    JSON.stringify({ version: '1.0.2-rc5', electronVersion: process.versions.electron, nativeModules: NATIVE }),
+  )
   writeFileSync(
     join(MOCK_USER_DATA, 'install-manifest.json'),
     JSON.stringify({ version: '1.0.2-rc4', nativeModules: installedNative }),
@@ -90,6 +99,13 @@ describe('install-update', () => {
     expect(options.detached).toBe(true)
     expect(options.stdio).toBe('ignore')
     expect(options.windowsHide).toBe(true)
+  })
+
+  it('ignores a staged ASAR from a different Electron runtime after reinstalling', () => {
+    writeFileSync(join(STAGING, 'manifest.pending.json'), JSON.stringify({ electronVersion: '32.3.3' }))
+    HANDLERS.get('install-update')?.()
+    expect(SPAWN).not.toHaveBeenCalled()
+    expect(APP_EXIT).not.toHaveBeenCalled()
   })
 
   it('uses only cmd built-ins, so nothing flashes a console', () => {
@@ -134,6 +150,62 @@ describe('install-update', () => {
   })
 })
 
+it('offers the Windows installer for the selected channel and ignores a late stable check', async () => {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+  vi.useFakeTimers()
+  stage()
+  const stable = Promise.withResolvers<Response>()
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ tag_name: 'v1.1.1', assets: ASSETS }))
+    .mockReturnValueOnce(stable.promise)
+    .mockResolvedValueOnce(Response.json([{ tag_name: 'v1.2.0-rc1', assets: ASSETS }]))
+    .mockResolvedValueOnce(Response.json({ version: '1.2.0-rc1', electronVersion: '45.8.2', nativeModules: NATIVE }))
+  vi.stubGlobal('fetch', fetchMock)
+  initUpdater([], MOCK_USER_DATA, 'stable')
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(fetchMock.mock.calls[1][0]).toBe('current')
+  setUpdateChannel('beta')
+  await vi.advanceTimersByTimeAsync(0)
+  stable.resolve(Response.json({ version: '1.1.1', electronVersion: '45.8.2', nativeModules: NATIVE }))
+  await vi.advanceTimersByTimeAsync(0)
+  expect(HANDLERS.get('get-update-state')?.()).toMatchObject({
+    updateVersion: '1.2.0-rc1',
+    requiresInstaller: true,
+    brickedRelease: null,
+  })
+  await HANDLERS.get('download-update')?.()
+  expect(fetchMock).toHaveBeenCalledTimes(4)
+  fetchMock.mockResolvedValueOnce(Response.json([]))
+  setUpdateChannel('experimental')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(HANDLERS.get('get-update-state')?.()).toMatchObject({ updateVersion: null, requiresInstaller: false })
+})
+
+it.each(['archive', 'checksum'])('skips an incomplete Windows release missing the native %s', async (missing) => {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+  vi.useFakeTimers()
+  stage()
+  const assets = ASSETS.filter((a) => missing !== 'archive' || a.name !== 'app.asar.unpacked.zip')
+  const remote = {
+    version: '1.1.1',
+    electronVersion: process.versions.electron,
+    nativeModules: NATIVE,
+    asarSha512: 'asar-hash',
+    unpackedSha512: missing === 'checksum' ? undefined : 'native-hash',
+  }
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ tag_name: 'v1.1.1', assets }))
+    .mockResolvedValueOnce(Response.json(remote))
+  vi.stubGlobal('fetch', fetchMock)
+  initUpdater([], MOCK_USER_DATA, 'stable')
+  await vi.advanceTimersByTimeAsync(5000)
+  await HANDLERS.get('download-update')?.()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(HANDLERS.get('get-update-state')?.()).toMatchObject({ updateVersion: null, updateReady: false })
+})
+
 describe('Linux manual updates', () => {
   beforeEach(() => {
     vi.spyOn(process, 'platform', 'get').mockReturnValue('linux')
@@ -165,6 +237,7 @@ describe('Linux manual updates', () => {
           tag_name: 'v1.0.2-rc5',
           assets: [
             { name: 'manifest.json', browser_download_url: 'https://example.com/manifest.json' },
+            { name: 'manifest-v2.json', browser_download_url: 'https://example.com/manifest-v2.json' },
             { name: 'app.asar', browser_download_url: 'https://example.com/app.asar' },
           ],
         }),
@@ -200,7 +273,7 @@ describe.each(['stable', 'beta', 'experimental'])('%s update version ordering', 
     vi.mocked(app.getVersion).mockReturnValue(running)
     const release = {
       tag_name: `v${remoteVersion}`,
-      assets: [{ name: 'manifest.json', browser_download_url: 'https://example.com/manifest.json' }],
+      assets: ASSETS,
     }
     vi.stubGlobal(
       'fetch',
@@ -212,6 +285,8 @@ describe.each(['stable', 'beta', 'experimental'])('%s update version ordering', 
           json: async () => ({
             version: remoteVersion,
             electronVersion: process.versions.electron,
+            asarSha512: 'asar-hash',
+            unpackedSha512: 'native-hash',
             nativeModules: NATIVE,
           }),
         }),

@@ -857,12 +857,14 @@ const api = {
   installUpdate: (): Promise<void> => ipcRenderer.invoke('install-update'),
   getUpdateState: (): Promise<{
     updateVersion: string | null
+    requiresInstaller: boolean
     updateReady: boolean
     brickedRelease: { version: string; message: string | null } | null
   }> => ipcRenderer.invoke('get-update-state'),
   saveOverlayState: (state: Record<string, unknown>): void => ipcRenderer.send('save-overlay-state', state),
-  onUpdateAvailable: (cb: (version: string) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, version: string): void => cb(version)
+  onUpdateAvailable: (cb: (version: string, requiresInstaller: boolean) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, version: string, requiresInstaller = false): void =>
+      cb(version, requiresInstaller)
     ipcRenderer.on('update-available', handler)
     return () => ipcRenderer.removeListener('update-available', handler)
   },
@@ -900,7 +902,8 @@ const api = {
   // Clipboard (system, not whiteboard-specific). Image reads go through main
   // because `navigator.clipboard.read()` in the renderer needs a permission
   // grant Scalpel doesn't issue.
-  clipboardReadImage: (): Promise<{ src: string } | null> => ipcRenderer.invoke('clipboard:read-image'),
+  clipboardReadImage: (lastWrittenText: string | null): Promise<{ src: string } | null> =>
+    ipcRenderer.invoke('clipboard:read-image', lastWrittenText),
 
   // Whiteboard
   whiteboard: {

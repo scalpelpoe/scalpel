@@ -30,30 +30,11 @@ export function ItemChip({ name, itemClass, onClick, title }: ItemChipProps): JS
   return (
     <span
       onClick={onClick}
-      className="text-white inline-flex items-center rounded text-[11px] leading-none transition-[background] duration-100 relative overflow-hidden"
+      className="item-chip text-white inline-flex items-center rounded text-[11px] leading-none transition-[background] duration-100 relative overflow-hidden"
+      data-clickable={onClick ? '' : undefined}
       style={{
-        cursor: onClick ? 'pointer' : 'default',
         gap: isDivCard ? 6 : 4,
-        background: 'rgba(40, 60, 90, 0.6)',
         padding: isDivCard ? '0 8px 0 0' : '3px 8px',
-      }}
-      onMouseEnter={(e) => {
-        if (!onClick) return
-        e.currentTarget.style.background = 'rgba(45, 70, 105, 0.7)'
-        const glow = e.currentTarget.querySelector('.chip-glow') as HTMLElement | null
-        if (glow) {
-          glow.style.opacity = '0.6'
-          glow.style.transform = 'translateY(-50%) scale(1.15)'
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!onClick) return
-        e.currentTarget.style.background = 'rgba(40, 60, 90, 0.6)'
-        const glow = e.currentTarget.querySelector('.chip-glow') as HTMLElement | null
-        if (glow) {
-          glow.style.opacity = '0.45'
-          glow.style.transform = 'translateY(-50%) scale(1)'
-        }
       }}
       title={title}
     >
@@ -61,11 +42,7 @@ export function ItemChip({ name, itemClass, onClick, title }: ItemChipProps): JS
         <img
           src={icon.url}
           alt=""
-          className="chip-glow absolute -left-3 top-1/2 -translate-y-1/2 w-20 h-20 object-contain pointer-events-none transition-[opacity,transform] duration-200"
-          style={{
-            filter: 'blur(14px) saturate(3)',
-            opacity: 0.45,
-          }}
+          className="chip-glow absolute -left-3 top-1/2 w-20 h-20 object-contain pointer-events-none transition-[opacity,scale] duration-200"
         />
       )}
       {icon &&

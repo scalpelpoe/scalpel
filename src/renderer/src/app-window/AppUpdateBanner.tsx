@@ -9,6 +9,7 @@ import { BrickedReleaseBanner, JustUpdatedBanner, UpdateAvailableBanner } from '
  */
 export function AppUpdateBanner({ platform }: { platform: NodePlatform }): JSX.Element | null {
   const [updateVersion, setUpdateVersion] = useState<string | null>(null)
+  const [requiresInstaller, setRequiresInstaller] = useState(false)
   const [updateProgress, setUpdateProgress] = useState<number | null>(null)
   const [updateReady, setUpdateReady] = useState(false)
   const [justUpdated, setJustUpdated] = useState<string | null>(null)
@@ -20,17 +21,23 @@ export function AppUpdateBanner({ platform }: { platform: NodePlatform }): JSX.E
     // Pull current state on mount so a late-opening window still sees what's already fired.
     window.api.getUpdateState().then((s) => {
       setUpdateVersion(s.updateVersion)
+      setRequiresInstaller(s.requiresInstaller)
       setUpdateReady(s.updateReady)
       setBrickedRelease(s.brickedRelease)
     })
     const unsubs = [
-      window.api.onUpdateAvailable((v) => setUpdateVersion(v)),
+      window.api.onUpdateAvailable((version, installer) => {
+        setUpdateVersion(version)
+        setRequiresInstaller(installer)
+      }),
       window.api.onUpdateDownloadProgress((p) => setUpdateProgress(p)),
       window.api.onUpdateDownloaded(() => {
         setUpdateProgress(null)
         setUpdateReady(true)
       }),
       window.api.onUpdateRescinded(() => {
+        setBrickedRelease(null)
+        setRequiresInstaller(false)
         setUpdateVersion(null)
         setUpdateProgress(null)
         setUpdateReady(false)
@@ -58,6 +65,7 @@ export function AppUpdateBanner({ platform }: { platform: NodePlatform }): JSX.E
         <UpdateAvailableBanner
           platform={platform}
           version={updateVersion}
+          requiresInstaller={requiresInstaller}
           progress={updateProgress}
           ready={updateReady}
           onDownload={() => {

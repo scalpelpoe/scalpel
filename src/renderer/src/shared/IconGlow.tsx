@@ -48,14 +48,15 @@ export function IconGlow({
         alt=""
         aria-hidden="true"
         draggable={false}
-        className="icon-glow-blur absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
+        className="icon-glow-blur absolute left-1/2 top-1/2 pointer-events-none"
         style={{
+          translate: '-50% -50%',
           width: gw,
           height: gh,
           objectFit,
           filter: `blur(${blur}px) saturate(${saturate})`,
           opacity,
-          transition: 'opacity 500ms, transform 500ms',
+          transition: 'opacity 500ms, scale 500ms',
         }}
       />
       <img

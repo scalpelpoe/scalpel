@@ -212,8 +212,24 @@ asar
       brickedMessage,
     }
 
-    const manifestPath = path.join(versionDir, 'manifest.json')
+    const manifestPath = path.join(versionDir, 'manifest-v2.json')
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+
+    // Electron 32 clients only read manifest.json. Their updater shows the
+    // advisory before comparing versions. Never offer them an installable
+    // version, even if they skip the first release on Electron 45.
+    const legacy = {
+      version: '0.0.0',
+      nativeModules: {},
+      brickedReleases: ['>=0.0.0'],
+      // The old Download button is hard-coded to /releases/latest (stable).
+      brickedMessage:
+        (version.includes('-')
+          ? `For v${version}, select that tag on GitHub Releases. Download opens the stable release. `
+          : 'This update needs a full download. ') +
+        'On Windows, close Scalpel and run Scalpel-Setup.exe or extract the portable ZIP into a new folder. On Linux or macOS, update your package as usual.',
+    }
+    fs.writeFileSync(path.join(versionDir, 'manifest.json'), JSON.stringify(legacy, null, 2))
 
     // Clean up staging
     fs.rmSync(tempAppDir, { recursive: true })

@@ -115,10 +115,21 @@ beforeEach(async () => {
 // used to each save/restore independently, so the second one would snapshot the
 // first one's scratch value and put it back last (#562).
 describe('clipboard borrows', () => {
-  it('restores the user clipboard after a single borrow', async () => {
+  it('waits for a pending restore before the next borrow reads the clipboard', async () => {
     const release = await snapshotClipboard()
     clipboardMock.writeText('SCRATCH')
-    await release()
+    const write = Promise.withResolvers<void>()
+    clipboardMock.writeText.mockImplementationOnce(async (text) => {
+      await write.promise
+      clip.text = text
+    })
+    const restoring = release()
+    const next = snapshotClipboard()
+    write.resolve()
+    await restoring
+    const releaseNext = await next
+    clipboardMock.writeText('SECOND SCRATCH')
+    await releaseNext()
     expect(clip.text).toBe('USER-COPIED-TEXT')
   })
 

@@ -54,6 +54,8 @@ jobs:
         run: npm run build
       - name: Pack ASAR
         run: node scripts/pack-asar.js
+      - name: Check legacy and current update manifests
+        run: node scripts/check-update-manifests.mjs
       - name: Build installer (no publish - we handle that separately)
         run: npx electron-builder --win --x64 --publish never
       - name: Upload build for publishing
@@ -67,6 +69,7 @@ jobs:
             dist/v*/app.asar
             dist/v*/app.asar.unpacked.zip
             dist/v*/manifest.json
+            dist/v*/manifest-v2.json
             dist/Scalpel-Setup.exe
             dist/Scalpel-Portable.zip
   publish-win:
@@ -88,6 +91,7 @@ jobs:
             dist/v*/app.asar
             dist/v*/app.asar.unpacked.zip
             dist/v*/manifest.json
+            dist/v*/manifest-v2.json
             dist/Scalpel-Setup.exe
             dist/Scalpel-Portable.zip
   release-linux:

@@ -5,12 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Mock electron before importing the module under test so the ipcMain.handle
 // call at register-time finds a stub instead of crashing.
-vi.mock('electron', () => ({
-  clipboard: { read: vi.fn(async () => []) },
-  ipcMain: { handle: vi.fn() },
-}))
+vi.mock('electron', () => ({ ipcMain: { handle: vi.fn() } }))
+const read = vi.hoisted(() => vi.fn())
+vi.mock('@scalpel/platform', () => ({ platform: () => ({ clipboard: { read } }) }))
 
-import { __fetchHttpImage, __parseCfHdrop, __readImageFromFilePathForTests } from './clipboard'
+import { __fetchHttpImage, __parseCfHdrop, __readClipboardImage, __readImageFromFilePathForTests } from './clipboard'
 
 let tmp: string
 
@@ -133,32 +132,67 @@ describe('fetchHttpImage', () => {
     vi.unstubAllGlobals()
   })
 
-  it('inlines a PNG fetched over https', async () => {
+  it('inlines a copied image address from plain text, ignoring surrounding whitespace', async () => {
     stubFetch(() => imageResponse('image/png', new Uint8Array([0x89, 0x50, 0x4e, 0x47])))
-    const result = await __fetchHttpImage('https://example.com/x.png')
+    read.mockResolvedValueOnce([
+      { types: ['text/plain'], getType: async () => new Blob([' https://example.com/x.png\n']) },
+    ])
+    const result = await __readClipboardImage()
+    expect(fetch).toHaveBeenCalledWith('https://example.com/x.png', {
+      redirect: 'error',
+      signal: expect.any(AbortSignal),
+    })
     expect(result?.src.startsWith('data:image/png;base64,')).toBe(true)
   })
 
-  it('rejects non-http(s) URLs', async () => {
+  it('preserves whiteboard selections containing an image URL while still preferring a bitmap', async () => {
+    const url = 'https://example.com/x.png'
+    const plain = { types: ['text/plain'], getType: async () => new Blob([url]) }
+    stubFetch(() => imageResponse('image/png', new Uint8Array([0])))
+    read.mockResolvedValueOnce([plain])
+    expect(await __readClipboardImage(url)).toBeNull()
+    read.mockResolvedValueOnce([plain, { types: ['image/png'], getType: async () => new Blob(['bitmap']) }])
+    expect((await __readClipboardImage(url))?.src).toMatch(/^data:image\/png/)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('rejects non-image links, non-http(s) URLs and multi-line notes before fetching', async () => {
     stubFetch(() => imageResponse('image/png', new Uint8Array([0])))
     expect(await __fetchHttpImage('ftp://example.com/x.png')).toBeNull()
     expect(await __fetchHttpImage('data:image/png;base64,abc')).toBeNull()
     expect(await __fetchHttpImage('file:///etc/passwd')).toBeNull()
+    expect(await __fetchHttpImage('https://example.com/x.png\nmore text')).toBeNull()
+    expect(await __fetchHttpImage('https://example.com/guide?file=x.png')).toBeNull()
+    expect(await __fetchHttpImage('https://user@example.com/x.png')).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('rejects non-image content types', async () => {
     stubFetch(() => new Response('not an image', { status: 200, headers: { 'content-type': 'text/html' } }))
-    expect(await __fetchHttpImage('https://example.com/x')).toBeNull()
+    expect(await __fetchHttpImage('https://example.com/x.png')).toBeNull()
   })
 
   it('rejects SVG (script-execution surface)', async () => {
     stubFetch(() => imageResponse('image/svg+xml', new Uint8Array([0x3c, 0x73, 0x76, 0x67])))
-    expect(await __fetchHttpImage('https://example.com/x.svg')).toBeNull()
+    expect(await __fetchHttpImage('https://example.com/x.png')).toBeNull()
   })
 
   it('rejects when content-length declares > size cap', async () => {
     stubFetch(() => imageResponse('image/png', new Uint8Array([0x89]), 100 * 1024 * 1024))
     expect(await __fetchHttpImage('https://example.com/big.png')).toBeNull()
+  })
+
+  it('stops reading an oversized image even without a content-length', async () => {
+    const chunk = new Uint8Array(1024 * 1024)
+    const cancel = vi.fn()
+    stubFetch(
+      () =>
+        new Response(new ReadableStream({ pull: (controller) => controller.enqueue(chunk), cancel }), {
+          headers: { 'content-type': 'image/png' },
+        }),
+    )
+    expect(await __fetchHttpImage('https://example.com/big.PNG?version=1')).toBeNull()
+    expect(cancel).toHaveBeenCalledOnce()
   })
 
   it('rejects non-2xx responses', async () => {

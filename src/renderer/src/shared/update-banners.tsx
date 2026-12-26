@@ -6,6 +6,7 @@ import { m } from '@shared/paraglide/messages.js'
 export function UpdateAvailableBanner({
   version,
   platform,
+  requiresInstaller,
   progress,
   ready,
   onDownload,
@@ -13,17 +14,23 @@ export function UpdateAvailableBanner({
 }: {
   version: string
   platform?: NodePlatform
+  requiresInstaller?: boolean
   progress: number | null
   ready: boolean
   onDownload: () => void
   onRestart: () => void
 }): JSX.Element {
-  if (platform === 'linux' || platform === 'darwin') {
+  if (requiresInstaller || platform === 'linux' || platform === 'darwin') {
+    const instructions = requiresInstaller
+      ? m.banner_update_windows_manual()
+      : platform === 'darwin'
+        ? m.banner_update_mac_manual()
+        : m.banner_update_linux_manual()
     return (
       <div className="flex items-center justify-between gap-3 px-3.5 py-2 text-[11px] shrink-0 bg-[rgba(255,183,77,0.24)]">
         <div className="text-text">
           <div className="font-semibold">{m.banner_update_available({ version })}</div>
-          <div>{platform === 'darwin' ? m.banner_update_mac_manual() : m.banner_update_linux_manual()}</div>
+          <div>{instructions}</div>
         </div>
         <button
           onClick={() => window.api.openExternal(`${GITHUB_REPO_URL}/releases/tag/v${encodeURIComponent(version)}`)}

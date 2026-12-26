@@ -21,9 +21,7 @@ const IMAGE_EXTENSIONS_TO_MIME: Record<string, string> = {
   '.bmp': 'image/bmp',
 }
 
-/** Text-based clipboard formats that carry URLs. macOS uses the UTI
- *  `public.file-url` (file:// only); Linux and most browsers use the W3C
- *  `text/uri-list` which can hold file or http(s) URLs. */
+/** Electron 45 exposes file references via text/uri-list and macOS's public.file-url. */
 const URL_FORMATS = ['text/uri-list', 'electron application/osclipboard;format="public.file-url"'] as const
 
 /** Image MIME types we accept from a fetched HTTP(S) image. SVG is excluded
@@ -62,10 +60,7 @@ export function __parseCfHdrop(buf: Buffer): string[] {
   return paths
 }
 
-/** Read every URL-shaped string currently on the clipboard via the text-based
- *  URL formats. Doesn't try to interpret them - just splits per the
- *  text/uri-list spec. Lets downstream callers pick file:// vs http(s):/
- *  paths. */
+/** Split the file URI list, ignoring empty lines and comments. */
 async function readClipboardUrls(items: ClipboardItem[]): Promise<string[]> {
   for (const fmt of URL_FORMATS) {
     const item = items.find((entry) => entry.types.includes(fmt))
@@ -164,29 +159,40 @@ function readImageFromFilePath(path: string): { src: string } | null {
 
 /** Fetch an http(s) image URL and inline it as a data URL. Used when the
  *  user pastes a "Copy image address" / "Copy image link" payload from a
- *  browser. Restricts to known raster MIME types and the same size cap as
- *  local file reads. */
+ *  browser. Plain text also includes ordinary links, so only try direct
+ *  raster image addresses and fall back to text on failure. */
 export async function __fetchHttpImage(url: string): Promise<{ src: string } | null> {
-  if (!/^https?:\/\//i.test(url)) return null
-  let res: Response
+  if (!/^https?:\/\/\S+$/i.test(url)) return null
+  const parsed = URL.parse(url)
+  if (!parsed || parsed.username || parsed.password) return null
+  if (!Object.hasOwn(IMAGE_EXTENSIONS_TO_MIME, extname(parsed.pathname).toLowerCase())) return null
+
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   try {
-    res = await fetch(url, { redirect: 'follow' })
+    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10_000) })
+    if (!res.body) return null
+    reader = res.body.getReader()
+    const mime = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+    if (!res.ok || !HTTP_IMAGE_MIMES.has(mime)) return null
+    if (Number(res.headers.get('content-length')) > MAX_IMAGE_FILE_BYTES) return null
+
+    // The header can be missing or describe the compressed response.
+    const chunks: Uint8Array[] = []
+    let size = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > MAX_IMAGE_FILE_BYTES) return null
+      chunks.push(value)
+    }
+    if (!size) return null
+    return { src: `data:${mime};base64,${Buffer.concat(chunks).toString('base64')}` }
   } catch {
     return null
+  } finally {
+    await reader?.cancel().catch(() => {})
   }
-  if (!res.ok) return null
-  const ct = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
-  if (!HTTP_IMAGE_MIMES.has(ct)) return null
-  const declared = res.headers.get('content-length')
-  if (declared && Number(declared) > MAX_IMAGE_FILE_BYTES) return null
-  let buf: Buffer
-  try {
-    buf = Buffer.from(await res.arrayBuffer())
-  } catch {
-    return null
-  }
-  if (buf.length > MAX_IMAGE_FILE_BYTES) return null
-  return { src: `data:${ct};base64,${buf.toString('base64')}` }
 }
 
 /** Read the system clipboard's image content via Electron's main-process API,
@@ -203,7 +209,7 @@ export async function __fetchHttpImage(url: string): Promise<{ src: string } | n
  *       link" from a browser). The URL is fetched and inlined.
  *
  *  Returns null when no source yields an image. */
-export async function __readClipboardImage(): Promise<{ src: string } | null> {
+export async function __readClipboardImage(lastWrittenText?: string | null): Promise<{ src: string } | null> {
   const items = await platform().clipboard.read()
   for (const mime of HTTP_IMAGE_MIMES) {
     const item = items.find((entry) => entry.types.includes(mime))
@@ -219,13 +225,16 @@ export async function __readClipboardImage(): Promise<{ src: string } | null> {
     const fromFile = readImageFromFilePath(path)
     if (fromFile) return fromFile
   }
-  for (const url of urls) {
-    const fromHttp = await __fetchHttpImage(url)
-    if (fromHttp) return fromHttp
-  }
-  return null
+  // A copied whiteboard selection may contain shapes alongside a single
+  // URL. Let the renderer restore it from memory without a network request.
+  const plain = items.find((item) => item.types.includes('text/plain'))
+  if (!plain) return null
+  const text = await (await plain.getType('text/plain')).text()
+  return text === lastWrittenText ? null : __fetchHttpImage(text.trim())
 }
 
 export function register(): void {
-  ipcMain.handle('clipboard:read-image', () => __readClipboardImage())
+  ipcMain.handle('clipboard:read-image', (_event, lastWrittenText: string | null) =>
+    __readClipboardImage(lastWrittenText),
+  )
 }

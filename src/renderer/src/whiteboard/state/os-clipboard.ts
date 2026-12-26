@@ -63,7 +63,7 @@ export async function readOsClipboardForPaste(): Promise<OsClipboardRead> {
   // Image first - if the clipboard has an image, that's almost certainly
   // what the user wants to paste.
   try {
-    const img = await window.api.clipboardReadImage()
+    const img = await window.api.clipboardReadImage(lastWrittenText)
     if (img !== null) {
       return { kind: 'external-image', src: img.src }
     }

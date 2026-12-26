@@ -1,5 +1,43 @@
 @import './styles.css';
 @config '../../../tailwind.config.js';
+@source '../../plugin-sdk/src/components';
+
+/* Plugins can ship Tailwind 3 utilities without preflight. Their composed
+   transforms, rings and filters need all inputs defined, even the empty ones. */
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-rotate: 0;
+    --tw-skew-x: 0;
+    --tw-skew-y: 0;
+    --tw-scale-x: 1;
+    --tw-scale-y: 1;
+    --tw-ring-inset: ;
+    --tw-ring-color: rgb(59 130 246 / 0.5);
+    --tw-blur: ;
+    --tw-brightness: ;
+    --tw-contrast: ;
+    --tw-grayscale: ;
+    --tw-hue-rotate: ;
+    --tw-invert: ;
+    --tw-saturate: ;
+    --tw-sepia: ;
+    --tw-drop-shadow: ;
+    --tw-backdrop-blur: ;
+    --tw-backdrop-brightness: ;
+    --tw-backdrop-contrast: ;
+    --tw-backdrop-grayscale: ;
+    --tw-backdrop-hue-rotate: ;
+    --tw-backdrop-invert: ;
+    --tw-backdrop-opacity: ;
+    --tw-backdrop-saturate: ;
+    --tw-backdrop-sepia: ;
+  }
+}
 
 /* The toolbar is centered. Move the collapsed pill's right edge to a
    height-relative gap from the screen edge to match the game's HUD. */
@@ -40,6 +78,29 @@
   }
 }
 
+.item-chip {
+  cursor: default;
+  background: rgba(40, 60, 90, 0.6);
+}
+.item-chip[data-clickable] {
+  cursor: pointer;
+}
+.item-chip[data-clickable]:hover {
+  background: rgba(45, 70, 105, 0.7);
+}
+.item-chip .chip-glow {
+  translate: 0 -50%;
+  filter: blur(14px) saturate(3);
+  opacity: 0.45;
+}
+.item-chip[data-clickable]:hover .chip-glow {
+  opacity: 0.6;
+  scale: 1.15;
+}
+
+button.game-card[aria-pressed='true'] {
+  background: transparent;
+}
 .game-card[aria-pressed='false'] img {
   filter: grayscale(100%) brightness(0.65);
   opacity: 0.85;
