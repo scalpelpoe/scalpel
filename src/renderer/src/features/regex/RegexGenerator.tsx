@@ -631,12 +631,12 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }:
               </span>
             </InfoChip>
             {poeVersion === 2 && (
-              <InfoChip size="sm" className="!px-[6px]">
+              <InfoChip className="!px-[6px]">
                 <button
                   type="button"
                   onClick={() => setRegexLangOverride(regexLang === 'tr' ? 'en' : 'tr')}
                   title={m.regex_lang_toggle_title()}
-                  className="text-[9px] font-bold uppercase tracking-wider border-none bg-transparent cursor-pointer p-0 text-accent"
+                  className="text-[11px] font-bold uppercase tracking-wider border-none bg-transparent cursor-pointer p-0 text-accent"
                 >
                   {regexLang.toUpperCase()}
                 </button>
@@ -644,7 +644,7 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }:
             )}
           </div>
           <div className="flex justify-center">
-            <InfoChip size="sm">
+            <InfoChip>
               {(() => {
                 const url = poeVersion === 2 ? POE2_RE_URL : POE_RE_URL
                 const label = poeVersion === 2 ? m.regex_powered_by_poe2() : m.regex_powered_by_poe()

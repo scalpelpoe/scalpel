@@ -191,6 +191,7 @@ export function StatFilterRow({
 
   return (
     <div
+      data-reading-row
       className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-[2px] text-xs"
       style={{ background: zebraRowBg(rowIdx) }}
       onMouseEnter={() => setHovered(true)}

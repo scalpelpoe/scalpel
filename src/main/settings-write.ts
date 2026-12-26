@@ -15,6 +15,7 @@ import {
   setHotkey,
   setPriceCheckHotkey,
   refreshScopedHotkeys,
+  setOverlayZoomEnabled,
   setStashScrollEnabled,
   setStashScrollModifier,
   setWheelClickEnabled,
@@ -106,6 +107,8 @@ function sideEffect(setting: ProfileChangedSetting, prevAppSettings?: AppSetting
     setAppMacros(withPluginHotkeys(value as AppSettings['appMacros']))
   } else if (key === 'stashScrollEnabled') {
     setStashScrollEnabled(value as boolean)
+  } else if (key === 'overlayResizable') {
+    setOverlayZoomEnabled(value as boolean)
   } else if (key === 'stashScrollModifier') {
     setStashScrollModifier(value as NonNullable<AppSettings['stashScrollModifier']>)
   } else if (key === 'wheelClickEnabled') {

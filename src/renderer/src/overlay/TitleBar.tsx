@@ -11,6 +11,9 @@ import { m } from '@shared/paraglide/messages.js'
 
 interface TitleBarProps {
   panelWidth?: number
+  scale?: number
+  zoomPercent?: number
+  maxHeight?: number
   fontScale?: number
   view: View
   overlayData: OverlayData | null
@@ -31,6 +34,9 @@ interface TitleBarProps {
 
 export function TitleBar({
   panelWidth = 540,
+  scale = 1,
+  zoomPercent,
+  maxHeight,
   fontScale = 1,
   view,
   overlayData,
@@ -63,7 +69,9 @@ export function TitleBar({
     showLiveHits,
   ].filter(Boolean).length
   const rightCount = (hiddenTabs.has('extras') ? 0 : 1) + 2 // setup + close
-  const pluginSlots = Math.max(0, capacity - builtInCount - rightCount)
+  const compact = capacity < builtInCount + rightCount
+  const slots = compact ? Math.floor((panelWidth - 24 - 44 * fontScale) / 34) : capacity
+  const pluginSlots = Math.max(0, slots - builtInCount - rightCount)
   const rowOnePluginTabs = visiblePluginTabs.slice(0, pluginSlots)
   const overflowPluginTabs = visiblePluginTabs.slice(pluginSlots)
 
@@ -88,17 +96,31 @@ export function TitleBar({
   }
 
   return (
-    <div className="shrink-0 px-3.5 py-2.5 border-b border-border cursor-grab" onMouseDown={onMouseDown}>
+    <div
+      className={`shrink-0 overflow-y-auto border-b border-border cursor-grab ${compact ? 'px-1.5 py-1.5' : 'px-3.5 py-2.5'}`}
+      // Keep navigation at frame scale so zoomed content still has room to scroll.
+      style={{ maxHeight, zoom: scale }}
+      onMouseDown={onMouseDown}
+    >
       <div className="flex items-center gap-3">
-        <span className="text-accent font-bold tracking-[1px] flex shrink-0 items-center gap-1.5">
-          <img src={appIcon} alt="" className="w-4 h-4" />
-          {/* Name over version, both flush to the icon's right edge */}
-          <span className="flex flex-col items-start leading-none">
-            Scalpel
-            <span className="text-[9px] text-text-dim font-medium tracking-normal mt-0.5">v{__APP_VERSION__}</span>
+        <span className="relative shrink-0 text-accent font-bold">
+          {/* Keep the same space throughout the gesture so the toolbar never shifts a row. */}
+          <span
+            className={`flex items-center gap-1.5 tracking-[1px] ${compact ? 'w-[3em]' : ''} ${zoomPercent != null ? 'invisible' : ''}`}
+          >
+            <img src={appIcon} alt="" className="w-4 h-4" />
+            {!compact && (
+              <span className="flex flex-col items-start leading-none">
+                Scalpel
+                <span className="text-[11px] text-text-dim font-medium tracking-normal mt-0.5">v{__APP_VERSION__}</span>
+              </span>
+            )}
           </span>
+          {zoomPercent != null && (
+            <output className="absolute inset-0 flex items-center tabular-nums">{zoomPercent}%</output>
+          )}
         </span>
-        <div className="ml-auto flex flex-wrap justify-end items-center gap-1.5">
+        <div className={`ml-auto flex flex-wrap justify-end items-center ${compact ? 'gap-1' : 'gap-1.5'}`}>
           {/* Tools tab -- only visible when active */}
           {view === 'tools' && (
             <button

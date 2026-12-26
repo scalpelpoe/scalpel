@@ -8,13 +8,14 @@ interface Props {
   side: Side
   layout: PanelLayout
   size: PanelSize
+  beforeResize: () => void
   preview: (size: PanelSize | null) => void
   commit: (size: PanelSize) => void
 }
 
 /** These handles live outside CSS zoom, inside the reported hit rectangle.
  * Capture keeps a fast drag alive when it outruns the click-through region. */
-export function PanelResize({ side, layout, size, preview, commit }: Props): JSX.Element {
+export function PanelResize({ side, layout, size, beforeResize, preview, commit }: Props): JSX.Element {
   const active = useRef<{ pointer: number; move: (x: number, y: number, done: boolean) => void } | null>(null)
 
   const finish = useCallback(() => {
@@ -37,6 +38,7 @@ export function PanelResize({ side, layout, size, preview, commit }: Props): JSX
     e.preventDefault()
     const { clientX, clientY, pointerId, currentTarget } = e
     const height = currentTarget.parentElement!.getBoundingClientRect().height
+    beforeResize()
     currentTarget.setPointerCapture(pointerId)
     window.api.lockInteractive()
     active.current = {
@@ -59,6 +61,7 @@ export function PanelResize({ side, layout, size, preview, commit }: Props): JSX
     if (e.key === 'Escape') return finish()
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
+      beforeResize()
       commit({})
       return
     }
@@ -68,6 +71,7 @@ export function PanelResize({ side, layout, size, preview, commit }: Props): JSX
     if ((!dx && !dy) || (dx && axis === 'height') || (dy && axis === 'width')) return
     e.preventDefault()
     const height = e.currentTarget.parentElement!.getBoundingClientRect().height
+    beforeResize()
     commit(resizePanel(size, layout, side, height, dx, dy))
   }
 

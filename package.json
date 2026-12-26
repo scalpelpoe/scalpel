@@ -41,6 +41,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:update": "node scripts/update-smoke.mjs",
+    "test:overlay-ux": "npm run build && playwright test -c tests/overlay-ux/config.ts",
     "test:e2e": "npm run build && playwright test -c playwright.electron.config.ts",
     "test:e2e:headed": "npm run build && playwright test -c playwright.electron.config.ts --headed",
     "storybook": "storybook dev -p 6006 --no-open",

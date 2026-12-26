@@ -91,7 +91,10 @@ export function ModList({
               }}
             >
               <div className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />
-              <span className="text-[11px] uppercase tracking-wider font-bold flex-1" style={{ color }}>
+              <span
+                className="text-[11px] uppercase tracking-wider font-bold flex-1 min-w-0 break-words"
+                style={{ color }}
+              >
                 {label}
               </span>
               {selectedInGroup > 0 && (
@@ -112,6 +115,7 @@ export function ModList({
                 return (
                   <div
                     key={mod.id}
+                    data-reading-row
                     onClick={() => toggle(mod.id)}
                     role={onValueChange ? undefined : 'checkbox'}
                     aria-checked={onValueChange ? undefined : isSelected}

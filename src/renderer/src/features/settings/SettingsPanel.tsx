@@ -142,11 +142,13 @@ export function SettingsPanel({
   const isOverlay = mode === 'overlay'
 
   return (
-    <div className={`flex flex-col ${isOverlay ? 'gap-5 bg-bg-card rounded p-4 pb-5' : 'gap-6 pb-[18px]'} relative`}>
+    <div
+      className={`flex flex-col ${isOverlay ? 'gap-5 bg-bg-card rounded px-[min(4%,1rem)] pt-4 pb-5 [overflow-wrap:anywhere]' : 'gap-6 pb-[18px]'} relative`}
+    >
       {/* Local error banner (only shown when no onError handler lifts it out) */}
       {!onError && <ErrorBanner message={localError} tone={localErrorTone} />}
       <div className="flex flex-col gap-2">
-        <div className="flex items-baseline gap-2">
+        <div className="flex flex-wrap items-baseline gap-2">
           <h2
             className="section-title"
             style={!isOverlay ? { color: 'var(--accent)', fontSize: scaledPx(16), fontWeight: 700 } : undefined}

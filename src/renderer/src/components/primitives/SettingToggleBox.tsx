@@ -1,6 +1,5 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
-import { Info } from '@icon-park/react'
-import { HoverTooltip } from '@renderer/shared/HoverTooltip'
+import { InfoHint } from '@renderer/shared/InfoHint'
 import { Toggle } from '../Toggle'
 
 /**
@@ -18,6 +17,7 @@ export function SettingToggleBox({
   inlineLabel = false,
   hint,
   action,
+  children,
   disabled = false,
 }: {
   label: string
@@ -28,6 +28,9 @@ export function SettingToggleBox({
   hint?: string
   /** A control shown left of the toggle. */
   action?: ReactNode
+  /** Related controls under the switch, in the same box (default variant only).
+   *  They sit outside the switch, so using them can't flip it. */
+  children?: ReactNode
   disabled?: boolean
 }): JSX.Element {
   const hintId = useId()
@@ -75,47 +78,49 @@ export function SettingToggleBox({
       </div>
     )
   }
+  const box = (
+    <div
+      className="setting-box mt-[2px] min-h-[40px]"
+      style={disabled ? { cursor: 'default' } : undefined}
+      onClick={flip}
+      role="button"
+      aria-label={label}
+      aria-pressed={checked}
+      aria-describedby={hint ? hintId : undefined}
+      tabIndex={disabled ? -1 : 0}
+      onKeyDown={onKeyDown}
+      aria-disabled={disabled || undefined}
+    >
+      <span className={disabled ? 'value dim' : 'value'}>{checked ? 'Yes' : 'No'}</span>
+      {/* Stop bubbling so the box doesn't also flip when the user clicks the toggle or uses the action. */}
+      <div
+        className="flex shrink-0 items-center gap-2"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        {action}
+        <Toggle checked={checked} disabled={disabled} onChange={onChange} />
+      </div>
+    </div>
+  )
   return (
     <section>
       {hint ? (
         <div>
           <label>{label}</label>
-          <HoverTooltip
-            text={<div className="w-[240px] whitespace-normal font-normal">{hint}</div>}
-            className="ml-1 align-middle -top-px"
-          >
-            <Info size={12} theme="outline" fill="currentColor" className="flex shrink-0 text-text-dim" />
-          </HoverTooltip>
-          <span id={hintId} className="sr-only">
-            {hint}
-          </span>
+          <InfoHint id={hintId} text={hint} />
         </div>
       ) : (
         <label>{label}</label>
       )}
-      <div
-        className="setting-box mt-[2px] min-h-[40px]"
-        style={disabled ? { cursor: 'default' } : undefined}
-        onClick={flip}
-        role="button"
-        aria-label={label}
-        aria-pressed={checked}
-        aria-describedby={hint ? hintId : undefined}
-        tabIndex={disabled ? -1 : 0}
-        onKeyDown={onKeyDown}
-        aria-disabled={disabled || undefined}
-      >
-        <span className={disabled ? 'value dim' : 'value'}>{checked ? 'Yes' : 'No'}</span>
-        {/* Stop bubbling so the box doesn't also flip when the user clicks the toggle or uses the action. */}
-        <div
-          className="flex shrink-0 items-center gap-2"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          {action}
-          <Toggle checked={checked} disabled={disabled} onChange={onChange} />
+      {children === undefined ? (
+        box
+      ) : (
+        <div className="mt-[2px] rounded bg-black/30 select-none [&>.setting-box]:mt-0 [&>.setting-box]:bg-transparent [&>.setting-box]:flex-wrap [&>.setting-box]:gap-1.5 [&>.setting-box]:px-[min(6%,12px)] [&>.setting-box>div]:ml-auto">
+          {box}
+          {children}
         </div>
-      </div>
+      )}
     </section>
   )
 }

@@ -392,6 +392,18 @@ button.panel-resize-both.left-0 {
   flex: none;
   overflow: visible;
 }
+@container regex (width < 18em) {
+  .regex-workspace .setting-box {
+    flex-wrap: wrap;
+    gap: 0.25em;
+  }
+  .regex-workspace .setting-box .value {
+    flex: 1 1 9em;
+  }
+  .regex-workspace .setting-box button.primary {
+    margin-left: auto;
+  }
+}
 .readable-ui button.panel-resize:is(:hover, :active, :focus-visible) {
   background: transparent;
   color: var(--accent);

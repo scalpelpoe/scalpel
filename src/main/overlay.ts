@@ -109,6 +109,11 @@ function windowAtPoint(x: number, y: number): BrowserWindow | null {
   return null
 }
 
+/** Native wheel events arrive even while the game still owns keyboard focus. */
+export function isOverOverlayPanel(x: number, y: number): boolean {
+  return overlayVisible && !!overlayWindow && windowAtPoint(x, y) === overlayWindow
+}
+
 function getScaleFactor(): number {
   if (traits.dipCoordinates) return 1
   // Use the display the game is actually on, not the primary display.
