@@ -73,7 +73,7 @@ export const TabletGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
   const key = useRegexKey()
   const activeMods = useMemo(() => getTabletMods(regexLang), [regexLang])
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
-  const tabletRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
+  const tabletRangeHint = (id: number): string | undefined => rangeHints.get(id)
 
   const [want, setWant] = usePersistedSet<number>(key('tablet-want'))
   const [wantMode, setWantMode] = usePersistedString<WantMode>(key('tablet-want-mode'), 'any')
@@ -210,21 +210,19 @@ export const TabletGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
     [tagState, wantMode, wantValues, round10],
   )
 
-  const toggle = (id: string | number): void => {
-    const numId = Number(id)
+  const toggle = (id: number): void => {
     setWant((prev) => {
       const next = new Set(prev)
-      if (next.has(numId)) next.delete(numId)
-      else next.add(numId)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
-  const onValueChange = (id: string | number, v: number | null): void => {
-    const numId = Number(id)
+  const onValueChange = (id: number, v: number | null): void => {
     setWantValues((prev) => {
       const next = { ...prev }
-      if (v == null) delete next[numId]
-      else next[numId] = v
+      if (v == null) delete next[id]
+      else next[id] = v
       return next
     })
   }
@@ -450,7 +448,7 @@ export const TabletGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
       {!showTradeResults && tab === 'affixes' && (
         <ModList
           grouped={grouped}
-          selected={want as Set<string | number>}
+          selected={want}
           collapsed={new Set(collapsed)}
           tabColor={TAB_COLORS.want}
           selectedTint="rgba(129,199,132,0.08)"

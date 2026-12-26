@@ -77,14 +77,14 @@ export function minItemLevel(modGroups: FlaskModGroup[], settings: FlaskSettings
       const mod = modGroups.find((modGroup) => modGroup.description === modStr)
       return mod ? findIlevel(mod, ilevel) : undefined
     })
-    .filter((i): i is number => i !== undefined)
+    .filter((i) => i !== undefined)
 
   const suffixIlevels = selectedSuffix
     .map((modStr) => {
       const mod = modGroups.find((modGroup) => modGroup.description === modStr)
       return mod ? findIlevel(mod, ilevel) : undefined
     })
-    .filter((i): i is number => i !== undefined)
+    .filter((i) => i !== undefined)
 
   const itemLevels = prefixIlevels.concat(suffixIlevels)
   if (itemLevels.length === 0) {

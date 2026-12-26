@@ -5,8 +5,10 @@ import { formatModText, RegexCheckbox, ROW_LABEL_CLASS } from './mapmods-helpers
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { zebraRowBg } from '../../shared/utils'
 
-export interface ModListMod {
-  id: string | number
+type ModId = string | number
+
+export interface ModListMod<Id extends ModId> {
+  id: Id
   text: string
   /** Secondary line for map reward percentages or localized subtitle. */
   detail?: React.ReactNode
@@ -24,39 +26,39 @@ export interface ModListBadge {
   title?: string
 }
 
-export interface ModGroup {
-  mods: ModListMod[]
+export interface ModGroup<Id extends ModId> {
+  mods: ModListMod<Id>[]
   label: string
   color: string
   /** Stable key for collapse-state lookup. */
   key: string
 }
 
-interface ModListProps {
+interface ModListProps<Id extends ModId> {
   /** Pre-grouped + sorted mod groups. */
-  grouped: ModGroup[]
+  grouped: ModGroup<Id>[]
   /** Mods currently checked. */
-  selected: Set<string | number>
+  selected: ReadonlySet<Id>
   /** Group keys that are collapsed. */
-  collapsed: Set<string>
+  collapsed: ReadonlySet<string>
   /** Color used for checkbox fill when selected. */
   tabColor: string
   /** Row background tint when selected. */
   selectedTint: string
-  toggle: (id: string | number) => void
+  toggle: (id: Id) => void
   toggleCollapse: (key: string) => void
   /** Optional per-mod value support (waystones). When omitted, no value inputs render. */
-  values?: Record<string | number, number>
+  values?: Record<Id, number>
   /** Returns the placeholder hint (e.g. "20-40") for a ranged mod, or undefined when
    *  the mod has no numeric range and should show no input. */
-  rangeHint?: (id: string | number) => string | undefined
+  rangeHint?: (id: Id) => string | undefined
   /** Called when the user edits a row's value; null clears it. */
-  onValueChange?: (id: string | number, value: number | null) => void
+  onValueChange?: (id: Id, value: number | null) => void
 }
 
 /** The checkbox list of mods underneath a tab. Groups by category with sticky headers +
  *  collapse state; selected rows tint according to the caller-provided selectedTint. */
-export function ModList({
+export function ModList<Id extends ModId>({
   grouped,
   selected,
   collapsed,
@@ -67,7 +69,7 @@ export function ModList({
   values,
   rangeHint,
   onValueChange,
-}: ModListProps): JSX.Element {
+}: ModListProps<Id>): JSX.Element {
   return (
     <div className="flex-1 overflow-y-auto bg-bg-card">
       {grouped.map(({ mods, label, color, key }) => {

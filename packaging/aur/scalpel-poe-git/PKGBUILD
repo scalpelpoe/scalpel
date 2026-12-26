@@ -14,7 +14,7 @@ depends=(
 )
 makedepends=(
     "git"
-    "nodejs-lts-jod"
+    "nodejs-lts-krypton"
     "npm"
     "python"
     "python-setuptools"
@@ -34,8 +34,8 @@ _check_node_version() {
     local major
     major="$(node -p 'process.versions.node.split(".")[0]')"
 
-    if [[ "$major" != "22" ]]; then
-        echo "error: Node.js 22 is required, got $(node --version)" >&2
+    if [[ "$major" != "24" ]]; then
+        echo "error: Node.js 24 is required, got $(node --version)" >&2
         exit 1
     fi
 }

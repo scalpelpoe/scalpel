@@ -4,7 +4,8 @@ type Snapshot = { text: string; html: string }
 
 /** The user's own clipboard, captured by the first borrower. Held until the
  *  last borrower releases. */
-let pristine: Snapshot | null = null
+let pristine: Promise<Snapshot> | null = null
+let restoring = Promise.resolve()
 let borrowers = 0
 
 /** A borrow that outlives this is assumed leaked (a caller that threw past its
@@ -13,15 +14,10 @@ let borrowers = 0
  *  capture tops out around 700ms, a chat paste around 50ms. */
 const BORROW_TIMEOUT_MS = 10_000
 
-function readSnapshot(): Snapshot {
+async function writeSnapshot(snap: Snapshot): Promise<void> {
   const { clipboard } = platform()
-  return { text: clipboard.readText(), html: clipboard.readHTML() }
-}
-
-function writeSnapshot(snap: Snapshot): void {
-  const { clipboard } = platform()
-  if (snap.html) clipboard.write({ text: snap.text, html: snap.html })
-  else if (snap.text) clipboard.writeText(snap.text)
+  if (snap.html) await clipboard.write(snap)
+  else if (snap.text) await clipboard.writeText(snap.text)
   else clipboard.clear()
 }
 
@@ -39,19 +35,30 @@ function writeSnapshot(snap: Snapshot): void {
  *
  * Restore functions are idempotent and order-independent.
  */
-export function snapshotClipboard(): () => void {
-  if (borrowers === 0) pristine = readSnapshot()
+export async function snapshotClipboard(): Promise<() => Promise<void>> {
+  // Share an in-flight read, and never capture a previous borrow's scratch
+  // value while Electron is still writing the original contents back.
+  pristine ??= restoring
+    .then(() => platform().clipboard.readTextAndHTML())
+    .catch((error) => {
+      pristine = null
+      borrowers = 0
+      throw error
+    })
+  // Count this borrow before yielding to a concurrent release.
   borrowers++
+  const snapshot = await pristine
 
   let released = false
-  const release = (): void => {
+  const release = async (): Promise<void> => {
     if (released) return
     released = true
     clearTimeout(watchdog)
     borrowers--
     if (borrowers > 0) return
-    if (pristine) writeSnapshot(pristine)
     pristine = null
+    restoring = writeSnapshot(snapshot).catch((error) => console.warn('Clipboard restore failed', error))
+    await restoring
   }
   const watchdog = setTimeout(release, BORROW_TIMEOUT_MS)
   watchdog.unref?.()
@@ -61,5 +68,6 @@ export function snapshotClipboard(): () => void {
 /** Test-only: drop any in-flight borrow state between cases. */
 export function __resetClipboardBorrows(): void {
   pristine = null
+  restoring = Promise.resolve()
   borrowers = 0
 }

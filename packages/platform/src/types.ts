@@ -1,4 +1,4 @@
-import type { BrowserWindow, BrowserWindowConstructorOptions, NativeImage, Point, Rectangle } from 'electron'
+import type { BrowserWindow, BrowserWindowConstructorOptions, ClipboardItem, Point, Rectangle } from 'electron'
 
 /** The desktop integration selected for this process. */
 export type BackendId = 'windows' | 'macos' | 'x11' | 'hyprland'
@@ -91,14 +91,12 @@ export interface GlobalShortcuts {
 }
 
 export interface Clipboard {
-  readText(): string
-  readHTML(): string
-  writeText(text: string): void
-  write(data: { text?: string; html?: string }): void
+  readText(): Promise<string>
+  readTextAndHTML(): Promise<{ text: string; html: string }>
+  writeText(text: string): Promise<void>
+  write(data: { text: string; html: string }): Promise<void>
   clear(): void
-  read(format: string): string
-  readBuffer(format: string): Buffer
-  readImage(): NativeImage
+  read(): Promise<ClipboardItem[]>
 }
 
 /** A captured game-window frame. `data` is BGRA, row-major, (0,0) at the game

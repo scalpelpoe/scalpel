@@ -90,7 +90,7 @@ vi.mock('@scalpel/platform', () => ({
   platform: () => ({
     clipboard: {
       readText: vi.fn(() => mock.clip.text),
-      readHTML: vi.fn(() => ''),
+      readTextAndHTML: vi.fn(async () => ({ text: mock.clip.text, html: '' })),
       writeText: vi.fn((t: string) => {
         mock.clip.text = t
       }),

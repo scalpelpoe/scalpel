@@ -108,7 +108,7 @@ While a trade page or the popup is open, the extension also tries to connect to 
 ```
 The source is a monorepo. The extension is in packages/trade-extension and shares components with our desktop app.
 
-Build on Node 22 with npm:
+Build on Node 24 with npm:
 1. npm ci
 2. npm --prefix packages/trade-extension run zip:firefox
 The result is in packages/trade-extension/.output (scalpeltrade-extension-<version>-firefox.zip).

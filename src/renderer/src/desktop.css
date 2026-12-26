@@ -1,0 +1,86 @@
+@import './styles.css';
+@config '../../../tailwind.config.js';
+
+/* The toolbar is centered. Move the collapsed pill's right edge to a
+   height-relative gap from the screen edge to match the game's HUD. */
+.wb-toolbar-slide[data-minimized] {
+  translate: calc(50vw - 51.5vh - 50%);
+}
+
+.wb-toolbar {
+  anchor-scope: --wb-trigger;
+}
+.wb-toolbar [data-pill-anchor] {
+  anchor-name: --wb-trigger;
+}
+.wb-opacity-popover,
+.wb-toolbar:has([data-pill-anchor])::after {
+  left: anchor(--wb-trigger center);
+}
+.wb-toolbar:has([data-pill-anchor])::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  /* The diamond overlaps the pill just above the 54px toolbar. */
+  bottom: 57px;
+  width: 10px;
+  height: 10px;
+  translate: -50%;
+  rotate: 45deg;
+  background: var(--bg-card-translucent);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wb-toolbar-slide {
+    transition: translate 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  .wb-toolbar::after {
+    transition: left 220ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+}
+
+.game-card[aria-pressed='false'] img {
+  filter: grayscale(100%) brightness(0.65);
+  opacity: 0.85;
+}
+.game-card[aria-pressed='false']:is(:hover, :focus-visible) img {
+  filter: grayscale(25%) brightness(0.85);
+  opacity: 0.95;
+}
+
+/* Overlay a fade only at edges where there are more presets to scroll to.
+   Negative margins keep the gradients out of the scrollable height. */
+.saved-presets-grid {
+  max-height: 106px; /* Three 30px rows and two 8px gaps. */
+  overflow-y: auto;
+  scroll-padding-block: 16px;
+  container-type: scroll-state;
+}
+.saved-presets-grid::before,
+.saved-presets-grid::after {
+  content: '';
+  display: block;
+  position: sticky;
+  z-index: 1;
+  height: 16px;
+  pointer-events: none;
+}
+.saved-presets-grid::before {
+  top: 0;
+  margin-bottom: -16px;
+}
+.saved-presets-grid::after {
+  bottom: 0;
+  margin-top: -16px;
+}
+@container scroll-state(scrollable: top) {
+  .saved-presets-grid::before {
+    background: linear-gradient(var(--bg-card), transparent);
+  }
+}
+@container scroll-state(scrollable: bottom) {
+  .saved-presets-grid::after {
+    background: linear-gradient(transparent, var(--bg-card));
+  }
+}

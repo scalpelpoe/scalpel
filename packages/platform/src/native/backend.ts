@@ -15,7 +15,7 @@ function gameBounds(id: BackendId, win: BrowserWindow | null): Electron.Rectangl
   if (!tb || tb.width <= 0 || tb.height <= 0) return null
   if (id === 'windows') return screen.screenToDipRect(win, tb)
   if (id !== 'x11') return { x: tb.x, y: tb.y, width: tb.width, height: tb.height }
-  // Electron 32 exposes neither screenToDipPoint nor screenToDipRect on Linux.
+  // Electron's screenToDipRect is Windows-only.
   // Match the native overlay tracker's Linux conversion so secondary windows
   // and cursor hit testing use the same DIP rectangle as the main overlay.
   const display = screen.getDisplayNearestPoint({ x: tb.x, y: tb.y })
@@ -193,7 +193,9 @@ export function createNativeBackend(id: Exclude<BackendId, 'hyprland'>): Backend
       attach: (win, titles) => OverlayController.attachByTitles(win, titles),
       focusOverlay: (win) => win.focus(),
       inputAllowed: () => true,
-      overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS }),
+      // Electron 43+ rounds frameless Linux windows by default. Overlays must
+      // cover the entire game rectangle, including its corners.
+      overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS, ...(id === 'x11' && { roundedCorners: false }) }),
       adoptOverlay: () => {},
       beforeOverlayShow: (win, gameTitle) => {
         if (id !== 'x11') return

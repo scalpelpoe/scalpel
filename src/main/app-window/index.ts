@@ -40,7 +40,6 @@ export function createAppWindow(_store: Store<AppSettings>): BrowserWindow {
     backgroundColor: '#171821',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
       contextIsolation: true,
     },
   })

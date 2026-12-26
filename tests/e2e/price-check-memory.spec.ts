@@ -49,7 +49,7 @@ test('re-checking an adjusted item restores its filters; Reset goes back to defa
         width: 520,
         height: 900,
         show: true,
-        webPreferences: { preload: `${dir}/preload/index.js`, sandbox: false, contextIsolation: true },
+        webPreferences: { preload: `${dir}/preload/index.js`, contextIsolation: true },
       })
       void win.loadFile(`${dir}/renderer/index.html`)
     }, out)

@@ -6,19 +6,26 @@
 const ABSOLUTE = /^(-?\d*\.?\d+)(px|rem)$/
 const fontScale = () => ({
   postcssPlugin: 'scalpel-font-scale',
-  Declaration: {
-    'font-size': scaleDecl,
-    'line-height': scaleDecl,
+  Declaration(decl) {
+    // Tailwind 4 puts named font sizes in theme variables and derives
+    // numbered leading utilities from the same spacing scale as margins.
+    if (/^--text-\w+$/.test(decl.prop) || ['font-size', 'line-height', '--tw-leading'].includes(decl.prop)) {
+      scaleDecl(decl)
+    }
   },
 })
 fontScale.postcss = true
 
 function scaleDecl(decl) {
+  if (/^calc\(var\(--spacing\) \* [\d.]+\)$/.test(decl.value)) {
+    decl.value = `calc(${decl.value} * var(--font-scale, 1))`
+    return
+  }
   const m = ABSOLUTE.exec(decl.value.trim())
   if (!m) return
   decl.value = `calc(${m[1]}${m[2]} * var(--font-scale, 1))`
 }
 
 module.exports = {
-  plugins: [require('tailwindcss'), require('autoprefixer'), fontScale],
+  plugins: [require('@tailwindcss/postcss')(), fontScale],
 }

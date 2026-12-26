@@ -20,7 +20,7 @@ export function __resetClipboardStateForTests(): void {
  *  z-order. */
 export function elementsToClipboardText(elements: WhiteboardElement[]): string {
   return elements
-    .filter((e): e is Extract<WhiteboardElement, { type: 'text' }> => e.type === 'text')
+    .filter((e) => e.type === 'text')
     .map((e) => e.text)
     .join('\n')
 }

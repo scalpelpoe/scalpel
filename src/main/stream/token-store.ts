@@ -24,8 +24,8 @@ function secretFile(name: string): SecretFile {
   const file = (): string => path.join(app.getPath('userData'), name)
   return {
     async save(secret) {
-      const encrypted = safeStorage.isEncryptionAvailable()
-      const data = encrypted ? safeStorage.encryptString(secret).toString('base64') : secret
+      const encrypted = await safeStorage.isAsyncEncryptionAvailable()
+      const data = encrypted ? (await safeStorage.encryptStringAsync(secret)).toString('base64') : secret
       const body: TokenFile = { v: 1, encrypted, data }
       await fs.writeFile(file(), JSON.stringify(body), { encoding: 'utf8', mode: 0o600 })
     },
@@ -33,7 +33,9 @@ function secretFile(name: string): SecretFile {
       try {
         const body = JSON.parse(await fs.readFile(file(), 'utf8')) as TokenFile
         if (body.v !== 1 || typeof body.data !== 'string') return null
-        return body.encrypted ? safeStorage.decryptString(Buffer.from(body.data, 'base64')) : body.data
+        if (!body.encrypted) return body.data
+        const { result } = await safeStorage.decryptStringAsync(Buffer.from(body.data, 'base64'))
+        return result
       } catch {
         return null
       }

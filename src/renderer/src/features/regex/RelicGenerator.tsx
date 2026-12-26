@@ -40,7 +40,7 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
   const prefixMods = useMemo(() => activeMods.filter((m) => m.affix === 'PREFIX'), [activeMods])
   const suffixMods = useMemo(() => activeMods.filter((m) => m.affix === 'SUFFIX'), [activeMods])
   const rangeHints = useMemo(() => buildRangeHints(activeMods), [activeMods])
-  const relicRangeHint = (id: string | number): string | undefined => rangeHints.get(Number(id))
+  const relicRangeHint = (id: number): string | undefined => rangeHints.get(id)
 
   // ---- Persisted state ------------------------------------------------------
   const [want, setWant] = usePersistedSet<number>(key('relic-want'))
@@ -145,22 +145,20 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
     })
   }
 
-  const toggle = (id: string | number): void => {
-    const numId = typeof id === 'string' ? Number(id) : id
+  const toggle = (id: number): void => {
     setWant((prev) => {
       const next = new Set(prev)
-      if (next.has(numId)) next.delete(numId)
-      else next.add(numId)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
 
-  const onValueChange = (id: string | number, v: number | null): void => {
-    const numId = Number(id)
+  const onValueChange = (id: number, v: number | null): void => {
     setWantValues((prev) => {
       const next = { ...prev }
-      if (v == null) delete next[numId]
-      else next[numId] = v
+      if (v == null) delete next[id]
+      else next[id] = v
       return next
     })
   }
@@ -249,7 +247,7 @@ export const RelicGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
 
       <ModList
         grouped={modGroups}
-        selected={want as Set<string | number>}
+        selected={want}
         collapsed={collapsed}
         tabColor={TAB_COLORS.want}
         selectedTint="rgba(129,199,132,0.08)"

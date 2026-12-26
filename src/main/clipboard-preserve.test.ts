@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const clip = { text: '', html: '' }
 const clipboardMock = {
   readText: vi.fn(() => clip.text),
-  readHTML: vi.fn(() => clip.html),
+  readTextAndHTML: vi.fn(async () => ({ ...clip })),
   writeText: vi.fn((t: string) => {
     clip.text = t
     clip.html = ''
@@ -91,7 +91,7 @@ vi.mock('./diagnostics', () => ({
 // Static imports are hoisted above the mock state above, so the module under
 // test is pulled in lazily once the mocks are live.
 let preserve: typeof import('./clipboard-preserve')
-const snapshotClipboard = (): (() => void) => preserve.snapshotClipboard()
+const snapshotClipboard = () => preserve.snapshotClipboard()
 
 async function freshHotkeys(): Promise<typeof import('./hotkeys')> {
   vi.resetModules()
@@ -115,48 +115,48 @@ beforeEach(async () => {
 // used to each save/restore independently, so the second one would snapshot the
 // first one's scratch value and put it back last (#562).
 describe('clipboard borrows', () => {
-  it('restores the user clipboard after a single borrow', () => {
-    const release = snapshotClipboard()
+  it('restores the user clipboard after a single borrow', async () => {
+    const release = await snapshotClipboard()
     clipboardMock.writeText('SCRATCH')
-    release()
+    await release()
     expect(clip.text).toBe('USER-COPIED-TEXT')
   })
 
-  it('preserves HTML alongside text', () => {
+  it('preserves HTML alongside text', async () => {
     clip.text = 'plain'
     clip.html = '<b>plain</b>'
-    const release = snapshotClipboard()
+    const release = await snapshotClipboard()
     clipboardMock.writeText('SCRATCH')
-    release()
+    await release()
     expect(clip).toEqual({ text: 'plain', html: '<b>plain</b>' })
   })
 
-  it('clears when the clipboard started empty', () => {
+  it('clears when the clipboard started empty', async () => {
     clip.text = ''
-    const release = snapshotClipboard()
+    const release = await snapshotClipboard()
     clipboardMock.writeText('SCRATCH')
-    release()
+    await release()
     expect(clip.text).toBe('')
   })
 
-  it('does not let an overlapping borrow restore the first borrow scratch value', () => {
-    const releaseA = snapshotClipboard()
+  it('does not let an overlapping borrow restore the first borrow scratch value', async () => {
+    const releaseA = await snapshotClipboard()
     clipboardMock.writeText('/itemfilter MyFilter-local')
-    const releaseB = snapshotClipboard() // starts while A holds the clipboard
-    releaseA()
+    const releaseB = await snapshotClipboard() // starts while A holds the clipboard
+    await releaseA()
     expect(clip.text).toBe('/itemfilter MyFilter-local') // B still has it on loan
-    releaseB()
+    await releaseB()
     expect(clip.text).toBe('USER-COPIED-TEXT')
   })
 
-  it('is order-independent and idempotent', () => {
-    const releaseA = snapshotClipboard()
-    const releaseB = snapshotClipboard()
+  it('is order-independent and idempotent', async () => {
+    const releaseA = await snapshotClipboard()
+    const releaseB = await snapshotClipboard()
     clipboardMock.writeText('SCRATCH')
-    releaseB()
-    releaseB()
+    await releaseB()
+    await releaseB()
     expect(clip.text).toBe('SCRATCH')
-    releaseA()
+    await releaseA()
     expect(clip.text).toBe('USER-COPIED-TEXT')
   })
 })
@@ -201,12 +201,12 @@ describe('filter-refresh clipboard round trip', () => {
     const hk = await freshHotkeys()
     const paste = hk.sendItemFilterCommand('MyFilter-local')
     await new Promise((r) => setTimeout(r, 10))
-    const releaseCapture = snapshotClipboard()
+    const releaseCapture = await snapshotClipboard()
     clipboardMock.clear()
     clip.text = 'Item Class: Rings\nRarity: Rare\n'
     await paste
     await new Promise((r) => setTimeout(r, 60))
-    releaseCapture()
+    await releaseCapture()
     await settleHold()
     expect(clip.text).toBe('USER-COPIED-TEXT')
   })

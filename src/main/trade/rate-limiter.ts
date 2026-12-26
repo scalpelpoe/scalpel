@@ -162,7 +162,7 @@ export function adjustRateLimits(clientLimits: Set<RateLimiter>, responseHeaders
     .filter((t) => t.max > 0 && t.window > 0)
 
   // Destroy client buckets the server stopped advertising.
-  for (const limit of [...clientLimits]) {
+  for (const limit of clientLimits) {
     if (!serverTiers.some((s) => limit.isEqualLimit(s))) {
       clientLimits.delete(limit)
       limit.destroy()
@@ -183,7 +183,7 @@ export function adjustRateLimits(clientLimits: Set<RateLimiter>, responseHeaders
 
   // Add buckets the server advertises that we don't have yet.
   for (const serverTier of serverTiers) {
-    if ([...clientLimits].some((l) => l.isEqualLimit(serverTier))) continue
+    if (clientLimits.values().some((l) => l.isEqualLimit(serverTier))) continue
     const rl = new RateLimiter(serverTier.max, serverTier.window)
     clientLimits.add(rl)
     for (let i = 0; i < serverTier.state; i++) {

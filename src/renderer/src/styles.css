@@ -1,3 +1,6 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+
 @font-face {
   font-family: 'Fontin SmallCaps';
   src:
@@ -7,10 +10,6 @@
   font-style: normal;
   font-display: swap;
 }
-
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
 
 /* ─── Design tokens ──────────────────────────────────────────────────────────── */
 
@@ -420,87 +419,89 @@ input[type='number']::-webkit-outer-spin-button {
   margin: 0;
 }
 
-/* ─── Component layer: reusable patterns ─────────────────────────────────────── */
+/* ─── Reusable components ─────────────────────────────────────── */
 
-@layer components {
-  button.primary {
-    @apply bg-accent text-bg-solid font-semibold;
-  }
-  button.primary:hover {
-    background: var(--accent-hover);
-  }
+button.primary {
+  @apply bg-accent text-bg-solid font-semibold;
+}
+button.primary:hover {
+  background: var(--accent-hover);
+}
 
-  .section-title {
-    @apply text-sm font-bold text-accent;
-  }
+.section-title {
+  @apply text-sm font-bold text-accent;
+}
 
-  .settings-section-title {
-    @apply text-[12px] text-accent tracking-[0.12em] uppercase font-bold;
-  }
+.settings-section-title {
+  @apply text-[12px] text-accent tracking-[0.12em] uppercase font-bold;
+}
 
-  .setting-box {
-    @apply flex items-center justify-between rounded bg-black/30 cursor-pointer;
-    padding: 8px 12px;
-  }
-  .setting-box .value {
-    @apply font-mono text-xs text-text truncate;
-  }
-  .setting-box[role='switch'] .value {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .setting-box .value.dim {
-    @apply text-text-dim;
-  }
-  .setting-box .value.recording {
-    @apply text-accent;
-  }
-  .setting-box .value.placeholder {
-    opacity: 0.5;
-  }
-  .setting-box button.primary {
-    @apply shrink-0 ml-2;
-    padding: 5px 12px;
-    font-size: 11px;
-  }
+.setting-box {
+  @apply flex items-center justify-between rounded bg-black/30 cursor-pointer;
+  padding: 8px 12px;
+}
+.setting-box .value {
+  @apply font-mono text-xs text-text truncate;
+}
+.setting-box[role='switch'] .value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.setting-box .value.dim {
+  @apply text-text-dim;
+}
+.setting-box .value.recording {
+  @apply text-accent;
+}
+.setting-box .value.placeholder {
+  opacity: 0.5;
+}
+.setting-box button.primary {
+  @apply shrink-0 ml-2;
+  padding: 5px 12px;
+  font-size: 11px;
+}
 
-  .unique-card:hover .icon-glow-blur {
-    transform: translate(-50%, -50%) scale(1.15);
-    opacity: 0.7;
-  }
+.unique-card:hover .icon-glow-blur {
+  transform: translate(-50%, -50%) scale(1.15);
+  opacity: 0.7;
+}
 
-  .regex-tab-active::before,
-  .regex-tab-active::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    width: 6px;
-    height: 6px;
-  }
-  .regex-tab-active::before {
-    left: -6px;
-    background: radial-gradient(circle at 0 0, transparent 6px, var(--bg-solid) 6px);
-  }
-  .regex-tab-active::after {
-    right: -6px;
-    background: radial-gradient(circle at 100% 0, transparent 6px, var(--bg-solid) 6px);
-  }
+.regex-tab-active::before,
+.regex-tab-active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  width: 6px;
+  height: 6px;
+}
+.regex-tab-active::before {
+  left: -6px;
+  background: radial-gradient(circle at 0 0, transparent 6px, var(--bg-solid) 6px);
+}
+.regex-tab-active::after {
+  right: -6px;
+  background: radial-gradient(circle at 100% 0, transparent 6px, var(--bg-solid) 6px);
+}
 
-  body.scrubbing,
-  body.scrubbing * {
-    cursor: ew-resize !important;
-    user-select: none !important;
-  }
+body.scrubbing,
+body.scrubbing * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
 
-  .sticky-group-header {
-    min-height: 39px;
-    background: var(--bg-solid);
-    border-bottom: 1px solid rgba(60, 70, 120, 0.4);
-    box-shadow: 0 -2px 0 0 var(--bg-solid);
-  }
+.sticky-group-header {
+  min-height: 39px;
+  background: var(--bg-solid);
+  border-bottom: 1px solid rgba(60, 70, 120, 0.4);
+  box-shadow: 0 -2px 0 0 var(--bg-solid);
 }
 
 /* ─── Utilities layer: one-offs ──────────────────────────────────────────────── */
+
+/* Keep utilities unlayered so they override component defaults and element
+   styles such as button padding. Each entry supplies its own @config globs. */
+@tailwind utilities source(none);
 
 @layer utilities {
   .panel-unmounted {
