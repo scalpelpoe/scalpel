@@ -21,8 +21,9 @@ import { harvestIcons } from './icon-cache'
 import { listingCopyText } from './listing-copy-text'
 import { getUniquesByBase } from './prices'
 import { adjustRateLimits, RateLimiter } from './rate-limiter'
-import { getStatEntries } from './stat-matcher/stats-cache'
+import { getStatEntries, statTextById } from './stat-matcher/stats-cache'
 import { normalizeTabletModKey, stripTabletMapScoping } from './stat-matcher/producers/tablets'
+import type { RegexTradeMod } from '@shared/contracts/regex'
 
 /** Trade pseudo id for "# Enchant Modifiers" — used to NOT-filter enchanted BPs. */
 export function resolveEnchantModsPseudoId(): string | null {
@@ -2412,14 +2413,26 @@ const MAP_MOD_TEXT_OVERRIDES: Record<string, string> = {
   'Rare Monsters have Volatile Cores': 'Rare Monsters have #% chance to have a Volatile Core',
 }
 
-/** Convert want/avoid mod texts to trade-API stat groups.
+/** Wording trade can flip to the opposite stat ("increased", "more", "faster"). */
+const REDUCING_TEXT_RE = /^-#|\b(?:reduced|less|fewer|slower)\b/i
+
+/** Trade value filter for "at least `min`" of a mod. When the matched stat is worded the
+ *  other way round ("costs #% reduced Tribute" is indexed as "#% increased Tribute"), the
+ *  roll is stored as a negative, so the minimum becomes a max. */
+function minimumRollFilter(text: string, statId: string, min: number | undefined): Record<string, unknown> {
+  if (!min) return {}
+  const storedNegative = REDUCING_TEXT_RE.test(text) && !REDUCING_TEXT_RE.test(statTextById(statId))
+  return storedNegative ? { max: -min } : { min }
+}
+
+/** Convert want/avoid mods to trade-API stat groups. A bare string means any roll.
  *  Compound mods use | separators and are tried part by part.
  *  Unresolvable texts are silently dropped.
  *  The optional `resolveText` param replaces the default matchModToStat-based
  *  resolver; when omitted, behavior is identical to before. */
 export function buildRegexStatGroups(
-  avoidTexts: string[],
-  wantTexts: string[],
+  avoidMods: Array<string | RegexTradeMod>,
+  wantMods: Array<string | RegexTradeMod>,
   wantMode: 'any' | 'all',
   modTextOverrides: Record<string, string> = {},
   resolveText?: (text: string) => string | null,
@@ -2445,15 +2458,14 @@ export function buildRegexStatGroups(
   }
   const resolver = resolveText ?? defaultResolver
 
-  const avoidFilters = avoidTexts.flatMap((t) => {
-    const statId = resolver(t)
-    return statId ? [{ id: statId, value: {} }] : []
-  })
-
-  const wantFilters = wantTexts.flatMap((t) => {
-    const statId = resolver(t)
-    return statId ? [{ id: statId, value: {} }] : []
-  })
+  const toFilters = (mods: Array<string | RegexTradeMod>): Array<{ id: string; value: Record<string, unknown> }> =>
+    mods.flatMap((mod) => {
+      const { text, min }: RegexTradeMod = typeof mod === 'string' ? { text: mod } : mod
+      const statId = resolver(text)
+      return statId ? [{ id: statId, value: minimumRollFilter(text, statId, min) }] : []
+    })
+  const avoidFilters = toFilters(avoidMods)
+  const wantFilters = toFilters(wantMods)
 
   const statGroups: Array<{
     type: string
@@ -2611,11 +2623,9 @@ function resolveWaystoneText(text: string): string | null {
 export async function searchWaystonesByRegex(
   league: string,
   tier: number,
-  avoidTexts: string[],
-  wantTexts: string[],
+  avoidMods: Array<string | RegexTradeMod>,
+  wantMods: Array<string | RegexTradeMod>,
   wantMode: 'any' | 'all',
-  wantValues: Record<number, number>,
-  avoidValues: Record<number, number>,
   qualifiers: {
     corrupted: boolean
     uncorrupted: boolean
@@ -2633,14 +2643,9 @@ export async function searchWaystonesByRegex(
   tradePriceOption: string,
   collapseListings = true,
 ): Promise<TradeResult> {
-  // Per-mod magnitude thresholds are NOT sent to the trade search: buildRegexStatGroups
-  // emits value:{} (stat presence only), so the buy search matches any roll even though
-  // the generated regex encodes the >= threshold. Wiring min values is a follow-up.
-  void wantValues
-  void avoidValues
   await _ensureStatsLoaded()
   const dialect = TRADE_DIALECTS[getPoeVersion()]
-  const statGroups = buildRegexStatGroups(avoidTexts, wantTexts, wantMode, {}, resolveWaystoneText)
+  const statGroups = buildRegexStatGroups(avoidMods, wantMods, wantMode, {}, resolveWaystoneText)
 
   // Best-effort delirious/anyPack qualifiers, matched via matchModToStat (the stat DB
   // strips the numeric roll, so the placeholder-free text is what we match against).
@@ -2742,15 +2747,36 @@ const TABLET_TYPE_BASE_NAMES: Record<string, string> = {
  *  "Adds X to a Map / # use remaining" stat id. */
 const TABLET_USES_STAT_ID = 'pseudo.pseudo_number_of_uses_remaining'
 
+/** Tablet texts whose trade wording differs by more than the rolled number. */
+const TABLET_MOD_TEXT_OVERRIDES: Record<string, string> = {
+  'Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to #%':
+    'Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to 100%',
+  'The first # unearthed Runic Monsters will be Rare Monsters in Map':
+    'The first unearthed Runic Monster will be a Rare Monster in Map',
+}
+
+/** The regex tab's numbered (1-2) encounter rows are the Overseer versions of these mods.
+ *  Trade indexes those under their own ids; the regular ids, which tablet-mods.json maps
+ *  this wording to, have next to no rolls of 2 (probed 2026-12-26). */
+const OVERSEER_ENCOUNTER_STAT_IDS: Record<string, string> = {
+  'Map contains # additional Shrines': 'explicit.stat_3042527515',
+  'Map contains # additional Strongboxes': 'explicit.stat_3040603554',
+  'Map contains # additional Essences': 'explicit.stat_2162684861',
+  'Map contains # additional Azmeri Spirits': 'explicit.stat_775597083',
+}
+
 /** Tablet text -> trade stat id. tablet-mods.json first (handles the "...in Map"
  *  clipboard phrasing for mods present in that table), then raw matchModToStat, then a
  *  fallback that strips the map-scoping phrasing and retries - this catches mods newer
  *  than the tablet-mods.json snapshot whose only difference from the live stat text is
- *  the " in Map" scoping (e.g. Wombgift / Rare Breach Monster / Vruun lines). */
+ *  the " in Map" scoping (e.g. Wombgift / Rare Breach Monster / Vruun lines). Last, a
+ *  real number stands in for the placeholder, because some stat texts hard-code the
+ *  count ("Expeditions contain 1 Vaal Relic in Map") and never match a "#". */
 function resolveTabletText(text: string): string | null {
   for (const part of text.split('|')) {
-    const p = part.trim()
-    const mapped = TABLET_MOD_LOOKUP[normalizeTabletModKey(p)]
+    const raw = part.trim()
+    const p = TABLET_MOD_TEXT_OVERRIDES[raw] ?? raw
+    const mapped = OVERSEER_ENCOUNTER_STAT_IDS[p] ?? TABLET_MOD_LOOKUP[normalizeTabletModKey(p)]
     if (mapped) return mapped
     const cleaned = p.replace(/#%?/g, '').trim()
     const r = matchModToStat(cleaned, false, 'explicit') ?? matchModToStat(p, false, 'explicit')
@@ -2760,15 +2786,16 @@ function resolveTabletText(text: string): string | null {
       const sr = matchModToStat(stripped, false, 'explicit')
       if (sr?.statId) return sr.statId
     }
+    const counted = matchModToStat(p.replace('#', '1'), false, 'explicit')
+    if (counted?.statId) return counted.statId
   }
   return null
 }
 
 export async function searchTabletsByRegex(
   league: string,
-  wantTexts: string[],
+  wantMods: Array<string | RegexTradeMod>,
   wantMode: 'any' | 'all',
-  wantValues: Record<number, number>,
   rarity: { normal: boolean; magic: boolean; rare: boolean },
   typeFlags: Record<string, boolean>,
   uses: { enabled: boolean; value: number },
@@ -2776,10 +2803,9 @@ export async function searchTabletsByRegex(
   tradePriceOption: string,
   collapseListings = true,
 ): Promise<TradeResult> {
-  void wantValues
   await _ensureStatsLoaded()
   const dialect = TRADE_DIALECTS[getPoeVersion()]
-  const statGroups = buildRegexStatGroups([], wantTexts, wantMode, {}, resolveTabletText)
+  const statGroups = buildRegexStatGroups([], wantMods, wantMode, {}, resolveTabletText)
   // Always its own required group: in "any" mode the mods sit in a count group,
   // and the regex ANDs the uses term with them.
   if (uses.enabled) {

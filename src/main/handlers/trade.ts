@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, net, session, shell } from 'electron'
 import type Store from 'electron-store'
+import type { RegexTradeMod } from '@shared/contracts/regex'
 import { getTradeUrls, POE_WEBSITE } from '@shared/endpoints'
 import type { AppSettings, AuthResult, TradeActionResult } from '@shared/types'
 import { recordMainBreadcrumb } from '../diagnostics'
@@ -473,11 +474,9 @@ export function register(store: Store<AppSettings>): void {
       _event,
       params: {
         tier: number
-        avoidTexts: string[]
-        wantTexts: string[]
+        avoidMods: RegexTradeMod[]
+        wantMods: RegexTradeMod[]
         wantMode: 'any' | 'all'
-        wantValues: Record<number, number>
-        avoidValues: Record<number, number>
         qualifiers: {
           corrupted: boolean
           uncorrupted: boolean
@@ -500,11 +499,9 @@ export function register(store: Store<AppSettings>): void {
       const result = await searchWaystonesByRegex(
         league,
         params.tier,
-        params.avoidTexts,
-        params.wantTexts,
+        params.avoidMods,
+        params.wantMods,
         params.wantMode,
-        params.wantValues,
-        params.avoidValues,
         params.qualifiers,
         params.quantities,
         tradeStatus,
@@ -520,9 +517,8 @@ export function register(store: Store<AppSettings>): void {
     async (
       _event,
       params: {
-        wantTexts: string[]
+        wantMods: RegexTradeMod[]
         wantMode: 'any' | 'all'
-        wantValues: Record<number, number>
         rarity: { normal: boolean; magic: boolean; rare: boolean }
         typeFlags: Record<string, boolean>
         uses: { enabled: boolean; value: number }
@@ -534,9 +530,8 @@ export function register(store: Store<AppSettings>): void {
       const collapse = store.get('tradeCollapseListings') ?? true
       const result = await searchTabletsByRegex(
         league,
-        params.wantTexts,
+        params.wantMods,
         params.wantMode,
-        params.wantValues,
         params.rarity,
         params.typeFlags,
         params.uses,

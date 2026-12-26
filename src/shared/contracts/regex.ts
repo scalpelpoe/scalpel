@@ -32,3 +32,9 @@ export interface RegexPreset {
   beast?: import('../data/regex/beast-state').BeastState
   mapState?: import('../data/regex/map-state').MapStateSettings
 }
+
+/** A regex-tab mod sent to trade search. `min` is its slider value; absent means any roll. */
+export interface RegexTradeMod {
+  text: string
+  min?: number
+}

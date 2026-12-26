@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
+import type { RegexTradeMod } from '@shared/contracts/regex'
 import type { FilterSyncStatus } from '@shared/filter-sync'
 import type { BugReportResult, RendererDiagnosticPayload } from '@shared/diagnostics'
 import type {
@@ -654,11 +655,9 @@ export const api = {
   }> => ipcRenderer.invoke('map-regex-trade', params),
   waystoneRegexTrade: (params: {
     tier: number
-    avoidTexts: string[]
-    wantTexts: string[]
+    avoidMods: RegexTradeMod[]
+    wantMods: RegexTradeMod[]
     wantMode: 'any' | 'all'
-    wantValues: Record<number, number>
-    avoidValues: Record<number, number>
     qualifiers: {
       corrupted: boolean
       uncorrupted: boolean
@@ -698,9 +697,8 @@ export const api = {
     remainingIds: string[]
   }> => ipcRenderer.invoke('waystone-regex-trade', params),
   tabletRegexTrade: (params: {
-    wantTexts: string[]
+    wantMods: RegexTradeMod[]
     wantMode: 'any' | 'all'
-    wantValues: Record<number, number>
     rarity: { normal: boolean; magic: boolean; rare: boolean }
     typeFlags: Record<string, boolean>
     uses: { enabled: boolean; value: number }

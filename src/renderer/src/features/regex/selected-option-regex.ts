@@ -1,5 +1,7 @@
 /** Based on poe2.re's selectedOptionRegex, shared by the waystone, tablet and relic tabs. */
 
+import type { RegexTradeMod } from '@shared/contracts/regex'
+
 interface RangedMod {
   regex: string
   /** Display text with `#` roll placeholders. */
@@ -49,4 +51,20 @@ export function buildRangeHints(mods: Array<RangedMod & { id: number }>): Map<nu
     hints.set(mod.id, `${Math.min(...range)}-${Math.max(...range)}`)
   }
   return hints
+}
+
+/** Selected mods for a trade search, each with its slider value. A value whose slider isn't
+ *  shown (no range hint) is left out, as it is from the regex. */
+export function selectedTradeMods(
+  mods: Array<{ id: number; text: string }>,
+  selected: ReadonlySet<number>,
+  values: Record<number, number>,
+  rangeHints: ReadonlyMap<number, string>,
+): RegexTradeMod[] {
+  return mods
+    .filter((mod) => selected.has(mod.id))
+    .map((mod) => {
+      const min = rangeHints.has(mod.id) ? values[mod.id] : undefined
+      return min ? { text: mod.text, min } : { text: mod.text }
+    })
 }

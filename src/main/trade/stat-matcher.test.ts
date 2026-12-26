@@ -2965,6 +2965,24 @@ Corrupted`)
       expect(chip?.min).toBe(-22) // ceil(-20 * 1.1): widened toward more-negative
     })
 
+    // Trade only has the "faster" wording, so a slower roll is stored negative. Slower is
+    // the good direction: the fog and the Breach both stay open longer.
+    it.each([
+      ['Delirium Fog in Map dissipates 25% slower', 'Delirium Fog in Area dissipates #% faster', '3350944114'],
+      ['Breaches in Map open and close 25% slower', 'Breaches open and close #% faster', '2504358770'],
+    ])('searches "%s" as at least that much slower', (line, statText, id) => {
+      _setStatEntriesForTests([{ id: `explicit.stat_${id}`, text: statText, type: 'explicit' }])
+      const search = (mod: string) =>
+        matchItemMods(
+          [mod],
+          [],
+          undefined,
+          makeItemInfo({ rarity: 'Rare', itemClass: 'Tablet', baseType: 'Delirium Tablet' }),
+        ).find((f) => f.id === `explicit.stat_${id}`)
+      expect(search(line)).toMatchObject({ value: -25, min: null, max: -25 })
+      expect(search(line.replace('slower', 'faster'))).toMatchObject({ value: 25, max: null })
+    })
+
     it('does not run the tablet map for non-tablet items', () => {
       _setStatEntriesForTests([])
       const filters = matchItemMods(

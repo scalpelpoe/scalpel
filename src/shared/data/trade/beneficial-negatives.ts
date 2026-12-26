@@ -18,6 +18,9 @@ const BENEFICIAL_NEGATIVE_KEYWORDS = [
   // so a "reduced Tribute" cost roll is a beneficial negative (more reduction = better).
   // Scoped to "costs ... Tribute" so "grant reduced Tribute" (detrimental) is excluded.
   /\bcosts\b[^\n]*\btribute\b/i,
+  // Precursor tablets: fog and Breaches that last longer. Trade words both as "faster".
+  /^delirium fog\b[^\n]*\bdissipates\b[^\n]*\bslower\b/i,
+  /^breaches\b[^\n]*\bopen and close\b[^\n]*\bslower\b/i,
   // Keeper of the Arc: "Take 40% less Damage from Hits". Multi-line, so any line may start it.
   /^take \d+(?:\.\d+)?% less\b/im,
 ]

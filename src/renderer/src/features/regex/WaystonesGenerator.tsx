@@ -38,7 +38,7 @@ import { generateWaystonePresetTags } from './waystone-preset-tags'
 import { useRegexTrade } from './useRegexTrade'
 import { WaystoneTierPicker } from './WaystoneTierPicker'
 import { TradeResults } from './TradeResults'
-import { buildRangeHints } from './selected-option-regex'
+import { buildRangeHints, selectedTradeMods } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 
@@ -240,16 +240,14 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 
   // ---- Trade search ---------------------------------------------------------
   const handlePick = async (pickedTier: number): Promise<void> => {
-    const avoidTexts = WAYSTONE_MODS.filter((m) => avoid.has(m.id)).map((m) => m.text)
-    const wantTexts = WAYSTONE_MODS.filter((m) => want.has(m.id)).map((m) => m.text)
+    const avoidMods = selectedTradeMods(WAYSTONE_MODS, avoid, avoidValues, rangeHints)
+    const wantMods = selectedTradeMods(WAYSTONE_MODS, want, wantValues, rangeHints)
     await trade.runSearch(() =>
       window.api.waystoneRegexTrade({
         tier: pickedTier,
-        avoidTexts,
-        wantTexts,
+        avoidMods,
+        wantMods,
         wantMode,
-        wantValues,
-        avoidValues,
         qualifiers: { corrupted, uncorrupted, delirious, anyPack },
         quantities: { packSize, monsterEffectiveness, monsterRarity, itemRarity, dropChance },
       }),
