@@ -312,6 +312,8 @@ export function StatFilterRow({
             min={-MAX_VALUE}
             max={MAX_VALUE}
             defaultValue={f.min != null ? Math.ceil(f.min * 1.2) || f.min : f.value}
+            // Never start below a min the user raised past the roll.
+            scrubStart={f.value != null && f.min != null ? Math.max(f.value, f.min) : (f.value ?? f.min)}
             onChange={(val) => updateFilterMax(i, val == null ? '' : String(val))}
             color={maxTint ?? undefined}
             decimals={decimals}

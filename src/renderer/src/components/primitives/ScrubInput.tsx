@@ -14,6 +14,8 @@ interface ScrubInputProps {
   allowZero?: boolean
   /** Value to prefill when clicking into an empty input */
   defaultValue?: number | null
+  /** Value an empty input starts from when scrubbed. Wins over the placeholder midpoint. */
+  scrubStart?: number | null
   /** Override text color (e.g. to tint when the value is invalid) */
   color?: string
   /** Decorative suffix shown next to the value in display mode (not during edit). */
@@ -34,6 +36,7 @@ export function ScrubInput({
   step,
   allowZero = false,
   defaultValue,
+  scrubStart,
   color,
   suffix,
   decimals = 0,
@@ -75,12 +78,12 @@ export function ScrubInput({
   const startScrub = (e: React.MouseEvent) => {
     if (editing) return
     e.preventDefault()
-    // Scrubbing an empty field starts at the midpoint of a "min-max" placeholder range
-    // (e.g. "20-40" -> 30) so it begins in a sensible middle rather than at 0. Falls
-    // back to 0 when the placeholder isn't a range. A populated field scrubs from its
-    // current value as before.
-    const rangeMid = value == null ? placeholderRangeMidpoint(placeholder) : null
-    const seed = value ?? (rangeMid != null ? snapToPrecision(Math.min(max, Math.max(min, rangeMid))) : 0)
+    // Scrubbing an empty field starts at `scrubStart`, else the midpoint of a "min-max"
+    // placeholder range (e.g. "20-40" -> 30) so it begins in a sensible middle rather
+    // than at 0. Falls back to 0 when there is neither. A populated field scrubs from
+    // its current value as before.
+    const emptyStart = scrubStart ?? placeholderRangeMidpoint(placeholder)
+    const seed = value ?? (emptyStart != null ? snapToPrecision(Math.min(max, Math.max(min, emptyStart))) : 0)
     scrubRef.current = { startX: e.clientX, startVal: seed }
     document.body.style.cursor = 'ew-resize'
     document.body.classList.add('scrubbing')

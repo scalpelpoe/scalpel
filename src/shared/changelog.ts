@@ -13,6 +13,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Scroll-to-click now left-clicks on scroll up and right-clicks on scroll down.',
       'Price check sections now have an X to uncheck all their stats, and collapsing one keeps them checked.',
       'Added a setting to turn off searching again on hover in price checks.',
+      "Dragging an empty max in a price check now starts from the item's roll.",
       'The Level Requirement row now shows on all non-unique gear that has one.',
       'Expanded trade listings now show the required level.',
       'Lament Amulet price checks now pre-check the granted skill.',
