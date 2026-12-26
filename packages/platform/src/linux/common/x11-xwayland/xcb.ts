@@ -1,7 +1,9 @@
 import koffi from 'koffi'
 
+export const XCB_ATOM_STRING = 31
 export const XCB_ATOM_WINDOW = 33
 export const XCB_ATOM_WM_HINTS = 35
+export const XCB_ATOM_WM_CLASS = 67
 export const XCB_ATOM_WM_TRANSIENT_FOR = 68
 
 /** One connection to the X server named by `DISPLAY`. */

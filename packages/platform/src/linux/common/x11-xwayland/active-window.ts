@@ -1,4 +1,4 @@
-import { withXcb, XCB_ATOM_WINDOW, type XcbSession } from './xcb'
+import { withXcb, XCB_ATOM_STRING, XCB_ATOM_WINDOW, XCB_ATOM_WM_CLASS, type XcbSession } from './xcb'
 
 export interface ActiveWindowHandoff {
   /** Whether the current X11 window manager identifies itself as wlroots. */
@@ -20,6 +20,27 @@ export interface ActiveWindowHandoff {
 function rootWindows({ root, read }: XcbSession, property: number): number[] | null {
   const value = read(root, property, XCB_ATOM_WINDOW)
   return value && Array.from({ length: value.length >> 2 }, (_, i) => value.readUInt32LE(i * 4))
+}
+
+export interface X11ActiveWindow {
+  readonly title: string
+  readonly instance: string | null
+  readonly className: string | null
+}
+
+/** The window the X server reports as active, or null when there is none. On
+ *  Wayland that includes every moment a native Wayland window has focus. */
+export function readX11ActiveWindow(): X11ActiveWindow | null {
+  return withXcb((session) => {
+    const [active = 0] = rootWindows(session, session.atom('_NET_ACTIVE_WINDOW')) ?? []
+    if (active === 0) return null
+    const title = session.read(active, session.atom('_NET_WM_NAME'), session.atom('UTF8_STRING'))
+    if (!title) return null
+    // WM_CLASS is `instance\0class\0`.
+    const [instance, className] =
+      session.read(active, XCB_ATOM_WM_CLASS, XCB_ATOM_STRING)?.toString('latin1').split('\0') ?? []
+    return { title: title.toString('utf8'), instance: instance || null, className: className || null }
+  })
 }
 
 /** wlroots rejects cross-PID `xcb_set_input_focus` and bounces focus back to

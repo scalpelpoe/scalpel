@@ -10,7 +10,7 @@ import { getAllGameTitles, matchGameWindow, type PlatformGameVariant } from '../
  * host app.
  */
 
-export type WaylandFocusSource = 'zwlr-foreign-toplevel-manager-v1' | 'kde-kwin-script'
+export type WaylandFocusSource = 'zwlr-foreign-toplevel-manager-v1' | 'kde-kwin-script' | 'x11-active-window'
 
 export interface WaylandGameFocus {
   title: string | null

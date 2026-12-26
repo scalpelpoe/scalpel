@@ -1,7 +1,9 @@
 import { createConnection, type Socket } from 'node:net'
 import { join } from 'node:path'
 import { getAllGameTitles, matchGameWindow } from '../../../common/game-window-identity'
+import { reportBreadcrumb } from '../../../common/diagnostics'
 import { isNativeWayland } from '../display'
+import { readX11ActiveWindow } from '../x11-xwayland/active-window'
 import {
   clearCompositorFocus,
   compositorFocusSourceOwned,
@@ -21,8 +23,8 @@ import {
  * a plain Wayland socket and keeps the activated toplevel's title/app id in a
  * small cache. It uses no native addons, no compositor CLI, and no state files,
  * so it is safe in Electron's Node runtime and works across compositors that
- * expose the protocol. When the protocol is unavailable the cache stays empty
- * and hotkeys fall back to the existing X11/Electron focus signals.
+ * expose the protocol. A compositor without it (GNOME) falls back to the active
+ * window of the X server, which sees the game while it runs through XWayland.
  *
  * Compositors without that protocol (KWin) feed the same cache through their
  * own adapter; see `linux/desktops/kde-plasma`.
@@ -39,6 +41,7 @@ const REGISTRY_OBJECT = 2
 const MANAGER_INTERFACE = 'zwlr_foreign_toplevel_manager_v1'
 const ACTIVATED_STATE = 2
 
+const DISPLAY_SYNC = 0
 const DISPLAY_GET_REGISTRY = 1
 const REGISTRY_BIND = 0
 const MANAGER_TOPLEVEL = 0
@@ -52,12 +55,15 @@ const HANDLE_DESTROY = 7
 
 /** Minimum wait before reconnecting after the compositor drops the socket. */
 const RECONNECT_MS = 5000
+const X11_POLL_MS = 250
 
 let socket: Socket | null = null
 let started = false
 let reconnectAt = 0
 let nextObject = REGISTRY_OBJECT + 1
+let syncObject: number | null = null
 let managerObject: number | null = null
+let x11Timer: ReturnType<typeof setInterval> | null = null
 const toplevels = new Map<number, Toplevel>()
 let publishedToplevelId: number | null = null
 
@@ -199,10 +205,46 @@ function bindManager(name: number, version: number): void {
   )
 }
 
+function publishX11Focus(): void {
+  try {
+    const active = readX11ActiveWindow()
+    if (!active) {
+      publishCompositorFocus(null)
+      return
+    }
+    publishRecentWindow({ title: active.title, appId: active.className })
+    publishCompositorFocus({ ...active, appId: null, source: 'x11-active-window' })
+  } catch (error) {
+    // No libxcb: there is nothing to retry.
+    stopX11Focus()
+    publishCompositorFocus(null)
+    reportBreadcrumb(`wayland focus X11 fallback failed error=${String(error)}`)
+  }
+}
+
+function startX11Focus(): void {
+  if (x11Timer) return
+  reportBreadcrumb(`wayland focus ${MANAGER_INTERFACE} unavailable; using the X11 active window`)
+  x11Timer = setInterval(publishX11Focus, X11_POLL_MS)
+  x11Timer.unref?.()
+  publishX11Focus()
+}
+
+function stopX11Focus(): void {
+  if (x11Timer) clearInterval(x11Timer)
+  x11Timer = null
+}
+
 function onMessage(frame: Buffer): void {
   if (frame.length < 8) return
   const object = frame.readUInt32LE(0)
   const opcode = frame.readUInt16LE(4)
+
+  if (object === syncObject) {
+    // Every global was announced before this reply.
+    if (managerObject === null) startX11Focus()
+    return
+  }
 
   if (object === REGISTRY_OBJECT && opcode === REGISTRY_BIND) {
     // Registry.global uses opcode 0, the same numeric value as Registry.bind;
@@ -278,7 +320,11 @@ function waylandSocketPath(): string | null {
 
 function reset(): void {
   socket = null
+  // Object ids start over on every connection.
+  nextObject = REGISTRY_OBJECT + 1
+  syncObject = null
   managerObject = null
+  stopX11Focus()
   toplevels.clear()
   publishedToplevelId = null
   cancelPendingClear()
@@ -326,6 +372,8 @@ export function startWaylandFocusTracking(): void {
   })
   connection.on('connect', () => {
     connection.write(encodeMessage(DISPLAY_OBJECT, DISPLAY_GET_REGISTRY, u32(REGISTRY_OBJECT)))
+    syncObject = nextObject++
+    connection.write(encodeMessage(DISPLAY_OBJECT, DISPLAY_SYNC, u32(syncObject)))
   })
 }
 
