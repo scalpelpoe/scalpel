@@ -35,6 +35,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Fixed different PoE2 Waystone regexes overwriting the same preset.',
       'Fixed Tablet minimum uses and Expedition type being ignored in trade searches.',
       'Fixed PoE2 Tablet and Waystone mod values being ignored in trade searches.',
+      'Fixed Waystone rarity, revives and quantity settings being ignored in trade searches.',
       'Fixed failed regex copies not showing an error.',
       'Fixed keyboard controls in the map and Waystone regex tools.',
       'Fixed long banner messages getting cut off.',

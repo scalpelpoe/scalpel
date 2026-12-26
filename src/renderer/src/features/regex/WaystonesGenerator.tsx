@@ -248,7 +248,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
         avoidMods,
         wantMods,
         wantMode,
-        qualifiers: { corrupted, uncorrupted, delirious, anyPack },
+        qualifiers: { corrupted, uncorrupted, delirious, anyPack, rarity, revives },
         quantities: { packSize, monsterEffectiveness, monsterRarity, itemRarity, dropChance },
       }),
     )

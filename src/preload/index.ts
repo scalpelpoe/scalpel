@@ -663,6 +663,8 @@ export const api = {
       uncorrupted: boolean
       delirious: boolean
       anyPack: boolean
+      rarity: { normal: boolean; magic: boolean; rare: boolean }
+      revives: { min: number; max: number }
     }
     quantities: {
       packSize: number | null

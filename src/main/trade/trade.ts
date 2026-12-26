@@ -21,6 +21,7 @@ import { harvestIcons } from './icon-cache'
 import { listingCopyText } from './listing-copy-text'
 import { getUniquesByBase } from './prices'
 import { adjustRateLimits, RateLimiter } from './rate-limiter'
+import { isEndgameFilterIndexed } from './endgame-filter-support'
 import { getStatEntries, statTextById } from './stat-matcher/stats-cache'
 import { normalizeTabletModKey, stripTabletMapScoping } from './stat-matcher/producers/tablets'
 import type { RegexTradeMod } from '@shared/contracts/regex'
@@ -2620,6 +2621,24 @@ function resolveWaystoneText(text: string): string | null {
   return null
 }
 
+interface WaystoneQuantityMinimums {
+  packSize: number | null
+  monsterEffectiveness: number | null
+  monsterRarity: number | null
+  itemRarity: number | null
+  dropChance: number | null
+}
+
+/** Trade's names for the waystone properties. "Magic Monsters" / "Rare Monsters" are the
+ *  old names of Monster Effectiveness / Monster Rarity. */
+const WAYSTONE_QUANTITY_FILTER_KEYS: Array<[keyof WaystoneQuantityMinimums, string]> = [
+  ['packSize', 'map_packsize'],
+  ['monsterEffectiveness', 'map_magic_monsters'],
+  ['monsterRarity', 'map_rare_monsters'],
+  ['itemRarity', 'map_iir'],
+  ['dropChance', 'map_bonus'],
+]
+
 export async function searchWaystonesByRegex(
   league: string,
   tier: number,
@@ -2631,14 +2650,10 @@ export async function searchWaystonesByRegex(
     uncorrupted: boolean
     delirious: boolean
     anyPack: boolean
+    rarity?: { normal: boolean; magic: boolean; rare: boolean }
+    revives?: { min: number; max: number }
   },
-  quantities: {
-    packSize: number | null
-    monsterEffectiveness: number | null
-    monsterRarity: number | null
-    itemRarity: number | null
-    dropChance: number | null
-  },
+  quantities: WaystoneQuantityMinimums,
   tradeStatus: string,
   tradePriceOption: string,
   collapseListings = true,
@@ -2675,24 +2690,30 @@ export async function searchWaystonesByRegex(
   if (qualifiers.uncorrupted && !qualifiers.corrupted) miscQuery.corrupted = { option: 'false' }
 
   const mapFilters: Record<string, unknown> = { map_tier: { min: tier, max: tier } }
-  // Quantity & yield -> map_filters is DISABLED for now (not behaving on the trade
-  // side yet); the fields still drive the regex output. Re-enable by uncommenting:
-  //   const quantityFilterKeys: Array<[keyof typeof quantities, string]> = [
-  //     ['packSize', 'map_packsize'],
-  //     ['itemRarity', 'map_iir'],
-  //     ['dropChance', 'map_bonus'],
-  //   ]
-  //   for (const [key, filterId] of quantityFilterKeys) {
-  //     const v = quantities[key]
-  //     if (v && v > 0) mapFilters[filterId] = { min: v }
-  //   }
-  void quantities
+  // GGG indexes these inconsistently between leagues, and a dead key empties the whole
+  // search, so each one goes through the same remote allowlist as the price-check chips.
+  const addMapFilter = (key: string, value: { min?: number; max?: number }): void => {
+    if (isEndgameFilterIndexed(`map.${key}`)) mapFilters[key] = value
+  }
+  for (const [field, key] of WAYSTONE_QUANTITY_FILTER_KEYS) {
+    const min = quantities[field]
+    if (min && min > 0) addMapFilter(key, { min })
+  }
+  // Same no-op cases as the regex: the full 0-6 span and an inverted range.
+  const { revives, rarity } = qualifiers
+  if (revives && revives.min <= revives.max && (revives.min > 0 || revives.max < 6)) {
+    addMapFilter('map_revives', { min: revives.min, max: revives.max })
+  }
+
+  const typeFilters: Record<string, unknown> = { category: { option: 'map.waystone' } }
+  const selectedRarities = (['normal', 'magic', 'rare'] as const).filter((k) => rarity?.[k])
+  if (selectedRarities.length === 1) typeFilters.rarity = { option: selectedRarities[0] }
 
   const query: Record<string, unknown> = {
     status: { option: tradeStatus },
     stats: statGroups.length > 0 ? statGroups : [{ type: 'and', filters: [] }],
     filters: {
-      type_filters: { disabled: false, filters: { category: { option: 'map.waystone' } } },
+      type_filters: { disabled: false, filters: typeFilters },
       map_filters: { disabled: false, filters: mapFilters },
       ...(Object.keys(miscQuery).length > 0 ? { misc_filters: { disabled: false, filters: miscQuery } } : {}),
       trade_filters: {

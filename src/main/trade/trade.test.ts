@@ -146,6 +146,7 @@ import { TRANSFIGURED_GEM_DISC } from '@shared/data/trade/transfigured-gems'
 import { setPoeVersion } from '../game-state'
 import { getUniquesByBase, _setUniquesByBaseForTests } from './prices'
 import { matchItemMods, _setStatEntriesForTests } from './stat-matcher'
+import { _setIndexedEndgameKeysForTests } from './endgame-filter-support'
 
 // Shared rare-body-armour fixture for the searchTrade describes below. The
 // evasion/energyShield feed the defence-filter tests and are harmless to the
@@ -3156,23 +3157,85 @@ describe('searchWaystonesByRegex', () => {
     expect(body.query.filters.misc_filters?.filters.corrupted).toEqual({ option: 'false' })
   })
 
-  it('does NOT send Quantity & yield thresholds to trade (disabled for now)', async () => {
-    await searchWaystonesByRegex(
-      'Standard',
-      14,
-      [],
-      [],
-      'any',
-      { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
-      { packSize: 50, monsterEffectiveness: 30, monsterRarity: 25, itemRarity: 40, dropChance: 200 },
-      'any',
-      'exalted_divine',
-      true,
-    )
-    const req = capturedRequests.find((r) => r.url.includes('/search/'))
-    const mapFilters = parseCapturedBody(req).query.filters.map_filters?.filters
-    // Only tier is sent; quantity map_filters are commented out in searchWaystonesByRegex.
-    expect(mapFilters).toEqual({ map_tier: { min: 14, max: 14 } })
+  describe('waystone properties', () => {
+    afterEach(() => _setIndexedEndgameKeysForTests(null))
+
+    const NO_QUANTITIES = {
+      packSize: null,
+      monsterEffectiveness: null,
+      monsterRarity: null,
+      itemRarity: null,
+      dropChance: null,
+    }
+    const searchFilters = async (
+      quantities: Parameters<typeof searchWaystonesByRegex>[6],
+      extra: Partial<Parameters<typeof searchWaystonesByRegex>[5]> = {},
+    ) => {
+      capturedRequests.length = 0
+      // One search per 5s otherwise, and some tests here run two.
+      _resetRateLimitsForTests()
+      await searchWaystonesByRegex(
+        'Standard',
+        14,
+        [],
+        [],
+        'any',
+        { corrupted: false, uncorrupted: false, delirious: false, anyPack: false, ...extra },
+        quantities,
+        'any',
+        'exalted_divine',
+        true,
+      )
+      return parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/'))).query.filters
+    }
+
+    it('sends the Quantity & yield minimums, leaving out unset ones', async () => {
+      const all = { packSize: 30, monsterEffectiveness: 40, monsterRarity: 25, itemRarity: 50, dropChance: 100 }
+      expect((await searchFilters(all)).map_filters?.filters).toEqual({
+        map_tier: { min: 14, max: 14 },
+        map_packsize: { min: 30 },
+        map_magic_monsters: { min: 40 },
+        map_rare_monsters: { min: 25 },
+        map_iir: { min: 50 },
+        map_bonus: { min: 100 },
+      })
+      expect((await searchFilters({ ...NO_QUANTITIES, packSize: 0, itemRarity: 20 })).map_filters?.filters).toEqual({
+        map_tier: { min: 14, max: 14 },
+        map_iir: { min: 20 },
+      })
+    })
+
+    it('leaves out a property trade no longer indexes', async () => {
+      _setIndexedEndgameKeysForTests(['map.map_iir'])
+      const filters = await searchFilters(
+        { ...NO_QUANTITIES, packSize: 30, itemRarity: 50 },
+        { revives: { min: 2, max: 4 } },
+      )
+      expect(filters.map_filters?.filters).toEqual({ map_tier: { min: 14, max: 14 }, map_iir: { min: 50 } })
+    })
+
+    it.each([
+      [
+        { min: 2, max: 4 },
+        { min: 2, max: 4 },
+      ],
+      [
+        { min: 0, max: 0 },
+        { min: 0, max: 0 },
+      ],
+      // The full span and an inverted range are no-ops in the regex too.
+      [{ min: 0, max: 6 }, undefined],
+      [{ min: 4, max: 2 }, undefined],
+    ])('revives %o sends %o', async (revives, expected) => {
+      expect((await searchFilters(NO_QUANTITIES, { revives })).map_filters?.filters.map_revives).toEqual(expected)
+    })
+
+    it('narrows by rarity only when exactly one is ticked', async () => {
+      const one = await searchFilters(NO_QUANTITIES, { rarity: { normal: false, magic: true, rare: false } })
+      expect(one.type_filters.filters.rarity).toEqual({ option: 'magic' })
+      const two = await searchFilters(NO_QUANTITIES, { rarity: { normal: false, magic: true, rare: true } })
+      expect(two.type_filters.filters.rarity).toBeUndefined()
+    })
   })
 
   it('empty texts produce the empty and stats group fallback', async () => {
