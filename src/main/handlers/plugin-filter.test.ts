@@ -260,6 +260,7 @@ describe('plugin filter capability', () => {
     expect(res).toEqual({ ok: true, moved: 1, skipped: [] })
     expect(readFileSync(path, 'utf-8')).toContain('BaseType == "Vaal Orb"')
     expect(getIntents().intents.length).toBe(before + 1)
+    expect(getIntents().intents[before].payload).toMatchObject({ fromTypePath: 'currency', alreadyNamed: true })
   })
 
   it('skips a duplicate move and a base caught by a substring token', async () => {
