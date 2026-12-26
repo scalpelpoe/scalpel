@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { UpdateAvailableBanner, JustUpdatedBanner, BrickedReleaseBanner } from './update-banners'
+import { UpdateAvailableBanner } from './UpdateAvailableBanner'
+import { JustUpdatedBanner } from './JustUpdatedBanner'
+import { BrickedReleaseBanner } from './BrickedReleaseBanner'
 
 const meta: Meta = {
   title: 'Shared / Update Banners',
@@ -16,6 +18,7 @@ export const UpdateAvailable: StoryObj<typeof UpdateAvailableBanner> = {
   ),
   args: {
     version: '0.9.7-rc8',
+    requiresInstaller: false,
     progress: null,
     ready: false,
     onDownload: () => {},
@@ -32,6 +35,7 @@ export const Downloading: StoryObj<typeof UpdateAvailableBanner> = {
   ),
   args: {
     version: '0.9.7-rc8',
+    requiresInstaller: false,
     progress: 42,
     ready: false,
     onDownload: () => {},
@@ -48,6 +52,7 @@ export const Ready: StoryObj<typeof UpdateAvailableBanner> = {
   ),
   args: {
     version: '0.9.7-rc8',
+    requiresInstaller: false,
     progress: 100,
     ready: true,
     onDownload: () => {},

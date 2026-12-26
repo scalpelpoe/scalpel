@@ -7,9 +7,9 @@ import { _electron as electron } from '@playwright/test'
 import assert from 'node:assert/strict'
 import { execSync, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { dirname, join, normalize, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 
@@ -77,24 +77,14 @@ function build() {
   try {
     writeFileSync(main, bundle + '\n;' + confirm)
     pack('zip', next, version)
-    if (has('break-applier')) assert(bundle.includes('detached: true'))
-    writeFileSync(main, has('break-applier') ? bundle.replaceAll('detached: true', 'detached: false') : bundle)
+    const old = has('break-applier')
+      ? bundle.replace(/("apply\.cmd"\], \{[^}]*?detached: )true/, '$1false')
+      : bundle
+    if (has('break-applier')) assert.notEqual(old, bundle, 'found portable helper')
+    writeFileSync(main, old)
     pack('dir', join(work, 'old'), '0.0.1-smoke')
   } finally {
     writeFileSync(main, original)
-  }
-  const override = arg('old-asar')
-  if (override) {
-    const file = resolve(override)
-    const pkg = JSON.parse(extractFile(file, 'package.json').toString())
-    assert.equal(pkg.productName ?? pkg.name, name)
-    assert(extractFile(file, normalize(pkg.main)).includes(api))
-    assert.equal(
-      JSON.parse(readFileSync(join(dirname(file), 'manifest.json'), 'utf8')).electronVersion,
-      JSON.parse(readFileSync(join(root, 'node_modules/electron/package.json'), 'utf8')).version,
-    )
-    cpSync(file, installedAsar)
-    cpSync(file + '.unpacked', installedAsar + '.unpacked', { recursive: true })
   }
   for (const file of [installedAsar, newAsar]) {
     const pkg = JSON.parse(extractFile(file, 'package.json').toString())
@@ -110,7 +100,7 @@ function serve() {
   const release = {
     tag_name: 'v' + version,
     assets: [
-      { name: 'latest.yml' },
+      { name: 'latest.yml', browser_download_url: base + '/releases/download/v' + version + '/latest.yml' },
       { name: zip, browser_download_url: url, digest: 'sha256:' + digest(path), size: statSync(path).size },
     ],
   }

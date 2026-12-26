@@ -33,7 +33,8 @@ import {
   DoneStep,
 } from './app-window/steps'
 import { AppSettingsWrapper } from './app-window/AppSettingsWrapper'
-import { AppUpdateBanner } from './app-window/AppUpdateBanner'
+import { UpdateBanner } from './shared/UpdateBanner'
+import { useUpdateSubscription } from './shared/use-update-state'
 import { LinuxDisclaimerBanner } from './components/LinuxDisclaimerBanner'
 import { GameSwitchModal } from './components/GameSwitchModal'
 import { PoeVersionProvider } from './shared/poe-version-context'
@@ -41,6 +42,7 @@ import { PoeVersionProvider } from './shared/poe-version-context'
 type ImportedOnline = { poe1: string | null; poe2: string | null }
 
 export function AppWindow(): JSX.Element {
+  useUpdateSubscription()
   const [settings, setSettings] = useState<RuntimeSettings | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const [step, setStep] = useState<Step>('welcome')
@@ -233,7 +235,7 @@ export function AppWindow(): JSX.Element {
           }}
         />
       )}
-      {settings && <AppUpdateBanner platform={settings.platform} />}
+      {settings && <UpdateBanner platform={settings.platform} />}
       <LinuxDisclaimerBanner platform={settings?.platform} />
       <div
         ref={scrollRef}

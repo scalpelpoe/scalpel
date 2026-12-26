@@ -1,5 +1,5 @@
 import type { NodePlatform } from '@shared/contracts/settings'
-import { GITHUB_RELEASES_PAGE, GITHUB_REPO_URL } from '@shared/endpoints'
+import { GITHUB_REPO_URL } from '@shared/endpoints'
 import { m } from '@shared/paraglide/messages.js'
 
 /** Yellow "update available / downloading / ready" banner with inline progress fill. */
@@ -9,18 +9,20 @@ export function UpdateAvailableBanner({
   requiresInstaller,
   progress,
   ready,
+  installing,
   onDownload,
   onRestart,
 }: {
   version: string
   platform?: NodePlatform
-  requiresInstaller?: boolean
+  requiresInstaller: boolean
+  installing?: boolean
   progress: number | null
   ready: boolean
   onDownload: () => void
   onRestart: () => void
 }): JSX.Element {
-  if (requiresInstaller || platform === 'darwin' || (platform === 'linux' && requiresInstaller !== false)) {
+  if (requiresInstaller) {
     const instructions =
       platform === 'linux'
         ? m.banner_update_linux_manual()
@@ -66,6 +68,7 @@ export function UpdateAvailableBanner({
         {ready ? (
           <button
             onClick={onRestart}
+            disabled={installing}
             className="px-3 py-1 text-[11px] font-semibold border-none rounded cursor-pointer bg-match text-white"
           >
             {m.common_restart()}
@@ -79,30 +82,6 @@ export function UpdateAvailableBanner({
           </button>
         ) : null}
       </div>
-    </div>
-  )
-}
-
-/** Green post-update confirmation. */
-export function JustUpdatedBanner({ version }: { version: string }): JSX.Element {
-  return (
-    <div className="flex items-center justify-center px-3.5 py-1.5 text-[11px] shrink-0 bg-[color:color-mix(in_srgb,var(--match)_20%,transparent)]">
-      <span className="text-text font-semibold">{m.banner_updated_to({ version })}</span>
-    </div>
-  )
-}
-
-/** Red "version bricked, fresh install required" advisory. */
-export function BrickedReleaseBanner({ version, message }: { version: string; message: string | null }): JSX.Element {
-  return (
-    <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] shrink-0 gap-2 bg-[color:color-mix(in_srgb,var(--danger)_15%,transparent)]">
-      <span className="font-semibold text-danger">{message ?? m.banner_bricked({ version })}</span>
-      <button
-        onClick={() => window.api.openExternal(GITHUB_RELEASES_PAGE)}
-        className="px-3 py-1 text-[11px] font-semibold bg-danger text-white border-none rounded cursor-pointer shrink-0"
-      >
-        {m.common_download()}
-      </button>
     </div>
   )
 }

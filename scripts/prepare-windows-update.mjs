@@ -47,6 +47,7 @@ if (electronVersion === '32.3.3') {
   legacy.continueTo = version
 }
 const advisory = json('bricked-releases.json')
-legacy.brickedReleases = ['<1.1.0', ...(advisory.brickedReleases ?? [])]
+// Oldest verified full migration from a published installer.
+legacy.brickedReleases = ['<1.0.9', ...(advisory.brickedReleases ?? [])]
 legacy.brickedMessage = advisory.brickedMessage ?? 'Please update from GitHub Releases.'
 writeFileSync(join(dist, 'manifest.json'), JSON.stringify(legacy, null, 2))
