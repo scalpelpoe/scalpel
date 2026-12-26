@@ -1,5 +1,5 @@
-import { createHash } from 'node:crypto'
-import { execSync, spawn } from 'node:child_process'
+import { createHash, randomUUID } from 'node:crypto'
+import { execFileSync, spawn } from 'node:child_process'
 import {
   createWriteStream,
   existsSync,
@@ -12,10 +12,11 @@ import {
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { app, type BrowserWindow, ipcMain } from 'electron'
-import { ELECTRON_RELEASES, GITHUB_RELEASES_API } from '@shared/endpoints'
+import { GITHUB_RELEASES_API } from '@shared/endpoints'
 import type { InstallManifest } from '@shared/types'
 import { compareVersions, findBrickedMatch } from '@shared/version-match'
-import { selectListRelease } from './select-release'
+import { selectListRelease, UPDATE_MANIFEST } from './select-release'
+import { downloadPackage, type PackageUpdate, selectPackage, startPackageUpdate } from './windows-package'
 import { recordMainBreadcrumb, registerDiagnosticProvider } from '../diagnostics'
 import { stopHotkeyListener } from '../hotkeys'
 import { relaunchApp } from '../relaunch'
@@ -34,13 +35,23 @@ const IS_DEV = !!process.env.ELECTRON_RENDERER_URL
 
 let targetWindows: (() => BrowserWindow | null)[] = []
 let installDir: string = ''
-let checking = false
+let checking: symbol | null = null
 let currentChannel: string = 'stable'
-let pendingRemote: InstallManifest | null = null
+let pendingRemote: { manifest: InstallManifest; asarUrl: string; unpackedZipUrl: string } | null = null
+let runtimeUpdate: {
+  file: PackageUpdate
+  manifest: InstallManifest
+  dir: string
+  controller: AbortController
+  started: boolean
+} | null = null
+let continueTo: string | undefined
+let failedVersion: string | undefined
 // Cached state so the app window can pull current status on mount (events fired before
 // the window opened would otherwise be missed).
 let updateAvailableVersion: string | null = null
 let updateReady = false
+let requiresInstaller = false
 let brickedReleaseInfo: { version: string; message: string | null } | null = null
 let updaterInitialized = false
 
@@ -125,12 +136,10 @@ function computeSha512(filePath: string): string {
   return createHash('sha512').update(data).digest('base64')
 }
 
-/** Cached release asset URLs from the latest GitHub Release */
-let cachedAssetUrls: Record<string, string> = {}
-
 async function checkForUpdates(channel: string): Promise<void> {
   if (checking) return
-  checking = true
+  const check = Symbol(channel)
+  checking = check
 
   try {
     // Fetch release from GitHub API.
@@ -144,10 +153,7 @@ async function checkForUpdates(channel: string): Promise<void> {
         Array<{ tag_name: string; prerelease: boolean; assets: Array<{ name: string; browser_download_url: string }> }>
       >(GITHUB_RELEASES_API.replace('/latest', ''))
       const candidate = selectListRelease(channel, releases)
-      if (!candidate) {
-        checking = false
-        return
-      }
+      if (!candidate) return
       release = candidate
     } else {
       release = await fetchJson<{
@@ -156,27 +162,50 @@ async function checkForUpdates(channel: string): Promise<void> {
       }>(GITHUB_RELEASES_API)
     }
 
-    // Find manifest.json asset
-    const manifestAsset = release.assets.find((a) => a.name === 'manifest.json')
-    if (!manifestAsset) return
-
-    // Cache all asset URLs for downloads
-    cachedAssetUrls = {}
-    for (const asset of release.assets) {
-      cachedAssetUrls[asset.name] = asset.browser_download_url
-    }
-
-    const remote = await fetchJson<InstallManifest>(manifestAsset.browser_download_url)
+    if (checking !== check) return
+    const asset = (name: string) => release.assets.find((a) => a.name === name)?.browser_download_url
+    const manifestUrl = asset(UPDATE_MANIFEST)
+    if (!manifestUrl) return
+    const remote = await fetchJson<InstallManifest>(manifestUrl)
+    if (checking !== check || release.tag_name !== `v${remote.version}`) return
     const local = readLocalManifest()
     const runningVersion = app.getVersion()
 
-    // Advisory: if the running version matches a bricked rule, surface a banner asking the
-    // user to reinstall. Separate from the update flow -- they see this even if auto-update
-    // never resolves for them.
+    const newer = compareVersions(remote.version, runningVersion) > 0
     if (findBrickedMatch(remote.brickedReleases, runningVersion)) {
+      if (updateAvailableVersion || updateReady || pendingRemote) rescindUpdate()
       brickedReleaseInfo = { version: runningVersion, message: remote.brickedMessage ?? null }
       broadcast('bricked-release', brickedReleaseInfo)
+      return
     }
+    // Never hand the ASAR applier an update built for a different Electron ABI.
+    if (process.platform === 'win32' && newer && remote.electronVersion !== process.versions.electron) {
+      if (
+        runtimeUpdate?.file.version === remote.version ||
+        (requiresInstaller && updateAvailableVersion === remote.version)
+      )
+        return
+      rescindUpdate()
+      const file = app.isPackaged && failedVersion !== remote.version && selectPackage(remote, asset, process.execPath)
+      if (!file) return offerManualInstall(remote.version)
+      runtimeUpdate = {
+        manifest: remote,
+        file,
+        dir: join(getStagingDir(), randomUUID()),
+        controller: new AbortController(),
+        started: false,
+      }
+      updateAvailableVersion = remote.version
+      broadcast('update-available', remote.version)
+      // The old updater already asked for Update + Restart. Only continue
+      // that exact release on this first launch of the compatibility build.
+      if (continueTo === remote.version) {
+        continueTo = undefined
+        await downloadRuntimeUpdate(true)
+      }
+      return
+    }
+    if (brickedReleaseInfo || requiresInstaller || runtimeUpdate) rescindUpdate()
 
     // If no local manifest, write one from current running versions
     if (!local) {
@@ -197,79 +226,114 @@ async function checkForUpdates(channel: string): Promise<void> {
       writeLocalManifest(local)
     }
 
-    if (compareVersions(remote.version, runningVersion) <= 0) {
-      return
+    if (!newer || updateReady || pendingRemote?.manifest.version === remote.version) return
+    if (process.platform === 'win32') {
+      // The Windows release always ships both archives. Don't offer a partial
+      // upload or allow a missing checksum to turn off verification.
+      const asarUrl = asset(remote.asarUrl?.endsWith('/app-v2.asar') ? 'app-v2.asar' : 'app.asar')
+      const unpackedZipUrl = asset('app-v2.asar.unpacked.zip')
+      if (!asarUrl || !unpackedZipUrl || !remote.asarSha512 || !remote.unpackedSha512) return
+      pendingRemote = { manifest: remote, asarUrl, unpackedZipUrl }
     }
-
-    const electronChanged = local?.electronVersion !== remote.electronVersion
-    const nativeModulesChanged = Object.entries(remote.nativeModules).some(
-      ([name, version]) => local?.nativeModules[name] !== version,
-    )
-
-    if (electronChanged || nativeModulesChanged) {
-      await handleFullUpgrade(remote, channel)
-    } else {
-      await handleAsarUpdate(remote, channel)
-    }
+    updateAvailableVersion = remote.version
+    broadcast('update-available', remote.version)
   } catch (err) {
     console.error('[Updater] Check failed:', (err as Error).message)
   } finally {
-    checking = false
+    if (checking === check) checking = null
   }
 }
 
-async function handleAsarUpdate(remote: InstallManifest, _channel: string): Promise<void> {
-  updateAvailableVersion = remote.version
-  broadcast('update-available', remote.version)
-  pendingRemote = remote
+function offerManualInstall(version: string): void {
+  rescindUpdate()
+  requiresInstaller = true
+  updateAvailableVersion = version
+  broadcast('update-available', version, true)
 }
 
-async function handleFullUpgrade(remote: InstallManifest, _channel: string): Promise<void> {
-  updateAvailableVersion = remote.version
-  broadcast('update-available', remote.version)
-  pendingRemote = remote
+async function downloadRuntimeUpdate(resume: boolean): Promise<void> {
+  const pending = runtimeUpdate
+  if (!pending || pending.started) return
+  pending.started = true
+  try {
+    await downloadPackage(pending.file, pending.dir, pending.controller.signal, (percent) => {
+      if (pending === runtimeUpdate) broadcast('update-download-progress', percent)
+    })
+    if (pending !== runtimeUpdate) return
+    updateReady = true
+    if (resume) await installRuntimeUpdate()
+    else broadcast('update-downloaded')
+  } catch (error) {
+    if (pending !== runtimeUpdate) return
+    console.error('[Updater] Windows package download failed:', (error as Error).message)
+    offerManualInstall(pending.file.version)
+  }
+}
+
+async function installRuntimeUpdate(): Promise<void> {
+  const pending = runtimeUpdate
+  if (!pending || !updateReady) return
+  updateReady = false
+  const userData = app.getPath('userData')
+  try {
+    writeFileSync(join(userData, 'runtime-update.json'), JSON.stringify(pending.manifest))
+    await startPackageUpdate(pending.file, pending.dir, userData)
+  } catch (error) {
+    console.error('[Updater] Windows package handoff failed:', (error as Error).message)
+    offerManualInstall(pending.file.version)
+    return
+  }
+  stopHotkeyListener()
+  app.exit(0)
 }
 
 async function downloadAsarUpdate(): Promise<void> {
   if (!pendingRemote) return
 
-  const remote = pendingRemote
+  const pending = pendingRemote
+  const { manifest: remote, asarUrl, unpackedZipUrl } = pending
   const stagingDir = getStagingDir()
   mkdirSync(stagingDir, { recursive: true })
   const asarNewPath = join(stagingDir, 'app.asar.new')
-  const asarUrl = cachedAssetUrls['app.asar']
-  if (!asarUrl) {
-    console.error('[Updater] No app.asar asset found in release')
-    return
-  }
-
   let lastError: Error | null = null
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       await downloadFile(asarUrl, asarNewPath, remote.asarSize, (percent) => {
-        broadcast('update-download-progress', percent)
+        if (pending === pendingRemote) broadcast('update-download-progress', percent)
       })
+      if (pending !== pendingRemote) return
 
       const hash = computeSha512(asarNewPath)
       if (hash !== remote.asarSha512) {
         throw new Error(`Hash mismatch: expected ${remote.asarSha512}, got ${hash}`)
       }
 
-      // Download unpacked native modules zip if present in release assets
-      const unpackedZipUrl = cachedAssetUrls['app.asar.unpacked.zip']
-      if (unpackedZipUrl) {
-        const unpackedZipPath = join(stagingDir, 'app.asar.unpacked.zip')
-        await downloadFile(unpackedZipUrl, unpackedZipPath, remote.unpackedSize || 0)
-
-        // Extract the zip to staging/app.asar.unpacked/
-        const unpackedDir = join(stagingDir, 'app.asar.unpacked')
-        mkdirSync(unpackedDir, { recursive: true })
-        execSync(
-          `powershell -NoProfile -Command "Expand-Archive -Path '${unpackedZipPath}' -DestinationPath '${unpackedDir}' -Force"`,
-          { stdio: 'ignore', windowsHide: true },
-        )
-        unlinkSync(unpackedZipPath)
+      const unpackedZipPath = join(stagingDir, 'app.asar.unpacked.zip')
+      await downloadFile(unpackedZipUrl, unpackedZipPath, remote.unpackedSize || 0)
+      if (pending !== pendingRemote) return
+      if (computeSha512(unpackedZipPath) !== remote.unpackedSha512) {
+        throw new Error('Native module archive hash mismatch')
       }
+
+      // Extract into an empty staging directory. Pass paths as data so
+      // apostrophes and wildcard characters in profile names are literal.
+      const unpackedDir = join(stagingDir, 'app.asar.unpacked')
+      rmSync(unpackedDir, { recursive: true, force: true })
+      execFileSync(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          'Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($env:SCALPEL_ZIP, $env:SCALPEL_DEST)',
+        ],
+        {
+          stdio: 'ignore',
+          windowsHide: true,
+          env: { ...process.env, SCALPEL_ZIP: unpackedZipPath, SCALPEL_DEST: unpackedDir },
+        },
+      )
+      unlinkSync(unpackedZipPath)
 
       // Write pending manifest to staging
       writeFileSync(join(stagingDir, 'manifest.pending.json'), JSON.stringify(remote, null, 2))
@@ -279,6 +343,7 @@ async function downloadAsarUpdate(): Promise<void> {
       pendingRemote = null
       return
     } catch (err) {
+      if (pending !== pendingRemote) return
       lastError = err as Error
       console.error(`[Updater] Download attempt ${attempt} failed:`, lastError.message)
       try {
@@ -290,52 +355,6 @@ async function downloadAsarUpdate(): Promise<void> {
   }
 
   console.error('[Updater] All download attempts failed:', lastError?.message)
-}
-
-async function downloadFullUpgrade(): Promise<void> {
-  if (!pendingRemote) return
-
-  const remote = pendingRemote
-  const stagingDir = getStagingDir()
-  mkdirSync(stagingDir, { recursive: true })
-  const electronZipUrl = `${ELECTRON_RELEASES}/v${remote.electronVersion}/electron-v${remote.electronVersion}-win32-x64.zip`
-  const asarUrl = cachedAssetUrls['app.asar']
-  if (!asarUrl) {
-    console.error('[Updater] No app.asar asset found in release')
-    return
-  }
-
-  try {
-    const zipPath = join(stagingDir, 'electron.zip')
-    const totalSize = 80_000_000 + remote.asarSize
-
-    await downloadFile(electronZipUrl, zipPath, 80_000_000, (percent) => {
-      const totalReceived = (percent / 100) * 80_000_000
-      broadcast('update-download-progress', Math.round((totalReceived / totalSize) * 100))
-    })
-
-    const asarPath = join(stagingDir, 'app.asar.staged')
-    await downloadFile(asarUrl, asarPath, remote.asarSize, (percent) => {
-      const asarReceived = (percent / 100) * remote.asarSize
-      broadcast('update-download-progress', Math.round(((80_000_000 + asarReceived) / totalSize) * 100))
-    })
-
-    const hash = computeSha512(asarPath)
-    if (hash !== remote.asarSha512) {
-      throw new Error('ASAR hash mismatch')
-    }
-
-    writeFileSync(join(stagingDir, '.complete'), '')
-    writeFileSync(join(stagingDir, '.electron-version'), remote.electronVersion)
-    writeFileSync(join(stagingDir, 'manifest.pending.json'), JSON.stringify(remote, null, 2))
-
-    updateReady = true
-    broadcast('update-downloaded')
-    pendingRemote = null
-  } catch (err) {
-    console.error('[Updater] Full upgrade download failed:', (err as Error).message)
-    rmSync(stagingDir, { recursive: true, force: true })
-  }
 }
 
 export function initUpdater(
@@ -360,13 +379,37 @@ export function initUpdater(
   // Check if we just updated and notify renderer
   const justUpdatedPath = join(app.getPath('userData'), 'just-updated.json')
   const overlayStatePath = join(app.getPath('userData'), 'overlay-state.json')
+  const runtimePath = join(app.getPath('userData'), 'runtime-update.json')
+  if (existsSync(runtimePath)) {
+    try {
+      const target: InstallManifest = JSON.parse(readFileSync(runtimePath, 'utf8'))
+      unlinkSync(runtimePath)
+      if (target.version === app.getVersion() && target.electronVersion === process.versions.electron) {
+        writeLocalManifest(target)
+        writeFileSync(justUpdatedPath, JSON.stringify({ version: target.version }))
+      } else {
+        failedVersion = target.version
+      }
+    } catch (error) {
+      console.warn('[Updater] Could not confirm package update:', (error as Error).message)
+    }
+  }
   if (existsSync(justUpdatedPath)) {
     try {
       const { version } = JSON.parse(readFileSync(justUpdatedPath, 'utf8'))
       unlinkSync(justUpdatedPath)
+      const installed = readLocalManifest()
+      if (
+        version === app.getVersion() &&
+        installed &&
+        installed.version === version &&
+        installed.electronVersion === process.versions.electron
+      ) {
+        continueTo = installed.continueTo
+      }
 
       let savedState: Record<string, unknown> | null = null
-      if (existsSync(overlayStatePath)) {
+      if (!continueTo && existsSync(overlayStatePath)) {
         try {
           savedState = JSON.parse(readFileSync(overlayStatePath, 'utf8'))
         } catch {}
@@ -376,10 +419,11 @@ export function initUpdater(
       }
 
       // Send after a delay so the renderer is fully ready
-      setTimeout(() => {
-        broadcast('update-applied', version, savedState)
-        onUpdateApplied?.()
-      }, 3000)
+      if (!continueTo && version === app.getVersion())
+        setTimeout(() => {
+          broadcast('update-applied', version, savedState)
+          onUpdateApplied?.()
+        }, 3000)
     } catch {
       try {
         unlinkSync(justUpdatedPath)
@@ -403,25 +447,25 @@ export function initUpdater(
   }
 }
 
-/** Wired to the settings handler so toggling the channel takes effect immediately
- *  without a restart. Clears any pending state from the prior channel (the user may
- *  have just switched away from a beta release they no longer want to install) and
- *  fires a fresh check on the new channel. */
+function rescindUpdate(): void {
+  if (!updateAvailableVersion && !pendingRemote && !updateReady && !brickedReleaseInfo) return
+  updateAvailableVersion = null
+  pendingRemote = null
+  runtimeUpdate?.controller.abort()
+  runtimeUpdate = null
+  updateReady = false
+  requiresInstaller = false
+  brickedReleaseInfo = null
+  broadcast('update-rescinded')
+}
+
+/** Drop any pending update or installer notice before checking the new channel. */
 export function setUpdateChannel(channel: string): void {
   if (channel === currentChannel) return
   currentChannel = channel
-  // Rescind any pending update from the prior channel. Clear local module state and
-  // tell the renderer to drop its banner; if the new channel still has an update for
-  // this version, the immediate recheck below will repopulate.
-  // `cachedAssetUrls` is intentionally NOT cleared -- the next checkForUpdates will
-  // overwrite it, and pendingRemote being null means no caller can reach the stale
-  // entries even if the new channel has no update for this version.
-  if (updateAvailableVersion || pendingRemote || updateReady) {
-    updateAvailableVersion = null
-    pendingRemote = null
-    updateReady = false
-    broadcast('update-rescinded')
-  }
+  checking = null
+  continueTo = undefined
+  rescindUpdate()
   if (IS_DEV) return
   checkForUpdates(currentChannel).catch((err) => {
     console.error('[Updater] Channel-switch check failed:', (err as Error).message)
@@ -440,6 +484,7 @@ ipcMain.handle('dev-fake-update', (_event, version: string = DEV_FAKE_VERSION) =
 
 ipcMain.handle('get-update-state', () => ({
   updateVersion: updateAvailableVersion,
+  requiresInstaller,
   updateReady,
   brickedRelease: brickedReleaseInfo,
 }))
@@ -447,16 +492,8 @@ ipcMain.handle('get-update-state', () => ({
 ipcMain.handle('download-update', async () => {
   // Linux and macOS keep release notifications, but the in-place swap is Windows-only.
   if (IS_DEV || process.platform !== 'win32') return
-  if (!pendingRemote) return
-
-  const local = readLocalManifest()
-  const electronChanged = local && local.electronVersion !== pendingRemote.electronVersion
-
-  if (electronChanged) {
-    await downloadFullUpgrade()
-  } else {
-    await downloadAsarUpdate()
-  }
+  if (runtimeUpdate) return downloadRuntimeUpdate(false)
+  await downloadAsarUpdate()
 })
 
 ipcMain.on('save-overlay-state', (_event, state: Record<string, unknown>) => {
@@ -489,24 +526,19 @@ function unpackedNeedsReplacing(destDir: string, pendingManifestPath: string): b
 }
 
 ipcMain.handle('install-update', () => {
-  if (IS_DEV || process.platform !== 'win32') return
+  if (IS_DEV || process.platform !== 'win32' || requiresInstaller) return
+  if (runtimeUpdate) return installRuntimeUpdate()
   const stagingDir = getStagingDir()
   const asarNew = join(stagingDir, 'app.asar.new')
-  const electronZip = join(stagingDir, 'electron.zip')
-  const fullUpgradeAsar = join(stagingDir, 'app.asar.staged')
   const pendingManifest = join(stagingDir, 'manifest.pending.json')
   const resourcesDir = process.resourcesPath || join(dirname(process.execPath), 'resources')
-  const installDir = dirname(resourcesDir)
   const asarPath = join(resourcesDir, 'app.asar')
   const asarUnpackedSrc = join(stagingDir, 'app.asar.unpacked')
   const asarUnpackedDest = join(resourcesDir, 'app.asar.unpacked')
   const exePath = process.execPath
   const userDataDir = app.getPath('userData')
 
-  const isFullUpgrade = existsSync(electronZip) && existsSync(join(stagingDir, '.complete'))
-  const isAsarUpdate = existsSync(asarNew)
-
-  if (!isFullUpgrade && !isAsarUpdate) {
+  if (!existsSync(asarNew)) {
     // No pending update, just relaunch. app.exit() skips before-quit/will-quit,
     // so stop the uiohook worker explicitly here -- otherwise it tears down
     // during env cleanup with events in flight (tsfn-proxy abort risk).
@@ -517,9 +549,17 @@ ipcMain.handle('install-update', () => {
     return
   }
 
+  // A manual install can leave an older runtime's staged update in AppData.
+  let pending: InstallManifest
+  try {
+    pending = JSON.parse(readFileSync(pendingManifest, 'utf8'))
+    if (pending.electronVersion !== process.versions.electron) return
+  } catch {
+    return
+  }
+
   // Save the version we're updating to so we can show a banner after restart
   try {
-    const pending = JSON.parse(readFileSync(pendingManifest, 'utf8'))
     writeFileSync(join(userDataDir, 'just-updated.json'), JSON.stringify({ version: pending.version }))
   } catch {
     /* non-critical */
@@ -549,20 +589,7 @@ ipcMain.handle('install-update', () => {
     `:${label}_done`,
   ]
 
-  if (isFullUpgrade) {
-    // Full Electron upgrade. This path still shells out to powershell and so still
-    // flashes; it is rare (electron bumps only) and the smoke test does not cover it
-    // yet, so it keeps the command that is known to work rather than an untested
-    // rewrite. Make it silent only once the smoke exercises this branch.
-    const electronExe = join(installDir, 'electron.exe')
-    batLines.push(
-      `powershell -NoProfile -Command "Expand-Archive -Path '${electronZip}' -DestinationPath '${installDir}' -Force"`,
-      `if exist "${electronExe}" (move /y "${electronExe}" "${exePath}" >nul)`,
-      ...retryCopy(fullUpgradeAsar, asarPath, 'asar'),
-    )
-  } else {
-    batLines.push(...retryCopy(asarNew, asarPath, 'asar'))
-  }
+  batLines.push(...retryCopy(asarNew, asarPath, 'asar'))
 
   // The unpacked tree is nothing but .node binaries, so it only needs replacing when a
   // native module version actually moved. Skipping it otherwise is what leaves the
@@ -579,13 +606,13 @@ ipcMain.handle('install-update', () => {
   // Clean up staging, relaunch, self-delete
   batLines.push(
     `rmdir /s /q "${stagingDir}"`,
-    `start "" "${isFullUpgrade ? join(installDir, 'Scalpel.exe') : exePath}"`,
+    `start "" "${exePath}"`,
     `del "%~f0"`,
     'goto :eof',
     // Copy never succeeded. Leave staging intact so the next launch can retry, and get
     // the user back into a running app rather than stranding them on a dead install.
     ':giveup',
-    `start "" "${isFullUpgrade ? join(installDir, 'Scalpel.exe') : exePath}"`,
+    `start "" "${exePath}"`,
     `del "%~f0"`,
   )
 
@@ -629,7 +656,7 @@ function getUpdateDiagnostics(): Record<string, unknown> {
     currentChannel,
     updateAvailableVersion,
     updateReady,
-    pendingRemoteVersion: pendingRemote?.version ?? null,
+    pendingRemoteVersion: pendingRemote?.manifest.version ?? null,
     brickedReleaseVersion: brickedReleaseInfo?.version ?? null,
     localManifestVersion: local?.version ?? null,
     localManifestElectronVersion: local?.electronVersion ?? null,

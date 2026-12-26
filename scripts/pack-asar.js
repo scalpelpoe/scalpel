@@ -212,7 +212,7 @@ asar
       brickedMessage,
     }
 
-    const manifestPath = path.join(versionDir, 'manifest.json')
+    const manifestPath = path.join(versionDir, 'manifest-v2.json')
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
 
     // Clean up staging

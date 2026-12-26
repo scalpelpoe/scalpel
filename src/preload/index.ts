@@ -857,12 +857,14 @@ export const api = {
   installUpdate: (): Promise<void> => ipcRenderer.invoke('install-update'),
   getUpdateState: (): Promise<{
     updateVersion: string | null
+    requiresInstaller: boolean
     updateReady: boolean
     brickedRelease: { version: string; message: string | null } | null
   }> => ipcRenderer.invoke('get-update-state'),
   saveOverlayState: (state: Record<string, unknown>): void => ipcRenderer.send('save-overlay-state', state),
-  onUpdateAvailable: (cb: (version: string) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, version: string): void => cb(version)
+  onUpdateAvailable: (cb: (version: string, requiresInstaller: boolean) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, version: string, requiresInstaller = false): void =>
+      cb(version, requiresInstaller)
     ipcRenderer.on('update-available', handler)
     return () => ipcRenderer.removeListener('update-available', handler)
   },

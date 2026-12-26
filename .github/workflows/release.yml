@@ -56,6 +56,8 @@ jobs:
         run: node scripts/pack-asar.js
       - name: Build installer (no publish - we handle that separately)
         run: npx electron-builder --win --x64 --publish never
+      - name: Prepare Windows update manifests
+        run: node --experimental-strip-types scripts/prepare-windows-update.mjs
       - name: Upload build for publishing
         uses: actions/upload-artifact@v4
         with:
@@ -65,8 +67,9 @@ jobs:
           compression-level: 0
           path: |
             dist/v*/app.asar
-            dist/v*/app.asar.unpacked.zip
+            dist/v*/app-v2.asar.unpacked.zip
             dist/v*/manifest.json
+            dist/v*/manifest-v2.json
             dist/Scalpel-Setup.exe
             dist/Scalpel-Portable.zip
   publish-win:
@@ -86,8 +89,9 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             dist/v*/app.asar
-            dist/v*/app.asar.unpacked.zip
+            dist/v*/app-v2.asar.unpacked.zip
             dist/v*/manifest.json
+            dist/v*/manifest-v2.json
             dist/Scalpel-Setup.exe
             dist/Scalpel-Portable.zip
   release-linux:

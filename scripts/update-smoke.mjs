@@ -23,15 +23,16 @@
  *
  * Usage:
  *   node scripts/update-smoke.mjs [--skip-build] [--channel=stable|beta] [--keep]
- *   node scripts/update-smoke.mjs --old-asar=<path>    negative control: point at a
- *       known-broken build (e.g. a released rc5 app.asar) and the run MUST fail
+ *   node scripts/update-smoke.mjs --break-applier     negative control: the run MUST fail
+ *   node scripts/update-smoke.mjs --old-asar=<path>   only for isolated smoke builds on this runtime
  */
+import { extractFile } from '@electron/asar'
 import { _electron as electron } from '@playwright/test'
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -55,6 +56,8 @@ const hasFlag = (flag) => process.argv.includes(`--${flag}`)
 
 const CHANNEL = argOf('channel') ?? 'stable'
 const OLD_ASAR_OVERRIDE = argOf('old-asar')
+const OLD_ASAR = OLD_ASAR_OVERRIDE ? resolve(OLD_ASAR_OVERRIDE) : join(OLD_DIR, 'app.asar')
+const OLD_MANIFEST = join(dirname(OLD_ASAR), 'manifest-v2.json')
 const NEW_VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
 const ELECTRON_VERSION = JSON.parse(readFileSync(join(ROOT, 'node_modules/electron/package.json'), 'utf8')).version
 const SMOKE_USER_DATA = join(process.env.APPDATA, SMOKE_APP_NAME)
@@ -167,12 +170,17 @@ function assembleInstall() {
   cpSync(join(ROOT, 'node_modules/electron/dist'), INSTALL, { recursive: true })
   renameSync(join(INSTALL, 'electron.exe'), join(INSTALL, 'Scalpel.exe'))
 
-  const oldAsar = OLD_ASAR_OVERRIDE ? resolve(OLD_ASAR_OVERRIDE) : join(OLD_DIR, 'app.asar')
-  assert(existsSync(oldAsar), `old asar present at ${oldAsar}`)
-  cpSync(oldAsar, join(INSTALL, 'resources', 'app.asar'))
-  if (existsSync(join(OLD_DIR, 'app.asar.unpacked'))) {
-    cpSync(join(OLD_DIR, 'app.asar.unpacked'), join(INSTALL, 'resources', 'app.asar.unpacked'), { recursive: true })
+  assert(existsSync(OLD_ASAR), `old asar present at ${OLD_ASAR}`)
+  if (OLD_ASAR_OVERRIDE) {
+    const pkg = JSON.parse(extractFile(OLD_ASAR, 'package.json').toString())
+    assert((pkg.productName ?? pkg.name) === SMOKE_APP_NAME, 'override uses the isolated smoke profile')
+    assert(extractFile(OLD_ASAR, normalize(pkg.main)).includes(FAKE_API), 'override uses the loopback release server')
+    const manifest = JSON.parse(readFileSync(OLD_MANIFEST, 'utf8'))
+    assert(manifest.electronVersion === ELECTRON_VERSION, 'override matches this runtime')
+    assert(manifest.asarSha512 === sha512(OLD_ASAR), 'override matches its manifest')
   }
+  cpSync(OLD_ASAR, join(INSTALL, 'resources', 'app.asar'))
+  cpSync(`${OLD_ASAR}.unpacked`, join(INSTALL, 'resources', 'app.asar.unpacked'), { recursive: true })
   return join(INSTALL, 'Scalpel.exe')
 }
 
@@ -184,8 +192,7 @@ function seedProfile() {
     join(SMOKE_USER_DATA, 'config.json'),
     JSON.stringify({ onboardingCompleted: true, startInTray: false, updateChannel: CHANNEL, poeVersion: 1 }),
   )
-  // A real install always has a manifest; without one the first check treats the electron
-  // version as changed and advertises a full upgrade instead of the asar path.
+  // Both builds run the same Electron version. Runtime upgrades use the installer.
   writeFileSync(
     join(SMOKE_USER_DATA, 'install-manifest.json'),
     JSON.stringify({
@@ -194,7 +201,7 @@ function seedProfile() {
       asarUrl: '',
       asarSha512: '',
       asarSize: 0,
-      nativeModules: JSON.parse(readFileSync(join(NEW_DIR, 'manifest.json'), 'utf8')).nativeModules,
+      nativeModules: JSON.parse(readFileSync(OLD_MANIFEST, 'utf8')).nativeModules,
     }),
   )
 }
@@ -203,11 +210,10 @@ function seedProfile() {
 
 function startReleaseServer() {
   step(`Serving a fake ${CHANNEL} release for ${NEW_VERSION} on 127.0.0.1:${PORT}`)
-  const manifest = JSON.parse(readFileSync(join(NEW_DIR, 'manifest.json'), 'utf8'))
   const base = `http://127.0.0.1:${PORT}/assets`
-  const assets = ['manifest.json', 'app.asar', 'app.asar.unpacked.zip']
+  const assets = ['manifest-v2.json', 'app.asar', 'app.asar.unpacked.zip']
     .filter((n) => existsSync(join(NEW_DIR, n)))
-    .map((name) => ({ name, browser_download_url: `${base}/${name}` }))
+    .map((name) => ({ name: name.replace('app.asar.unpacked.zip', 'app-v2.asar.unpacked.zip'), browser_download_url: `${base}/${name}` }))
   const release = { tag_name: `v${NEW_VERSION}`, prerelease: CHANNEL !== 'stable', assets }
 
   const server = createServer((req, res) => {

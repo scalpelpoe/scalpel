@@ -6,6 +6,7 @@ import { m } from '@shared/paraglide/messages.js'
 interface UpdateBannerProps {
   platform: NodePlatform | undefined
   updateVersion: string | null
+  requiresInstaller: boolean
   updateProgress: number | null
   updateReady: boolean
   justUpdated: string | null
@@ -21,6 +22,7 @@ interface UpdateBannerProps {
 export function UpdateBanner({
   platform,
   updateVersion,
+  requiresInstaller,
   updateProgress,
   updateReady,
   justUpdated,
@@ -40,6 +42,7 @@ export function UpdateBanner({
         <UpdateAvailableBanner
           platform={platform}
           version={updateVersion}
+          requiresInstaller={requiresInstaller}
           progress={updateProgress}
           ready={updateReady}
           onDownload={onDownloadUpdate}

@@ -38,6 +38,16 @@ it('offers only a manual update on macOS', () => {
   expect(screen.getByRole('button', { name: 'View release' })).toBeInTheDocument()
 })
 
+it('opens the exact Windows installer release even on a prerelease channel', () => {
+  const openExternal = vi.fn()
+  window.api = { openExternal } as unknown as typeof window.api
+  render(<UpdateAvailableBanner {...props} platform="win32" requiresInstaller ready />)
+  expect(screen.getByText(/Scalpel-Setup.exe/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'View release' }))
+  expect(openExternal).toHaveBeenCalledWith(`${GITHUB_REPO_URL}/releases/tag/v1.0.5-rc2`)
+  expect(onRestart).not.toHaveBeenCalled()
+})
+
 it('keeps the Windows download and restart actions', () => {
   const { rerender } = render(<UpdateAvailableBanner {...props} platform="win32" />)
   fireEvent.click(screen.getByRole('button', { name: 'Update' }))

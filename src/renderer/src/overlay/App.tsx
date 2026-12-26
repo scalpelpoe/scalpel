@@ -162,6 +162,7 @@ export default function App(): JSX.Element {
 
   // Auto-update state
   const [updateVersion, setUpdateVersion] = useState<string | null>(null)
+  const [requiresInstaller, setRequiresInstaller] = useState(false)
   const [updateProgress, setUpdateProgress] = useState<number | null>(null)
   const [updateReady, setUpdateReady] = useState(false)
   const [justUpdated, setJustUpdated] = useState<string | null>(null)
@@ -275,6 +276,7 @@ export default function App(): JSX.Element {
     // Pull cached updater state so a late-mount overlay sees anything that already fired.
     window.api.getUpdateState().then((s) => {
       if (s.updateVersion) setUpdateVersion(s.updateVersion)
+      setRequiresInstaller(s.requiresInstaller)
       if (s.updateReady) setUpdateReady(true)
       if (s.brickedRelease) setBrickedRelease(s.brickedRelease)
     })
@@ -282,7 +284,10 @@ export default function App(): JSX.Element {
 
     const unsubs = [
       window.api.onPoeVersion((v) => setPoeVersion(v)),
-      window.api.onUpdateAvailable((version) => setUpdateVersion(version)),
+      window.api.onUpdateAvailable((version, installer) => {
+        setUpdateVersion(version)
+        setRequiresInstaller(installer)
+      }),
       window.api.onBrickedRelease((info) => setBrickedRelease(info)),
       window.api.onUpdateDownloadProgress((percent) => setUpdateProgress(percent)),
       window.api.onUpdateDownloaded(() => {
@@ -290,6 +295,8 @@ export default function App(): JSX.Element {
         setUpdateReady(true)
       }),
       window.api.onUpdateRescinded(() => {
+        setBrickedRelease(null)
+        setRequiresInstaller(false)
         setUpdateVersion(null)
         setUpdateProgress(null)
         setUpdateReady(false)
@@ -922,6 +929,7 @@ export default function App(): JSX.Element {
               <UpdateBanner
                 platform={settings?.platform}
                 updateVersion={updateVersion}
+                requiresInstaller={requiresInstaller}
                 updateProgress={updateProgress}
                 updateReady={updateReady}
                 justUpdated={justUpdated}
