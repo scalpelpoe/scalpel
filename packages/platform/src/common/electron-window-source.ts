@@ -3,60 +3,33 @@ import { OverlayController } from 'electron-overlay-window'
 import { screenRecordingAllowed } from '../macos/native'
 import { trackerScale } from './tracker-space'
 import { reportBreadcrumb } from './diagnostics'
-import { expectedGameVariants, matchesExpectedTitle, matchGameWindow } from './game-window-identity'
 import type { GameWindowSource } from '../types'
 
 type CapturerSource = { id: string; name: string }
 
-/** Bonus for a source named exactly like the active title. Capture sources
- *  carry only a title, so a loose PoE-like name (`poe.ninja - Google Chrome`)
- *  can match as well as the game; the exact title must still win. */
-const EXACT_TITLE_BONUS = 20
-
-function scoreSource(source: CapturerSource, title: string, titles: readonly string[]): number {
-  const exact = matchesExpectedTitle(source.name, [title]) ? EXACT_TITLE_BONUS : 0
-  const match = matchGameWindow({ title: source.name }, titles)
-  if (!match.accepted) return exact && 3
-  const variants = expectedGameVariants(titles)
-  const preferred = variants.length === 1 && match.variant === variants[0] ? 10 : 0
-  return match.score + preferred + exact
+/** Pick the desktopCapturer window source whose title matches the active game.
+ *  Capture sources carry only a title, so the rule stays strict: a browser tab
+ *  about the game (`poe.ninja - Google Chrome`) must never be streamed as the
+ *  game. Exact match wins (so PoE1's "Path of Exile" never grabs PoE2's "Path of
+ *  Exile 2"); falls back to a prefix match for windows with trailing whitespace. */
+export function matchGameWindowSource(sources: readonly CapturerSource[], title: string): string | null {
+  const exact = sources.find((source) => source.name === title)
+  if (exact) return exact.id
+  const prefix = sources.find((source) => source.name.startsWith(title) && !source.name.slice(title.length).trim())
+  return prefix?.id ?? null
 }
 
-function bestSource(sources: readonly CapturerSource[], title: string, titles: readonly string[]): string | null {
-  let best: { id: string; score: number } | null = null
-  for (const source of sources) {
-    const score = scoreSource(source, title, titles)
-    if (score > 0 && (!best || score > best.score)) best = { id: source.id, score }
-  }
-  return best?.id ?? null
-}
-
-/** Pick the desktopCapturer window source whose identity matches the game.
- *  Launcher/utility sources are rejected even when they borrow the game title. */
-export function matchGameWindowSource(
-  sources: readonly CapturerSource[],
-  title: string,
-  titles: readonly string[] = [title],
-): string | null {
-  return bestSource(sources, title, titles)
-}
-
-/** Source picker for callers that have no active title: use the best match from
- *  the known game titles without letting another variant win by title alone. */
+/** Source picker for callers that have no active title: the first known game
+ *  title with a matching source. */
 export function matchBestGameWindowSource(
   sources: readonly CapturerSource[],
   titles: readonly string[],
 ): string | null {
-  let best: { id: string; score: number } | null = null
   for (const title of titles) {
-    const id = bestSource(sources, title, titles)
-    if (!id) continue
-    const source = sources.find((entry) => entry.id === id)
-    if (!source) continue
-    const score = scoreSource(source, title, titles)
-    if (!best || score > best.score) best = { id, score }
+    const id = matchGameWindowSource(sources, title)
+    if (id) return id
   }
-  return best?.id ?? null
+  return null
 }
 
 export async function electronGameWindowSource(title: string): Promise<GameWindowSource | null> {

@@ -38,6 +38,13 @@ describe('matchGameWindowSource', () => {
     expect(matchGameWindowSource([{ id: 'window:7', name: 'PoE Wiki' }], 'Path of Exile')).toBeNull()
   })
 
+  it('never streams a browser tab about the game when the game window is missing', () => {
+    for (const name of ['poe.ninja - Google Chrome', 'Path of Exile 2 - Google Chrome', 'Path of Exile - Reddit']) {
+      expect(matchGameWindowSource([{ id: 'window:1', name }], 'Path of Exile')).toBeNull()
+      expect(matchBestGameWindowSource([{ id: 'window:1', name }], ['Path of Exile', 'Path of Exile 2'])).toBeNull()
+    }
+  })
+
   it('uses the active title to avoid PoE1/PoE2 cross-attach', () => {
     const sources = [
       { id: 'window:1', name: 'Path of Exile' },
