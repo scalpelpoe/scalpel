@@ -207,7 +207,7 @@ describe('PriceCheck Reset', () => {
     expect(screen.queryByText('+80 to maximum Life')).toBeNull()
 
     fireEvent.click(screen.getByText('Reset'))
-    expect(screen.getByText('+80 to maximum Life').previousElementSibling?.textContent).toBe('\u2713')
+    expect(screen.getByRole('checkbox', { name: '+80 to maximum Life' })).toBeChecked()
   })
 
   it('keeps a revealed section visible when its rows are unticked by default', async () => {
@@ -343,6 +343,91 @@ describe('PriceCheck search lifecycle', () => {
   })
 })
 
+describe('PriceCheck empty result', () => {
+  it('loosens the ticked values and searches again', async () => {
+    const api = stubApi()
+    renderPriceCheck()
+    expect(await screen.findByText('No listings match both stats')).toBeVisible()
+    const loosen = await screen.findByRole('button', { name: 'Loosen values by 20%' })
+    fireEvent.click(loosen)
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    expect(api.tradeSearch).toHaveBeenCalledTimes(2)
+    const sent = api.tradeSearch.mock.calls.at(-1) as unknown as [unknown, StatFilter[]]
+    expect(sent[1].map((f) => f.min)).toEqual([64, 32])
+  })
+
+  it('includes in-person sellers, then stops offering them', async () => {
+    const api = stubApi()
+    renderPriceCheck()
+    fireEvent.click(await screen.findByRole('button', { name: /Include in-person sellers/ }))
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    const sent = api.tradeSearch.mock.calls.at(-1) as unknown as [unknown, unknown, { statusOption: string }]
+    expect(sent[2].statusOption).toBe('available')
+    expect(screen.queryByRole('button', { name: /Include in-person sellers/ })).toBeNull()
+    // The results match what is selected, so hovering Search has nothing to do.
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Search Again' }))
+    expect(api.tradeSearch).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('PriceCheck trade timeout', () => {
+  it('locks Search with the time left, then unlocks it', async () => {
+    const api = stubApi()
+    let penalize = (_until: number): void => {}
+    Object.assign(api, {
+      onTradePenalty: (cb: (until: number) => void) => {
+        penalize = cb
+        return () => {}
+      },
+    })
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    vi.useFakeTimers()
+    try {
+      act(() => penalize(Date.now() + 45_000))
+      const locked = screen.getByRole('button', { name: 'Search again in 0:45' })
+      expect(locked).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Loosen values by 10%' })).toBeDisabled()
+      fireEvent.click(screen.getByText(FILTERS[0].text))
+      fireEvent.mouseEnter(locked)
+      expect(api.tradeSearch).toHaveBeenCalledOnce()
+      act(() => vi.advanceTimersByTime(20_000))
+      expect(locked).toHaveTextContent('Search again in 0:25')
+      act(() => vi.advanceTimersByTime(25_000))
+      expect(screen.getByRole('button', { name: 'Search Again' })).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('PriceCheck login during a timeout', () => {
+  it.each([
+    ['unlocks Search after logging in', true],
+    ['stays locked when the login window is closed', false],
+  ])('%s', async (_name, loggedIn) => {
+    let penalize = (_until: number): void => {}
+    let auth = { loggedIn: false }
+    Object.assign(stubApi(), {
+      onTradePenalty: (cb: (until: number) => void) => {
+        penalize = cb
+        return () => {}
+      },
+      poeCheckAuth: async () => auth,
+      poeLogin: async () => {
+        auth = { loggedIn }
+      },
+    })
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    act(() => penalize(Date.now() + 45_000))
+    fireEvent.click(screen.getByRole('button', { name: 'Log in to the trade site' }))
+    await act(async () => {})
+    if (loggedIn) expect(screen.getByRole('button', { name: 'Search Again' })).toBeEnabled()
+    else expect(screen.getByRole('button', { name: /Search again in/ })).toBeDisabled()
+  })
+})
+
 describe('PriceCheck trade handoff', () => {
   it('sends the filters that were searched, not later edits', async () => {
     const api = stubApi()
@@ -351,8 +436,8 @@ describe('PriceCheck trade handoff', () => {
     expect(api.tradeSearch).toHaveBeenCalledOnce()
 
     const life = screen.getByText('+80 to maximum Life')
-    // The row's checkbox sits just before its text and shows a check mark while ticked.
-    const ticked = () => life.previousElementSibling?.textContent === '\u2713'
+    const ticked = () =>
+      screen.getByRole('checkbox', { name: '+80 to maximum Life' }).getAttribute('aria-checked') === 'true'
     expect(ticked()).toBe(true)
     fireEvent.click(life)
     await act(async () => {})

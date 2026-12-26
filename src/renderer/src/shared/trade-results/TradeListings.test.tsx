@@ -240,11 +240,11 @@ describe('TradeListings trade action button', () => {
     expect(visitHideout).toHaveBeenCalledWith('query-1', 'listing-1', 'Standard')
   })
 
-  it('shows why it failed on the tooltip', async () => {
+  it('shows why it failed in the row', async () => {
     renderListing(LISTING, [{ status: 'failed', message: 'Resource not found' }])
     fireEvent.click(screen.getByRole('button', { name: 'Travel to Hideout' }))
-    const failed = await screen.findByRole('button', { name: 'Failed' })
-    expect(failed.getAttribute('title')).toBe('Resource not found')
+    await screen.findByRole('button', { name: 'Failed' })
+    expect(screen.getByText('Resource not found')).toBeVisible()
   })
 
   it('keeps the failure reason when the list remounts', async () => {
@@ -252,7 +252,7 @@ describe('TradeListings trade action button', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Travel to Hideout' }))
     await screen.findByRole('button', { name: 'Failed' })
     fireEvent.click(screen.getByRole('button', { name: 'remount' }))
-    expect(screen.getByRole('button', { name: 'Failed' }).getAttribute('title')).toBe('Resource not found')
+    expect(screen.getByText('Resource not found')).toBeVisible()
   })
 
   it('whispers in-person listings', async () => {
@@ -261,5 +261,38 @@ describe('TradeListings trade action button', () => {
     await screen.findByRole('button', { name: 'Whisper Sent' })
     await waitFor(() => expect(whisperSeller).toHaveBeenCalledTimes(1))
     expect(visitHideout).not.toHaveBeenCalled()
+  })
+})
+
+describe('TradeListings footer', () => {
+  afterEach(cleanup)
+  const show = (props: { onLoadMore?: () => void; loadingMore?: boolean }) =>
+    render(
+      <TradeListings
+        listings={[LISTING]}
+        total={143}
+        itemClass="Rings"
+        itemName="Test Ring"
+        itemRarity="Rare"
+        expandedListing={null}
+        setExpandedListing={() => {}}
+        priceChipMinWidth={64}
+        queryId="query-1"
+        league="Standard"
+        {...props}
+      />,
+    )
+
+  it('puts the count on the Load more button', () => {
+    const onLoadMore = vi.fn()
+    show({ onLoadMore })
+    fireEvent.click(screen.getByRole('button', { name: 'Load more (1 of 143)' }))
+    expect(onLoadMore).toHaveBeenCalledOnce()
+  })
+
+  it('shows only the count when there is nothing left to load', () => {
+    show({})
+    expect(screen.queryByRole('button', { name: /Load more/ })).toBeNull()
+    expect(screen.getByText('Showing 1 of 143 results')).toBeVisible()
   })
 })

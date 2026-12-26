@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toggleFilterAt } from './toggle-filter'
+import { editBoundAt, toggleFilterAt } from './toggle-filter'
 import type { StatFilter } from './types'
 
 const row = (over: Partial<StatFilter>): StatFilter => ({
@@ -92,5 +92,25 @@ describe('toggleFilterAt', () => {
     const out = toggleFilterAt(filters, 0)
 
     expect(out[1].chipState).toBe('yes')
+  })
+})
+
+describe('editBoundAt', () => {
+  it('ticks an unticked row when its value changes', () => {
+    expect(editBoundAt([row({ enabled: false })], 0, 'min', 70)[0]).toMatchObject({ enabled: true, min: 70 })
+    expect(editBoundAt([row({ enabled: false })], 0, 'max', 90)[0]).toMatchObject({ enabled: true, max: 90 })
+  })
+
+  it('leaves the row alone when the value is the same', () => {
+    const rows = [row({ enabled: false })]
+    expect(editBoundAt(rows, 0, 'min', 80)).toBe(rows)
+  })
+
+  it('applies the same knock-on rules as ticking the row by hand', () => {
+    const rows = [
+      row({ enabled: false, type: 'fractured' }),
+      row({ id: 'misc.fractured', type: 'misc', enabled: false }),
+    ]
+    expect(editBoundAt(rows, 0, 'min', 70)[1].chipState).toBe('yes')
   })
 })
