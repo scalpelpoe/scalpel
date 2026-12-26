@@ -446,7 +446,6 @@ export class WaylandWindowTracker implements LayerTracker {
             'x11',
           )
         } else {
-          this.bounds = bounds
           this.reproject()
         }
         return
