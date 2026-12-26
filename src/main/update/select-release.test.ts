@@ -25,7 +25,7 @@ describe('selectListRelease', () => {
     expect(selectListRelease('experimental', releases)?.tag_name).toBe('v0.9.15-rc1')
   })
 
-  it('both channels skip releases with only a legacy installer notice', () => {
+  it('both channels skip releases with only a legacy manifest', () => {
     const legacy = { tag_name: 'v0.9.13-rc3', assets: [{ name: 'manifest.json' }] }
     const releases = [noManifest('v0.9.14-exp.1'), legacy, withManifest('v0.9.12')]
     expect(selectListRelease('experimental', releases)?.tag_name).toBe('v0.9.12')

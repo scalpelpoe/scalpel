@@ -37,7 +37,9 @@ Pre-built releases are available on the [Releases](https://github.com/scalpelpoe
 
 ### Windows
 
-When Scalpel prompts you for a full download, close it and run the new installer. If you use the portable build, extract the new ZIP into a fresh folder. Both keep your settings in AppData. Updates that use the same Electron version still install in the app.
+Use **Update** and **Restart** when prompted. A runtime upgrade can restart Scalpel a second time. Setup installations use the full installer. Portable builds switch to a fresh folder at the same path and keep the previous folder alongside it as a backup.
+
+If Scalpel offers **View release**, close the app and use the matching download below. Settings and plugins stay in AppData.
 
 - **Installer (recommended):** download and run `Scalpel-Setup.exe`.
 - **Portable:** download `Scalpel-Portable.zip`, extract it into its own folder (not Program Files), then run `Scalpel.exe`. Your settings are still kept in AppData.

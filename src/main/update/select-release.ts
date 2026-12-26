@@ -1,4 +1,4 @@
-// manifest.json is an installer notice for pre-Electron 45 clients only.
+// manifest.json is reserved for the Electron 32 clients without package support.
 export const UPDATE_MANIFEST = 'manifest-v2.json'
 
 /** Pick the release for a list-based channel (beta/experimental) from the full

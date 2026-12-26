@@ -211,9 +211,9 @@ function seedProfile() {
 function startReleaseServer() {
   step(`Serving a fake ${CHANNEL} release for ${NEW_VERSION} on 127.0.0.1:${PORT}`)
   const base = `http://127.0.0.1:${PORT}/assets`
-  const assets = ['manifest.json', 'manifest-v2.json', 'app.asar', 'app.asar.unpacked.zip']
+  const assets = ['manifest-v2.json', 'app.asar', 'app.asar.unpacked.zip']
     .filter((n) => existsSync(join(NEW_DIR, n)))
-    .map((name) => ({ name, browser_download_url: `${base}/${name}` }))
+    .map((name) => ({ name: name.replace('app.asar.unpacked.zip', 'app-v2.asar.unpacked.zip'), browser_download_url: `${base}/${name}` }))
   const release = { tag_name: `v${NEW_VERSION}`, prerelease: CHANNEL !== 'stable', assets }
 
   const server = createServer((req, res) => {

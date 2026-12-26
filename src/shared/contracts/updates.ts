@@ -1,3 +1,8 @@
+export interface WindowsPackage {
+  size: number
+  sha512: string
+}
+
 export interface InstallManifest {
   version: string
   electronVersion: string
@@ -8,6 +13,9 @@ export interface InstallManifest {
   unpackedSha512?: string
   unpackedSize?: number
   nativeModules: Record<string, string>
+  windows?: { installer: WindowsPackage; portable: WindowsPackage }
+  // Only present on an Electron 32 bridge delivered alongside a newer release.
+  continueTo?: string
   brickedReleases?: string[]
   brickedMessage?: string
 }
