@@ -241,14 +241,21 @@ export function matchGameWindow(candidate: GameWindowIdentity, titles: readonly 
   // ids do not name a variant, so the window title decides PoE1 vs PoE2.
   const variant = app?.variant ?? titleVariantFound
 
-  if (title && UTILITY_TITLE_RE.test(title)) return reject('utility-title')
   const identity = [candidate.appId, candidate.className, candidate.instance].filter(Boolean).join(' ')
-  if (app?.strength !== 4 && identity && LAUNCHER_IDENTITY_RE.test(identity)) return reject('launcher-window')
-  // A configured identity hint is authoritative when the candidate exposes any
-  // identity fields. Title-only sources cannot enforce it and keep the older
-  // title-based behavior (documented in the settings UI).
+  // A configured identity hint is authoritative, both ways, when the candidate
+  // exposes any identity fields: the user named this exact window, so the
+  // launcher and unrelated-app guesses below do not apply. Title-only sources
+  // cannot enforce it and keep the older title-based behavior (documented in the
+  // settings UI).
   const hint = hintedSpecForTitle(title)
-  if (hint && identity && !matchesIdentityHint(hint, candidate)) return reject('identity-hint-mismatch')
+  if (hint && identity) {
+    if (!matchesIdentityHint(hint, candidate)) return reject('identity-hint-mismatch')
+    if (variant && !expected.includes(variant)) return reject('variant-mismatch')
+    return { accepted: true, variant, score: 5, reason: 'identity-hint' }
+  }
+
+  if (title && UTILITY_TITLE_RE.test(title)) return reject('utility-title')
+  if (app?.strength !== 4 && identity && LAUNCHER_IDENTITY_RE.test(identity)) return reject('launcher-window')
   // A title-only match is trustworthy when no app id exists or the app id is a
   // known wrapper. An unrelated app id plus a borrowed title is a false positive.
   if (!app && titleVariantFound && identity && !WRAPPER_IDENTITY_RE.test(identity)) {

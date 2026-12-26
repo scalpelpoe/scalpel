@@ -209,6 +209,18 @@ describe('game title overrides', () => {
     })
   })
 
+  it('accepts a configured identity that the built-in rules would reject', () => {
+    setGameTitleOverrides({ poe1: 'Path of Exile|gamescope,steam.exe' })
+    const titles = getAllGameTitles()
+    for (const appId of ['gamescope', 'steam.exe']) {
+      expect(matchGameWindow({ title: 'Path of Exile', appId }, titles)).toMatchObject({ accepted: true, variant: 1 })
+    }
+    expect(matchGameWindow({ title: 'Path of Exile', appId: 'gamescope' }, ['Path of Exile 2'])).toMatchObject({
+      accepted: false,
+      reason: 'variant-mismatch',
+    })
+  })
+
   it('accepts comma-separated identity alternatives', () => {
     setGameTitleOverrides({ poe1: 'Path of Exile|pathofexilesteam.exe,steam_app_238960' })
     const titles = getAllGameTitles()
