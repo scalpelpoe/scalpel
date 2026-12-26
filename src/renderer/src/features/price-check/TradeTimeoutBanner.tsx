@@ -104,7 +104,7 @@ export function TradeTimeoutBanner({
           </>
         ) : (
           <>
-            <div className="text-[11px] text-[#ef5350] font-semibold">
+            <div className="text-[11px] text-danger font-semibold">
               {m.price_check_timeout_active_title({ duration: formatMMSS(remainingMs) })}
             </div>
             <div className="text-[10px] text-text-dim">

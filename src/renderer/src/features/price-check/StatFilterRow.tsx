@@ -221,7 +221,7 @@ export function StatFilterRow({
           background: f.enabled ? 'var(--accent)' : 'rgba(255,255,255,0.14)',
         }}
       >
-        {f.enabled && <span className="text-[11px] text-[#171821] font-bold leading-none">&#10003;</span>}
+        {f.enabled && <span className="text-[11px] text-bg-solid font-bold leading-none">&#10003;</span>}
       </button>
       <span
         onClick={() => toggleFilter(i)}
@@ -267,7 +267,7 @@ export function StatFilterRow({
             <span>
               {tierLabel && (
                 <span
-                  className="inline-block rounded-[2px] px-[2px] py-[1px] font-bold leading-none text-[#171821]"
+                  className="inline-block rounded-[2px] px-[2px] py-[1px] font-bold leading-none text-bg-solid"
                   style={{ background: 'var(--accent)', opacity: ladder ? tierOpacity : 1 }}
                 >
                   {tierLabel}

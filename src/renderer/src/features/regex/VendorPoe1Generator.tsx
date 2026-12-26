@@ -367,7 +367,7 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
                     className="flex items-center gap-1 px-2 py-[4px] rounded text-[11px] font-semibold border-none cursor-pointer shrink-0"
                     style={{
                       background: isSel ? 'var(--accent)' : 'rgba(255,255,255,0.05)',
-                      color: isSel ? '#171821' : 'var(--text-dim)',
+                      color: isSel ? 'var(--bg-solid)' : 'var(--text-dim)',
                     }}
                   >
                     <span className="flex items-center gap-1.5">

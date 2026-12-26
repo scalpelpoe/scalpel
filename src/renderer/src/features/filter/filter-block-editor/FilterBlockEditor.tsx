@@ -271,7 +271,11 @@ export function FilterBlockEditor({
                         className="flex-1 py-[6px] rounded cursor-pointer text-[11px] font-bold tracking-[0.5px] uppercase text-center select-none transition-all duration-[120ms]"
                         style={{
                           color: active ? '#fff' : 'var(--text-dim)',
-                          background: active ? (v === 'Show' ? '#4caf50' : '#ef5350') : 'rgba(0,0,0,0.25)',
+                          background: active
+                            ? v === 'Show'
+                              ? 'var(--show-color)'
+                              : 'var(--hide-color)'
+                            : 'rgba(0,0,0,0.25)',
                           boxShadow: active ? '0 1px 4px rgba(0,0,0,0.4)' : '0 1px 3px rgba(0,0,0,0.2)',
                         }}
                       >

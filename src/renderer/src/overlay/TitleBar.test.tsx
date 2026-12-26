@@ -121,7 +121,7 @@ describe('TitleBar', () => {
     cleanup()
     // The open view's button is the accent color itself.
     renderTitleBar([], vi.fn(), true, vi.fn(), 2, 'livehits')
-    expect(dot()?.contains('bg-[#171821]')).toBe(true)
+    expect(dot()?.contains('bg-bg-solid')).toBe(true)
     cleanup()
     renderTitleBar([], vi.fn(), true)
     expect(dot()).toBeUndefined()

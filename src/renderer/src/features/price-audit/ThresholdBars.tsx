@@ -166,7 +166,7 @@ export function ThresholdBars({
                   <button
                     onClick={handleMoveAbove}
                     disabled={moving}
-                    className="px-[10px] py-[3px] text-[10px] font-semibold bg-accent text-[#171821] whitespace-nowrap rounded-full"
+                    className="px-[10px] py-[3px] text-[10px] font-semibold bg-accent text-bg-solid whitespace-nowrap rounded-full"
                     style={{ opacity: moving ? 0.5 : 1 }}
                   >
                     {m.audit_retier_items()}
@@ -225,7 +225,7 @@ export function ThresholdBars({
                   <button
                     onClick={handleMoveBelow}
                     disabled={moving}
-                    className="px-[10px] py-[3px] text-[10px] font-semibold bg-accent text-[#171821] whitespace-nowrap rounded-full"
+                    className="px-[10px] py-[3px] text-[10px] font-semibold bg-accent text-bg-solid whitespace-nowrap rounded-full"
                     style={{ opacity: moving ? 0.5 : 1 }}
                   >
                     {m.audit_retier_items()}

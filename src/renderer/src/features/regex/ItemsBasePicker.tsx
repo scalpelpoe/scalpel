@@ -39,7 +39,7 @@ export function ItemsBasePicker({ rarity, itembase, onPick, onClear }: ItemsBase
       <div className="flex items-center gap-2">
         <span
           className="flex items-center gap-1 px-2 py-[4px] rounded text-[11px] font-semibold"
-          style={{ background: 'var(--accent)', color: '#171821' }}
+          style={{ background: 'var(--accent)', color: 'var(--bg-solid)' }}
         >
           {selectedLabel}
           <span onClick={onClear} className="flex items-center cursor-pointer opacity-70 hover:opacity-100">

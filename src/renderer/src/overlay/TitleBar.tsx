@@ -82,7 +82,7 @@ export function TitleBar({
     // svg in an outer span, for example). CSS wins over the SVG's
     // width/height attrs, so plugin authors don't need to set sizing.
     const base = 'btn-bounce w-[30px] h-[30px] flex items-center justify-center [&_svg]:w-4 [&_svg]:h-4 [&_svg]:block'
-    const className = view === `plugin:${t.pluginId}` ? `${base} bg-accent text-[#171821]` : base
+    const className = view === `plugin:${t.pluginId}` ? `${base} bg-accent text-bg-solid` : base
     return (
       <button
         key={t.pluginId}
@@ -127,7 +127,7 @@ export function TitleBar({
               aria-current={view === 'tools' ? 'page' : undefined}
               onClick={() => onSetView('tools')}
               title={m.feature_tools()}
-              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center bg-accent text-[#171821]"
+              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center bg-accent text-bg-solid"
             >
               <Flask size={16} {...IP} />
             </button>
@@ -140,7 +140,7 @@ export function TitleBar({
               aria-current={view === 'audit' ? 'page' : undefined}
               onClick={() => onSetView('audit')}
               title={m.feature_price_audit()}
-              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center bg-accent text-[#171821]"
+              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center bg-accent text-bg-solid"
             >
               <ChartHistogram size={16} {...IP} />
             </button>
@@ -154,7 +154,7 @@ export function TitleBar({
             className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"
             style={{
               background: view === 'no-item' ? 'var(--accent)' : undefined,
-              color: view === 'no-item' ? '#171821' : undefined,
+              color: view === 'no-item' ? 'var(--bg-solid)' : undefined,
             }}
           >
             <Search size={16} {...IP} />
@@ -169,7 +169,7 @@ export function TitleBar({
               className="btn-bounce p-0.5 w-[30px] h-[30px] flex items-center justify-center"
               style={{
                 background: view === 'item' ? 'var(--accent)' : undefined,
-                color: view === 'item' ? '#171821' : undefined,
+                color: view === 'item' ? 'var(--bg-solid)' : undefined,
               }}
             >
               {(() => {
@@ -203,7 +203,7 @@ export function TitleBar({
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center disabled:cursor-default"
               style={{
                 background: view === 'pricecheck' ? 'var(--accent)' : undefined,
-                color: view === 'pricecheck' ? '#171821' : undefined,
+                color: view === 'pricecheck' ? 'var(--bg-solid)' : undefined,
                 opacity: hasPriceCheckData ? 1 : 0.35,
               }}
             >
@@ -265,7 +265,7 @@ export function TitleBar({
               className="btn-bounce relative w-[30px] h-[30px] flex items-center justify-center"
               style={{
                 background: view === 'livehits' ? 'var(--accent)' : undefined,
-                color: view === 'livehits' ? '#171821' : undefined,
+                color: view === 'livehits' ? 'var(--bg-solid)' : undefined,
               }}
             >
               <Remind size={16} {...IP} />
@@ -273,7 +273,7 @@ export function TitleBar({
                 <span
                   aria-hidden
                   className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
-                    view === 'livehits' ? 'bg-[#171821]' : 'bg-accent'
+                    view === 'livehits' ? 'bg-bg-solid' : 'bg-accent'
                   }`}
                 />
               )}
@@ -288,7 +288,7 @@ export function TitleBar({
               className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"
               style={{
                 background: view === 'extras' ? 'var(--accent)' : undefined,
-                color: view === 'extras' ? '#171821' : undefined,
+                color: view === 'extras' ? 'var(--bg-solid)' : undefined,
               }}
             >
               <AllApplication size={16} {...IP} />
@@ -301,7 +301,7 @@ export function TitleBar({
             className="btn-bounce w-[30px] h-[30px] flex items-center justify-center"
             style={{
               background: view === 'setup' ? 'var(--accent)' : undefined,
-              color: view === 'setup' ? '#171821' : undefined,
+              color: view === 'setup' ? 'var(--bg-solid)' : undefined,
             }}
           >
             <Setting size={16} {...IP} />

@@ -288,7 +288,7 @@ input[type='range']:focus {
   width: 85%;
   height: 2px;
   background: currentColor;
-  box-shadow: 0 0 0 1px #171821;
+  box-shadow: 0 0 0 1px var(--bg-solid);
   transform: rotate(-45deg);
 }
 

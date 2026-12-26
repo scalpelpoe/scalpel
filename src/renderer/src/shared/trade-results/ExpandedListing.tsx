@@ -98,7 +98,7 @@ export function ExpandedListing({
 
   return (
     <div
-      className="px-4 py-3 bg-black/25 flex items-center gap-[14px] relative overflow-hidden border-l-[3px] border-l-[rgba(200,169,110,0.7)]"
+      className="px-4 py-3 bg-black/25 flex items-center gap-[14px] relative overflow-hidden border-l-[3px] border-l-[color:color-mix(in_srgb,var(--accent)_70%,transparent)]"
       style={{ minHeight: artH + 24 }}
     >
       {/* Background blur */}

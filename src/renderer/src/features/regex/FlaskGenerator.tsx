@@ -15,9 +15,10 @@ import type { RegexPreset, RegexPresetTag } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 import type { ModGroup } from './ModList'
 
-// Accent color used for flask selection tinting.
-const FLASK_ACCENT = '#c8a96e'
-const FLASK_SELECTED_TINT = 'rgba(200,169,110,0.13)'
+// Saved with each preset and rendered with an alpha suffix, so it has to stay a hex.
+const FLASK_TAG_COLOR = '#c8a96e'
+const FLASK_ACCENT = 'var(--accent)'
+const FLASK_SELECTED_TINT = 'color-mix(in srgb, var(--accent) 13%, transparent)'
 
 // Build grouped mod lists for prefix or suffix tabs. Pure function - safe to memoize.
 function buildFlaskGroups(
@@ -223,10 +224,10 @@ export const FlaskGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
       tags.push({ text: getFlaskModTag(desc), color, source: 'flask', sourceId: desc })
     }
 
-    if (flaskHighestOnly) tags.push({ text: 'highest level', color: FLASK_ACCENT })
-    if (matchBoth) tags.push({ text: 'both required', color: FLASK_ACCENT })
-    if (matchOpen) tags.push({ text: 'open affixes', color: FLASK_ACCENT })
-    if (ignoreEffectTiers) tags.push({ text: 'ignore-eff-tiers', color: FLASK_ACCENT })
+    if (flaskHighestOnly) tags.push({ text: 'highest level', color: FLASK_TAG_COLOR })
+    if (matchBoth) tags.push({ text: 'both required', color: FLASK_TAG_COLOR })
+    if (matchOpen) tags.push({ text: 'open affixes', color: FLASK_TAG_COLOR })
+    if (ignoreEffectTiers) tags.push({ text: 'ignore-eff-tiers', color: FLASK_TAG_COLOR })
 
     onAutoTagsChangeRef.current(tags)
   }, [selectedPrefix, selectedSuffix, flaskHighestOnly, matchBoth, matchOpen, ignoreEffectTiers])

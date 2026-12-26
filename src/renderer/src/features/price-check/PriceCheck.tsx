@@ -1049,7 +1049,7 @@ export function PriceCheck({
               className="flex-1 px-4 py-2 text-xs font-semibold border-none rounded"
               style={{
                 background: searching ? 'rgba(255,255,255,0.1)' : 'var(--accent)',
-                color: searching ? 'var(--text-dim)' : '#171821',
+                color: searching ? 'var(--text-dim)' : 'var(--bg-solid)',
                 cursor: searching ? 'default' : 'pointer',
                 boxShadow: searchDirty ? '0 0 4px 0 var(--accent)' : undefined,
               }}

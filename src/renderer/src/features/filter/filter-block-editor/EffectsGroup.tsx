@@ -237,7 +237,7 @@ function MinimapIconEditor({
             onClick={() => onChange({ ...action, values: [] })}
             className="px-2 py-[2px] text-[10px]"
             style={{
-              color: isNone ? '#171821' : 'var(--text-dim)',
+              color: isNone ? 'var(--bg-solid)' : 'var(--text-dim)',
               background: isNone ? 'var(--text)' : 'rgba(255,255,255,0.08)',
             }}
           >
@@ -249,7 +249,7 @@ function MinimapIconEditor({
               onClick={() => update(s.id, colorVal, shapeVal)}
               className="px-2 py-[2px] text-[10px]"
               style={{
-                color: !isNone && sizeVal === s.id ? '#171821' : 'var(--text-dim)',
+                color: !isNone && sizeVal === s.id ? 'var(--bg-solid)' : 'var(--text-dim)',
                 background: !isNone && sizeVal === s.id ? 'var(--accent)' : 'rgba(255,255,255,0.08)',
               }}
             >

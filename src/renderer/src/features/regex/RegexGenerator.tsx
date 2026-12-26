@@ -594,10 +594,10 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }:
               placeholder={m.regex_custom_placeholder()}
               spellCheck={false}
               className="value flex-1 min-w-0 bg-transparent border-none outline-none font-mono placeholder:text-text-dim"
-              style={{ color: isOverLimit ? '#ef5350' : undefined }}
+              style={{ color: isOverLimit ? 'var(--danger)' : undefined }}
             />
           ) : (
-            <span className="value select-all" style={{ color: isOverLimit ? '#ef5350' : undefined }}>
+            <span className="value select-all" style={{ color: isOverLimit ? 'var(--danger)' : undefined }}>
               {regex || <span className="dim">{m.regex_empty_prompt()}</span>}
             </span>
           )}
@@ -672,7 +672,7 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }:
             </InfoChip>
           </div>
           <div className="flex justify-end">
-            <InfoChip color={isOverLimit ? '#ef5350' : undefined}>
+            <InfoChip color={isOverLimit ? 'var(--danger)' : undefined}>
               {regex.length} / {maxLength}
             </InfoChip>
           </div>

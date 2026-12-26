@@ -104,11 +104,9 @@ export function PoeReImportPanel({ open, onImport }: PoeReImportPanelProps): JSX
           )}
         </div>
       )}
-      {preview && !preview.ok && raw.trim() && (
-        <div className="mt-1.5 text-[10px] text-[#ef5350]">{preview.message}</div>
-      )}
-      {error && <div className="mt-1.5 text-[10px] text-[#ef5350]">{error}</div>}
-      {importedNote && <div className="mt-1.5 text-[10px] text-[#81c784]">{importedNote}</div>}
+      {preview && !preview.ok && raw.trim() && <div className="mt-1.5 text-[10px] text-danger">{preview.message}</div>}
+      {error && <div className="mt-1.5 text-[10px] text-danger">{error}</div>}
+      {importedNote && <div className="mt-1.5 text-[10px] text-match">{importedNote}</div>}
       <div className="mt-2 flex justify-end">
         <button
           type="button"

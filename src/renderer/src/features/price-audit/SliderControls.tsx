@@ -41,7 +41,7 @@ export function FilterModeToggle({
           }}
           className="text-[9px] font-bold uppercase px-2 py-1 text-center rounded-full cursor-pointer select-none transition-[background,color] duration-200 ease-in-out leading-[1.2]"
           style={{
-            color: filterMode === mode ? '#171821' : 'var(--text-dim)',
+            color: filterMode === mode ? 'var(--bg-solid)' : 'var(--text-dim)',
             background: filterMode === mode ? 'var(--accent)' : 'transparent',
           }}
         >

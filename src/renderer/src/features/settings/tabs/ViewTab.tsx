@@ -29,7 +29,7 @@ const TAB_BUTTON_BASE = 'tab-visibility relative w-[30px] h-[30px] flex items-ce
 // Active = accent gold (matches the active state in the actual TitleBar buttons).
 // Hidden = muted red. Ineligible = neutral grey for Settings/Close.
 const TAB_FILL_ON = 'var(--accent)'
-const TAB_FILL_OFF = 'rgba(239,83,80,0.85)'
+const TAB_FILL_OFF = 'color-mix(in srgb, var(--danger) 85%, transparent)'
 const TAB_FILL_FIXED = 'rgba(255,255,255,0.12)'
 
 function SizeControl({
@@ -177,7 +177,7 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
                   background: isHidden ? TAB_FILL_OFF : TAB_FILL_ON,
                   // Dark glyph on the gold "on" fill (matches active TitleBar look),
                   // white on the red "off" fill so the icon stays legible.
-                  color: isHidden ? '#fff' : '#171821',
+                  color: isHidden ? '#fff' : 'var(--bg-solid)',
                   border: 'none',
                 }}
               >
@@ -197,7 +197,7 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
                 className={`${TAB_BUTTON_BASE} [&_svg]:w-4 [&_svg]:h-4 [&_svg]:block`}
                 style={{
                   background: isHidden ? TAB_FILL_OFF : TAB_FILL_ON,
-                  color: isHidden ? '#fff' : '#171821',
+                  color: isHidden ? '#fff' : 'var(--bg-solid)',
                   border: 'none',
                 }}
                 dangerouslySetInnerHTML={{ __html: t.icon }}

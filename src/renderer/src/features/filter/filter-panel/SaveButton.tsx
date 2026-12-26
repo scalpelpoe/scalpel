@@ -22,7 +22,7 @@ export function SaveButton({ isDirty, isSaving, isSaved, onSave, compact }: Save
         ...(isSaved
           ? { background: 'var(--match)', color: '#fff' }
           : isDirty
-            ? { background: 'var(--accent)', color: '#171821' }
+            ? { background: 'var(--accent)', color: 'var(--bg-solid)' }
             : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.15)' }),
         ...(isSaving ? { opacity: 0.6 } : {}),
       }}

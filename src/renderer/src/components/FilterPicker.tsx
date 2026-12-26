@@ -289,7 +289,7 @@ export function FilterPicker({
       {showList && scanning && <p className="text-[11px] text-text-dim m-0">{m.filter_picker_scanning()}</p>}
 
       {showList && conflictEntry && !merging && (
-        <div className="p-3 rounded flex flex-col gap-2 bg-[rgba(200,169,110,0.08)]">
+        <div className="p-3 rounded flex flex-col gap-2 bg-[color:color-mix(in_srgb,var(--accent)_8%,transparent)]">
           <p className="text-xs text-text m-0">
             <strong>{conflictEntry.name}</strong> {m.filter_picker_update_available()}
           </p>
@@ -311,7 +311,7 @@ export function FilterPicker({
       {showList && merging && <p className="text-[11px] text-accent m-0">{m.filter_picker_merging()}</p>}
 
       {showList && mergeResult && (
-        <div className="p-3 rounded flex flex-col gap-[6px] relative bg-[rgba(76,175,80,0.08)]">
+        <div className="p-3 rounded flex flex-col gap-[6px] relative bg-[color:color-mix(in_srgb,var(--match)_8%,transparent)]">
           <button
             onClick={() => setMergeResult(null)}
             className="absolute top-[6px] right-[6px] w-5 h-5 p-0 flex items-center justify-center text-white"

@@ -253,14 +253,16 @@ export function TierNavigator({
                     className="flex items-center gap-2 cursor-pointer"
                     style={{
                       padding: '8px 10px',
-                      background: isCurrent ? 'rgba(200,169,110,0.1)' : 'transparent',
+                      background: isCurrent ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'transparent',
                       borderLeft: isCurrent ? '3px solid var(--accent)' : '3px solid transparent',
                     }}
                     onMouseEnter={(e) => {
                       if (!isCurrent) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
                     }}
                     onMouseLeave={(e) => {
-                      e.currentTarget.style.background = isCurrent ? 'rgba(200,169,110,0.1)' : 'transparent'
+                      e.currentTarget.style.background = isCurrent
+                        ? 'color-mix(in srgb, var(--accent) 10%, transparent)'
+                        : 'transparent'
                     }}
                   >
                     {/* Tier label */}

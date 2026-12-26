@@ -41,7 +41,15 @@ export function RegexCheckbox({ checked, color }: { checked: boolean; color: str
       className="w-[14px] h-[14px] min-w-[1em] min-h-[1em] shrink-0 rounded-[3px] flex items-center justify-center transition-[background] duration-100"
       style={{ background: checked ? color : 'rgba(255,255,255,0.1)' }}
     >
-      {checked && <span className="text-[10px] text-[#171821] font-bold leading-none">&#10003;</span>}
+      {checked && (
+        // The want/avoid fills are the same in every theme, so their tick is too.
+        <span
+          className="text-[10px] font-bold leading-none"
+          style={{ color: color === 'var(--accent)' ? 'var(--bg-solid)' : '#171821' }}
+        >
+          &#10003;
+        </span>
+      )}
     </span>
   )
 }

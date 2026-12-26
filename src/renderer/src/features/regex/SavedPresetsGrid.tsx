@@ -157,7 +157,7 @@ export function SavedPresetsGrid({
               </button>
               {/* Delete - sits at the right edge, revealed on hover. */}
               <button
-                className="absolute top-1/2 -translate-y-1/2 right-[4px] opacity-0 group-hover:opacity-100 transition-opacity hover:text-[#ef5350] bg-black/25 rounded-full border-none cursor-pointer p-[2px] flex items-center justify-center"
+                className="absolute top-1/2 -translate-y-1/2 right-[4px] opacity-0 group-hover:opacity-100 transition-opacity hover:text-danger bg-black/25 rounded-full border-none cursor-pointer p-[2px] flex items-center justify-center"
                 style={{ color: 'inherit' }}
                 onClick={(e) => {
                   e.stopPropagation()

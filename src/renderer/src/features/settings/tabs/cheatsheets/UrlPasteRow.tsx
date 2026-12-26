@@ -36,7 +36,7 @@ export function UrlPasteRow({
         <button
           onClick={onCancel}
           title={m.filter_picker_cancel()}
-          className="flex items-center justify-center w-5 h-5 shrink-0 rounded bg-white/[0.06] border-none cursor-pointer text-text-dim p-0 hover:bg-[rgba(239,83,80,0.2)] hover:text-white"
+          className="flex items-center justify-center w-5 h-5 shrink-0 rounded bg-white/[0.06] border-none cursor-pointer text-text-dim p-0 hover:bg-[color:color-mix(in_srgb,var(--danger)_20%,transparent)] hover:text-text"
         >
           <CloseSmall size={14} theme="outline" fill="currentColor" className="flex" />
         </button>

@@ -13,8 +13,10 @@ interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'cla
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-bg-solid hover:opacity-90',
-  secondary: 'bg-zinc-700 hover:bg-zinc-600 text-text',
-  danger: 'bg-red-700 hover:bg-red-600 text-white',
+  secondary: 'bg-white/[0.08] hover:bg-bg-hover text-text',
+  // Darkened so white text reads on it in every theme.
+  danger:
+    'bg-[color:color-mix(in_srgb,var(--danger)_75%,black)] hover:bg-[color:color-mix(in_srgb,var(--danger)_85%,black)] text-white',
   ghost: 'bg-transparent hover:bg-white/5 text-text-dim hover:text-text',
 }
 

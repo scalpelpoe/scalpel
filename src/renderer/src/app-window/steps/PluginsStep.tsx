@@ -115,7 +115,7 @@ export function PluginsStep({
     return (
       <div>
         {header}
-        <div className="text-xs text-zinc-500">{failed ? m.onb_plugins_unavailable() : m.onb_plugins_empty()}</div>
+        <div className="text-xs text-text-dim">{failed ? m.onb_plugins_unavailable() : m.onb_plugins_empty()}</div>
         {nav}
       </div>
     )
@@ -125,7 +125,7 @@ export function PluginsStep({
     return (
       <div>
         {header}
-        <div className="text-xs text-zinc-500">{m.common_loading()}</div>
+        <div className="text-xs text-text-dim">{m.common_loading()}</div>
         {nav}
       </div>
     )
