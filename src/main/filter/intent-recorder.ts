@@ -86,7 +86,7 @@ export function compactIntents(intents: Intent[]): Intent[] {
         (i) =>
           i.type === 'add-basetype' &&
           (i.payload as import('./intents').AddBaseTypePayload).value === p.value &&
-          i.target.typePath === intent.target.typePath &&
+          i.target.typePath === (p.fromTypePath ?? intent.target.typePath) &&
           i.target.tier === p.fromTier,
       )
       if (addIdx !== -1) {
@@ -108,7 +108,8 @@ export function compactIntents(intents: Intent[]): Intent[] {
         const prior = compacted[priorIdx]
         const priorPayload = prior.payload as import('./intents').MoveBaseTypePayload
         // If the new destination is the original source, the moves cancel out
-        if (intent.target.tier === priorPayload.fromTier && intent.target.typePath === prior.target.typePath) {
+        const home = priorPayload.fromTypePath ?? prior.target.typePath
+        if (intent.target.tier === priorPayload.fromTier && intent.target.typePath === home) {
           compacted.splice(priorIdx, 1)
           continue
         }
@@ -116,7 +117,7 @@ export function compactIntents(intents: Intent[]): Intent[] {
         compacted.splice(priorIdx, 1)
         compacted.push({
           ...intent,
-          payload: { value: p.value, fromTier: priorPayload.fromTier },
+          payload: { ...priorPayload },
         })
         continue
       }

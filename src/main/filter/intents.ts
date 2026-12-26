@@ -3,6 +3,8 @@
 export interface MoveBaseTypePayload {
   value: string
   fromTier: string
+  /** Family of `fromTier`. Logs written before this was recorded lack it. */
+  fromTypePath?: string
 }
 
 export interface RemoveBaseTypePayload {

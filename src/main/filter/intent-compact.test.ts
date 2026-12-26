@@ -20,6 +20,28 @@ const remove = (value: string, tier: string, timestamp: number): Intent => ({
 })
 
 describe('compactIntents', () => {
+  it('redirects an addition when the base then moves to another family', () => {
+    const add: Intent = {
+      type: 'add-basetype',
+      target: { typePath: 'levelling', tier: 't1' },
+      payload: { value: 'Sapphire Ring' },
+      timestamp: 1,
+    }
+    const on = move('Sapphire Ring', 't1', 't2', 2)
+    Object.assign(on.payload, { fromTypePath: 'levelling' })
+    const out = compactIntents([add, on])
+    expect(out).toHaveLength(1)
+    expect(out[0]).toMatchObject({ type: 'add-basetype', target: { typePath: 'rings', tier: 't2' } })
+  })
+
+  it('remembers the family a base came from, and cancels only a move back to it', () => {
+    const first = move('Sapphire Ring', 't1', 't2', 1)
+    Object.assign(first.payload, { fromTypePath: 'levelling' })
+    const again = compactIntents([first, move('Sapphire Ring', 't2', 't1', 2)])
+    expect(again).toHaveLength(1)
+    expect(again[0].payload).toEqual({ value: 'Sapphire Ring', fromTier: 't1', fromTypePath: 'levelling' })
+  })
+
   it('drops an earlier move when the same base is later removed', () => {
     const out = compactIntents([move('Sapphire Ring', 't1', 't2', 1), remove('Sapphire Ring', 't2', 2)])
     expect(out).toHaveLength(1)

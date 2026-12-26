@@ -258,7 +258,11 @@ export function register(store: Store<AppSettings>): void {
           record({
             type: sourceNamesBase ? 'move-basetype' : 'add-basetype',
             target,
-            payload: { value: baseType, fromTier: fromBlock.tierTag.tier },
+            payload: {
+              value: baseType,
+              fromTier: fromBlock.tierTag.tier,
+              fromTypePath: fromBlock.tierTag.typePath,
+            },
             timestamp,
           })
         }
@@ -502,7 +506,7 @@ export function register(store: Store<AppSettings>): void {
             record({
               type: 'move-basetype',
               target: { typePath: toBlock.tierTag.typePath, tier: toBlock.tierTag.tier },
-              payload: { value: bt, fromTier: fromBlock.tierTag.tier },
+              payload: { value: bt, fromTier: fromBlock.tierTag.tier, fromTypePath: fromBlock.tierTag.typePath },
               timestamp: Date.now(),
             })
           }

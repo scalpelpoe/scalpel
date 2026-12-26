@@ -282,7 +282,7 @@ export function registerPluginFilterHandlers(
             record({
               type: 'move-basetype',
               target: { typePath: toBlock.tierTag.typePath, tier: toBlock.tierTag.tier },
-              payload: { value: m.name, fromTier: fromBlock.tierTag.tier },
+              payload: { value: m.name, fromTier: fromBlock.tierTag.tier, fromTypePath: fromBlock.tierTag.typePath },
               timestamp: now + i,
             })
           }

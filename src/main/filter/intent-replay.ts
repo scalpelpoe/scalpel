@@ -48,6 +48,25 @@ function findBlockByTierTag(
   return null
 }
 
+/** The rule a move takes its base from. Filters name a base in several rules
+ *  (stack sizes, levelling, a player's own), so the first one that lists it is
+ *  often not the tier that was edited. */
+function findMoveSource(
+  filter: FilterFile,
+  { value, fromTier, fromTypePath }: MoveBaseTypePayload,
+  targetTypePath: string,
+): { block: FilterBlock; index: number } | null {
+  const family = fromTypePath ?? targetTypePath
+  const exact = filter.blocks.findIndex(
+    (b) =>
+      b.tierTag?.typePath === family &&
+      b.tierTag.tier === fromTier &&
+      b.conditions.some((c) => c.type === 'BaseType' && c.values.includes(value)),
+  )
+  if (exact !== -1) return { block: filter.blocks[exact], index: exact }
+  return findBlockByTypePathListing(filter, family, value) ?? findBaseTypeInFilter(filter, value)
+}
+
 function findBaseTypeInFilter(filter: FilterFile, value: string): { block: FilterBlock; index: number } | null {
   for (let i = 0; i < filter.blocks.length; i++) {
     const b = filter.blocks[i]
@@ -203,7 +222,7 @@ export function replayIntents(
 
     if (intent.type === 'move-basetype') {
       const p = intent.payload as MoveBaseTypePayload
-      const current = findBaseTypeInFilter(filter, p.value)
+      const current = findMoveSource(filter, p, typePath)
 
       if (!current) {
         conflicts.push({

@@ -118,6 +118,48 @@ function removeLog(value: string, typePath: string, tier: string): IntentLog {
   }
 }
 
+describe('replayIntents move source', () => {
+  const upstream = [
+    'Show',
+    '\tStackSize >= 2',
+    '\tBaseType == "Altered Collarbone" "Ancient Rib"',
+    '',
+    'Show # $type->leveling $tier->b',
+    '\tBaseType == "Altered Collarbone" "Orb of Transmutation"',
+    '',
+    'Show # $type->currency $tier->a',
+    '\tBaseType == "Divine Orb"',
+    '',
+    'Show # $type->currency $tier->b',
+    '\tBaseType == "Altered Collarbone" "Chaos Orb"',
+    '',
+    'Hide # $type->currency $tier->exhide',
+    '\tBaseType == "Altered Collarbone" "Divine Orb"',
+    '',
+  ].join('\n')
+  const listing = (res: ReturnType<typeof replayIntents>): string[] =>
+    res.filter.blocks
+      .filter((b) => b.conditions.some((c) => c.type === 'BaseType' && c.values.includes('Altered Collarbone')))
+      .map((b) => (b.tierTag ? `${b.tierTag.typePath}/${b.tierTag.tier}` : 'untagged'))
+
+  it('takes the base from its tier, not from an earlier rule that also names it', () => {
+    const res = replayIntents(upstream, 't.filter', moveLog('Altered Collarbone', 'b', 'a'), { forceApply: true })
+    expect(listing(res)).toEqual(['untagged', 'leveling/b', 'currency/a', 'currency/exhide'])
+  })
+
+  it('follows the base within its family when the update moved it', () => {
+    const res = replayIntents(upstream, 't.filter', moveLog('Altered Collarbone', 'c', 'a'), { forceApply: true })
+    expect(listing(res)).toEqual(['untagged', 'leveling/b', 'currency/a', 'currency/exhide'])
+  })
+
+  it('uses the recorded family for a move between families', () => {
+    const log = moveLog('Altered Collarbone', 'b', 'a')
+    Object.assign(log.intents[0].payload, { fromTypePath: 'leveling' })
+    const res = replayIntents(upstream, 't.filter', log, { forceApply: true })
+    expect(listing(res)).toEqual(['untagged', 'currency/a', 'currency/b', 'currency/exhide'])
+  })
+})
+
 describe('replayIntents remove-basetype', () => {
   const upstream = [
     'Show # $type->rings $tier->t1',
