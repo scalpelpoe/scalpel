@@ -179,6 +179,25 @@ describe('PriceCheck section clearing', () => {
   })
 })
 
+describe('PriceCheck category bar', () => {
+  it('names each category with its active filters, and drops one when its last filter is cleared', async () => {
+    stubApi()
+    const rune = { ...FILTERS[0], id: 'rune.res', text: 'Cold Resistance', type: 'rune' }
+    const base = { ...FILTERS[0], id: 'misc.basetype', text: 'Ruby Ring', type: 'misc' }
+    renderPriceCheck([base, ...FILTERS, rune])
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    const inBar = (name: string) => screen.queryByLabelText(name)
+    expect(inBar('Item 1')).not.toBeNull()
+    expect(inBar('Explicits 2')).not.toBeNull()
+    expect(inBar('Runes 1')).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: FILTERS[0].text }))
+    expect(inBar('Explicits 1')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Uncheck all in Explicits' }))
+    expect(inBar('Explicits 1')).toBeNull()
+  })
+})
+
 describe('PriceCheck unused filters', () => {
   it('hides an unticked rune the same way after a search and after "hide unused"', async () => {
     stubApi()
@@ -259,6 +278,22 @@ describe('PriceCheck search lifecycle', () => {
     fireEvent.mouseLeave(search)
     await pause(250)
     expect(api.tradeSearch).toHaveBeenCalledOnce()
+  })
+
+  it('does not search when scrolling brings Search under a still pointer, until the pointer moves', async () => {
+    const api = stubApi()
+    renderPriceCheck()
+    await screen.findByRole('button', { name: 'Open in Trade' })
+    const row = screen.getByText(FILTERS[0].text)
+    fireEvent.click(row)
+    fireEvent.mouseMove(row, { clientX: 150, clientY: 120 })
+    const search = screen.getByRole('button', { name: 'Search with changes' })
+    fireEvent.mouseEnter(search, { clientX: 150, clientY: 120 })
+    fireEvent.mouseMove(search, { clientX: 150, clientY: 120 })
+    await pause(250)
+    expect(api.tradeSearch).toHaveBeenCalledOnce()
+    fireEvent.mouseMove(search, { clientX: 152, clientY: 121 })
+    await waitFor(() => expect(api.tradeSearch).toHaveBeenCalledTimes(2))
   })
 
   it('marks old results after a change and keeps them up until the new ones land', async () => {

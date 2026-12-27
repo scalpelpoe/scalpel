@@ -315,6 +315,7 @@
   "price_check_item_filters": "Filtros de objeto",
   "price_check_lower_bounds": "Reducir un 10 % los límites de los atributos seleccionados",
   "price_check_raise_bounds": "Aumentar un 10 % los límites de los atributos seleccionados",
+  "price_check_section_item": "Objeto",
   "price_check_section_defence": "Defensas",
   "price_check_section_weapon": "Arma",
   "price_check_section_pseudo": "Pseudos",

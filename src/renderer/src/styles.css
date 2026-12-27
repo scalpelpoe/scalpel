@@ -373,6 +373,18 @@ button.panel-resize-both.left-0 {
   flex: none;
   overflow: visible;
 }
+/* Too short to spare the room: only the category bar stays at the top. */
+.compact-price .price-pinned {
+  position: relative;
+  top: auto;
+}
+/* Tabbing to something above must not leave it behind the pinned rows. */
+.price-list :is(button, input, [tabindex]) {
+  scroll-margin-top: calc(var(--dock-bar, 0px) + var(--dock-search, 0px) + 28px);
+}
+.price-list .sticky :is(button, [tabindex]) {
+  scroll-margin-top: 0;
+}
 /* Positioned so the badges' screen-reader text scrolls with its row. Otherwise
    it counts towards the workspace, which then gets a second scrollbar. */
 .regex-workspace > .overflow-y-auto {

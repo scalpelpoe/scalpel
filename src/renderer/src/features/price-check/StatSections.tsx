@@ -76,49 +76,73 @@ const LABELS: Record<StatSection, () => string> = {
 }
 
 // Centre the divider on the 24px controls even with enlarged type.
-const LINE_TOP = 'max(12px, 0.75em)'
+export const LINE_TOP = 'max(12px, 0.75em)'
 
-/** List background when labels are on: it starts at the first label's line, so that
- *  line is the list's top edge. */
-export const LABELED_LIST_STYLE = {
-  background: `linear-gradient(transparent ${LINE_TOP}, rgba(0,0,0,0.2) ${LINE_TOP})`,
+export function sectionLabel(section: StatSection): string {
+  return LABELS[section]()
 }
 
-/** Clearing changes the selection. The regular search snapshot controls when rows disappear. */
+/** Active filters in a category, beside its name. */
+export function DockCount({ count }: { count: number }): JSX.Element {
+  return <span className="ml-1 tabular-nums text-accent">{count}</span>
+}
+
+/** Clearing changes the selection. The regular search snapshot controls when rows disappear.
+ *
+ *  CategoryBar drives the `--dock-*` values as the list scrolls: the label slides along its line,
+ *  swapping its clear button for the count of active filters, until it is over its place in the bar. */
 export function SectionLabel({
   section,
   rowIdx,
-  active,
+  count,
   onClear,
 }: {
   section: StatSection
   rowIdx: number
-  active: boolean
+  /** Active filters in the section, including rows hidden behind "more filters". */
+  count: number
   onClear: () => void
 }): JSX.Element {
   const heading = useRef<HTMLSpanElement>(null)
-  const label = LABELS[section]()
+  const label = sectionLabel(section)
   const clear = m.price_check_clear_section({ section: label })
   const above = rowIdx === 0 ? 'transparent' : zebraRowBg(rowIdx - 1)
   return (
     <div
-      className="flex items-center gap-1.5 min-h-6 select-none"
+      data-dock={section}
+      className="relative flex items-center gap-1.5 min-h-6 overflow-x-clip select-none text-[12px]"
       style={{ background: `linear-gradient(${above} ${LINE_TOP}, ${zebraRowBg(rowIdx)} ${LINE_TOP})` }}
     >
-      <span className="h-px w-1.5 shrink-0 bg-white/15" />
+      <span
+        className="h-px w-1.5 shrink-0 origin-left bg-white/15"
+        style={{ transform: 'scaleX(var(--dock-stub, 1))' }}
+      />
       <span
         ref={heading}
+        data-dock-label
         tabIndex={-1}
         // Capitals sit below the middle of their line box, so lift them onto the line.
-        className="relative -top-[0.06em] min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider text-text-dim"
+        // Above the bar, so it stays in sight while it crosses into it.
+        className="relative z-30 -top-[0.06em] min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider text-text-dim"
+        style={{ transform: 'translateX(var(--dock-x, 0))', opacity: 'var(--dock-label, 1)' }}
       >
         {label}
+        {count > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute left-full top-0 whitespace-nowrap pointer-events-none"
+            style={{ opacity: 'var(--dock-in, 0)' }}
+          >
+            <DockCount count={count} />
+          </span>
+        )}
       </span>
-      {active && (
+      {count > 0 && (
         // The margins cancel the padding, which is only there to widen the click target.
         <button
           type="button"
           className="-mx-1 min-h-6 shrink-0 flex items-center px-1 py-0 text-[12px] bg-transparent hover:bg-transparent active:bg-transparent text-text-dim hover:text-text"
+          style={{ transform: 'translateX(var(--dock-x, 0))', opacity: 'var(--dock-out, 1)' }}
           aria-label={clear}
           title={clear}
           onClick={() => {
@@ -130,7 +154,11 @@ export function SectionLabel({
           <Close size="0.75em" theme="outline" fill="currentColor" className="flex" aria-hidden />
         </button>
       )}
-      <span className="h-px flex-1 bg-white/15" />
+      <span
+        data-dock-wire
+        className="h-px flex-1 bg-white/15"
+        style={{ transform: 'translateX(var(--dock-wire, 0))' }}
+      />
     </div>
   )
 }

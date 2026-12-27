@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, Fragment } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, Fragment, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { PriceCheckProps, StatFilter, Listing, BulkListing } from './types'
 import { searchSignature } from './search-signature'
@@ -18,17 +18,11 @@ import { ItemHeader } from './ItemHeader'
 import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
-import { ExactChip, ItemFilterChips, StatRangeButtons } from './FilterControls'
+import { CategoryBar, type DockCategory, returnToFirstResult } from './CategoryBar'
+import { ExactChip, ItemFilterChips, StatRangeButtons, isItemChipActive } from './FilterControls'
 import { isItemChip, loosenStatRange } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
-import {
-  LABELED_LIST_STYLE,
-  SectionLabel,
-  type StatSection,
-  groupBySection,
-  statSection,
-  uncheckSection,
-} from './StatSections'
+import { SectionLabel, type StatSection, groupBySection, statSection, uncheckSection } from './StatSections'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
 import { buildModSearch, type ModSearch } from '../../shared/trade-results/listing-mods'
 import { BulkListings } from './BulkListings'
@@ -650,8 +644,27 @@ export function PriceCheck({
     if (searchOnHover && searchDirty && !timedOut) void doSearch(undefined, { keepRows: true })
   }
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>()
-  const cancelHoverSearch = (): void => clearTimeout(hoverTimer.current)
+  // Search stays put while the listings scroll, so scrolling can bring it under a pointer that
+  // never moved. That is not hovering: wait for the pointer itself to move.
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  const pointerMoved = (e: MouseEvent): boolean => pointer.current?.x !== e.clientX || pointer.current.y !== e.clientY
+  const scrolledUnder = useRef(false)
+  const startHoverSearch = (): void => {
+    clearTimeout(hoverTimer.current)
+    hoverTimer.current = setTimeout(() => hoverSearch.current(), HOVER_SEARCH_DELAY_MS)
+  }
+  const cancelHoverSearch = (): void => {
+    clearTimeout(hoverTimer.current)
+    scrolledUnder.current = false
+  }
   useEffect(() => cancelHoverSearch, [])
+
+  // New results start at the first listing. The filters stay as they were, open or collapsed.
+  const workspace = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = workspace.current?.querySelector('[data-dock-list]')
+    if (queryId && list) returnToFirstResult(list)
+  }, [queryId])
   const searchLocked = searching || timedOut
   // Gold only when there is something to search for: the first search, a change, or a failed one to retry.
   const searchCalls = !searchLocked && (!searched || searchDirty || error != null)
@@ -724,7 +737,13 @@ export function PriceCheck({
   const allIcons = iconMap as Record<string, string>
 
   return (
-    <div className="price-workspace flex flex-col flex-1 min-h-0 bg-bg">
+    <div
+      ref={workspace}
+      onMouseMove={(e) => {
+        pointer.current = { x: e.clientX, y: e.clientY }
+      }}
+      className="price-workspace flex flex-col flex-1 min-h-0 bg-bg"
+    >
       {/* Item header */}
       <ItemHeader
         heroIcon={heroIcon}
@@ -747,7 +766,12 @@ export function PriceCheck({
         onOpenNinja={onOpenNinja}
       />
 
-      <div className="flex-1 overflow-y-auto px-[14px] py-[10px] flex flex-col gap-[10px]">
+      {/* The empty first item gives the top its gap. As padding, it would also hold the pinned rows
+          that far from the edge. */}
+      <div
+        data-dock-list
+        className="price-list flex-1 overflow-y-auto px-[14px] pb-[10px] flex flex-col gap-[10px] before:content-[''] before:shrink-0"
+      >
         {/* Unidentified unique: show candidate selection */}
         {unidCandidates && (
           <div
@@ -948,7 +972,6 @@ export function PriceCheck({
         {!isBulk &&
           (() => {
             const statFilters = filters.map((f, i) => ({ f, i })).filter(({ f }) => !isItemChip(f))
-            if (statFilters.length === 0) return null
 
             // When collapsed, show filters that were enabled at time of search (snapshot)
             // Toggling a filter after search doesn't move it -- it stays in place
@@ -960,120 +983,139 @@ export function PriceCheck({
             const hiddenCount = filtersCollapsed
               ? statFilters.length - visibleStats.length
               : statFilters.filter(({ f }) => !f.enabled).length
-            const activeSections = new Set<StatSection>()
-            if (showSearchLabels) {
-              for (const { f } of statFilters) {
-                if (f.enabled) activeSections.add(statSection(f.type))
-              }
+
+            const activeCounts = new Map<StatSection, number>()
+            // Sections in the order they appear, then any whose rows are all hidden.
+            for (const { f } of visibleStats) activeCounts.set(statSection(f.type), 0)
+            for (const { f } of statFilters) {
+              const section = statSection(f.type)
+              if (f.enabled) activeCounts.set(section, (activeCounts.get(section) ?? 0) + 1)
             }
+            const itemCount = filters.filter((f) => isItemChip(f) && isItemChipActive(f)).length
+            const categories: DockCategory[] = [
+              ...(itemCount > 0 ? [{ key: 'item' as const, count: itemCount }] : []),
+              ...[...activeCounts].filter(([, count]) => count > 0).map(([key, count]) => ({ key, count })),
+            ]
+            const sectionHeading = (section: StatSection, rowIdx: number): JSX.Element => (
+              <SectionLabel
+                section={section}
+                rowIdx={rowIdx}
+                count={activeCounts.get(section) ?? 0}
+                onClear={() => setFilters((prev) => uncheckSection(prev, section))}
+              />
+            )
+            const firstSection = visibleStats.length > 0 ? statSection(visibleStats[0].f.type) : null
+            const marked = new Set<StatSection>()
 
             return (
-              <div
-                className={`flex flex-col rounded-none mx-[-14px] p-0 ${showSearchLabels ? '' : 'bg-black/20'}`}
-                style={showSearchLabels ? LABELED_LIST_STYLE : undefined}
-              >
-                {/* Visible filters */}
-                {visibleStats.map(({ f, i }, rowIdx) => {
-                  const section = statSection(f.type)
-                  const startsSection = rowIdx === 0 || section !== statSection(visibleStats[rowIdx - 1].f.type)
-                  return (
-                    <Fragment key={i}>
-                      {showSearchLabels && startsSection && (
-                        <SectionLabel
-                          section={section}
-                          rowIdx={rowIdx}
-                          active={activeSections.has(section)}
-                          onClear={() => setFilters((prev) => uncheckSection(prev, section))}
-                        />
-                      )}
-                      <StatFilterRow
-                        fadeUnchecked={!noFadeUnchecked}
-                        f={f}
-                        i={i}
-                        rowIdx={rowIdx}
-                        toggleFilter={toggleFilter}
-                        updateFilterMin={updateFilterMin}
-                        updateFilterMax={updateFilterMax}
-                        itemRarity={item.rarity}
-                        onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
-                      />
-                      {/* This pseudo needs a Weighted Sum search, which the trade API
+              <>
+                <CategoryBar
+                  categories={categories}
+                  heading={showSearchLabels && firstSection ? sectionHeading(firstSection, 0) : undefined}
+                />
+                {statFilters.length > 0 && (
+                  <div className="flex flex-col rounded-none mx-[-14px] p-0 bg-black/20">
+                    {/* Visible filters */}
+                    {visibleStats.map(({ f, i }, rowIdx) => {
+                      const section = statSection(f.type)
+                      const startsSection = rowIdx === 0 || section !== statSection(visibleStats[rowIdx - 1].f.type)
+                      const startsUnlabeled = !showSearchLabels && !marked.has(section)
+                      marked.add(section)
+                      return (
+                        <Fragment key={i}>
+                          {/* The first heading is in the bar above. */}
+                          {showSearchLabels && startsSection && rowIdx > 0 && sectionHeading(section, rowIdx)}
+                          {startsUnlabeled && <div data-dock={section} />}
+                          <StatFilterRow
+                            fadeUnchecked={!noFadeUnchecked}
+                            f={f}
+                            i={i}
+                            rowIdx={rowIdx}
+                            toggleFilter={toggleFilter}
+                            updateFilterMin={updateFilterMin}
+                            updateFilterMax={updateFilterMax}
+                            itemRarity={item.rarity}
+                            onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
+                          />
+                          {/* This pseudo needs a Weighted Sum search, which the trade API
                         only allows for logged-in users; it was dropped this search. */}
-                      {loginRequiredPseudoIds.includes(f.id) && (
-                        <div
-                          className="px-3 pt-2 pb-2"
-                          // Match the StatFilterRow alternating background (same rowIdx)
-                          // so the tip reads as part of its pseudo's row, not a gap.
-                          style={{ background: zebraRowBg(rowIdx) }}
-                        >
-                          <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
-                            <span
-                              className="font-bold underline cursor-pointer"
-                              onClick={() => {
-                                login().then(() => doSearch())
-                              }}
+                          {loginRequiredPseudoIds.includes(f.id) && (
+                            <div
+                              className="px-3 pt-2 pb-2"
+                              // Match the StatFilterRow alternating background (same rowIdx)
+                              // so the tip reads as part of its pseudo's row, not a gap.
+                              style={{ background: zebraRowBg(rowIdx) }}
                             >
-                              {m.price_check_login()}
-                            </span>{' '}
-                            {m.price_check_pseudo_login_suffix()}
-                          </DismissibleTip>
-                        </div>
-                      )}
-                      {/* This support searched item-wide instead of on its own skill:
+                              <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
+                                <span
+                                  className="font-bold underline cursor-pointer"
+                                  onClick={() => {
+                                    login().then(() => doSearch())
+                                  }}
+                                >
+                                  {m.price_check_login()}
+                                </span>{' '}
+                                {m.price_check_pseudo_login_suffix()}
+                              </DismissibleTip>
+                            </div>
+                          )}
+                          {/* This support searched item-wide instead of on its own skill:
                         the scoped form is a `mercenary` stat group, and anonymous
                         queries only fit one. Shown once, on the first such row. */}
-                      {loginRequiredMercenaryIds[0] === f.id && (
-                        <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
-                          <DismissibleTip id="mercenary-support-login" dismissible={false}>
-                            {m.price_check_mercenary_login_prefix()}{' '}
-                            <span
-                              className="font-bold underline cursor-pointer"
-                              onClick={() => {
-                                login().then(() => doSearch())
-                              }}
-                            >
-                              {m.price_check_login_dot()}
-                            </span>
-                          </DismissibleTip>
-                        </div>
-                      )}
-                    </Fragment>
-                  )
-                })}
+                          {loginRequiredMercenaryIds[0] === f.id && (
+                            <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
+                              <DismissibleTip id="mercenary-support-login" dismissible={false}>
+                                {m.price_check_mercenary_login_prefix()}{' '}
+                                <span
+                                  className="font-bold underline cursor-pointer"
+                                  onClick={() => {
+                                    login().then(() => doSearch())
+                                  }}
+                                >
+                                  {m.price_check_login_dot()}
+                                </span>
+                              </DismissibleTip>
+                            </div>
+                          )}
+                        </Fragment>
+                      )
+                    })}
 
-                {/* Footer: collapse toggle on the left, range steps on the right */}
-                <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
-                  {searched && hiddenCount > 0 && (
-                    <button
-                      type="button"
-                      aria-expanded={!filtersCollapsed}
-                      onClick={() => {
-                        if (filtersCollapsed) {
-                          setFiltersCollapsed(false)
-                          setCollapsedVisibleIndices(null)
-                        } else {
-                          setFiltersCollapsed(true)
-                          const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
-                          setCollapsedVisibleIndices(visible)
-                        }
-                      }}
-                      className="flex flex-1 items-center gap-[6px] p-0 py-[6px] text-left text-[12px] text-text bg-transparent"
-                    >
-                      <span aria-hidden="true" className="text-[10px]">
-                        {filtersCollapsed ? '▶' : '▲'}
-                      </span>
-                      <span>
-                        {!filtersCollapsed
-                          ? m.price_check_hide_unused_filters()
-                          : hiddenCount === 1
-                            ? m.price_check_more_filters_one({ count: hiddenCount })
-                            : m.price_check_more_filters_many({ count: hiddenCount })}
-                      </span>
-                    </button>
-                  )}
-                  {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
-                </div>
-              </div>
+                    {/* Footer: collapse toggle on the left, range steps on the right */}
+                    <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
+                      {searched && hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          aria-expanded={!filtersCollapsed}
+                          onClick={() => {
+                            if (filtersCollapsed) {
+                              setFiltersCollapsed(false)
+                              setCollapsedVisibleIndices(null)
+                            } else {
+                              setFiltersCollapsed(true)
+                              const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
+                              setCollapsedVisibleIndices(visible)
+                            }
+                          }}
+                          className="flex flex-1 items-center gap-[6px] p-0 py-[6px] text-left text-[12px] text-text bg-transparent"
+                        >
+                          <span aria-hidden="true" className="text-[10px]">
+                            {filtersCollapsed ? '▶' : '▲'}
+                          </span>
+                          <span>
+                            {!filtersCollapsed
+                              ? m.price_check_hide_unused_filters()
+                              : hiddenCount === 1
+                                ? m.price_check_more_filters_one({ count: hiddenCount })
+                                : m.price_check_more_filters_many({ count: hiddenCount })}
+                          </span>
+                        </button>
+                      )}
+                      {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
+                    </div>
+                  </div>
+                )}
+              </>
             )
           })()}
 
@@ -1095,15 +1137,29 @@ export function PriceCheck({
             the listings it belongs with. An empty row would still count as a
             flex child of the parent's gap-[10px] stack and leave dead space. */}
         {!showExchangePanel && (
-          <div className="flex flex-wrap gap-[6px]">
+          <div
+            data-dock-search
+            className={`flex flex-wrap gap-[6px] ${
+              isBulk
+                ? ''
+                : 'price-pinned sticky top-[calc(var(--dock-bar,0px)-1px)] z-20 mx-[-14px] px-[14px] -my-[6px] py-[6px] data-[stuck]:bg-bg-solid'
+            }`}
+          >
             <button
               onClick={() => {
                 cancelHoverSearch()
                 void (isBulk ? doBulkSearch() : doSearch())
               }}
-              onMouseEnter={() => {
+              onMouseEnter={(e) => {
                 cancelHoverSearch()
-                hoverTimer.current = setTimeout(() => hoverSearch.current(), HOVER_SEARCH_DELAY_MS)
+                // Entering comes before the move that caused it, so the same spot means no move.
+                if (pointerMoved(e)) startHoverSearch()
+                else scrolledUnder.current = true
+              }}
+              onMouseMove={(e) => {
+                if (!scrolledUnder.current || !pointerMoved(e)) return
+                scrolledUnder.current = false
+                startHoverSearch()
               }}
               onMouseLeave={cancelHoverSearch}
               disabled={searchLocked}
@@ -1260,7 +1316,7 @@ export function PriceCheck({
         {/* Regular Trade Results */}
         {!isBulk && searched && listings.length > 0 && (
           <TradeListings
-            keepVisible
+            inline
             stale={searchDirty}
             loading={searching}
             listings={listings}

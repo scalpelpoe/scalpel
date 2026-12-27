@@ -40,7 +40,7 @@ export function TradeListings({
   chaosRates,
   stale = false,
   loading = false,
-  keepVisible = false,
+  inline = false,
 }: {
   listings: Listing[]
   modSearch?: ModSearch
@@ -69,25 +69,26 @@ export function TradeListings({
   stale?: boolean
   /** A new search is running. These stay up until it lands, with their buttons off. */
   loading?: boolean
-  /** Hold room for the first few rows, for a parent that scrolls when they don't fit. */
-  keepVisible?: boolean
+  /** Scroll with the parent, not in a box of its own. The match count pins below the parent's pinned rows. */
+  inline?: boolean
 }): JSX.Element {
   const poeVersion = usePoeVersion()
   const openAll = resultsView === 'open-all'
   const compact = resultsView === 'shrinkydink'
   const matchCount = total ?? listings.length
-  const heldRows = Math.min(listings.length, 4)
   return (
     <div
       aria-busy={loading}
-      className="flex-1 min-h-0 flex flex-col mx-[-14px] mt-0 -mb-[10px] bg-black/20"
-      style={keepVisible ? { minHeight: 24 + heldRows * (compact ? 32 : 56) } : undefined}
+      data-dock-results={inline || undefined}
+      className={`flex flex-col mx-[-14px] mt-0 -mb-[10px] bg-black/20 ${inline ? 'grow shrink-0' : 'flex-1 min-h-0'}`}
     >
       <div
         role="status"
-        className={`relative shrink-0 min-h-6 flex items-center justify-between gap-2 px-3 py-1 text-[11px] leading-tight overflow-hidden ${
+        className={`shrink-0 min-h-6 flex items-center justify-between gap-2 px-3 py-1 text-[11px] leading-tight overflow-hidden ${
           stale ? 'text-accent' : 'text-text-dim'
-        }`}
+        } ${inline ? 'price-pinned sticky z-20 top-[calc(var(--dock-bar,0px)+var(--dock-search,0px)-2px)]' : 'relative'}`}
+        // The rows scroll under it, so it needs the panel's colour behind the shade the list adds.
+        style={inline ? { background: 'linear-gradient(rgba(0,0,0,0.2) 0 0), var(--bg-solid)' } : undefined}
       >
         <span className="min-w-0">{stale && m.trade_results_stale()}</span>
         <span className="shrink-0 tabular-nums">
@@ -96,7 +97,7 @@ export function TradeListings({
         {loading && <span aria-hidden="true" className="results-loading-line" />}
       </div>
       <div
-        className="overflow-hidden flex-1 min-h-0 overflow-y-auto rounded-none transition-opacity duration-150"
+        className={`flex-1 rounded-none transition-opacity duration-150 ${inline ? 'overflow-x-clip' : 'overflow-hidden min-h-0 overflow-y-auto'}`}
         style={{ opacity: loading ? 0.25 : stale ? 0.42 : 1 }}
       >
         {listings.map((l, i) => {

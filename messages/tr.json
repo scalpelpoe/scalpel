@@ -858,6 +858,7 @@
   "price_check_item_filters": "Eşya filtreleri",
   "price_check_lower_bounds": "Seçili özelliklerin sınırlarını %10 azalt",
   "price_check_raise_bounds": "Seçili özelliklerin sınırlarını %10 artır",
+  "price_check_section_item": "Eşya",
   "price_check_section_defence": "Savunmalar",
   "price_check_section_weapon": "Silah",
   "price_check_section_pseudo": "Pseudo'lar",

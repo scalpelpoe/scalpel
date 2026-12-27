@@ -858,6 +858,7 @@
   "price_check_item_filters": "Item filters",
   "price_check_lower_bounds": "Lower checked stat bounds by 10%",
   "price_check_raise_bounds": "Raise checked stat bounds by 10%",
+  "price_check_section_item": "Item",
   "price_check_section_defence": "Defences",
   "price_check_section_weapon": "Weapon",
   "price_check_section_pseudo": "Pseudos",

@@ -72,7 +72,7 @@ export function StatRangeButtons({ filters, setFilters }: Props): JSX.Element | 
   )
 }
 
-function isActive(f: StatFilter): boolean {
+export function isItemChipActive(f: StatFilter): boolean {
   // In particular, Corrupted: No is an active constraint with enabled=false.
   return TERNARY_CHIP_IDS.has(f.id) || MINMAX_CHIP_IDS.has(f.id) ? f.chipState != null : f.enabled
 }
@@ -91,10 +91,11 @@ export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | n
   const [held, setHeld] = useState<{ index: number; width: number } | null>(null)
   const chips = filters.map((f, i) => ({ f, i })).filter(({ f }) => isItemChip(f))
   if (!chips.length) return null
-  const active = chips.filter(({ f }) => isActive(f))
+  const active = chips.filter(({ f }) => isItemChipActive(f))
   const collapsible = chips.length > 2 && (active.length < chips.length || expanded)
 
-  const visible = collapsible && !expanded ? chips.filter(({ f, i }) => isActive(f) || held?.index === i) : chips
+  const visible =
+    collapsible && !expanded ? chips.filter(({ f, i }) => isItemChipActive(f) || held?.index === i) : chips
 
   const holdProps = (index: number): React.HTMLAttributes<HTMLSpanElement> => ({
     className: 'flex [&>button]:flex-1',
@@ -120,7 +121,7 @@ export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | n
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div data-dock-item tabIndex={-1} className="flex flex-wrap items-center gap-1">
       {collapsible && (
         <button
           type="button"

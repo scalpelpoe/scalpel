@@ -315,6 +315,7 @@
   "price_check_item_filters": "Gegenstandsfilter",
   "price_check_lower_bounds": "Grenzwerte ausgewählter Werte um 10 % senken",
   "price_check_raise_bounds": "Grenzwerte ausgewählter Werte um 10 % erhöhen",
+  "price_check_section_item": "Gegenstand",
   "price_check_section_defence": "Verteidigung",
   "price_check_section_weapon": "Waffe",
   "price_check_section_pseudo": "Pseudos",
