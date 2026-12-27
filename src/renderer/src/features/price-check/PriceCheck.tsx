@@ -64,8 +64,11 @@ import {
   applyMemory,
   forgetItem,
   itemMemoryKey,
+  recallCategoryCurrency,
   recallItem,
+  rememberCategoryCurrency,
   rememberSession,
+  remembersCategoryCurrency,
   snapshotSession,
   type SessionSettings,
 } from './filter-memory'
@@ -266,8 +269,26 @@ export function PriceCheck({
   const [showSettings, setShowSettings] = useState(false)
   const [listedTime, setListedTime] = useState<ListedTime>('')
   const [priceOption, setPriceOption] = useState<PriceOption>(() => defaultPriceOption(poeVersion))
+  // Settings/cross-currency baseline: keeps non-common Settings defaults (e.g. mirror) in the chip cycle
+  // and lets cycling back to the Settings default clear the per-category override.
+  const defaultPriceOptionRef = useRef<PriceOption>(defaultPriceOption(poeVersion))
   const [statusOption, setStatusOption] = useState<StatusOption>('securable')
   const [resultsView, setResultsView] = useState<ResultsView>('default')
+
+  const usesCategoryCurrency = remembersCategoryCurrency(item.itemClass)
+
+  const handlePriceOptionChange = (next: PriceOption): void => {
+    setPriceOption(next)
+    // Wait for settings to load so defaultPriceOptionRef is settled.
+    if (usesCategoryCurrency && defaultsApplied.current) {
+      rememberCategoryCurrency(
+        localStorage,
+        poeVersion,
+        item.itemClass,
+        next === defaultPriceOptionRef.current ? null : next,
+      )
+    }
+  }
 
   const includeImplicits = shouldIncludeImplicitsInBase(item.rarity, item.corrupted, item.vestigial)
   const applyBaseMode = (): void => {
@@ -366,20 +387,20 @@ export function PriceCheck({
       // is meaningless. Override to the OTHER primary currency so the user
       // sees a real exchange rate (PoE1: chaos<->divine, PoE2: exalted<->divine).
       const crossCurrency = primaryCurrencySwap(item.name, poeVersion)
-      const defaults: SessionSettings = { listedTime, priceOption, statusOption }
-      if (crossCurrency) defaults.priceOption = crossCurrency
-      // normalize: the two games' currency lists barely overlap, so a value
-      // carried over from the other game (or a retired catalog entry) has to
-      // fall back rather than silently ship a dead option id to the API.
-      else if (s.activeProfile?.tradePriceOption)
-        defaults.priceOption = normalizePriceOption(s.activeProfile.tradePriceOption, poeVersion)
+      const settingsPrice = crossCurrency ?? normalizePriceOption(s.activeProfile?.tradePriceOption, poeVersion)
+      defaultPriceOptionRef.current = settingsPrice
+      const defaults: SessionSettings = { listedTime, priceOption: settingsPrice, statusOption }
       if (s.tradeStatus) defaults.statusOption = s.tradeStatus as StatusOption
       if (s.tradeDefaultListedTime !== undefined) defaults.listedTime = s.tradeDefaultListedTime as ListedTime
       defaultSettingsRef.current = defaults
       // Re-checking an item the user already adjusted reopens where they left it.
       const memory = recallItem(localStorage, poeVersion, memoryKey)
       const opening = memory?.settings ?? defaults
-      setPriceOption(opening.priceOption)
+      setPriceOption(
+        usesCategoryCurrency
+          ? (recallCategoryCurrency(localStorage, poeVersion, item.itemClass) ?? settingsPrice)
+          : opening.priceOption,
+      )
       setStatusOption(opening.statusOption)
       setListedTime(opening.listedTime)
       if (memory?.selectedUnique && unidCandidates?.some((c) => c.name === memory.selectedUnique)) {
@@ -437,9 +458,10 @@ export function PriceCheck({
   // so an app quit mid-check still keeps it). Back at the defaults = forget.
   useEffect(() => {
     if (!defaultsApplied.current || !defaultFiltersRef.current || !defaultSettingsRef.current) return
+    const sessionPriceOption = usesCategoryCurrency ? defaultSettingsRef.current.priceOption : priceOption
     const snap = snapshotSession(
       filters,
-      { listedTime, priceOption, statusOption },
+      { listedTime, priceOption: sessionPriceOption, statusOption },
       selectedUnique,
       defaultFiltersRef.current,
       defaultSettingsRef.current,
@@ -447,7 +469,7 @@ export function PriceCheck({
     )
     if (snap) rememberSession(localStorage, poeVersion, memoryKey, snap)
     else forgetItem(localStorage, poeVersion, memoryKey)
-  }, [filters, listedTime, priceOption, statusOption, selectedUnique, memoryKey, poeVersion])
+  }, [filters, listedTime, priceOption, statusOption, selectedUnique, memoryKey, poeVersion, usesCategoryCurrency])
 
   // Filters or search settings differ from what Scalpel would open with. The
   // picked unid candidate is not part of this: Reset keeps it.
@@ -457,7 +479,11 @@ export function PriceCheck({
     defaultSettingsRef.current !== null &&
     snapshotSession(
       filters,
-      { listedTime, priceOption, statusOption },
+      {
+        listedTime,
+        priceOption: usesCategoryCurrency ? defaultSettingsRef.current.priceOption : priceOption,
+        statusOption,
+      },
       null,
       defaultFiltersRef.current,
       defaultSettingsRef.current,
@@ -491,7 +517,7 @@ export function PriceCheck({
     // Bring back rows a search or "hide unused" folded away while they were unticked.
     setCollapsedVisibleIndices((prev) => prev && new Set([...prev, ...rowsAboveFold(df)]))
     setListedTime(ds.listedTime)
-    setPriceOption(ds.priceOption)
+    if (!usesCategoryCurrency) setPriceOption(ds.priceOption)
     setStatusOption(ds.statusOption)
     setRestored(false)
   }
@@ -945,8 +971,8 @@ export function PriceCheck({
               <BuyoutCurrencyChip
                 version={poeVersion}
                 value={priceOption}
-                defaultValue={defaultSettingsRef.current?.priceOption ?? priceOption}
-                onChange={setPriceOption}
+                defaultValue={defaultPriceOptionRef.current}
+                onChange={handlePriceOptionChange}
               />
               <FilterChip
                 compact
@@ -1126,7 +1152,7 @@ export function PriceCheck({
             <SearchSettingDropdown
               value={priceOption}
               options={getPriceOptions(poeVersion)}
-              onChange={setPriceOption}
+              onChange={handlePriceOptionChange}
             />
             <SearchSettingDropdown value={statusOption} options={getStatusOptions()} onChange={setStatusOption} />
           </div>
