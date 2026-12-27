@@ -46,8 +46,8 @@ export function createOneLine(): Enhancer {
       })
       const onClick = (ev: MouseEvent) => {
         const target = ev.target as Element
-        // The site's controls and ours keep their own clicks.
-        if (target.closest('a, button, input, [data-st-host]')) return
+        // The site's controls and ours keep their own clicks. A click on the price or the listed time sorts.
+        if (target.closest('a, button, input, [data-field], [data-st-host]')) return
         // In an open listing only the item's name closes it: the rest is there to read and copy.
         if (row.getAttribute(STATE) === 'open' && !target.closest(ctx.selectors.itemHeader)) return
         if (row.ownerDocument.getSelection()?.toString()) return

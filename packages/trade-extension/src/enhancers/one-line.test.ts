@@ -44,10 +44,12 @@ describe('one-line listings', () => {
     expect(state()).toBe('closed')
   })
 
-  it("leaves the site's own buttons and links alone", () => {
+  it("leaves the site's own buttons, links and sort controls alone", () => {
     click('.refresh')
     click('.direct-btn')
     click('.character-name a')
+    click('[data-field="price"]')
+    click('[data-field="indexed"]')
     expect(state()).toBe('closed')
   })
 

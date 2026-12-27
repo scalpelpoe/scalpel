@@ -105,6 +105,7 @@
 .row[data-st-one-line='closed'] .item-popup__header {
   display: block !important;
   width: auto !important;
+  min-width: 0 !important;
   height: auto !important;
   min-height: 0 !important;
   margin: 0 !important;
@@ -134,16 +135,22 @@
   opacity: 0.6;
 }
 
+/* The site pads the price into a tall box. The right side keeps room for its sort arrow. The doubled
+ * attribute outranks the site's own !important. */
+.row[data-st-one-line='closed'][data-st-one-line] .details > .price > span.s {
+  padding: 0 22px 0 6px !important;
+}
+
 /* Price, our chips, listed time, buttons: all laid out straight in the line. */
 .row[data-st-one-line='closed'] > .right,
 .row[data-st-one-line='closed'] > .right > .details {
   display: contents !important;
 }
 .row[data-st-one-line='closed'] .details > .price {
-  flex: 0 0 90px !important;
+  flex: 0 0 115px !important;
   float: none !important;
   box-sizing: border-box !important;
-  width: 90px !important;
+  width: 115px !important;
   min-width: 0 !important;
   height: auto !important;
   min-height: 0 !important;
