@@ -4,7 +4,7 @@ import { adoptCss } from '../content/shadow'
 import { parseTradeLocation } from '../site/location'
 import { openTrade, tradeUrlFor } from '../site/open'
 import { createSearchIconLookup } from '../site/search-icons-client'
-import { recommendTitle } from '../site/search-title'
+import { recommendTitle, searchedMods, titleWithMods } from '../site/search-title'
 import { createChromeHub, createKv } from '../storage/kv'
 import type { MountSidebar } from './contract'
 import type { SidebarEnv } from './env'
@@ -45,12 +45,15 @@ export const mountSidebar: MountSidebar = (host) => {
     },
     recommendTitle() {
       const loc = getLocation()
-      return recommendTitle(win.document, host.selectors().games[loc?.game ?? 'poe1'])
+      const sel = host.selectors().games[loc?.game ?? 'poe1']
+      const mods = loc?.type === 'search' ? searchedMods(win.document, sel, host.search.get()) : []
+      return titleWithMods(recommendTitle(win.document, sel), mods)
     },
     open: (t, opts) => void openTrade(win, t, leagueFor(t.game), opts),
     hrefFor: (t, opts) => tradeUrlFor(getLocation(), t, leagueFor(t.game), opts),
     searchIcon,
     copyText: (text) => win.navigator.clipboard.writeText(text),
+    isLinked: async () => (await chrome.runtime.sendMessage<unknown, unknown>({ type: 'linkStatus' })) === true,
     now: () => Date.now(),
   }
 

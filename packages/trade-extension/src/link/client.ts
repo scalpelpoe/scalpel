@@ -43,6 +43,8 @@ export interface TradeLinkClient {
   addPage(port: PagePort): void
   /** Connects if needed and answers once it knows (at most 2 s). */
   checkConnected(): Promise<boolean>
+  /** Whether the link is up, once any running attempt is done. Never starts one. */
+  isConnected(): Promise<boolean>
   /** Drops the link, for when the user takes their OK back. */
   close(): void
 }
@@ -375,6 +377,11 @@ export function createLinkClient(deps: LinkClientDeps): TradeLinkClient {
         checks--
         dropIfUnwanted()
       }
+    },
+
+    async isConnected() {
+      await attempt
+      return link !== null
     },
 
     close() {

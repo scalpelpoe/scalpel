@@ -64,12 +64,13 @@ export function trade(f: BookmarkFolder, title: string, over: Partial<BookmarkTr
   }
 }
 
-export function historyEntry(title: string, minsAgo: number, url = POE1_URL): HistoryEntry {
+export function historyEntry(title: string, minsAgo: number, mods?: string[], url = POE1_URL): HistoryEntry {
   const location = parseTradeLocation(url) as TradeLocation
   return {
     id: id('h'),
     title,
     location: { ...location, slug: `${location.slug}${n}` },
+    ...(mods ? { mods } : {}),
     query: null,
     createdAt: ago(minsAgo),
   }
@@ -94,6 +95,8 @@ export interface StoryEnvOptions {
   searchIcon?: SearchIconLookup
   /** A price check from Scalpel, shown as the card above the page. */
   handoff?: Handoff
+  /** Whether Scalpel is connected (default: yes). */
+  linked?: boolean
   /** Share storage with the caller, to inspect what was persisted. */
   storage?: ReturnType<typeof createMemoryStorage>
 }
@@ -151,6 +154,7 @@ export function makeStoryEnv(o: StoryEnvOptions = {}): SidebarEnv {
     hrefFor: (t, opts) => tradeUrlFor(getLocation(), t, 'Standard', opts),
     searchIcon: o.searchIcon ?? (() => null),
     copyText: async () => {},
+    isLinked: async () => o.linked ?? true,
     now: () => STORY_NOW,
   }
 }

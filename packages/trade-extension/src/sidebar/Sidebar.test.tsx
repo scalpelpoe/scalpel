@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parseBackup } from '../bookmarks/bt-format'
 import type { ListingMod } from '../listings/types'
 import { Sidebar } from './Sidebar'
-import { folder, makeStoryEnv, pinnedItem, POE1_URL, trade } from './story-env'
+import { folder, historyEntry, makeStoryEnv, pinnedItem, POE1_URL, trade } from './story-env'
 
 const backup = readFileSync(
   join(process.cwd(), 'packages/trade-extension/test/fixtures/backups/bt-full-backup.txt'),
@@ -128,28 +128,96 @@ describe('Sidebar bookmarks', () => {
     expect(env.bookmarks.getState().data.folders).toHaveLength(0)
   })
 
-  it('"Add current search" saves the current location and query, then offers a rename', () => {
+  it('"Add current search" asks for a title and folder, and saves only on Save', () => {
     const f = folder('Rings', 'chaos')
+    const other = folder('Amulets', null)
     const query = { status: { option: 'online' } }
-    const env = makeStoryEnv({ folders: [f], query })
+    const env = makeStoryEnv({ folders: [f, other], query })
     render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
-    fireEvent.click(screen.getByRole('button', { name: /Add current search/ }))
-    const saved = env.bookmarks.getState().data.trades
-    expect(saved).toHaveLength(1)
-    expect(saved[0]).toMatchObject({
+    const trades = () => env.bookmarks.getState().data.trades
+    const add = () => {
+      fireEvent.click(screen.getByRole('button', { name: /Add current search/ }))
+      return within(screen.getByRole('dialog', { name: 'Save search' }))
+    }
+    fireEvent.click(add().getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(trades()).toHaveLength(0)
+
+    const dialog = add()
+    expect((dialog.getByRole('combobox', { name: 'Folder' }) as HTMLSelectElement).value).toBe(f.id)
+    const input = dialog.getByRole('textbox')
+    fireEvent.change(input, { target: { value: 'Opal rings' } })
+    // Enter saves and cancels the keypress (else it would land on the refocused "Add" button).
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false)
+    expect(trades()).toHaveLength(1)
+    expect(trades()[0]).toMatchObject({
       folderId: f.id,
-      title: 'Ring (Rare)',
+      title: 'Opal rings',
       game: 'poe1',
       type: 'search',
       slug: POE1_URL.split('/').pop(),
       query,
       league: null,
     })
-    const input = within(screen.getByRole('dialog', { name: 'Rename search' })).getByRole('textbox')
-    fireEvent.change(input, { target: { value: 'Opal rings' } })
-    // Enter saves and cancels the keypress (else it would land on the refocused "Add" button).
-    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false)
-    expect(env.bookmarks.getState().data.trades.map((t) => t.title)).toEqual(['Opal rings'])
+  })
+
+  it('"Save this search" saves to the picked folder, opens it, and starts there next time', () => {
+    const a = folder('Rings', null)
+    const b = folder('Amulets', null)
+    const env = makeStoryEnv({ folders: [a, b] })
+    render(<Sidebar env={env} />)
+    const open = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save this search' }))
+      return screen.getByRole('combobox', { name: 'Folder' }) as HTMLSelectElement
+    }
+    const select = open()
+    expect(select.value).toBe(a.id)
+    fireEvent.change(select, { target: { value: b.id } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(env.bookmarks.getState().data.trades[0]).toMatchObject({ folderId: b.id, title: 'Ring (Rare)' })
+    expect(screen.getByText('Ring (Rare)')).toBeTruthy()
+    expect(open().value).toBe(b.id)
+  })
+
+  it('a replaced bookmark offers Undo for a few seconds', () => {
+    vi.useFakeTimers()
+    try {
+      const f = folder('Rings', null)
+      const tr = trade(f, 'Opal Ring', { query: { old: true }, league: 'Standard' })
+      const env = makeStoryEnv({ folders: [f], trades: [tr], query: { fresh: true } })
+      render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
+      const saved = () => env.bookmarks.getState().data.trades[0]
+      const replace = () => {
+        fireEvent.click(screen.getByRole('button', { name: 'Search actions' }))
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Replace with current search' }))
+      }
+      replace()
+      expect(saved()).toMatchObject({ slug: POE1_URL.split('/').pop(), query: { fresh: true } })
+      expect(screen.getByText('Replaced with the search on screen.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(saved()).toEqual(tr)
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+
+      replace()
+      act(() => void vi.advanceTimersByTime(8_000))
+      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+      expect(saved()).toMatchObject({ query: { fresh: true } })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('history shows the mods under a search', () => {
+    const history = [historyEntry('Ring (Rare)', 1, ['maximum Life', 'Fire Resistance']), historyEntry('Old', 5)]
+    render(<Sidebar env={makeStoryEnv({ page: 'history', history })} />)
+    expect(screen.getByText('maximum Life, Fire Resistance')).toBeTruthy()
+  })
+
+  it('warns about old searches even when everything imported', () => {
+    render(<Sidebar env={makeStoryEnv()} bookmarks={{ initialDialog: { kind: 'import' } }} />)
+    const payload = { icn: null, tit: 'Old', ver: '1', trs: [{ tit: 'Ring', loc: '1:search:Ab1cD' }] }
+    importText(`3:${btoa(JSON.stringify(payload))}`)
+    expect(screen.getByRole('status').textContent).toMatch(/^Folders imported: 1\. Some searches are old/)
   })
 
   it('archived folders open from the "..." menu, and "Back to folders" returns', () => {
@@ -189,6 +257,7 @@ describe('Sidebar bookmarks', () => {
     })
     render(<Sidebar env={env} bookmarks={{ initialExpanded: [f.id] }} />)
     fireEvent.click(screen.getByRole('button', { name: /Add current search/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const added = env.bookmarks.getState().data.trades.find((tr) => tr.slug === 'Ex2')
     expect(added).toMatchObject({ type: 'exchange', query: null })
 

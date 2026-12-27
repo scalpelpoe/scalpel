@@ -85,16 +85,16 @@ describe('popup', () => {
         throw new Error('no worker')
       },
     ],
-  ])('links to the Scalpel site when the check %s', async (_, checkLink) => {
+  ])('says it is not connected, with what to do, when the check %s', async (_, checkLink) => {
     render(<App version="1.2.3" checkLink={checkLink} />)
-    expect((await screen.findByRole('link', { name: 'Works with the Scalpel app' })).getAttribute('href')).toBe(
-      'https://scalpel.fourth.party',
-    )
+    expect((await screen.findByText('Not connected to Scalpel')).closest('a, button')).toBeNull()
+    expect(screen.getByText('Start Scalpel, or check Settings > Trade in the app.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Get Scalpel' }).getAttribute('href')).toBe('https://scalpel.fourth.party')
   })
 
   it('shows neither while it waits', () => {
     render(<App version="1.2.3" checkLink={() => new Promise(() => {})} />)
     expect(screen.queryByText('Connected to Scalpel')).toBeNull()
-    expect(screen.queryByText('Works with the Scalpel app')).toBeNull()
+    expect(screen.queryByText('Not connected to Scalpel')).toBeNull()
   })
 })

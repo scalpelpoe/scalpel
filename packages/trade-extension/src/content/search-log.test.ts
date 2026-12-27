@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createHistoryStore } from '../history/store'
 import { createMemoryStorage } from '../storage/memory-kv'
 import { TAP_SOURCE } from '../tap/messages'
-import { createSearchLogger } from './search-log'
+import { UNTITLED_SEARCH } from '../site/search-title'
+import { createSearchLogger, type SearchLogDeps } from './search-log'
 
 const QUERY = { status: { option: 'online' } }
 const msg = (id: string, request: unknown = { query: QUERY, sort: {} }) => ({
@@ -13,7 +14,7 @@ const msg = (id: string, request: unknown = { query: QUERY, sort: {} }) => ({
   response: { id, total: 3, result: ['a'] },
 })
 
-function setup(url = 'https://www.pathofexile.com/trade/search/Standard') {
+function setup(url = 'https://www.pathofexile.com/trade/search/Standard', over: Partial<SearchLogDeps> = {}) {
   const mem = createMemoryStorage()
   const history = createHistoryStore({ kv: mem.kv, hub: mem.hub })
   const ready = history.hydrate()
@@ -25,6 +26,7 @@ function setup(url = 'https://www.pathofexile.com/trade/search/Standard') {
     title: (game) => `title-${game}`,
     newId: () => `id${++n}`,
     now: () => '2026-12-16T00:00:00.000Z',
+    ...over,
   })
   return { history, ready, log }
 }
@@ -50,6 +52,16 @@ describe('createSearchLogger', () => {
         createdAt: '2026-12-16T00:00:00.000Z',
       },
     ])
+  })
+
+  it('keeps the mods, and names a search that only has mods "Any item"', async () => {
+    const mods = vi.fn(() => ['maximum Life'])
+    const { history, ready, log } = setup(undefined, { mods, title: () => UNTITLED_SEARCH })
+    log(msg('a1'))
+    await ready
+    await Promise.resolve()
+    expect(mods).toHaveBeenCalledWith('poe1', QUERY)
+    expect(history.getState().entries[0]).toMatchObject({ title: 'Any item', mods: ['maximum Life'] })
   })
 
   it('waits for hydrate before writing', async () => {

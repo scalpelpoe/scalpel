@@ -8,6 +8,7 @@ export const messages = {
   currency_exalted: 'Exalted Orb',
 
   search_untitled: 'Untitled search',
+  search_any_item: 'Any item',
 
   sidebar_title: 'Scalpel Trade',
   sidebar_resize: 'Drag to resize',
@@ -34,6 +35,7 @@ export const messages = {
   feature_tier_badges: 'Mod tiers',
   feature_one_line: 'One-line listings',
 
+  bookmarks_save_search: 'Save this search',
   bookmarks_add_current: 'Add current search',
   bookmarks_no_current: 'Run a search first, then you can save it here.',
   bookmarks_new_folder: 'New folder',
@@ -67,6 +69,8 @@ export const messages = {
   trade_open_live: 'Open live search',
   trade_copy_link: 'Copy link',
   trade_update_location: 'Replace with current search',
+  trade_replaced: 'Replaced with the search on screen.',
+  trade_undo: 'Undo',
   trade_complete: 'Mark done',
   trade_uncomplete: 'Mark not done',
   trade_rename: 'Rename',
@@ -87,10 +91,16 @@ export const messages = {
 
   rename_title: 'Rename search',
   rename_label: 'Title',
+  save_title: 'Save search',
+  save_folder_label: 'Folder',
 
   banner_dismiss: 'Dismiss',
 
-  live_banner_on: 'When Scalpel is running, it shows new listings from this live search in game.',
+  live_banner_on: 'Connected to Scalpel. New listings from this search show in game.',
+  live_banner_checking: 'Looking for Scalpel...',
+  live_banner_off: "Not connected to Scalpel. You won't see new listings in game. Start Scalpel, then click this page.",
+  live_banner_off_firefox:
+    "Not connected to Scalpel. You won't see new listings in game. Click the Scalpel Trade button in your toolbar to connect.",
   live_banner_muted: "Scalpel doesn't show listings from this live search.",
   live_mute: 'Mute',
   live_unmute: 'Unmute',
@@ -220,7 +230,9 @@ export const messages = {
   popup_open_poe1: 'Open the PoE1 trade site',
   popup_open_poe2: 'Open the PoE2 trade site',
   popup_connected: 'Connected to Scalpel',
-  popup_not_connected: 'Works with the Scalpel app',
+  popup_not_connected: 'Not connected to Scalpel',
+  popup_not_connected_hint: 'Start Scalpel, or check Settings > Trade in the app.',
+  popup_get_scalpel: 'Get Scalpel',
   popup_connect: 'Connect to Scalpel',
   popup_allow_hint: 'Start Scalpel. If it asks about Firefox, click Allow.',
 } as const

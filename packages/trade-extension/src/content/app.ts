@@ -17,7 +17,7 @@ import { scrollbarRoom } from '../sidebar/layout'
 import { createLayoutState } from '../sidebar/layout-state'
 import { type Game, parseTradeLocation } from '../site/location'
 import { recoverDeadSlug } from '../site/open'
-import { recommendTitle } from '../site/search-title'
+import { recommendTitle, searchedMods } from '../site/search-title'
 import { bundledSelectors, parseSelectorTable, type SelectorTable } from '../site/selectors'
 import type { ChangeHub, KeyValueStore } from '../storage/kv'
 import type { PersistedStore } from '../storage/persist'
@@ -153,6 +153,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     ready: historyReady,
     getUrl,
     title: (game) => recommendTitle(win.document, table.games[game]),
+    mods: (game, query) => searchedMods(win.document, table.games[game], query),
   })
 
   let mount: MountController | null = null

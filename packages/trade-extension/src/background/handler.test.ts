@@ -36,10 +36,12 @@ function setup() {
   const base = { fetchJson, fetchText, kv, now: () => 1_000_000 }
   const executeScript = vi.fn(async () => undefined)
   const checkLink = vi.fn(async () => true)
+  const isLinked = vi.fn(async () => false)
   const handle = createMessageHandler({
     runtimeId: RUNTIME,
     extensionUrl: EXTENSION_URL,
     checkLink,
+    isLinked,
     scripting: { executeScript },
     tiers: { ...base, blobs: null },
     prices: base,
@@ -51,7 +53,7 @@ function setup() {
     new Promise<unknown>((resolve) => {
       if (!handle(message, sender, resolve)) resolve('no reply')
     })
-  return { send, executeScript, fetchJson, checkLink }
+  return { send, executeScript, fetchJson, checkLink, isLinked }
 }
 
 const tierRequest = (listingId: string, statId: string) => ({
@@ -134,14 +136,17 @@ describe('background message handler', () => {
     expect(({} as Record<string, unknown>).count).toBeUndefined()
   })
 
-  it('linkStatus answers only our own pages', async () => {
-    const { send, checkLink } = setup()
+  it('linkStatus: the popup may start a connection, a trade page only hears how it is', async () => {
+    const { send, checkLink, isLinked } = setup()
     const popup = { id: RUNTIME, url: `${EXTENSION_URL}popup.html` }
     expect(await send({ type: 'linkStatus' }, popup)).toBe(true)
     checkLink.mockRejectedValueOnce(new Error('no'))
     expect(await send({ type: 'linkStatus' }, popup)).toBe(false)
     checkLink.mockClear()
-    for (const url of [TRADE_FRAME.url, undefined, 'chrome-extension://ext-id2/popup.html'])
+    expect(isLinked).not.toHaveBeenCalled()
+    expect(await send({ type: 'linkStatus' }, TRADE_FRAME)).toBe(false)
+    expect(isLinked).toHaveBeenCalledOnce()
+    for (const url of ['https://example.com/trade', undefined, 'chrome-extension://ext-id2/popup.html'])
       expect(await send({ type: 'linkStatus' }, { id: RUNTIME, url })).toBe('no reply')
     expect(await send({ type: 'linkStatus' }, { ...popup, id: 'someone-else' })).toBe('no reply')
     expect(checkLink).not.toHaveBeenCalled()

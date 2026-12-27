@@ -1,3 +1,4 @@
+import type { Game } from '../site/location'
 import type { ChangeHub, KeyValueStore } from '../storage/kv'
 import { createPersistedStore, type PersistedBase } from '../storage/persist'
 import { KEYS } from '../storage/schema'
@@ -26,6 +27,8 @@ export interface Settings {
   sidebarWidth: number
   /** Slugs of the live searches Scalpel doesn't show items from, newest last. */
   liveMuted: string[]
+  /** The bookmark folder last saved to, per game. */
+  lastFolder: Partial<Record<Game, string>>
   theme: ThemeChoice
 }
 
@@ -46,6 +49,7 @@ export const defaultSettings = (): Settings => ({
   sidebarSide: 'right',
   sidebarWidth: 340,
   liveMuted: [],
+  lastFolder: {},
   theme: DEFAULT_THEME,
 })
 
@@ -56,6 +60,14 @@ function normalizeMuted(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []
   const newestFirst = raw.filter((s): s is string => typeof s === 'string').reverse()
   return [...new Set(newestFirst)].slice(0, MAX_MUTED).reverse()
+}
+
+function normalizeLastFolder(raw: unknown): Settings['lastFolder'] {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    ...(typeof r.poe1 === 'string' ? { poe1: r.poe1 } : {}),
+    ...(typeof r.poe2 === 'string' ? { poe2: r.poe2 } : {}),
+  }
 }
 
 /**
@@ -81,6 +93,7 @@ export function normalizeSettings(raw: unknown): Settings {
     sidebarWidth:
       typeof r.sidebarWidth === 'number' && Number.isFinite(r.sidebarWidth) ? r.sidebarWidth : d.sidebarWidth,
     liveMuted: normalizeMuted(r.liveMuted),
+    lastFolder: normalizeLastFolder(r.lastFolder),
     theme: THEME_CHOICES.find((c) => c === r.theme) ?? d.theme,
   }
 }

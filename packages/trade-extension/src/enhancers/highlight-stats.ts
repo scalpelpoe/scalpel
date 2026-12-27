@@ -2,6 +2,7 @@ import { hexToRgba } from '@shared/theme/derive'
 import type { Enhancer, EnhancerContext } from '../content/enhancers'
 import type { Listing } from '../listings/types'
 import { paletteOf, themeFor } from '../settings/theme'
+import { filterTitleText } from '../site/search-title'
 import { restoreStyle, saveStyle } from './row-ui'
 
 const ATTR = 'data-st-highlight'
@@ -62,20 +63,10 @@ const lineStatId = (line: Element, attr: string): string | null =>
     ?.getAttribute(attr)
     ?.replace(/^stat\./, '') || null
 
-/** A filter title's own text: the site prefixes it with a mutate-type badge ("explicit"). */
-function titleText(el: Element): string {
-  let out = ''
-  for (const n of el.childNodes) {
-    if (n.nodeType === 1 && (n as Element).classList.contains('mutate-type')) continue
-    out += n.textContent ?? ''
-  }
-  return out
-}
-
 /** The page's own filter labels as patterns for normalized mod text: for when the query isn't known. */
 export function filterLabelPatterns(doc: Document, filterLabel: string): RegExp[] {
   return [...doc.querySelectorAll(filterLabel)]
-    .map((el) => labelPattern(titleText(el)))
+    .map((el) => labelPattern(filterTitleText(el)))
     .filter((re): re is RegExp => re !== null)
 }
 
