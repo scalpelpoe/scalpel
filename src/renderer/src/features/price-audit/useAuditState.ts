@@ -1,24 +1,88 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FilterBlock, TierGroup, TierSibling, PoeItem } from '@shared/types'
+import type { FilterBlock, PoeItem, TierGroup, TierSibling } from '@shared/types'
+import { m } from '@shared/paraglide/messages.js'
 import { usePoeVersion } from '../../shared/poe-version-context'
+import { type AuditItem, calcMaxDust, formatTierLabel, iconMap } from './constants'
 import {
-  type AuditItem,
-  calcMaxDust,
-  iconMap,
-  savedSliderState,
-  lastMovedBelow,
-  lastMovedAbove,
-  setLastMovedBelow,
-  setLastMovedAbove,
-  formatTierLabel,
-} from './constants'
+  type AuditMode,
+  type AuditSplit,
+  type AuditZone,
+  NO_SPLIT,
+  batchTargets,
+  defaultTarget,
+  isSplit,
+  zoneOf,
+} from './audit-split'
 
 interface UseAuditStateArgs {
   block: FilterBlock
   blockIndex: number
   tierGroup?: TierGroup
-  item?: PoeItem
+  item: PoeItem
+  /** Keep this tier on screen. The view otherwise follows the opened item, which
+   *  may be one of the items that just moved. */
+  onStay: (blockIndex: number) => void
 }
+
+export type AuditSideName = 'above' | 'below'
+
+export interface MoveResult {
+  side: AuditSideName
+  ok: boolean
+  message: string
+  /** Undo step this move created. Undo only ever reverts the latest one. */
+  historyId?: number
+  /** The move itself failed and changed nothing, so it can be tried again. */
+  canRetry?: boolean
+}
+
+/** One half of the move bar: the items on that side and where they can go. */
+export interface AuditSide {
+  name: AuditSideName
+  items: AuditItem[]
+  targets: TierSibling[]
+  target: TierSibling | null
+  setTarget: (blockIndex: number) => void
+  result: MoveResult | null
+  /** Set on the most recent move only. */
+  undo?: () => Promise<void>
+  move: () => Promise<void>
+}
+
+export interface AuditState {
+  items: AuditItem[]
+  loading: boolean
+  loadFailed: boolean
+  retry: () => void
+  divineRate: number
+  mirrorRate: number
+  baseTypes: string[]
+
+  mode: AuditMode
+  setMode: (mode: AuditMode) => void
+  split: AuditSplit
+  setSplit: (change: Partial<AuditSplit>) => void
+  active: boolean
+
+  isEmpty: boolean
+  isUniqueTier: boolean
+  hasDust: boolean
+  hasPrices: boolean
+  /** Items just left this tier, so the bar holds an Undo even if nothing priced is left. */
+  justMoved: boolean
+  priceRange: { min: number; max: number }
+  dustRange: { min: number; max: number }
+
+  zones: Record<AuditZone, AuditItem[]>
+  above: AuditSide
+  below: AuditSide
+  busy: boolean
+}
+
+// Survive leaving the audit and coming back. Splits belong to one tier; the mode
+// is how the player is working, so it carries across tiers.
+const savedSplits = new Map<string, AuditSplit>()
+let savedMode: AuditMode = 'price'
 
 /**
  * Report what a batch move actually did. A tier never gives up its last named
@@ -26,321 +90,187 @@ interface UseAuditStateArgs {
  * remaining conditions allow -- so "move all of these" can legitimately leave
  * one behind, and claiming the full count would be a lie.
  */
-function describeBatchMove(
-  result: { ok: boolean; error?: string; moved?: number; stranded?: string[] },
-  requested: number,
-  tier: string,
-): string {
-  if (!result.ok) return result.error ?? 'Move failed'
-  const moved = result.moved ?? requested
-  const stranded = result.stranded ?? []
-  if (stranded.length === 0) return `Moved ${moved} items to ${tier}`
-  return `Moved ${moved} items to ${tier}, ${stranded.join(', ')} stayed (last base in this tier)`
+function describeMove(count: number, target: TierSibling, stranded: string[]): string {
+  const tier = formatTierLabel(target.tier)
+  const moved = target.visibility === 'Hide' ? m.audit_moved_hidden({ count, tier }) : m.audit_moved({ count, tier })
+  return stranded.length > 0 ? `${moved}. ${m.audit_stranded({ items: stranded.join(', ') })}` : moved
 }
 
-export interface AuditState {
-  // Fetched data
-  items: AuditItem[]
-  loading: boolean
-  divineRate: number
-  mirrorRate: number
-  baseTypes: string[]
-
-  // Slider state
-  threshold: number
-  dustThreshold: number
-  filterMode: 'price' | 'dust' | 'both'
-  setThreshold: (v: number) => void
-  setDustThreshold: (v: number) => void
-  setFilterMode: (m: 'price' | 'dust' | 'both') => void
-
-  // Move UI state
-  moving: boolean
-  movedBelow: string | null
-  movedAbove: string | null
-  setMovedBelow: (v: string | null) => void
-  setMovedAbove: (v: string | null) => void
-
-  // Tier-retarget state
-  aboveTarget: number | null
-  belowTarget: number | null
-  setAboveTarget: (v: number | null) => void
-  setBelowTarget: (v: number | null) => void
-
-  // Derived
-  isEmpty: boolean
-  isUniqueTier: boolean
-  hasDust: boolean
-  isBothMode: boolean
-  maxPrice: number
-  maxDust: number
-  minDust: number
-  higherTier: TierSibling | null
-  lowerTier: TierSibling | null
-  tiersAbove: TierSibling[]
-  tiersBelow: TierSibling[]
-  effectiveAboveTarget: number | null
-  effectiveBelowTarget: number | null
-  pricedItems: AuditItem[]
-  aboveThreshold: AuditItem[]
-  middleItems: AuditItem[]
-  belowThreshold: AuditItem[]
-  unpriced: AuditItem[]
-  getZone: (i: AuditItem) => 'above' | 'middle' | 'below'
-
-  // Actions
-  handleMoveAbove: () => Promise<void>
-  handleMoveBelow: () => Promise<void>
+function rangeOf(values: (number | null)[]): { min: number; max: number } {
+  const known = values.filter((v): v is number => v !== null)
+  return known.length > 0 ? { min: Math.min(...known), max: Math.max(...known) } : { min: 0, max: 0 }
 }
 
-export function useAuditState({ block, blockIndex, tierGroup, item }: UseAuditStateArgs): AuditState {
+export function useAuditState({ block, blockIndex, tierGroup, item, onStay }: UseAuditStateArgs): AuditState {
   // Dust is a PoE1-only economy mechanic (Thaumaturgic Dust comes from Reverie
   // league / Kingsmarch). PoE2 items happen to share a handful of base-type
   // names with PoE1 so calcMaxDust would return non-null for them -- gate the
   // whole dust path on version to keep the audit view price-only in PoE2.
   const poeVersion = usePoeVersion()
-  const supportsDust = poeVersion === 1
 
+  const tag = block.tierTag
+  const tierKey = `${poeVersion}|${tag ? `${tag.typePath}|${tag.tier}` : blockIndex}`
+  const baseTypes = block.conditions.filter((c) => c.type === 'BaseType').flatMap((c) => c.values)
+  const baseTypesKey = baseTypes.join(',')
+  const isUniqueTier = block.conditions.some((c) => c.type === 'Rarity' && c.values.includes('Unique'))
+
+  const [priced, setPriced] = useState<AuditItem[]>([])
   const [loading, setLoading] = useState(false)
-  const [items, setItems] = useState<AuditItem[]>([])
-  const saved = savedSliderState.get(blockIndex)
-  const [threshold, setThresholdRaw] = useState(saved?.threshold ?? 0)
-  const [dustThreshold, setDustThresholdRaw] = useState(saved?.dustThreshold ?? 0)
-  const [filterMode, setFilterModeRaw] = useState<'price' | 'dust' | 'both'>(saved?.filterMode ?? 'price')
-
-  const setThreshold = (v: number): void => {
-    setThresholdRaw(v)
-    savedSliderState.set(blockIndex, { threshold: v, dustThreshold, filterMode })
-  }
-  const setDustThreshold = (v: number): void => {
-    setDustThresholdRaw(v)
-    savedSliderState.set(blockIndex, { threshold, dustThreshold: v, filterMode })
-  }
-  const setFilterMode = (m: 'price' | 'dust' | 'both'): void => {
-    setFilterModeRaw(m)
-    savedSliderState.set(blockIndex, { threshold, dustThreshold, filterMode: m })
-  }
-
+  const [loadFailed, setLoadFailed] = useState(false)
   const [divineRate, setDivineRate] = useState(0)
   const [mirrorRate, setMirrorRate] = useState(0)
-  const [moving, setMoving] = useState(false)
-  const [movedBelow, setMovedBelow] = useState<string | null>(lastMovedBelow)
-  const [movedAbove, setMovedAbove] = useState<string | null>(lastMovedAbove)
-  const thresholdInitialized = useRef(false)
+  const [savedModeState, setModeState] = useState<AuditMode>(savedMode)
+  const [splitState, setSplitState] = useState({ tierKey, split: savedSplits.get(tierKey) ?? NO_SPLIT })
+  const [targets, setTargets] = useState<{ above?: number; below?: number }>({})
+  const [results, setResults] = useState<{ tierKey: string; list: MoveResult[] }>({ tierKey, list: [] })
+  const [busy, setBusy] = useState(false)
 
-  const baseTypes = block.conditions.filter((c) => c.type === 'BaseType').flatMap((c) => c.values)
+  const split = splitState.tierKey === tierKey ? splitState.split : (savedSplits.get(tierKey) ?? NO_SPLIT)
+  const shownResults = results.tierKey === tierKey ? results.list : []
+  const clearResults = (): void => setResults({ tierKey, list: [] })
 
-  const prevBlockIndex = useRef(blockIndex)
-  useEffect(() => {
-    if (prevBlockIndex.current !== blockIndex) {
-      thresholdInitialized.current = false
-      prevBlockIndex.current = blockIndex
-      setLastMovedBelow(null)
-      setLastMovedAbove(null)
-      setMovedBelow(null)
-      setMovedAbove(null)
-    }
-  }, [blockIndex])
+  const setSplit = (change: Partial<AuditSplit>): void => {
+    const next = { ...split, ...change }
+    savedSplits.set(tierKey, next)
+    setSplitState({ tierKey, split: next })
+    clearResults()
+  }
+  const setMode = (mode: AuditMode): void => {
+    savedMode = mode
+    setModeState(mode)
+    clearResults()
+  }
 
-  const baseTypesKey = baseTypes.join(',')
-  useEffect(() => {
-    if (baseTypes.length > 0 && !loading) {
-      void runAudit()
-    }
-  }, [blockIndex, baseTypesKey])
-
-  const isEmpty = baseTypes.length === 0
-
-  const currentSib = tierGroup?.siblings.find((s) => s.blockIndex === blockIndex)
-  const currentIdx = tierGroup?.siblings.indexOf(currentSib!) ?? -1
-  const isExTier = (t: string): boolean => /^(ex\d*|exhide|exshow|2x\d*|rest|restex)$/.test(t) || t.startsWith('exotic')
-  const isValidTier = (s: { tier: string }): boolean => !isExTier(s.tier)
-  const tiersAbove = tierGroup && currentIdx > 0 ? tierGroup.siblings.slice(0, currentIdx).filter(isValidTier) : []
-  const tiersBelow = tierGroup && currentIdx >= 0 ? tierGroup.siblings.slice(currentIdx + 1).filter(isValidTier) : []
-  const higherTier = tiersAbove.length > 0 ? tiersAbove[tiersAbove.length - 1] : null
-  const lowerTier = tiersBelow.length > 0 ? tiersBelow[0] : null
-  const [aboveTarget, setAboveTarget] = useState<number | null>(null)
-  const [belowTarget, setBelowTarget] = useState<number | null>(null)
-
-  const effectiveAboveTarget = tiersAbove.find((s) => s.blockIndex === aboveTarget)
-    ? aboveTarget
-    : (higherTier?.blockIndex ?? null)
-  const effectiveBelowTarget = tiersBelow.find((s) => s.blockIndex === belowTarget)
-    ? belowTarget
-    : (lowerTier?.blockIndex ?? null)
-
+  const request = useRef(0)
   const runAudit = async (): Promise<void> => {
-    const isFirstLoad = items.length === 0
-    if (isFirstLoad) setLoading(true)
+    const id = ++request.current
+    setLoading(true)
+    setLoadFailed(false)
     try {
       const settings = await window.api.getSettings()
-      const isUnique = block.conditions.some((c) => c.type === 'Rarity' && c.values.some((v) => v === 'Unique'))
-      const prices = await window.api.batchLookupPrices(baseTypes, settings.activeProfile?.league ?? '', isUnique)
-
-      const currPrices = await window.api.batchLookupPrices(
-        ['Divine Orb', 'Mirror of Kalandra'],
-        settings.activeProfile?.league ?? '',
+      const league = settings.activeProfile?.league ?? ''
+      const prices = await window.api.batchLookupPrices(baseTypes, league, isUniqueTier)
+      const rates = await window.api.batchLookupPrices(['Divine Orb', 'Mirror of Kalandra'], league)
+      if (id !== request.current) return
+      setDivineRate(rates['Divine Orb']?.chaosValue ?? 0)
+      setMirrorRate(rates['Mirror of Kalandra']?.chaosValue ?? 0)
+      setPriced(
+        baseTypes.map((name) => ({
+          name,
+          chaosValue: prices[name]?.chaosValue ?? null,
+          divineValue: prices[name]?.divineValue ?? undefined,
+          dustValue: poeVersion === 1 && isUniqueTier ? (calcMaxDust(name) ?? null) : null,
+          iconUrl: iconMap[name] ?? null,
+        })),
       )
-      const divPrice = currPrices['Divine Orb']?.chaosValue ?? 0
-      const mirPrice = currPrices['Mirror of Kalandra']?.chaosValue ?? 0
-      if (divPrice > 0) setDivineRate(divPrice)
-      if (mirPrice > 0) setMirrorRate(mirPrice)
-
-      const audited: AuditItem[] = baseTypes.map((name) => ({
-        name,
-        chaosValue: prices[name]?.chaosValue ?? null,
-        divineValue: prices[name]?.divineValue ?? undefined,
-        dustValue: supportsDust && isUnique ? (calcMaxDust(name) ?? null) : null,
-        iconUrl: iconMap[name] ?? null,
-      }))
-
-      audited.sort((a, b) => {
-        if (a.chaosValue === null && b.chaosValue === null) return 0
-        if (a.chaosValue === null) return 1
-        if (b.chaosValue === null) return -1
-        return b.chaosValue - a.chaosValue
-      })
-
-      if (!thresholdInitialized.current) {
-        if (!savedSliderState.has(blockIndex)) {
-          const priced = audited.filter((i) => i.chaosValue !== null)
-          if (priced.length > 0) {
-            setThreshold(Math.min(...priced.map((i) => i.chaosValue!)))
-          }
-          const dusted = audited.filter((i) => i.dustValue !== null)
-          if (dusted.length > 0) {
-            setDustThreshold(Math.min(...dusted.map((i) => i.dustValue!)))
-          }
-        }
-        thresholdInitialized.current = true
-      }
-
-      setItems(audited)
     } catch (err) {
       console.error('[PriceAudit] Failed:', err)
+      if (id === request.current) setLoadFailed(true)
     }
-    if (isFirstLoad) setLoading(false)
+    if (id === request.current) setLoading(false)
   }
 
-  const isUniqueTier = block.conditions.some((c) => c.type === 'Rarity' && c.values.some((v) => v === 'Unique'))
+  useEffect(() => {
+    if (baseTypes.length > 0) void runAudit()
+  }, [tierKey, baseTypesKey])
+
+  // Prices arrive a moment after the tier changes, so drop rows it no longer names
+  // instead of blanking the list while they load.
+  const named = new Set(baseTypes)
+  const items = priced.filter((i) => named.has(i.name))
+
   const hasDust = isUniqueTier && items.some((i) => i.dustValue !== null)
-  const isBothMode = hasDust && filterMode === 'both'
+  const mode: AuditMode = hasDust ? savedModeState : 'price'
 
-  const getZone = (i: AuditItem): 'above' | 'middle' | 'below' => {
-    const priceAbove = i.chaosValue !== null && i.chaosValue >= threshold
-    if (!hasDust) return priceAbove ? 'above' : 'below'
-    const dustAbove = i.dustValue !== null && i.dustValue >= dustThreshold
-    if (filterMode === 'price') return priceAbove ? 'above' : 'below'
-    if (filterMode === 'dust') return dustAbove ? 'above' : 'below'
-    if (priceAbove && dustAbove) return 'above'
-    if (!priceAbove && !dustAbove) return 'below'
-    return 'middle'
-  }
+  const zones: Record<AuditZone, AuditItem[]> = { above: [], middle: [], below: [], missing: [] }
+  const sortValue = (i: AuditItem): number => (mode === 'dust' ? i.dustValue : i.chaosValue) ?? i.chaosValue ?? -1
+  for (const i of [...items].sort((a, b) => sortValue(b) - sortValue(a))) zones[zoneOf(i, split, mode)].push(i)
 
-  const hasValue = (i: AuditItem): boolean => i.chaosValue !== null || i.dustValue !== null
+  // Moving items out can take the cheapest or dearest one with it. Hold the scale
+  // until the player touches a slider again, so the thumb stays where they left it.
+  const ranges = useRef({ price: rangeOf([]), dust: rangeOf([]) })
+  if (shownResults.length === 0)
+    ranges.current = { price: rangeOf(items.map((i) => i.chaosValue)), dust: rangeOf(items.map((i) => i.dustValue)) }
 
-  const aboveThreshold = items.filter((i) => hasValue(i) && getZone(i) === 'above')
-  const middleItems = items.filter((i) => hasValue(i) && getZone(i) === 'middle')
-  const belowThreshold = items.filter((i) => hasValue(i) && getZone(i) === 'below')
-  const unpriced = items.filter((i) => !hasValue(i))
+  const siblings = tierGroup?.siblings ?? []
+  const at = siblings.findIndex((s) => s.blockIndex === blockIndex)
 
-  const zoneOrder = { above: 0, middle: 1, below: 2 }
-  const pricedItems = [...items.filter(hasValue)].sort((a, b) => {
-    const za = zoneOrder[getZone(a)]
-    const zb = zoneOrder[getZone(b)]
-    if (za !== zb) return za - zb
-    return (b.chaosValue ?? 0) - (a.chaosValue ?? 0)
-  })
+  const side = (name: AuditSideName): AuditSide => {
+    const inOrder = at < 0 ? [] : name === 'above' ? siblings.slice(0, at) : siblings.slice(at + 1)
+    const sideTargets = batchTargets(inOrder, block)
+    const target =
+      sideTargets.find((s) => s.blockIndex === targets[name]) ??
+      defaultTarget(name === 'above' ? [...sideTargets].reverse() : sideTargets)
+    const result = shownResults.filter((r) => r.side === name).pop() ?? null
+    const latest = shownResults.filter((r) => r.ok).pop()
 
-  const maxPrice =
-    pricedItems.length > 0
-      ? Math.max(...pricedItems.filter((i) => i.chaosValue !== null).map((i) => i.chaosValue!), 0)
-      : 100
+    const report = (next: MoveResult): void =>
+      setResults({ tierKey, list: [...shownResults.filter((r) => r.ok), next] })
 
-  const dustedItems = items.filter((i) => i.dustValue !== null)
-  const maxDust = dustedItems.length > 0 ? Math.max(...dustedItems.map((i) => i.dustValue!)) : 0
-  const minDust = dustedItems.length > 0 ? Math.min(...dustedItems.map((i) => i.dustValue!)) : 0
+    const move = async (): Promise<void> => {
+      if (!target || zones[name].length === 0 || busy) return
+      setBusy(true)
+      onStay(blockIndex)
+      const names = zones[name].map((i) => i.name)
+      const res = await window.api.batchMoveItemTier(names, blockIndex, target.blockIndex, JSON.stringify(item))
+      const historyId = res.ok ? (await window.api.getHistory())[0]?.id : undefined
+      if (!res.ok) console.error('[PriceAudit] Move failed:', res.error)
+      setBusy(false)
+      report({
+        side: name,
+        ok: res.ok,
+        message: res.ok ? describeMove(res.moved ?? names.length, target, res.stranded ?? []) : m.audit_move_failed(),
+        historyId,
+        canRetry: !res.ok,
+      })
+    }
 
-  const handleMoveBelow = async (): Promise<void> => {
-    if (effectiveBelowTarget === null || belowThreshold.length === 0 || moving) return
-    const target = tiersBelow.find((s) => s.blockIndex === effectiveBelowTarget)
-    if (!target) return
-    setMoving(true)
-    const tier = formatTierLabel(target.tier)
-    const result = await window.api.batchMoveItemTier(
-      belowThreshold.map((it) => it.name),
-      blockIndex,
-      target.blockIndex,
-      JSON.stringify(item),
-    )
-    setMoving(false)
-    setItems([])
-    // A tier will not give up its last named base -- report what actually moved.
-    const message = describeBatchMove(result, belowThreshold.length, tier)
-    setLastMovedBelow(message)
-    setMovedBelow(message)
-  }
+    const undo = async (): Promise<void> => {
+      if (busy || !result) return
+      setBusy(true)
+      // Undo reverts the newest edit, so make sure that is still this move.
+      const current = (await window.api.getHistory())[0]?.id === result.historyId
+      const res = current ? await window.api.undoEdit(JSON.stringify(item)) : null
+      setBusy(false)
+      if (res?.ok) setResults({ tierKey, list: shownResults.filter((r) => r !== result) })
+      else report({ side: name, ok: false, message: res?.error ?? m.audit_undo_changed() })
+    }
 
-  const handleMoveAbove = async (): Promise<void> => {
-    if (effectiveAboveTarget === null || aboveThreshold.length === 0 || moving) return
-    const target = tiersAbove.find((s) => s.blockIndex === effectiveAboveTarget)
-    if (!target) return
-    setMoving(true)
-    const tier = formatTierLabel(target.tier)
-    const result = await window.api.batchMoveItemTier(
-      aboveThreshold.map((it) => it.name),
-      blockIndex,
-      target.blockIndex,
-      JSON.stringify(item),
-    )
-    setMoving(false)
-    setItems([])
-    const message = describeBatchMove(result, aboveThreshold.length, tier)
-    setLastMovedAbove(message)
-    setMovedAbove(message)
+    return {
+      name,
+      items: zones[name],
+      targets: sideTargets,
+      target,
+      setTarget: (index) => setTargets((t) => ({ ...t, [name]: index })),
+      result,
+      undo: result?.ok && result === latest && result.historyId !== undefined ? undo : undefined,
+      move,
+    }
   }
 
   return {
     items,
-    loading,
+    loading: loading && items.length === 0,
+    loadFailed: loadFailed && items.length === 0,
+    retry: () => void runAudit(),
     divineRate,
     mirrorRate,
     baseTypes,
-    threshold,
-    dustThreshold,
-    filterMode,
-    setThreshold,
-    setDustThreshold,
-    setFilterMode,
-    moving,
-    movedBelow,
-    movedAbove,
-    setMovedBelow,
-    setMovedAbove,
-    aboveTarget,
-    belowTarget,
-    setAboveTarget,
-    setBelowTarget,
-    isEmpty,
+    mode,
+    setMode,
+    split,
+    setSplit,
+    active: isSplit(split, mode),
+    isEmpty: baseTypes.length === 0,
     isUniqueTier,
     hasDust,
-    isBothMode,
-    maxPrice,
-    maxDust,
-    minDust,
-    higherTier,
-    lowerTier,
-    tiersAbove,
-    tiersBelow,
-    effectiveAboveTarget,
-    effectiveBelowTarget,
-    pricedItems,
-    aboveThreshold,
-    middleItems,
-    belowThreshold,
-    unpriced,
-    getZone,
-    handleMoveAbove,
-    handleMoveBelow,
+    hasPrices: items.some((i) => i.chaosValue !== null || i.dustValue !== null),
+    justMoved: shownResults.length > 0,
+    priceRange: ranges.current.price,
+    dustRange: ranges.current.dust,
+    zones,
+    above: side('above'),
+    below: side('below'),
+    busy,
   }
 }

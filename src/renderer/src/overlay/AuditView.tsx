@@ -45,21 +45,23 @@ export function AuditView({
     selectedStrandBpIndex,
   )
 
+  // A tier the player picked, or just moved items out of, stays on screen even when
+  // the opened item now matches somewhere this view could not audit.
+  const selectedSib =
+    auditBlockIndex !== null ? activeTierGroup?.siblings.find((s) => s.blockIndex === auditBlockIndex) : null
+
   // The audit hotkey (`openAudit` app macro) and the FilterBlockEditor "Audit Tier"
   // button both flip view to 'audit' regardless of whether the active match actually
   // has anything to audit. Render an explanatory panel instead of a blank view when
   // we can't do anything useful.
   if (!activeMatch) return <AuditUnavailable reason="no-match" />
-  const baseTypeConds = activeMatch.block.conditions.filter((c) => c.type === 'BaseType')
-  const hasBaseTypes = baseTypeConds.some((c) => c.values.length > 0)
-  const tierStr = activeMatch.block.tierTag?.tier ?? ''
-  if (!hasBaseTypes) return <AuditUnavailable reason="no-basetypes" />
-  if (isExTier(tierStr)) return <AuditUnavailable reason="ex-tier" />
-
-  const selectedSib =
-    auditBlockIndex !== null ? activeTierGroup?.siblings.find((s) => s.blockIndex === auditBlockIndex) : null
   const block = selectedSib?.block ?? activeMatch.block
   const blockIndex = selectedSib?.blockIndex ?? activeMatch.blockIndex
+  if (!selectedSib) {
+    const hasBaseTypes = block.conditions.some((c) => c.type === 'BaseType' && c.values.length > 0)
+    if (!hasBaseTypes) return <AuditUnavailable reason="no-basetypes" />
+    if (isExTier(block.tierTag?.tier ?? '')) return <AuditUnavailable reason="ex-tier" />
+  }
 
   return (
     <AuditViewInner
@@ -92,7 +94,7 @@ function AuditViewInner({
 }: AuditViewInnerProps): JSX.Element {
   const itemClass = overlayData.item.itemClass
 
-  const state = useAuditState({ block, blockIndex, tierGroup, item: overlayData.item })
+  const state = useAuditState({ block, blockIndex, tierGroup, item: overlayData.item, onStay: onSetAuditBlockIndex })
 
   const tierTag = block.tierTag
   const stackCond = block.conditions.find((c) => c.type === 'StackSize')
@@ -101,7 +103,11 @@ function AuditViewInner({
     (tierTag ? formatTier(tierTag.tier) : `Block #${blockIndex + 1}`) + (stackLabel ? ` (${stackLabel})` : '')
 
   const classValues = block.conditions.filter((c) => c.type === 'Class').flatMap((c) => c.values)
-  const classLabel = classValues.length > 0 ? classValues.join(', ') : itemClass
+  const classLabel = state.isUniqueTier
+    ? m.audit_uniques()
+    : classValues.length > 0
+      ? classValues.join(', ')
+      : itemClass
 
   // Memoize on the baseTypes list so slider-driven re-renders of this component don't
   // reshuffle the hero icon grid. Only re-rolls when the tier (and therefore the pool
@@ -195,7 +201,7 @@ function AuditViewInner({
           </div>
         </div>
 
-        <AuditTierControls state={state} />
+        <AuditTierControls state={state} hidden={block.visibility === 'Hide'} />
       </div>
 
       <div className="flex-1 min-h-0 flex flex-col p-3">
