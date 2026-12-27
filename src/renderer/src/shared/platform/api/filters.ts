@@ -86,8 +86,9 @@ export function removeItemFromTier(
 export function hideItem(
   baseType: string,
   itemJson: string,
+  maxStack?: number,
 ): Promise<{ ok: boolean; error?: string; hiddenIn?: string; removedFrom?: string[] }> {
-  return window.api.hideItem(baseType, itemJson)
+  return window.api.hideItem(baseType, itemJson, maxStack)
 }
 
 export function previewFallThrough(blockIndex: number, itemJson: string): Promise<RemovalPreview> {

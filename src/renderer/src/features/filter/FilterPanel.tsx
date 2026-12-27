@@ -196,6 +196,7 @@ export function FilterPanel({
               preview={preview}
               removal={removalCheck}
               onRemoved={() => {}}
+              selectedStack={selectedBpIndex ?? 0}
               continuePreamble={continuePreamble}
             />
           )}
@@ -228,7 +229,9 @@ export function FilterPanel({
           {/* Removal lives in the tier dropdown when there is one. Without a
            *  switchable sibling set the dropdown never renders, so it falls back
            *  to its own card here rather than disappearing. */}
-          {!navigatorWillRender && displayMatch && <HideItemSection item={item} preview={preview} />}
+          {!navigatorWillRender && displayMatch && (
+            <HideItemSection item={item} preview={preview} selectedStack={selectedBpIndex ?? 0} />
+          )}
 
           {displayMatch?.block.conditions.some((c) => c.type === 'Rarity' && c.values.some((v) => v === 'Unique')) && (
             <UniquesForBase baseType={item.baseType} itemClass={item.itemClass} />

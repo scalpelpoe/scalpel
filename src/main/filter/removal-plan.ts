@@ -1,6 +1,6 @@
-import type { FilterFile, MatchResult, PoeItem, TierTag } from '@shared/types'
+import type { FilterFile, MatchResult, PoeItem, StackHideRange, TierTag } from '@shared/types'
 import { checkRemovable } from '@shared/filter-removal'
-import { evaluateBlock, findMatchingBlocks } from './matcher'
+import { evaluateBlock, findMatchingBlocks, findStackSizeBreakpoints } from './matcher'
 
 export interface RemovalTarget {
   blockIndex: number
@@ -44,6 +44,8 @@ export function findHideDestination(
   /** The block the item would otherwise land on. A Hide tier only hides anything
    *  if it wins the first-match race, so anything at or after this is useless. */
   beforeIndex: number,
+  /** Skip Hide tiers before this block, which would win over it. */
+  fromIndex = 0,
 ): RemovalTarget | null {
   const usable = (block: FilterFile['blocks'][number]): boolean => {
     if (block.visibility !== 'Hide' || block.continue) return false
@@ -54,7 +56,7 @@ export function findHideDestination(
 
   // Prefer a topically related tier: walk up the typePath hierarchy first.
   for (const typePath of ancestorTypePaths(fromTypePath)) {
-    for (let i = 0; i < Math.min(beforeIndex, filter.blocks.length); i++) {
+    for (let i = fromIndex; i < Math.min(beforeIndex, filter.blocks.length); i++) {
       const block = filter.blocks[i]
       if (block.tierTag?.typePath !== typePath) continue
       if (!usable(block)) continue
@@ -66,7 +68,7 @@ export function findHideDestination(
   // general-purpose hide lists (a Hide block whose only condition is BaseType)
   // that accept anything -- without this fallback, rare equipment has nowhere to
   // go, because its own typePath is governed by class rules rather than names.
-  for (let i = 0; i < Math.min(beforeIndex, filter.blocks.length); i++) {
+  for (let i = fromIndex; i < Math.min(beforeIndex, filter.blocks.length); i++) {
     const block = filter.blocks[i]
     if (!usable(block)) continue
     return { blockIndex: i, tierTag: block.tierTag }
@@ -150,7 +152,13 @@ function findFlipTarget(filter: FilterFile, item: PoeItem, baseType: string): Re
  * tier that wins the first-match race (otherwise it falls to a catch-all, and
  * those are usually `Show`).
  */
-export function planHide(filter: FilterFile, item: PoeItem, baseType: string, fromTypePath: string): HidePlan {
+export function planHide(
+  filter: FilterFile,
+  item: PoeItem,
+  baseType: string,
+  fromTypePath: string,
+  destinationFromIndex = 0,
+): HidePlan {
   const plan = planRemoval(filter, item, baseType)
   const alreadyHidden = plan.landsOn?.block.visibility === 'Hide'
   const beforeIndex = plan.landsOn?.blockIndex ?? filter.blocks.length
@@ -164,7 +172,9 @@ export function planHide(filter: FilterFile, item: PoeItem, baseType: string, fr
   return {
     ...plan,
     alreadyHidden,
-    destination: alreadyHidden ? null : findHideDestination(filter, item, fromTypePath, beforeIndex),
+    destination: alreadyHidden
+      ? null
+      : findHideDestination(filter, item, fromTypePath, beforeIndex, destinationFromIndex),
     flip: null,
   }
 }
@@ -206,4 +216,131 @@ export function planRemoval(filter: FilterFile, item: PoeItem, baseType: string)
   }
 
   return { targets, skipped, landsOn }
+}
+
+/** Block edits that hide an item up to a given stack size. */
+export interface StackHidePlan {
+  /** Tiers flipped to `Hide`, because they name only this base. */
+  flips: RemovalTarget[]
+  /** Tiers the base is stripped from. */
+  strips: RemovalTarget[]
+  /** Hide tiers the base is added to. */
+  adds: RemovalTarget[]
+}
+
+function applyPlan(filter: FilterFile, baseType: string, plan: StackHidePlan): FilterFile {
+  const target = baseType.toLowerCase()
+  const blocks = [...filter.blocks]
+  for (const { blockIndex: i } of plan.flips) blocks[i] = { ...blocks[i], visibility: 'Hide' }
+  for (const { blockIndex: i } of plan.strips) {
+    const conditions = blocks[i].conditions.map((c) =>
+      c.type === 'BaseType' ? { ...c, values: c.values.filter((v) => v.toLowerCase() !== target) } : c,
+    )
+    blocks[i] = { ...blocks[i], conditions: conditions.filter((c) => c.type !== 'BaseType' || c.values.length > 0) }
+  }
+  for (const { blockIndex: i } of plan.adds) {
+    const at = blocks[i].conditions.findIndex((c) => c.type === 'BaseType')
+    const conditions = blocks[i].conditions.map((c, n) => (n === at ? { ...c, values: [...c.values, baseType] } : c))
+    blocks[i] = { ...blocks[i], conditions }
+  }
+  return { ...filter, blocks }
+}
+
+/**
+ * Plan hiding every stack of an item up to `maxStack` (`Infinity` for all).
+ *
+ * FilterBlade gives each stack size its own tier, so hiding the item at one size
+ * leaves the others showing. This hides the sizes one at a time against a copy of
+ * the filter until none in range shows.
+ *
+ * Rules the item alone cannot settle, such as gold's low `AreaLevel` tier, are not
+ * on the slider. They are hidden too when possible, but never block the rest.
+ *
+ * Returns null when the range cannot be hidden, or when hiding it would also
+ * change a larger stack.
+ */
+export function planHideStacks(
+  filter: FilterFile,
+  item: PoeItem,
+  baseType: string,
+  maxStack: number,
+): StackHidePlan | null {
+  const base = extendStackHide(filter, filter, item, baseType, maxStack, true)
+  if (!base) return null
+  // The item's area level is only an endgame default, so drop it here to reach
+  // the tiers that apply while levelling.
+  const anywhere = { ...item, areaLevel: undefined }
+  const wider = extendStackHide(filter, applyPlan(filter, baseType, base), anywhere, baseType, maxStack, false)
+  if (!wider || wider.strips.some((s) => base.adds.some((a) => a.blockIndex === s.blockIndex))) return base
+  return {
+    flips: [...base.flips, ...wider.flips],
+    strips: [...base.strips, ...wider.strips],
+    adds: [...base.adds, ...wider.adds],
+  }
+}
+
+/** Hide what still shows in `start`, checking larger stacks against `original`. */
+function extendStackHide(
+  original: FilterFile,
+  start: FilterFile,
+  item: PoeItem,
+  baseType: string,
+  maxStack: number,
+  strictUnknowns: boolean,
+): StackHidePlan | null {
+  const larger = findStackSizeBreakpoints(original, item, strictUnknowns).filter((bp) => bp.min > maxStack)
+  // A Hide tier above a larger stack's block would hide that stack too.
+  const fromIndex = Math.max(0, ...larger.map((bp) => (bp.activeMatch?.blockIndex ?? -1) + 1))
+  const total: StackHidePlan = { flips: [], strips: [], adds: [] }
+  let current = start
+  let typePath = ''
+
+  // Every pass edits at least one block, so this ends well before the cap.
+  for (let pass = 0; pass < 50; pass++) {
+    // Largest first: its tiers usually match the smaller stacks as well.
+    const showing = findStackSizeBreakpoints(current, item, strictUnknowns)
+      .filter((bp) => bp.min <= maxStack && bp.activeMatch?.block.visibility !== 'Hide')
+      .pop()
+    if (!showing) {
+      const unchanged = larger.every((bp) => {
+        const sized = { ...item, stackSize: bp.min }
+        const now = findMatchingBlocks(current, sized, strictUnknowns).find((m) => m.isFirstMatch)
+        return (
+          now?.blockIndex === bp.activeMatch?.blockIndex && now?.block.visibility === bp.activeMatch?.block.visibility
+        )
+      })
+      return unchanged ? total : null
+    }
+
+    typePath = showing.activeMatch?.block.tierTag?.typePath ?? typePath
+    const plan = planHide(current, { ...item, stackSize: showing.min }, baseType, typePath, fromIndex)
+    const step: StackHidePlan = plan.flip
+      ? { flips: [plan.flip], strips: [], adds: [] }
+      : {
+          flips: [],
+          strips: plan.targets.filter((t) => t.blockIndex !== plan.destination?.blockIndex),
+          adds: plan.destination ? [plan.destination] : [],
+        }
+    if (step.flips.length + step.strips.length + step.adds.length === 0) return null
+    // A tier this plan already added the base to cannot also be stripped of it.
+    if (step.strips.some((s) => total.adds.some((a) => a.blockIndex === s.blockIndex))) return null
+
+    current = applyPlan(current, baseType, step)
+    total.flips.push(...step.flips)
+    total.strips.push(...step.strips)
+    total.adds.push(...step.adds)
+  }
+  return null
+}
+
+/** What Hide can do at each stack size, or undefined when size makes no difference. */
+export function stackHideRanges(filter: FilterFile, item: PoeItem, baseType: string): StackHideRange[] | undefined {
+  if (!(item.stackSize > 0)) return undefined
+  const breakpoints = findStackSizeBreakpoints(filter, item)
+  if (breakpoints.length < 2) return undefined
+  return breakpoints.map((bp) => ({
+    max: bp.max,
+    hidden: bp.activeMatch?.block.visibility === 'Hide',
+    canHide: planHideStacks(filter, item, baseType, bp.max) !== null,
+  }))
 }

@@ -374,6 +374,8 @@
   "removeitem_hide_already": "Bereits ausgeblendet — nichts zu ändern",
   "removeitem_hide_plain": "Blendet den Gegenstand aus, indem er aus {count} Stufe(n) entfernt wird, die ihn anzeigen",
   "removeitem_hide_flip": "Blendet die Stufe {tier} aus, die nur diesen Gegenstand enthält",
+  "removeitem_hide_up_to": "Bis {max}",
+  "removeitem_hide_all_stacks": "Alle Stapel",
   "hideitem_title": "Gegenstand ausblenden",
   "hideitem_button": "\"{item}\" ausblenden",
   "trade_extra_mod": "In dieser Suche nicht enthalten",

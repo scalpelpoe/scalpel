@@ -33,6 +33,7 @@ export type {
   EvaluatedCondition,
   MatchResult,
   RemovalPreview,
+  StackHideRange,
   TierSibling,
   TierGroup,
   StackSizeBreakpoint,

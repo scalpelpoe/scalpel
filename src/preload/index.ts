@@ -173,8 +173,9 @@ export const api = {
   hideItem: (
     baseType: string,
     itemJson: string,
+    maxStack?: number,
   ): Promise<{ ok: boolean; error?: string; hiddenIn?: string; removedFrom?: string[] }> =>
-    ipcRenderer.invoke('hide-item', baseType, itemJson),
+    ipcRenderer.invoke('hide-item', baseType, itemJson, maxStack),
   previewFallThrough: (blockIndex: number, itemJson: string): Promise<RemovalPreview> =>
     ipcRenderer.invoke('preview-fall-through', blockIndex, itemJson),
   batchMoveItemTier: (

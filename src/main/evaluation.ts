@@ -51,7 +51,7 @@ export function setEvaluationStore(s: Store<AppSettings>): void {
   storeRef = s
 }
 
-function applyZoneAreaLevel(item: PoeItem): PoeItem {
+export function applyZoneAreaLevel(item: PoeItem): PoeItem {
   if (!storeRef?.get('useCurrentZoneAreaLevel')) return item
   const zone = getCurrentZone()
   if (!zone) return item

@@ -360,6 +360,8 @@
   "removeitem_hide_already": "Already hidden — nothing to change",
   "removeitem_hide_plain": "Hides the item by removing it from {count} tier(s) that show it",
   "removeitem_hide_flip": "Hides the {tier} tier, which lists only this item",
+  "removeitem_hide_up_to": "Up to {max}",
+  "removeitem_hide_all_stacks": "All stacks",
   "hideitem_title": "Hide Item",
   "hideitem_button": "Hide \"{item}\"",
   "settings_stream_heading": "Scalpel Stream",

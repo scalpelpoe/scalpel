@@ -260,6 +260,33 @@ export function removeBaseTypeFromTiers(filterFile: FilterFile, baseType: string
   filterFile.rawLines = lines
 }
 
+/**
+ * Hide one base across several blocks in a single write: flip some blocks to
+ * `Hide`, strip the base from others, and add it to Hide tiers.
+ *
+ * Works through the file from the bottom up, because stripping can delete a line
+ * and shift every block below it.
+ */
+export function applyHideEdits(
+  filterFile: FilterFile,
+  baseType: string,
+  edits: { flips: number[]; strips: number[]; adds: number[] },
+): void {
+  const lines = [...filterFile.rawLines]
+  const indexes = [...new Set([...edits.flips, ...edits.strips, ...edits.adds])].sort((a, b) => b - a)
+  for (const i of indexes) {
+    // Copied: removeBaseTypeFromRawLines adjusts `lineEnd` on the block it is given.
+    const block = { ...filterFile.blocks[i] }
+    if (edits.flips.includes(i)) {
+      lines[block.lineStart - 1] = lines[block.lineStart - 1].replace(/^(\s*)Show\b/, '$1Hide')
+    }
+    if (edits.strips.includes(i)) removeBaseTypeFromRawLines(lines, block, baseType)
+    if (edits.adds.includes(i)) addBaseTypeToRawLines(lines, block, baseType)
+  }
+  writeFileSync(filterFile.path, lines.join(filterFile.eol ?? '\n'), 'utf-8')
+  filterFile.rawLines = lines
+}
+
 function removeBaseTypeFromRawLines(lines: string[], block: FilterBlock, baseType: string): void {
   const escaped = escapeRegex(baseType)
   for (let i = block.lineStart - 1; i < block.lineEnd; i++) {

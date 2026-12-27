@@ -360,6 +360,8 @@
   "removeitem_hide_already": "Zaten gizli — değiştirilecek bir şey yok",
   "removeitem_hide_plain": "Eşyayı onu gösteren {count} kademeden kaldırarak gizler",
   "removeitem_hide_flip": "Yalnızca bu eşyayı listeleyen {tier} kademesini gizler",
+  "removeitem_hide_up_to": "{max} adede kadar",
+  "removeitem_hide_all_stacks": "Tüm yığınlar",
   "hideitem_title": "Eşyayı Gizle",
   "hideitem_button": "\"{item}\" Eşyasını Gizle",
   "settings_stream_heading": "Scalpel Stream",

@@ -374,6 +374,8 @@
   "removeitem_hide_already": "Ya está oculto: no hay nada que cambiar",
   "removeitem_hide_plain": "Oculta el objeto quitándolo de {count} nivel(es) que lo muestran",
   "removeitem_hide_flip": "Oculta el nivel {tier}, que solo incluye este objeto",
+  "removeitem_hide_up_to": "Hasta {max}",
+  "removeitem_hide_all_stacks": "Todas las pilas",
   "hideitem_title": "Ocultar objeto",
   "hideitem_button": "Ocultar \"{item}\"",
   "trade_extra_mod": "No incluido en esta búsqueda",
