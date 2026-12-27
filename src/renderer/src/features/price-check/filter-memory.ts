@@ -1,8 +1,11 @@
 // Exact-item filter memory: the last FILTER_MEMORY_LIMIT items whose price-check
 // filters the user changed from the defaults. Re-checking the exact same item
 // reopens where they left it (toggles, min/max, ternary chips, Settings
-// dropdowns, picked unid candidate). Kept in renderer localStorage, one list per
-// game, most-recent first.
+// dropdowns). Kept in renderer localStorage, one list per game, most-recent first.
+//
+// The picked unid candidate is deliberately not stored: unidentified uniques on
+// the same base and item level parse to the same item, so a remembered pick would
+// answer for a different unique.
 
 import type { PoeItem } from '@shared/types'
 import { isValidPriceOption } from '@shared/trade-price-options'
@@ -30,7 +33,6 @@ interface RememberedFilter {
 export interface FilterMemoryEntry {
   filters: RememberedFilter[]
   settings: SessionSettings
-  selectedUnique: string | null
 }
 
 interface StoredEntry extends FilterMemoryEntry {
@@ -88,18 +90,15 @@ function sameSettings(a: SessionSettings, b: SessionSettings): boolean {
 export function snapshotSession(
   filters: StatFilter[],
   settings: SessionSettings,
-  selectedUnique: string | null,
   defaultFilters: StatFilter[],
   defaultSettings: SessionSettings,
-  defaultSelectedUnique: string | null,
 ): FilterMemoryEntry | null {
   const current = filters.map(rememberedOf)
   const base = defaultFilters.map(rememberedOf)
   const filtersChanged =
     current.length !== base.length || current.some((c, i) => c.id !== base[i].id || !sameFilter(c, base[i]))
-  if (!filtersChanged && sameSettings(settings, defaultSettings) && selectedUnique === defaultSelectedUnique)
-    return null
-  return { filters: current, settings: { ...settings }, selectedUnique }
+  if (!filtersChanged && sameSettings(settings, defaultSettings)) return null
+  return { filters: current, settings: { ...settings } }
 }
 
 /** Overlays a remembered state onto freshly matched filters. Null when the row

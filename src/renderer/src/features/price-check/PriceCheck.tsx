@@ -403,9 +403,6 @@ export function PriceCheck({
       )
       setStatusOption(opening.statusOption)
       setListedTime(opening.listedTime)
-      if (memory?.selectedUnique && unidCandidates?.some((c) => c.name === memory.selectedUnique)) {
-        setSelectedUnique(memory.selectedUnique)
-      }
       if (memory) {
         setRestored(true)
         // The remembered selection is the user's; don't auto-tighten on top of it.
@@ -462,14 +459,12 @@ export function PriceCheck({
     const snap = snapshotSession(
       filters,
       { listedTime, priceOption: sessionPriceOption, statusOption },
-      selectedUnique,
       defaultFiltersRef.current,
       defaultSettingsRef.current,
-      null,
     )
     if (snap) rememberSession(localStorage, poeVersion, memoryKey, snap)
     else forgetItem(localStorage, poeVersion, memoryKey)
-  }, [filters, listedTime, priceOption, statusOption, selectedUnique, memoryKey, poeVersion, usesCategoryCurrency])
+  }, [filters, listedTime, priceOption, statusOption, memoryKey, poeVersion, usesCategoryCurrency])
 
   // Filters or search settings differ from what Scalpel would open with. The
   // picked unid candidate is not part of this: Reset keeps it.
@@ -484,10 +479,8 @@ export function PriceCheck({
         priceOption: usesCategoryCurrency ? defaultSettingsRef.current.priceOption : priceOption,
         statusOption,
       },
-      null,
       defaultFiltersRef.current,
       defaultSettingsRef.current,
-      null,
     ) !== null
 
   /** Rows that stay above the "more filters" fold for a given filter state. */
