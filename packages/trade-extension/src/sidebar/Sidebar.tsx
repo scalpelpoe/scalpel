@@ -33,6 +33,7 @@ const FEATURE_NAMES: Record<string, MessageKey> = {
   pinnable: 'feature_pinnable',
   regroupSimilars: 'feature_regroup_similars',
   tierBadges: 'feature_tier_badges',
+  oneLine: 'feature_one_line',
 }
 
 export const featureName = (key: string): string => (key in FEATURE_NAMES ? t(FEATURE_NAMES[key]) : key)

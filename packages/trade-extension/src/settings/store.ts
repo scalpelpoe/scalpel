@@ -11,9 +11,16 @@ export interface Settings {
     maxSockets: boolean
     pinnable: boolean
     tierBadges: boolean
+    oneLine: boolean
   }
   /** Puts a `~` (the site's fuzzy search) in front of what you type in the stat filter box. */
   fuzzyStats: boolean
+  /** The scroll wheel changes the number box under the pointer. */
+  wheelNumbers: boolean
+  /** Dragging a number box changes it, like Scalpel's own inputs. */
+  scrubNumbers: boolean
+  /** Shrinks the trade site's own header. */
+  compactHeader: boolean
   sidebarSide: 'left' | 'right'
   /** Collapsed/expanded is per-tab state (R32), not a setting. */
   sidebarWidth: number
@@ -30,8 +37,12 @@ export const defaultSettings = (): Settings => ({
     maxSockets: true,
     pinnable: true,
     tierBadges: true,
+    oneLine: false,
   },
   fuzzyStats: false,
+  wheelNumbers: false,
+  scrubNumbers: false,
+  compactHeader: false,
   sidebarSide: 'right',
   sidebarWidth: 340,
   liveMuted: [],
@@ -63,6 +74,9 @@ export function normalizeSettings(raw: unknown): Settings {
   return {
     enhancers,
     fuzzyStats: typeof r.fuzzyStats === 'boolean' ? r.fuzzyStats : d.fuzzyStats,
+    wheelNumbers: typeof r.wheelNumbers === 'boolean' ? r.wheelNumbers : d.wheelNumbers,
+    scrubNumbers: typeof r.scrubNumbers === 'boolean' ? r.scrubNumbers : d.scrubNumbers,
+    compactHeader: typeof r.compactHeader === 'boolean' ? r.compactHeader : d.compactHeader,
     sidebarSide: r.sidebarSide === 'left' || r.sidebarSide === 'right' ? r.sidebarSide : d.sidebarSide,
     sidebarWidth:
       typeof r.sidebarWidth === 'number' && Number.isFinite(r.sidebarWidth) ? r.sidebarWidth : d.sidebarWidth,
