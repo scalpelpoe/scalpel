@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
-import type { Intent, IntentLog } from './intents'
+import type { Intent, IntentLog, MoveBaseTypePayload } from './intents'
 
 let currentFilterPath: string | null = null
 let currentLog: IntentLog = { filterName: '', intents: [] }
@@ -70,6 +70,54 @@ function compact(): void {
   currentLog.intents = compactIntents(currentLog.intents)
 }
 
+type Tier = Intent['target']
+
+const sameTier = (a: Tier, b: Tier): boolean => a.typePath === b.typePath && a.tier === b.tier
+
+/** The tier a move took its base from. Logs written before the family was
+ *  recorded only ever moved a base within one. */
+function moveSource(move: Intent): Tier {
+  const { fromTier, fromTypePath } = move.payload as MoveBaseTypePayload
+  return { typePath: fromTypePath ?? move.target.typePath, tier: fromTier }
+}
+
+/** The tier an intent takes `value` out of, if it does. */
+function tierLeft(intent: Intent, value: string): Tier | null {
+  if (intent.type !== 'move-basetype' && intent.type !== 'remove-basetype') return null
+  if ((intent.payload as MoveBaseTypePayload).value !== value) return null
+  return intent.type === 'move-basetype' ? moveSource(intent) : intent.target
+}
+
+/** The tier an intent puts `value` into, if it does. */
+function tierEntered(intent: Intent, value: string): Tier | null {
+  if (intent.type !== 'move-basetype' && intent.type !== 'add-basetype') return null
+  return (intent.payload as MoveBaseTypePayload).value === value ? intent.target : null
+}
+
+/** The moves and additions that left `value` in `tier`, where it still is. A
+ *  base can sit in several tiers at once, so its name alone does not say which
+ *  earlier edit a new one follows on from. */
+function arrivals(log: Intent[], value: string, tier: Tier): Intent[] {
+  let here: Intent[] = []
+  for (const intent of log) {
+    const left = tierLeft(intent, value)
+    const entered = tierEntered(intent, value)
+    if (left && sameTier(left, tier)) here = []
+    if (entered && sameTier(entered, tier)) here.push(intent)
+  }
+  return here
+}
+
+/** Whether a later edit took `value` out of, or put it back into, the tier this
+ *  move emptied. Replaying the move after that edit would undo it. */
+function sourceTouchedSince(log: Intent[], move: Intent, value: string): boolean {
+  const home = moveSource(move)
+  return log.slice(log.indexOf(move) + 1).some((i) => {
+    const touched = [tierLeft(i, value), tierEntered(i, value)]
+    return touched.some((t) => t !== null && sameTier(t, home))
+  })
+}
+
 /** Collapse superseded intents. Pure -- exported for tests. */
 export function compactIntents(intents: Intent[]): Intent[] {
   const compacted: Intent[] = []
@@ -79,55 +127,54 @@ export function compactIntents(intents: Intent[]): Intent[] {
 
   for (const intent of sorted) {
     if (intent.type === 'move-basetype') {
-      const p = intent.payload as import('./intents').MoveBaseTypePayload
-      // Moving a base off a tier we added it to: the add just changes destination.
-      // Any removal recorded alongside that add still stands, so this comes first.
-      const addIdx = compacted.findIndex(
-        (i) =>
-          i.type === 'add-basetype' &&
-          (i.payload as import('./intents').AddBaseTypePayload).value === p.value &&
-          i.target.typePath === intent.target.typePath &&
-          i.target.tier === p.fromTier,
-      )
-      if (addIdx !== -1) {
-        compacted.splice(addIdx, 1)
+      const { value } = intent.payload as MoveBaseTypePayload
+      const source = moveSource(intent)
+      const earlier = arrivals(compacted, value, source)
+      if (earlier.length === 0) {
+        // Nothing logged put the base here, so a removal from this tier is out of date.
+        const removalIdx = compacted.findIndex((i) => {
+          const left = i.type === 'remove-basetype' ? tierLeft(i, value) : null
+          return left !== null && sameTier(left, source)
+        })
+        if (removalIdx !== -1) compacted.splice(removalIdx, 1)
+        compacted.push(intent)
+        continue
+      }
+      const [prior] = earlier
+      const { alreadyNamed } = prior.payload as MoveBaseTypePayload
+      // Joining the two edits into one is only right when the first is all that
+      // put the base here: a copy that was here anyway has to be moved as well.
+      if (
+        earlier.length > 1 ||
+        alreadyNamed ||
+        (prior.type === 'move-basetype' && sourceTouchedSince(compacted, prior, value))
+      ) {
+        compacted.push(intent)
+        continue
+      }
+      compacted.splice(compacted.indexOf(prior), 1)
+      if (prior.type === 'add-basetype') {
+        // The add just changes destination. Any removal recorded alongside it still stands.
         compacted.push({ ...intent, type: 'add-basetype' })
         continue
       }
-      // A move re-homes the base, superseding any pending removal of it.
-      const removalIdx = compacted.findIndex(
-        (i) =>
-          i.type === 'remove-basetype' && (i.payload as import('./intents').RemoveBaseTypePayload).value === p.value,
-      )
-      if (removalIdx !== -1) compacted.splice(removalIdx, 1)
-      // Remove any prior move-basetype for the same value that targets a different tier
-      const priorIdx = compacted.findIndex(
-        (i) => i.type === 'move-basetype' && (i.payload as import('./intents').MoveBaseTypePayload).value === p.value,
-      )
-      if (priorIdx !== -1) {
-        const prior = compacted[priorIdx]
-        const priorPayload = prior.payload as import('./intents').MoveBaseTypePayload
-        // If the new destination is the original source, the moves cancel out
-        if (intent.target.tier === priorPayload.fromTier && intent.target.typePath === prior.target.typePath) {
-          compacted.splice(priorIdx, 1)
-          continue
-        }
-        // Otherwise collapse: keep original fromTier, update destination
-        compacted.splice(priorIdx, 1)
-        compacted.push({
-          ...intent,
-          payload: { value: p.value, fromTier: priorPayload.fromTier },
-        })
-        continue
-      }
-      compacted.push(intent)
+      const home = moveSource(prior)
+      // Back where it started: the moves cancel out.
+      if (sameTier(home, intent.target)) continue
+      compacted.push({ ...intent, payload: { ...intent.payload, fromTier: home.tier, fromTypePath: home.typePath } })
     } else if (intent.type === 'remove-basetype') {
       const p = intent.payload as import('./intents').RemoveBaseTypePayload
-      // A removal is terminal for this base: any pending move of it is moot.
-      const moveIdx = compacted.findIndex(
-        (i) => i.type === 'move-basetype' && (i.payload as import('./intents').MoveBaseTypePayload).value === p.value,
-      )
-      if (moveIdx !== -1) compacted.splice(moveIdx, 1)
+      // The online filter still names a base that was moved here in its first tier,
+      // so that is where the removal has to happen as well.
+      for (const prior of arrivals(compacted, p.value, intent.target)) {
+        if (prior.type !== 'move-basetype') continue
+        compacted[compacted.indexOf(prior)] = {
+          type: 'remove-basetype',
+          target: moveSource(prior),
+          payload: { value: p.value },
+          timestamp: prior.timestamp,
+        }
+      }
       // Same base out of the same tier: keep the latest.
       const key = `${intent.target.typePath}/${intent.target.tier}/${p.value}`
       const priorIdx = compacted.findIndex((i) => {
@@ -139,14 +186,10 @@ export function compactIntents(intents: Intent[]): Intent[] {
       compacted.push(intent)
     } else if (intent.type === 'add-basetype') {
       const p = intent.payload as import('./intents').AddBaseTypePayload
-      // Same base into the same tier twice: keep the latest.
-      const key = `${intent.target.typePath}/${intent.target.tier}/${p.value}`
-      const priorIdx = compacted.findIndex((i) => {
-        if (i.type !== 'add-basetype') return false
-        const ip = i.payload as import('./intents').AddBaseTypePayload
-        return `${i.target.typePath}/${i.target.tier}/${ip.value}` === key
-      })
-      if (priorIdx !== -1) compacted.splice(priorIdx, 1)
+      // Same base into the same tier twice, without it leaving in between: keep one.
+      const prior = arrivals(compacted, p.value, intent.target).find((i) => i.type === 'add-basetype')
+      if (prior && p.alreadyNamed) continue
+      if (prior) compacted.splice(compacted.indexOf(prior), 1)
       compacted.push(intent)
     } else if (intent.type === 'set-visibility') {
       // Same target: keep latest

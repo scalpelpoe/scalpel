@@ -10,6 +10,11 @@ export type RemovalCheck =
   /** The item is the only named base left; removal would widen the tier to its class. */
   | { removable: false; reason: 'last-base' }
 
+/** Whether `block` lists `baseType` by name, spelled exactly this way. */
+export function namesBase(block: FilterBlock, baseType: string): boolean {
+  return block.conditions.some((c) => c.type === 'BaseType' && c.values.includes(baseType))
+}
+
 /**
  * Decide whether `baseType` can be stripped from `block` without changing what
  * else the block catches.

@@ -118,6 +118,94 @@ function removeLog(value: string, typePath: string, tier: string): IntentLog {
   }
 }
 
+describe('replayIntents move source', () => {
+  const upstream = [
+    'Show',
+    '\tStackSize >= 2',
+    '\tBaseType == "Altered Collarbone" "Ancient Rib"',
+    '',
+    'Show # $type->leveling $tier->b',
+    '\tBaseType == "Altered Collarbone" "Orb of Transmutation"',
+    '',
+    'Show # $type->currency $tier->a',
+    '\tBaseType == "Divine Orb"',
+    '',
+    'Show # $type->currency $tier->b',
+    '\tBaseType == "Altered Collarbone" "Chaos Orb"',
+    '',
+    'Hide # $type->currency $tier->exhide',
+    '\tBaseType == "Altered Collarbone" "Divine Orb"',
+    '',
+  ].join('\n')
+  const listing = (res: ReturnType<typeof replayIntents>): string[] =>
+    res.filter.blocks
+      .filter((b) => b.conditions.some((c) => c.type === 'BaseType' && c.values.includes('Altered Collarbone')))
+      .map((b) => (b.tierTag ? `${b.tierTag.typePath}/${b.tierTag.tier}` : 'untagged'))
+
+  it('takes the base from its tier, not from an earlier rule that also names it', () => {
+    const res = replayIntents(upstream, 't.filter', moveLog('Altered Collarbone', 'b', 'a'), { forceApply: true })
+    expect(listing(res)).toEqual(['untagged', 'leveling/b', 'currency/a', 'currency/exhide'])
+  })
+
+  it('follows the base within its family when the update moved it', () => {
+    const res = replayIntents(upstream, 't.filter', moveLog('Altered Collarbone', 'c', 'a'), { forceApply: true })
+    expect(listing(res)).toEqual(['untagged', 'leveling/b', 'currency/a', 'currency/exhide'])
+  })
+
+  it('uses the recorded family for a move between families', () => {
+    const log = moveLog('Altered Collarbone', 'b', 'a')
+    Object.assign(log.intents[0].payload, { fromTypePath: 'leveling' })
+    const res = replayIntents(upstream, 't.filter', log, { forceApply: true })
+    expect(listing(res)).toEqual(['untagged', 'currency/a', 'currency/b', 'currency/exhide'])
+  })
+})
+
+describe('replayIntents when the update already made the move', () => {
+  it('leaves an earlier rule of the same family that also names the base', () => {
+    const upstream = [
+      'Show # $type->currency $tier->s1',
+      '\tBaseType == "Chaos Orb" "Orb of Alchemy"',
+      '',
+      'Show # $type->currency $tier->a',
+      '\tBaseType == "Chaos Orb" "Divine Orb"',
+      '',
+      'Show # $type->currency $tier->b',
+      '\tBaseType == "Orb of Transmutation"',
+      '',
+    ].join('\n')
+    const res = replayIntents(upstream, 't.filter', moveLog('Chaos Orb', 'b', 'a'), { forceApply: true })
+    expect(res.modifiedBlocks.size).toBe(0)
+    expect(res.stats).toEqual({ applied: 1, skipped: 0, conflicts: 0 })
+  })
+})
+
+describe('replayIntents of a move into a tier that already named the base', () => {
+  const log = moveLog('Chaos Orb', 'b', 'a')
+  Object.assign(log.intents[0].payload, { fromTypePath: 'currency', alreadyNamed: true })
+  const upstream = (source: string): string =>
+    [
+      'Show # $type->currency $tier->a',
+      '\tBaseType == "Chaos Orb" "Divine Orb"',
+      '',
+      `Show # $type->currency $tier->${source}`,
+      '\tBaseType == "Orb of Alchemy" "Chaos Orb"',
+      '',
+    ].join('\n')
+  const bases = (source: string): string[][] =>
+    replayIntents(upstream(source), 't.filter', log, { forceApply: true }).filter.blocks.map(
+      (b) => b.conditions[0].values,
+    )
+
+  it('takes the base out of its old tier when the update renamed that tier', () => {
+    expect(bases('b2')).toEqual([['Chaos Orb', 'Divine Orb'], ['Orb of Alchemy']])
+  })
+
+  it('leaves other tiers alone when the old tier is still there without the base', () => {
+    const filter = `${upstream('c')}\nShow # $type->currency $tier->b\n\tBaseType == "Orb of Fusing"\n`
+    expect(replayIntents(filter, 't.filter', log, { forceApply: true }).modifiedBlocks.size).toBe(0)
+  })
+})
+
 describe('replayIntents remove-basetype', () => {
   const upstream = [
     'Show # $type->rings $tier->t1',

@@ -1,7 +1,7 @@
 // src/main/filter/intent-replay.ts
 
 import type { ActionType, ComparisonOperator, FilterBlock, FilterFile } from '@shared/types'
-import { checkRemovable } from '@shared/filter-removal'
+import { checkRemovable, namesBase } from '@shared/filter-removal'
 import type {
   Intent,
   IntentLog,
@@ -48,6 +48,30 @@ function findBlockByTierTag(
   return null
 }
 
+/** The rule a move takes its base from. Filters name a base in several rules
+ *  (stack sizes, levelling, a player's own), so the first one that lists it is
+ *  often not the tier that was edited. */
+function findMoveSource(
+  filter: FilterFile,
+  { value, fromTier, fromTypePath, alreadyNamed }: MoveBaseTypePayload,
+  target: { block: FilterBlock; index: number },
+  targetTypePath: string,
+): { block: FilterBlock; index: number } | null {
+  const family = fromTypePath ?? targetTypePath
+  const exact = filter.blocks.findIndex(
+    (b) => b.tierTag?.typePath === family && b.tierTag.tier === fromTier && namesBase(b, value),
+  )
+  if (exact !== -1) return { block: filter.blocks[exact], index: exact }
+  if (namesBase(target.block, value)) {
+    // Gone from its old tier and already in the new one: the update made the move.
+    // When the new tier named it all along that proves nothing, so if the old tier
+    // is missing, look for the name it goes by now.
+    const renamed = alreadyNamed && !findBlockByTierTag(filter, family, fromTier)
+    return (renamed && findBlockByTypePathListing(filter, family, value, target.block)) || target
+  }
+  return findBlockByTypePathListing(filter, family, value) ?? findBaseTypeInFilter(filter, value)
+}
+
 function findBaseTypeInFilter(filter: FilterFile, value: string): { block: FilterBlock; index: number } | null {
   for (let i = 0; i < filter.blocks.length; i++) {
     const b = filter.blocks[i]
@@ -60,16 +84,18 @@ function findBaseTypeInFilter(filter: FilterFile, value: string): { block: Filte
   return null
 }
 
-/** First block under `typePath` that names `value` exactly. Fallback for a renamed tier. */
+/** First block under `typePath`, other than `skip`, that names `value` exactly.
+ *  Fallback for a renamed tier. */
 function findBlockByTypePathListing(
   filter: FilterFile,
   typePath: string,
   value: string,
+  skip?: FilterBlock,
 ): { block: FilterBlock; index: number } | null {
   const target = value.toLowerCase()
   for (let i = 0; i < filter.blocks.length; i++) {
     const b = filter.blocks[i]
-    if (b.tierTag?.typePath !== typePath) continue
+    if (b === skip || b.tierTag?.typePath !== typePath) continue
     for (const cond of b.conditions) {
       if (cond.type === 'BaseType' && cond.values.some((v) => v.toLowerCase() === target)) {
         return { block: b, index: i }
@@ -203,7 +229,7 @@ export function replayIntents(
 
     if (intent.type === 'move-basetype') {
       const p = intent.payload as MoveBaseTypePayload
-      const current = findBaseTypeInFilter(filter, p.value)
+      const current = findMoveSource(filter, p, match, typePath)
 
       if (!current) {
         conflicts.push({
