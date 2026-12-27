@@ -9,6 +9,7 @@ import { serializeAll, serializeFolderExport } from '../../bookmarks/bt-format'
 import type { BookmarkFolder, BookmarkTrade } from '../../bookmarks/types'
 import { t } from '../../messages'
 import type { Game, TradeLocation } from '../../site/location'
+import { TITLE_MAX } from '../../site/search-title'
 import { useEnv } from '../env'
 import { attempt, usePage, useStoreStatus } from '../hooks'
 import type { ContextMenuEntry } from '../ui/ContextMenu'
@@ -23,12 +24,16 @@ import { StoreBanners } from '../ui/StoreBanners'
 import { type FolderDraft, FolderEditor } from './FolderEditor'
 import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } from './ImportExportDialog'
 
+/** What a bookmark keeps of the search on screen. */
+type SavedSearch = Pick<BookmarkTrade, 'game' | 'type' | 'slug' | 'query'>
+
 export type DialogState =
   | { kind: 'new-folder' }
   | { kind: 'edit-folder'; folder: BookmarkFolder }
   | { kind: 'import'; result?: ImportResult }
   | { kind: 'export'; title: string; text: string }
   | { kind: 'rename-trade'; trade: BookmarkTrade }
+  | { kind: 'save-trade'; title: string; folderId: string; search: SavedSearch }
   | { kind: 'confirm'; message: string; confirmLabel: string; run: () => void }
   | null
 
@@ -38,6 +43,9 @@ const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order
 function savable(loc: TradeLocation | null): (TradeLocation & { slug: string }) | null {
   return loc?.slug ? (loc as TradeLocation & { slug: string }) : null
 }
+
+/** How long a replaced bookmark offers Undo. */
+const UNDO_MS = 8_000
 
 export interface BookmarksPageProps {
   /** Story and test hooks for the initial view. */
@@ -63,6 +71,16 @@ export function BookmarksPage({
   useEffect(() => env.layout.getState().set({ openFolders: [...expanded] }), [env.layout, expanded])
   const [dialog, setDialog] = useState<DialogState>(initialDialog)
   const [imported, setImported] = useState<ImportResult | null>(null)
+  /** The bookmark just replaced, and what it was. */
+  const [replaced, setReplaced] = useState<{
+    id: string
+    was: Pick<BookmarkTrade, 'slug' | 'query' | 'league'>
+  } | null>(null)
+  useEffect(() => {
+    if (!replaced) return
+    const timer = setTimeout(() => setReplaced(null), UNDO_MS)
+    return () => clearTimeout(timer)
+  }, [replaced])
 
   const { active, archived, tradesByFolder } = useMemo(() => {
     const mine = data.folders.filter((f) => f.game === game).sort(byOrder)
@@ -104,23 +122,35 @@ export function BookmarksPage({
   const current = savable(location)
   /** The query of the page's search; an exchange page has none, whatever search came before it. */
   const currentQuery = () => (current?.type === 'search' ? env.getQuery() : null)
-  const addCurrent = (folderId: string) => {
+  /** Asks for a title and folder. The search is taken now, as the page can move on behind the dialog. */
+  const askToSave = (folderId: string) => {
     if (!current) return
-    const title = env.recommendTitle()
-    let id: string | null = null
-    attempt(() => {
-      id = store().addTrade(folderId, {
-        title,
-        game: current.game,
-        type: current.type,
-        slug: current.slug,
-        query: currentQuery(),
-        // Saved searches follow the league the user is in when they open them.
-        league: null,
-      })
+    const { game, type, slug } = current
+    setDialog({
+      kind: 'save-trade',
+      title: env.recommendTitle(),
+      folderId,
+      search: { game, type, slug, query: currentQuery() },
     })
-    const added = id ? store().data.trades.find((tr) => tr.id === id) : undefined
-    if (added) setDialog({ kind: 'rename-trade', trade: added })
+  }
+  /** Where the button on top saves: the folder used last, else the first open one, else the first. */
+  const defaultFolder = () => {
+    const last = env.settings.getState().settings.lastFolder[game]
+    return (active.find((f) => f.id === last) ?? active.find((f) => expanded.has(f.id)) ?? active[0])?.id
+  }
+  const saveSearch = (search: SavedSearch, title: string, folderId: string) => {
+    attempt(() => {
+      // Saved searches follow the league the user is in when they open them.
+      if (!store().addTrade(folderId, { ...search, title, league: null })) return
+      setExpanded((s) => new Set(s).add(folderId))
+      const { settings, update } = env.settings.getState()
+      attempt(() => update({ lastFolder: { ...settings.lastFolder, [search.game]: folderId } }))
+    })
+    setDialog(null)
+  }
+  const undoReplace = () => {
+    if (replaced) attempt(() => store().updateTrade(replaced.id, replaced.was))
+    setReplaced(null)
   }
 
   const folderMenu = (f: BookmarkFolder): ContextMenuEntry[] => {
@@ -175,7 +205,10 @@ export function BookmarksPage({
         disabled: w || !current || current.game !== tr.game || current.type !== tr.type,
         onClick: () =>
           current &&
-          attempt(() => store().updateTrade(tr.id, { slug: current.slug, query: currentQuery(), league: null })),
+          attempt(() => {
+            store().updateTrade(tr.id, { slug: current.slug, query: currentQuery(), league: null })
+            setReplaced({ id: tr.id, was: { slug: tr.slug, query: tr.query, league: tr.league } })
+          }),
       },
       {
         label: tr.completedAt ? t('trade_uncomplete') : t('trade_complete'),
@@ -203,6 +236,19 @@ export function BookmarksPage({
     <div className="flex flex-col gap-[8px]">
       <StoreBanners status={status} />
       {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
+
+      {!showArchived && active.length > 0 && (
+        <button
+          type="button"
+          disabled={!status.writable || !current}
+          onClick={() => askToSave(defaultFolder() ?? '')}
+          title={current ? undefined : t('bookmarks_no_current')}
+          className="primary w-full px-3 py-[8px] text-[12px] inline-flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-default"
+        >
+          <Plus {...IP} size={12} />
+          {t('bookmarks_save_search')}
+        </button>
+      )}
 
       {(showArchived || active.length > 0 || archived.length > 0) && (
         <div className="flex items-center gap-1.5">
@@ -283,7 +329,9 @@ export function BookmarksPage({
             tradeMenu={tradeMenu}
             writable={status.writable}
             canAdd={status.writable && current !== null}
-            onAddCurrent={() => addCurrent(f.id)}
+            onAddCurrent={() => askToSave(f.id)}
+            replacedId={replaced?.id ?? null}
+            onUndoReplace={undoReplace}
             game={game}
           />
         ))}
@@ -314,13 +362,24 @@ export function BookmarksPage({
         <ExportDialog title={dialog.title} text={dialog.text} onClose={() => setDialog(null)} />
       )}
       {dialog?.kind === 'rename-trade' && (
-        <RenameDialog
+        <SearchDialog
+          heading={t('rename_title')}
           initial={dialog.trade.title}
           onCancel={() => setDialog(null)}
           onSave={(title) => {
             attempt(() => store().updateTrade(dialog.trade.id, { title }))
             setDialog(null)
           }}
+        />
+      )}
+      {dialog?.kind === 'save-trade' && (
+        <SearchDialog
+          heading={t('save_title')}
+          initial={dialog.title}
+          folders={active}
+          initialFolder={dialog.folderId}
+          onCancel={() => setDialog(null)}
+          onSave={(title, folderId) => saveSearch(dialog.search, title, folderId)}
         />
       )}
       {dialog?.kind === 'confirm' && (
@@ -377,6 +436,8 @@ function FolderCard({
   writable,
   canAdd,
   onAddCurrent,
+  replacedId,
+  onUndoReplace,
   game,
 }: {
   folder: BookmarkFolder
@@ -388,6 +449,9 @@ function FolderCard({
   writable: boolean
   canAdd: boolean
   onAddCurrent: () => void
+  /** The bookmark that was just replaced, which offers Undo. */
+  replacedId: string | null
+  onUndoReplace: () => void
   game: Game
 }): JSX.Element {
   const env = useEnv()
@@ -444,7 +508,19 @@ function FolderCard({
             className="flex flex-col gap-0.5"
           >
             {trades.map((tr) => (
-              <TradeRow key={tr.id} trade={tr} menu={() => tradeMenu(tr)} writable={writable} game={game} />
+              <div key={tr.id}>
+                <TradeRow trade={tr} menu={() => tradeMenu(tr)} writable={writable} game={game} />
+                {tr.id === replacedId && (
+                  <div className="flex items-center gap-2 mt-0.5 pl-3 pr-1.5 py-[5px] rounded bg-white/[0.06] text-[11px]">
+                    <span role="status" className="flex-1 min-w-0">
+                      {t('trade_replaced')}
+                    </span>
+                    <button type="button" className={SMALL_BTN} onClick={onUndoReplace}>
+                      {t('trade_undo')}
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
           </ReorderList>
           <button
@@ -518,21 +594,29 @@ function TradeRow({
   )
 }
 
-function RenameDialog({
+/** A search's title, and with `folders` also where it goes. */
+function SearchDialog({
+  heading,
   initial,
+  folders = [],
+  initialFolder = '',
   onSave,
   onCancel,
 }: {
+  heading: string
   initial: string
-  onSave: (title: string) => void
+  folders?: BookmarkFolder[]
+  initialFolder?: string
+  onSave: (title: string, folderId: string) => void
   onCancel: () => void
 }): JSX.Element {
   const [title, setTitle] = useState(initial)
+  const [folderId, setFolderId] = useState(initialFolder)
   const ok = title.trim().length > 0
-  const save = () => ok && onSave(title.trim())
+  const save = () => ok && onSave(title.trim(), folderId)
   return (
     <Dialog
-      title={t('rename_title')}
+      title={heading}
       onClose={onCancel}
       actions={
         <>
@@ -552,7 +636,7 @@ function RenameDialog({
           type="text"
           className={FIELD}
           value={title}
-          maxLength={120}
+          maxLength={TITLE_MAX}
           onChange={(e) => setTitle(e.target.value)}
           onFocus={(e) => e.currentTarget.select()}
           onKeyDown={(e) => {
@@ -563,6 +647,23 @@ function RenameDialog({
           }}
         />
       </div>
+      {folders.length > 0 && (
+        <div>
+          <Label htmlFor="st-folder">{t('save_folder_label')}</Label>
+          <select
+            id="st-folder"
+            className={`${FIELD} font-[family-name:inherit]`}
+            value={folderId}
+            onChange={(e) => setFolderId(e.target.value)}
+          >
+            {folders.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.title}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
     </Dialog>
   )
 }

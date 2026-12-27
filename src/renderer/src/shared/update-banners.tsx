@@ -41,7 +41,9 @@ export function UpdateAvailableBanner({
           className="absolute top-0 left-0 bottom-0 transition-all duration-300 ease-linear"
           style={{
             width: `${ready ? 100 : progress}%`,
-            background: ready ? 'rgba(76,175,80,0.25)' : 'rgba(76,175,80,0.15)',
+            background: ready
+              ? 'color-mix(in srgb, var(--match) 25%, transparent)'
+              : 'color-mix(in srgb, var(--match) 15%, transparent)',
           }}
         />
       )}
@@ -56,7 +58,7 @@ export function UpdateAvailableBanner({
         {ready ? (
           <button
             onClick={onRestart}
-            className="px-3 py-1 text-[11px] font-semibold border-none rounded cursor-pointer bg-[#4caf50] text-white"
+            className="px-3 py-1 text-[11px] font-semibold border-none rounded cursor-pointer bg-match text-white"
           >
             {m.common_restart()}
           </button>
@@ -76,7 +78,7 @@ export function UpdateAvailableBanner({
 /** Green post-update confirmation. */
 export function JustUpdatedBanner({ version }: { version: string }): JSX.Element {
   return (
-    <div className="flex items-center justify-center px-3.5 py-1.5 text-[11px] shrink-0 bg-[rgba(76,175,80,0.2)]">
+    <div className="flex items-center justify-center px-3.5 py-1.5 text-[11px] shrink-0 bg-[color:color-mix(in_srgb,var(--match)_20%,transparent)]">
       <span className="text-text font-semibold">{m.banner_updated_to({ version })}</span>
     </div>
   )
@@ -85,11 +87,11 @@ export function JustUpdatedBanner({ version }: { version: string }): JSX.Element
 /** Red "version bricked, fresh install required" advisory. */
 export function BrickedReleaseBanner({ version, message }: { version: string; message: string | null }): JSX.Element {
   return (
-    <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] shrink-0 gap-2 bg-[rgba(239,83,80,0.15)]">
-      <span className="font-semibold text-[#ef5350]">{message ?? m.banner_bricked({ version })}</span>
+    <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] shrink-0 gap-2 bg-[color:color-mix(in_srgb,var(--danger)_15%,transparent)]">
+      <span className="font-semibold text-danger">{message ?? m.banner_bricked({ version })}</span>
       <button
         onClick={() => window.api.openExternal(GITHUB_RELEASES_PAGE)}
-        className="px-3 py-1 text-[11px] font-semibold bg-[#ef5350] text-white border-none rounded cursor-pointer shrink-0"
+        className="px-3 py-1 text-[11px] font-semibold bg-danger text-white border-none rounded cursor-pointer shrink-0"
       >
         {m.common_download()}
       </button>

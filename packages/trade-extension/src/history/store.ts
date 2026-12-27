@@ -6,6 +6,8 @@ import { KEYS, normalizeHistory } from '../storage/schema'
 export interface HistoryEntry {
   id: string
   title: string
+  /** The mods it asked for, by name. Absent when it had none, and on older entries. */
+  mods?: string[]
   location: TradeLocation
   query: unknown | null
   createdAt: string

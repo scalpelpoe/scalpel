@@ -134,7 +134,7 @@ export function ProfileManagerTab({
           </DismissibleTip>
         )}
 
-        {error && !draft && <p className="text-[11px] text-red-300 m-0">{error}</p>}
+        {error && !draft && <p className="text-[11px] text-danger m-0">{error}</p>}
 
         {draft && (
           <section className="rounded border border-border bg-black/20 px-3 py-3 flex flex-col gap-3">
@@ -155,7 +155,7 @@ export function ProfileManagerTab({
               className="w-full text-[12px] bg-black/30 rounded px-2 py-[7px] border-none text-text"
               autoFocus
             />
-            {error && <p className="text-[11px] text-red-300 m-0">{error}</p>}
+            {error && <p className="text-[11px] text-danger m-0">{error}</p>}
             <div className="flex gap-2 justify-end">
               <button className="text-[11px] px-3 py-1.5" onClick={() => setDraft(null)}>
                 {m.filter_picker_cancel()}

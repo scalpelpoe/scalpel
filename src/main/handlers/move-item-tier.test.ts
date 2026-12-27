@@ -11,7 +11,7 @@ vi.mock('electron', () => ({
   app: { getPath: vi.fn(() => MOCK_USER_DATA) },
   ipcMain: { handle: vi.fn(), on: vi.fn() },
 }))
-vi.mock('../evaluation', () => ({ evaluateAndSend: vi.fn() }))
+vi.mock('../evaluation', () => ({ evaluateAndSend: vi.fn(), applyZoneAreaLevel: (item: unknown) => item }))
 vi.mock('../overlay', () => ({ reloadFilterInGame: vi.fn() }))
 
 import { ipcMain } from 'electron'
@@ -208,6 +208,44 @@ describe('moves through a tier that already named the base survive a sync', () =
       expect(move(null, base, 1, 2, chaos).ok).toBe(true)
 
       const replay = replayIntents(TWICE_NAMED.join('\n'), path, getIntents(), { forceApply: true })
+      const { content } = renderFilterSelective(replay.filter, replay.modifiedBlocks, replay.removedBlocks)
+      expect(replay.conflicts).toEqual([])
+      expect(content).toBe(readFileSync(path, 'utf-8'))
+      expect(content.match(/"Chaos Orb"/g)).toHaveLength(1)
+    })
+  }
+})
+
+describe('moving a base on from a Hide tier that already named it', () => {
+  const lines = [
+    'Show # $type->currency $tier->t1',
+    '\tBaseType == "Divine Orb" "Chaos Orb"',
+    '',
+    'Hide # $type->currency $tier->hidden',
+    '\tBaseType == "Scroll of Wisdom" "Chaos Orb"',
+    '',
+    'Show # $type->currency $tier->t3',
+    '\tBaseType == "Orb of Fusing"',
+    '',
+    'Show # $type->currency $tier->restex',
+    '\tClass "Stackable Currency"',
+    '',
+  ]
+  const chaos = itemJson({ itemClass: 'Stackable Currency', baseType: 'Chaos Orb', rarity: 'Normal', stackSize: 1 })
+
+  for (const [label, maxStack] of [
+    ['hidden outright', undefined],
+    ['hidden by stack size', Infinity],
+  ] as const) {
+    it(`survives a sync when it was ${label}`, () => {
+      const path = writeFilter(lines)
+      loadFilter(path)
+      loadIntents(path, 'test')
+
+      expect(handlerFor('hide-item', path)(null, 'Chaos Orb', chaos, maxStack)).toMatchObject({ ok: true })
+      expect(handlerFor('move-item-tier', path)(null, 'Chaos Orb', 1, 2, chaos).ok).toBe(true)
+
+      const replay = replayIntents(lines.join('\n'), path, getIntents(), { forceApply: true })
       const { content } = renderFilterSelective(replay.filter, replay.modifiedBlocks, replay.removedBlocks)
       expect(replay.conflicts).toEqual([])
       expect(content).toBe(readFileSync(path, 'utf-8'))

@@ -103,6 +103,17 @@ const withRemoval = (g: TierGroup, preview: RemovalPreview | undefined = mkPrevi
 
 export const Removable: Story = { args: withRemoval(group(TIERS, 't4chaos')) }
 
+/** An item tiered by stack size: Hide covers the size selected on the slider, or all of them. */
+export const HideByStackSize: Story = {
+  args: {
+    ...withRemoval(group(TIERS, 't4chaos'), {
+      ...mkPreview(restex),
+      stackRanges: [2, 5, Infinity].map((max) => ({ max, hidden: false, canHide: true })),
+    }),
+    selectedStack: 1,
+  },
+}
+
 /** A tier with no siblings still gets the dropdown -- the Remove row is a choice,
  *  so a one-entry list is not an empty one. */
 export const SingleTier: Story = {

@@ -78,6 +78,11 @@ export function HistoryPage(): JSX.Element {
                     <span className={`truncate text-[11px] leading-4 ${isCurrent ? 'text-accent' : 'text-text'}`}>
                       {e.title}
                     </span>
+                    {e.mods && (
+                      <span className="truncate text-[11px] leading-4 text-text-dim" title={e.mods.join('\n')}>
+                        {e.mods.join(', ')}
+                      </span>
+                    )}
                     <span className="truncate text-[9px] text-text-dim mt-px">
                       {e.location.league} · {relativeTime(e.createdAt, now)}
                     </span>

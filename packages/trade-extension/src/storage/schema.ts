@@ -63,6 +63,7 @@ const isHistory = (v: unknown): v is HistoryEntry =>
   isStr(v.id) &&
   isStr(v.title) &&
   isStr(v.createdAt) &&
+  (v.mods === undefined || (Array.isArray(v.mods) && v.mods.every(isStr))) &&
   isObj(v.location) &&
   isGame(v.location.game) &&
   isStr(v.location.league) &&

@@ -121,9 +121,54 @@ describe('TitleBar', () => {
     cleanup()
     // The open view's button is the accent color itself.
     renderTitleBar([], vi.fn(), true, vi.fn(), 2, 'livehits')
-    expect(dot()?.contains('bg-[#171821]')).toBe(true)
+    expect(dot()?.contains('bg-bg-solid')).toBe(true)
     cleanup()
     renderTitleBar([], vi.fn(), true)
     expect(dot()).toBeUndefined()
+  })
+
+  describe('hidden tabs', () => {
+    const renderHidden = (view: View) =>
+      render(
+        <TitleBar
+          view={view}
+          overlayData={{ item: { name: 'Vaal Orb', baseType: 'Vaal Orb', itemClass: '' }, matches: [] } as never}
+          poeVersion={1}
+          features={getGameFeatures(1)}
+          hasPriceCheckData
+          hiddenTabs={new Set(['item', 'dust', 'pricecheck', 'divcards', 'regex', 'extras'])}
+          hiddenPluginTabIds={new Set(['plugin-1', 'plugin-2'])}
+          pluginTabs={plugins(2)}
+          showLiveHits={false}
+          unseenLiveHits={0}
+          onSetView={vi.fn()}
+          onClose={vi.fn()}
+          onMouseDown={vi.fn()}
+        />,
+      )
+    const titles = () =>
+      screen
+        .getAllByRole('button')
+        .map((b) => b.title)
+        .filter(Boolean)
+
+    it.each([
+      ['item', 'Filter Editor'],
+      ['pricecheck', 'Price Checker'],
+      ['dust', 'Dust Explorer'],
+      ['divcards', 'Div Card Explorer'],
+      ['regex', 'Regex Tool'],
+      ['extras', 'Extra Features'],
+      ['plugin:plugin-2', 'Plugin 2'],
+    ] as Array<[View, string]>)('shows only the open one: %s', (view, title) => {
+      renderHidden(view)
+      expect(titles().filter((t) => !['Search for an item', 'Settings'].includes(t))).toEqual([title])
+      expect(screen.getByTitle(title)).toHaveAttribute('aria-current', 'page')
+    })
+
+    it.each(['audit', 'tools'] as const)('keeps the item tab as the way back from %s', (view) => {
+      renderHidden(view)
+      expect(screen.getByTitle('Filter Editor')).not.toHaveAttribute('aria-current')
+    })
   })
 })

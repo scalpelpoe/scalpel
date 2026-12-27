@@ -7,6 +7,8 @@ import { Down, Up, SortThree } from '@icon-park/react'
 import { IP } from '../../shared/constants'
 import { LootLabel, HiddenLootLabel, extractLabelStyle } from '../../shared/LootLabel'
 import { formatTierLabel } from '../price-audit/constants'
+import { Button } from '../../components/primitives/Button'
+import { stackHideChoices } from './stack-hide'
 
 /** Ex/exotic (exception) tiers are locked - no tier switching allowed. */
 const isExTier = (t: string): boolean => /^(ex\d*|exhide|exshow|2x\d*)$/.test(t) || t.startsWith('exotic')
@@ -38,6 +40,8 @@ interface Props {
   /** Whether the base may be stripped from the current tier, and why not if not. */
   removal?: RemovalCheck
   onRemoved?: () => void
+  /** Which stack size is selected on the threshold slider. */
+  selectedStack?: number
   /** Continue blocks that match this item earlier in the filter, in file order.
    *  Passed to the label preview so sibling tiers show the same decorator overlays
    *  the game would actually paint. Siblings between Continue blocks are an edge
@@ -54,6 +58,7 @@ export function TierNavigator({
   preview,
   removal,
   onRemoved,
+  selectedStack = 0,
   continuePreamble = [],
 }: Props): JSX.Element {
   const [moving, setMoving] = useState(false)
@@ -136,13 +141,16 @@ export function TierNavigator({
    * to a catch-all, and in FilterBlade those are usually `Show`, so it de-tiers
    * without hiding and reads as doing nothing.
    */
-  const handleHide = async (): Promise<void> => {
-    if (moving || !canHide) return
+  const handleHide = async (maxStack?: number): Promise<void> => {
+    if (moving) return
     setMoving(true)
     setError(null)
     setOpen(false)
 
-    const result = await window.api.hideItem(baseType, JSON.stringify(item))
+    const result =
+      maxStack === undefined
+        ? await window.api.hideItem(baseType, JSON.stringify(item))
+        : await window.api.hideItem(baseType, JSON.stringify(item), maxStack)
     setMoving(false)
 
     if (!result.ok) setError(result.error ?? 'Failed to hide')
@@ -159,18 +167,27 @@ export function TierNavigator({
     preview !== undefined &&
     (preview.flipTier !== null || (preview.alreadyHidden ? preview.tierCount > 0 : preview.hideDestination !== null))
 
+  const stackRanges = preview?.stackRanges
+  const stackChoices = stackRanges ? stackHideChoices(stackRanges, selectedStack) : []
+  // With stack sizes the buttons are the action, so the row itself is not clickable.
+  const rowHides = canHide && !stackRanges
+
   const hideDetail =
     preview === undefined
       ? ''
-      : preview.flipTier
-        ? m.removeitem_hide_flip({ tier: formatTierLabel(preview.flipTier) })
-        : preview.alreadyHidden
-          ? preview.tierCount > 0
-            ? m.removeitem_hide_plain({ count: preview.tierCount })
-            : m.removeitem_hide_already()
-          : preview.hideDestination
-            ? m.removeitem_hide_in({ tier: formatTierLabel(preview.hideDestination) })
-            : m.removeitem_hide_none()
+      : stackRanges
+        ? stackRanges.every((r) => r.hidden)
+          ? m.removeitem_hide_already()
+          : m.removeitem_hide_none()
+        : preview.flipTier
+          ? m.removeitem_hide_flip({ tier: formatTierLabel(preview.flipTier) })
+          : preview.alreadyHidden
+            ? preview.tierCount > 0
+              ? m.removeitem_hide_plain({ count: preview.tierCount })
+              : m.removeitem_hide_already()
+            : preview.hideDestination
+              ? m.removeitem_hide_in({ tier: formatTierLabel(preview.hideDestination) })
+              : m.removeitem_hide_none()
 
   return (
     <div className="bg-bg-card rounded">
@@ -233,7 +250,7 @@ export function TierNavigator({
           createPortal(
             <div
               ref={dropdownRef}
-              className="fixed bg-bg border border-border rounded overflow-hidden overflow-y-auto z-[9999]"
+              className="fixed flex flex-col bg-bg border border-border rounded overflow-hidden z-[9999]"
               style={{
                 top: dropdownPos.top,
                 left: dropdownPos.left,
@@ -242,94 +259,104 @@ export function TierNavigator({
                 boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
               }}
             >
-              {displayedSiblings.map((sib) => {
-                const isCurrent = sib.tier === group.currentTier
-                const isHidden = sib.visibility === 'Hide'
+              <div className="min-h-0 overflow-y-auto">
+                {displayedSiblings.map((sib) => {
+                  const isCurrent = sib.tier === group.currentTier
+                  const isHidden = sib.visibility === 'Hide'
 
-                return (
-                  <div
-                    key={sib.tier}
-                    onClick={() => handleSelect(sib)}
-                    className="flex items-center gap-2 cursor-pointer"
-                    style={{
-                      padding: '8px 10px',
-                      background: isCurrent ? 'rgba(200,169,110,0.1)' : 'transparent',
-                      borderLeft: isCurrent ? '3px solid var(--accent)' : '3px solid transparent',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (!isCurrent) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = isCurrent ? 'rgba(200,169,110,0.1)' : 'transparent'
-                    }}
-                  >
-                    {/* Tier label */}
-                    <span
-                      className="text-[11px] font-bold w-[60px] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap"
+                  return (
+                    <div
+                      key={sib.tier}
+                      onClick={() => handleSelect(sib)}
+                      className="flex items-center gap-2 cursor-pointer"
                       style={{
-                        color: isCurrent ? 'var(--accent)' : 'var(--text-dim)',
+                        padding: '8px 10px',
+                        background: isCurrent ? 'color-mix(in srgb, var(--accent) 10%, transparent)' : 'transparent',
+                        borderLeft: isCurrent ? '3px solid var(--accent)' : '3px solid transparent',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isCurrent) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = isCurrent
+                          ? 'color-mix(in srgb, var(--accent) 10%, transparent)'
+                          : 'transparent'
                       }}
                     >
-                      {formatTierLabel(sib.tier)}
-                    </span>
+                      {/* Tier label */}
+                      <span
+                        className="text-[11px] font-bold w-[60px] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap"
+                        style={{
+                          color: isCurrent ? 'var(--accent)' : 'var(--text-dim)',
+                        }}
+                      >
+                        {formatTierLabel(sib.tier)}
+                      </span>
 
-                    {/* Loot label preview */}
-                    <div className="flex-1 min-w-0 flex items-center gap-[6px]">
-                      {isHidden ? (
-                        <HiddenLootLabel label={item.baseType} />
-                      ) : (
-                        <LootLabel
-                          blocks={[...continuePreamble, sib.block]}
-                          label={item.baseType}
-                          showStack={hasStackSize ? { min: getStackMin(sib.block) ?? 1 } : undefined}
-                        />
-                      )}
-                      {isHidden && <span className="text-[9px] font-bold text-hide shrink-0">[HIDDEN]</span>}
+                      {/* Loot label preview */}
+                      <div className="flex-1 min-w-0 flex items-center gap-[6px]">
+                        {isHidden ? (
+                          <HiddenLootLabel label={item.baseType} />
+                        ) : (
+                          <LootLabel
+                            blocks={[...continuePreamble, sib.block]}
+                            label={item.baseType}
+                            showStack={hasStackSize ? { min: getStackMin(sib.block) ?? 1 } : undefined}
+                          />
+                        )}
+                        {isHidden && <span className="text-[9px] font-bold text-hide shrink-0">[HIDDEN]</span>}
+                      </div>
+
+                      {/* Current indicator */}
+                      {isCurrent && <span className="text-[9px] text-accent italic shrink-0">current</span>}
                     </div>
+                  )
+                })}
+              </div>
 
-                    {/* Current indicator */}
-                    {isCurrent && <span className="text-[9px] text-accent italic shrink-0">current</span>}
-                  </div>
-                )
-              })}
-
-              {/* Remove -- the item stops being named by this tier and falls through
-               *  to whatever catches it next. Separated from the tiers above because
-               *  it is a removal, not a destination. Height tracks the sibling rows
-               *  (which are sized by their loot-label preview) so it reads as part of
-               *  the same list. */}
               {/* Hide -- the only action that reliably stops the item being drawn.
                *  A plain removal only drops it to a catch-all, and those are usually
-               *  Show, so it is not offered as a separate choice. */}
+               *  Show, so it is not offered as a separate choice. Kept outside the
+               *  scrolling list so it is always in view. */}
               {removal && (
                 <div
                   onClick={() => {
-                    if (canHide) void handleHide()
+                    if (rowHides) void handleHide()
                   }}
-                  className="flex items-center gap-2 border-t border-border"
+                  className="flex items-center gap-2 border-t border-border shrink-0"
                   style={{
-                    padding: '8px 10px',
-                    minHeight: minLabelHeight + 12,
+                    padding: '10px',
+                    minHeight: Math.max(minLabelHeight + 12, 52),
                     borderLeft: '3px solid transparent',
-                    cursor: canHide ? 'pointer' : 'default',
-                    opacity: canHide ? 1 : 0.55,
+                    cursor: rowHides ? 'pointer' : 'default',
+                    opacity: rowHides || stackChoices.length > 0 ? 1 : 0.55,
                   }}
                   onMouseEnter={(e) => {
-                    if (canHide) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
+                    if (rowHides) e.currentTarget.style.background = 'rgba(255,255,255,0.05)'
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = 'transparent'
                   }}
                 >
                   <span
-                    className="text-[11px] font-bold w-[60px] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap"
+                    className="text-[13px] font-bold w-[60px] shrink-0 overflow-hidden text-ellipsis whitespace-nowrap"
                     // Same red the app uses for hidden tiers and the [HIDDEN] badge,
                     // so "hidden" reads consistently across the panel.
-                    style={{ color: canHide ? 'var(--hide-color)' : 'var(--text-dim)' }}
+                    style={{ color: rowHides || stackChoices.length > 0 ? 'var(--hide-color)' : 'var(--text-dim)' }}
                   >
                     {m.removeitem_hide()}
                   </span>
-                  <span className="text-[10px] text-text-dim flex-1 min-w-0 leading-[1.3]">{hideDetail}</span>
+                  {stackChoices.length > 0 ? (
+                    <div className="flex-1 grid grid-flow-col auto-cols-fr gap-2">
+                      {stackChoices.map((c) => (
+                        <Button key={c.maxStack} onClick={() => void handleHide(c.maxStack)}>
+                          {c.label}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-[12px] text-text-dim flex-1 min-w-0 leading-[1.3]">{hideDetail}</span>
+                  )}
                 </div>
               )}
             </div>,

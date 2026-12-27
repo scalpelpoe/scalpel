@@ -11,7 +11,7 @@ vi.mock('electron', () => ({
   app: { getPath: vi.fn(() => MOCK_USER_DATA) },
   ipcMain: { handle: vi.fn(), on: vi.fn() },
 }))
-vi.mock('../evaluation', () => ({ evaluateAndSend: vi.fn() }))
+vi.mock('../evaluation', () => ({ evaluateAndSend: vi.fn(), applyZoneAreaLevel: (i: unknown) => i }))
 vi.mock('../overlay', () => ({ reloadFilterInGame: vi.fn() }))
 
 import { ipcMain } from 'electron'
@@ -330,5 +330,31 @@ describe('remove-item-from-tier', () => {
 
     expect(result.ok).toBe(false)
     expect(getIntents().intents).toHaveLength(0)
+  })
+})
+
+describe('hide-item by stack size', () => {
+  it('hides stacks up to the size, records each edit, and leaves the larger tier alone', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'hide-upto-')), 'f.filter')
+    const lines = [
+      'Show # $type->currency->six $tier->big',
+      '\tStackSize >= 6',
+      '\tBaseType == "Chaos Orb" "Exalted Orb"',
+      'Show # $type->currency $tier->small',
+      '\tBaseType == "Chaos Orb" "Exalted Orb"',
+      'Hide # $type->currency $tier->junk',
+      '\tBaseType == "Scroll of Wisdom"',
+    ]
+    writeFileSync(path, lines.join('\n'), 'utf-8')
+    loadFilter(path)
+    const chaos = itemJson({ itemClass: 'Stackable Currency', baseType: 'Chaos Orb', stackSize: 1 })
+    const handler = handlerFor('hide-item', path) as (...args: unknown[]) => { ok: boolean }
+
+    expect(handler(null, 'Chaos Orb', chaos, 5).ok).toBe(true)
+    const after = readFileSync(path, 'utf-8').split('\n')
+    expect(after[2]).toBe(lines[2])
+    expect(after[4]).toBe('\tBaseType == "Exalted Orb"')
+    expect(after[6]).toBe('\tBaseType == "Scroll of Wisdom" "Chaos Orb"')
+    expect(getIntents().intents.map((i) => i.type)).toEqual(['remove-basetype', 'add-basetype'])
   })
 })

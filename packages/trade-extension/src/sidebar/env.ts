@@ -34,6 +34,8 @@ export interface SidebarEnv {
   /** Art for the item a saved search is about (null: none fits), at once when it is known. */
   searchIcon: SearchIconLookup
   copyText(text: string): Promise<void>
+  /** Whether this browser is connected to the Scalpel app. Never starts a connection. */
+  isLinked(): Promise<boolean>
   now(): number
 }
 

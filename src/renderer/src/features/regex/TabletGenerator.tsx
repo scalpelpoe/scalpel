@@ -23,7 +23,7 @@ import { buildTabletRegex } from './tablet-engine'
 import { generateTabletPresetTags, TYPE_LABELS, type TabletTagState } from './tablet-preset-tags'
 import { useRegexTrade } from './useRegexTrade'
 import { TradeResults } from './TradeResults'
-import { buildRangeHints } from './selected-option-regex'
+import { buildRangeHints, selectedTradeMods } from './selected-option-regex'
 import type { RegexPreset } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
 
@@ -311,13 +311,12 @@ export const TabletGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
               }
               setSearchOpen(false)
               setSearch('')
-              const wantTexts = TABLET_MODS.filter((m) => want.has(m.id)).map((m) => m.text)
+              const wantMods = selectedTradeMods(TABLET_MODS, want, wantValues, rangeHints)
               setExpandedListing(null)
               await trade.runSearch(() =>
                 window.api.tabletRegexTrade({
-                  wantTexts,
+                  wantMods,
                   wantMode,
-                  wantValues,
                   rarity: { normal, magic, rare },
                   typeFlags,
                   uses: { enabled: usesEnabled, value: usesValue },

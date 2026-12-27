@@ -38,6 +38,9 @@ export function TradeListings({
   loadingMore,
   resultsView = 'default',
   chaosRates,
+  stale = false,
+  loading = false,
+  inline = false,
 }: {
   listings: Listing[]
   modSearch?: ModSearch
@@ -62,23 +65,41 @@ export function TradeListings({
   resultsView?: ResultsView
   /** PoE2 rates for the "≈ N chaos" part of each price tooltip; omitted, none. */
   chaosRates?: ChaosRates
+  /** The search changed after these came back, so they no longer match it. */
+  stale?: boolean
+  /** A new search is running. These stay up until it lands, with their buttons off. */
+  loading?: boolean
+  /** Scroll with the parent, not in a box of its own. The match count pins below the parent's pinned rows. */
+  inline?: boolean
 }): JSX.Element {
   const poeVersion = usePoeVersion()
   const openAll = resultsView === 'open-all'
   const compact = resultsView === 'shrinkydink'
   const matchCount = total ?? listings.length
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col mx-[-14px] mt-0 -mb-[10px]">
-      {matchCount > 0 && (
-        // Anchored to this non-scrolling wrapper (not sticky inside the scroll
-        // area), so it stays put on scroll. `-top` lifts it above the list top.
-        <div className="absolute right-3 -top-[3px] z-10 pointer-events-none">
-          <span className="rounded-full bg-black/50 px-[8px] py-[2px] text-[9px] font-semibold text-text-dim">
-            {matchCount === 1 ? m.trade_match_one({ count: matchCount }) : m.trade_match_many({ count: matchCount })}
-          </span>
-        </div>
-      )}
-      <div className="bg-black/20 overflow-hidden flex-1 min-h-0 overflow-y-auto rounded-none">
+    <div
+      aria-busy={loading}
+      data-dock-results={inline || undefined}
+      className={`flex flex-col mx-[-14px] mt-0 -mb-[10px] bg-black/20 ${inline ? 'grow shrink-0' : 'flex-1 min-h-0'}`}
+    >
+      <div
+        role="status"
+        className={`shrink-0 min-h-6 flex items-center justify-between gap-2 px-3 py-1 text-[11px] leading-tight overflow-hidden ${
+          stale ? 'text-accent' : 'text-text-dim'
+        } ${inline ? 'price-pinned sticky z-20 top-[calc(var(--dock-bar,0px)+var(--dock-search,0px)-2px)]' : 'relative'}`}
+        // The rows scroll under it, so it needs the panel's colour behind the shade the list adds.
+        style={inline ? { background: 'linear-gradient(rgba(0,0,0,0.2) 0 0), var(--bg-solid)' } : undefined}
+      >
+        <span className="min-w-0">{stale && m.trade_results_stale()}</span>
+        <span className="shrink-0 tabular-nums">
+          {matchCount === 1 ? m.trade_match_one({ count: matchCount }) : m.trade_match_many({ count: matchCount })}
+        </span>
+        {loading && <span aria-hidden="true" className="results-loading-line" />}
+      </div>
+      <div
+        className={`flex-1 rounded-none transition-opacity duration-150 ${inline ? 'overflow-x-clip' : 'overflow-hidden min-h-0 overflow-y-auto'}`}
+        style={{ opacity: loading ? 0.25 : stale ? 0.42 : 1 }}
+      >
         {listings.map((l, i) => {
           const isExpanded = openAll || expandedListing === l.id
           return (
@@ -195,12 +216,14 @@ export function TradeListings({
                 {(() => {
                   const kit = l.itemData?.mercenarySkills
                   const hasKit = !!kit && kit.length > 0
+                  const action = loggedIn ? actionStatus[l.id] : undefined
+                  const failure = action?.status === 'failed' ? action.message : undefined
                   return (
                     <>
                       <div
-                        className={`min-w-0 flex ${hasKit ? 'shrink-0 max-w-[96px]' : 'flex-1'} ${
-                          compact ? 'items-center gap-2' : 'flex-col'
-                        }`}
+                        className={`min-w-0 flex ${
+                          hasKit ? `shrink-0 ${failure ? 'max-w-[150px]' : 'max-w-[96px]'}` : 'flex-1'
+                        } ${compact ? 'items-center gap-2' : 'flex-col'}`}
                       >
                         <span
                           className="text-[10px] truncate"
@@ -208,8 +231,16 @@ export function TradeListings({
                         >
                           {l.account}
                         </span>
-                        {l.indexed && (
-                          <span className="text-[9px] text-text-dim whitespace-nowrap">{formatTimeAgo(l.indexed)}</span>
+                        {failure ? (
+                          <span role="status" className="text-[11px] leading-tight text-danger break-words min-w-0">
+                            {failure}
+                          </span>
+                        ) : (
+                          l.indexed && (
+                            <span className="text-[9px] text-text-dim whitespace-nowrap">
+                              {formatTimeAgo(l.indexed)}
+                            </span>
+                          )
                         )}
                       </div>
 
@@ -252,7 +283,7 @@ export function TradeListings({
                     const action = actionStatus[l.id]
                     const tooltip =
                       action?.status === 'failed'
-                        ? action.message
+                        ? undefined
                         : action?.status === 'in-demand'
                           ? m.trade_in_demand_title()
                           : l.instantBuyout
@@ -262,6 +293,7 @@ export function TradeListings({
                       <TradeActionButton
                         action={action}
                         instant={!!l.instantBuyout}
+                        disabled={loading}
                         title={tooltip}
                         onClick={async (e) => {
                           e.stopPropagation()
@@ -311,27 +343,22 @@ export function TradeListings({
             </div>
           )
         })}
-        {total != null && total > listings.length && (
-          <div className="px-[10px] py-1 text-[9px] text-text-dim text-center">
-            {m.trade_showing_results({ shown: listings.length, total })}
-            {onLoadMore && (
-              <button
-                style={{ marginLeft: 6 }}
-                onClick={onLoadMore}
-                disabled={loadingMore}
-                className="text-[9px] px-[6px] py-[1px] border-none cursor-pointer font-semibold bg-white/[0.06] text-text-dim rounded-[2px] disabled:opacity-40"
-                onMouseEnter={(e) => {
-                  if (!loadingMore) e.currentTarget.style.background = 'rgba(255,255,255,0.12)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
-                }}
-              >
-                {loadingMore ? m.trade_loading() : m.trade_load_more()}
-              </button>
-            )}
-          </div>
-        )}
+        {total != null &&
+          total > listings.length &&
+          (onLoadMore ? (
+            <button
+              type="button"
+              onClick={onLoadMore}
+              disabled={loadingMore}
+              className="flex w-full min-h-6 items-center justify-center rounded-none border-none px-3 py-1 text-[11px] font-semibold tabular-nums bg-white/[0.06] text-text enabled:hover:bg-white/[0.12] disabled:opacity-50 disabled:cursor-default focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+            >
+              {loadingMore ? m.trade_loading() : m.trade_load_more_count({ shown: listings.length, total })}
+            </button>
+          ) : (
+            <div className="px-3 py-1 text-[11px] text-text-dim text-center">
+              {m.trade_showing_results({ shown: listings.length, total })}
+            </div>
+          ))}
       </div>
     </div>
   )

@@ -8,7 +8,7 @@ import { parseTradeLocation } from '../../site/location'
 
 const LIVE_URL = `${POE1_URL}/live`
 const SLUG = parseTradeLocation(LIVE_URL)?.slug as string
-const ON = 'When Scalpel is running, it shows new listings from this live search in game.'
+const ON = 'Connected to Scalpel. New listings from this search show in game.'
 const OFF = "Scalpel doesn't show listings from this live search."
 
 const muted = (env: SidebarEnv) => env.settings.getState().settings.liveMuted
@@ -20,13 +20,37 @@ afterEach(() => {
 })
 
 describe('live search banner', () => {
-  it('shows the unmuted text and Mute', () => {
+  it('shows the unmuted text and Mute', async () => {
     render(<Sidebar env={makeStoryEnv({ url: LIVE_URL })} />)
-    expect(screen.getByText(ON)).toBeTruthy()
+    expect(await screen.findByText(ON)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mute' })).toBeTruthy()
   })
 
-  it('Mute adds the slug to liveMuted, Unmute removes it', () => {
+  it('says when Scalpel is not connected, with nothing to mute, and notices once it is', async () => {
+    vi.useFakeTimers()
+    try {
+      let up = false
+      render(<Sidebar env={{ ...makeStoryEnv({ url: LIVE_URL }), isLinked: async () => up }} />)
+      expect(screen.getByText('Looking for Scalpel...')).toBeTruthy()
+      await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+      expect(screen.getByText(/^Not connected to Scalpel\. .*Start Scalpel/)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Mute' })).toBeNull()
+      up = true
+      await act(async () => void (await vi.advanceTimersByTimeAsync(3_000)))
+      expect(screen.getByText(ON)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Mute' })).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('counts a failed check as not connected', async () => {
+    const isLinked = () => Promise.reject(new Error('extension was updated'))
+    render(<Sidebar env={{ ...makeStoryEnv({ url: LIVE_URL }), isLinked }} />)
+    expect(await screen.findByText(/^Not connected to Scalpel/)).toBeTruthy()
+  })
+
+  it('Mute adds the slug to liveMuted, Unmute removes it', async () => {
     const env = makeStoryEnv({ url: LIVE_URL })
     env.settings.getState().update({ liveMuted: ['other'] })
     render(<Sidebar env={env} />)
@@ -35,7 +59,7 @@ describe('live search banner', () => {
     expect(screen.getByText(OFF)).toBeTruthy()
     click('Unmute')
     expect(muted(env)).toEqual(['other'])
-    expect(screen.getByText(ON)).toBeTruthy()
+    expect(await screen.findByText(ON)).toBeTruthy()
   })
 
   it('the list keeps the newest 200', () => {
@@ -48,14 +72,14 @@ describe('live search banner', () => {
     expect(muted(env).at(-1)).toBe(SLUG)
   })
 
-  it("can't be switched while the settings are read-only", () => {
+  it("can't be switched while the settings are read-only", async () => {
     const env = makeStoryEnv({ url: LIVE_URL })
     env.settings.setState({ readOnly: true })
     render(<Sidebar env={env} />)
     expect(screen.getByRole('button', { name: 'Mute' })).toHaveProperty('disabled', true)
     click('Mute')
     expect(muted(env)).toEqual([])
-    expect(screen.getByText(ON)).toBeTruthy()
+    expect(await screen.findByText(ON)).toBeTruthy()
   })
 
   it("not shown on a search that isn't live", () => {
@@ -64,7 +88,7 @@ describe('live search banner', () => {
     expect(screen.queryByRole('button', { name: 'Mute' })).toBeNull()
   })
 
-  it('comes and goes as live is turned on and off', () => {
+  it('comes and goes as live is turned on and off', async () => {
     let url = POE1_URL
     const routes = new Set<() => void>()
     const env: SidebarEnv = {
@@ -83,7 +107,7 @@ describe('live search banner', () => {
       })
     expect(screen.queryByText(ON)).toBeNull()
     go(LIVE_URL)
-    expect(screen.getByText(ON)).toBeTruthy()
+    expect(await screen.findByText(ON)).toBeTruthy()
     go(POE1_URL)
     expect(screen.queryByText(ON)).toBeNull()
   })

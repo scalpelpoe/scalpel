@@ -288,7 +288,7 @@ input[type='range']:focus {
   width: 85%;
   height: 2px;
   background: currentColor;
-  box-shadow: 0 0 0 1px #171821;
+  box-shadow: 0 0 0 1px var(--bg-solid);
   transform: rotate(-45deg);
 }
 
@@ -372,6 +372,18 @@ button.panel-resize-both.left-0 {
 .compact-price .price-workspace > .overflow-y-auto {
   flex: none;
   overflow: visible;
+}
+/* Too short to spare the room: only the category bar stays at the top. */
+.compact-price .price-pinned {
+  position: relative;
+  top: auto;
+}
+/* Tabbing to something above must not leave it behind the pinned rows. */
+.price-list :is(button, input, [tabindex]) {
+  scroll-margin-top: calc(var(--dock-bar, 0px) + var(--dock-search, 0px) + 28px);
+}
+.price-list .sticky :is(button, [tabindex]) {
+  scroll-margin-top: 0;
 }
 /* Positioned so the badges' screen-reader text scrolls with its row. Otherwise
    it counts towards the workspace, which then gets a second scrollbar. */
@@ -811,5 +823,44 @@ body.dragging * {
   }
   100% {
     transform: translateX(100%);
+  }
+}
+
+/* A stat's text where its tier chip sits over the end of the last line. The text
+ * fades out before the chip; --under-chip: 1 brings the hidden part back. */
+@property --under-chip {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.stat-text-under-chip {
+  flex: 1;
+  transition: --under-chip 150ms;
+  mask:
+    linear-gradient(#000, #000) top / 100% calc(100% - 1lh) no-repeat,
+    linear-gradient(
+      to right,
+      #000 calc(100% - var(--chip-width) - 32px),
+      rgb(0 0 0 / var(--under-chip)) calc(100% - var(--chip-width) - 4px)
+    )
+    bottom / 100% 1lh no-repeat;
+}
+
+/* Runs along the top of the old results while a new search is out. */
+.results-loading-line {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 35%;
+  height: 2px;
+  background: var(--accent);
+  animation: results-loading-line 1s linear infinite;
+}
+@keyframes results-loading-line {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(286%);
   }
 }

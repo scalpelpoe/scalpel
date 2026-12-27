@@ -51,7 +51,7 @@ export function ModLine({ text, color, tierInfo, comparison, highlight = 'none' 
       title={label}
       style={{
         paddingInline: padding,
-        background: highlighted ? 'rgba(200, 169, 110, 0.15)' : undefined,
+        background: highlighted ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : undefined,
         boxShadow: highlighted ? 'inset -2px 0 var(--accent)' : undefined,
       }}
       onMouseEnter={() => setHovered(true)}

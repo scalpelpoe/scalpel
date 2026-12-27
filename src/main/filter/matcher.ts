@@ -352,7 +352,11 @@ export function findNextMatchAfter(filter: FilterFile, item: PoeItem, afterIndex
  * For stackable items, find all StackSize thresholds in the filter and determine
  * which block is active at each stack size range.
  */
-export function findStackSizeBreakpoints(filter: FilterFile, item: PoeItem): StackSizeBreakpoint[] {
+export function findStackSizeBreakpoints(
+  filter: FilterFile,
+  item: PoeItem,
+  strictUnknowns = true,
+): StackSizeBreakpoint[] {
   // Collect all StackSize threshold values from blocks that could match this item
   // (ignoring StackSize conditions)
   const thresholds = new Set<number>([1])
@@ -384,7 +388,7 @@ export function findStackSizeBreakpoints(filter: FilterFile, item: PoeItem): Sta
   for (let i = 0; i < sorted.length; i++) {
     const testSize = sorted[i]
     const testItem = { ...item, stackSize: testSize }
-    const matches = findMatchingBlocks(filter, testItem, true)
+    const matches = findMatchingBlocks(filter, testItem, strictUnknowns)
     const activeMatch = matches.find((m) => m.isFirstMatch) ?? null
 
     // Merge with previous breakpoint if same active block

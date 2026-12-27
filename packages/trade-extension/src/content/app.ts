@@ -17,7 +17,7 @@ import { scrollbarRoom } from '../sidebar/layout'
 import { createLayoutState } from '../sidebar/layout-state'
 import { type Game, parseTradeLocation } from '../site/location'
 import { recoverDeadSlug } from '../site/open'
-import { recommendTitle } from '../site/search-title'
+import { recommendTitle, searchedMods } from '../site/search-title'
 import { bundledSelectors, parseSelectorTable, type SelectorTable } from '../site/selectors'
 import type { ChangeHub, KeyValueStore } from '../storage/kv'
 import type { PersistedStore } from '../storage/persist'
@@ -28,6 +28,7 @@ import { explainFailedSearch } from './failed-search'
 import { startFuzzyStats } from './fuzzy-stats'
 import { featureHealth } from './health'
 import { type MountController, startMount } from './mount'
+import { startNumberFields } from './number-fields'
 import { createSearchLogger } from './search-log'
 import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
@@ -152,6 +153,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     ready: historyReady,
     getUrl,
     title: (game) => recommendTitle(win.document, table.games[game]),
+    mods: (game, query) => searchedMods(win.document, table.games[game], query),
   })
 
   let mount: MountController | null = null
@@ -211,6 +213,22 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     () => settingsStore.getState().settings.fuzzyStats && isTradePath(getUrl()),
   )
 
+  const pageOption = (key: 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
+    settingsStore.getState().settings[key] && isTradePath(getUrl())
+  const numberFields = startNumberFields(win.document, {
+    wheel: pageOption('wheelNumbers'),
+    scrub: pageOption('scrubNumbers'),
+  })
+  routeListeners.add(numberFields.sync)
+  const offNumberFields = settingsStore.subscribe(numberFields.sync)
+
+  // The look is in compact-header.css.
+  const compactHeaderOn = pageOption('compactHeader')
+  const syncHeader = () =>
+    void win.document.documentElement.toggleAttribute('data-st-compact-header', compactHeaderOn())
+  routeListeners.add(syncHeader)
+  const offHeader = settingsStore.subscribe(syncHeader)
+
   // Per tab (R32): the open/closed state lives here, so it survives leaving and re-entering /trade.
   // Session storage carries it over page loads; merely touching it can throw when it is blocked.
   let session: Storage | undefined
@@ -262,6 +280,10 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       offSettings()
       offTheme()
       offFuzzyStats()
+      offNumberFields()
+      numberFields.stop()
+      offHeader()
+      win.document.documentElement.removeAttribute('data-st-compact-header')
       mount?.stop()
       mount = null
       sidebar?.stop()

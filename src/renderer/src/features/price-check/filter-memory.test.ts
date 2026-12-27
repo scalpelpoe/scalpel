@@ -6,6 +6,8 @@ import {
   applyMemory,
   forgetItem,
   itemMemoryKey,
+  recallCategoryCurrency,
+  rememberCategoryCurrency,
   rememberSession,
   recallItem,
   snapshotSession,
@@ -182,5 +184,54 @@ describe('memory store', () => {
     expect(recallItem(storage, 1, 'k1')).toBeNull()
     rememberSession(storage, 1, 'k1', snap(5))
     expect(recallItem(storage, 1, 'k1')).not.toBeNull()
+  })
+})
+
+describe('category currency memory', () => {
+  let storage: MapStorage
+  beforeEach(() => {
+    storage = new MapStorage()
+  })
+
+  it('remembers currency for Waystones and Tablet separately and per game', () => {
+    rememberCategoryCurrency(storage, 2, 'Waystones', 'exalted')
+    rememberCategoryCurrency(storage, 2, 'Tablet', 'divine')
+    expect(recallCategoryCurrency(storage, 2, 'Waystones')).toBe('exalted')
+    expect(recallCategoryCurrency(storage, 2, 'Tablet')).toBe('divine')
+    expect(recallCategoryCurrency(storage, 1, 'Waystones')).toBeNull()
+  })
+
+  it('ignores non-waystone/non-tablet item classes', () => {
+    rememberCategoryCurrency(storage, 2, 'Rings', 'exalted')
+    rememberCategoryCurrency(storage, 2, 'Foci', 'divine')
+    expect(recallCategoryCurrency(storage, 2, 'Rings')).toBeNull()
+    expect(recallCategoryCurrency(storage, 2, 'Foci')).toBeNull()
+    expect(storage.getItem('scalpel-pc-currency-poe2')).toBeNull()
+  })
+
+  it('clears a category override when set to null', () => {
+    rememberCategoryCurrency(storage, 2, 'Waystones', 'exalted')
+    rememberCategoryCurrency(storage, 2, 'Waystones', null)
+    expect(recallCategoryCurrency(storage, 2, 'Waystones')).toBeNull()
+  })
+
+  it('ignores invalid or cross-game currency values and corrupt storage', () => {
+    storage.setItem(
+      'scalpel-pc-currency-poe2',
+      JSON.stringify({ Waystones: 'chrome', Tablet: 'chaos', Rings: 'divine' }),
+    )
+    expect(recallCategoryCurrency(storage, 2, 'Waystones')).toBeNull()
+    expect(recallCategoryCurrency(storage, 2, 'Tablet')).toBe('chaos')
+    expect(recallCategoryCurrency(storage, 2, 'Rings')).toBeNull()
+
+    storage.setItem('scalpel-pc-currency-poe2', '{bad json')
+    expect(recallCategoryCurrency(storage, 2, 'Tablet')).toBeNull()
+  })
+
+  it('ignores Object.prototype keys', () => {
+    expect(recallCategoryCurrency(storage, 2, 'toString')).toBeNull()
+    expect(recallCategoryCurrency(storage, 2, 'constructor')).toBeNull()
+    rememberCategoryCurrency(storage, 2, 'toString', null)
+    expect(storage.getItem('scalpel-pc-currency-poe2')).toBeNull()
   })
 })

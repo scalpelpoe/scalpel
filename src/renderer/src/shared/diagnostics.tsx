@@ -95,7 +95,7 @@ export class DiagnosticErrorBoundary extends Component<BoundaryProps, BoundarySt
       return (
         <div className="flex h-screen w-screen items-center justify-center bg-bg-solid p-6 text-center text-text">
           <div className="flex max-w-sm flex-col gap-2">
-            <div className="text-sm font-semibold text-red-400">Something crashed</div>
+            <div className="text-sm font-semibold text-danger">Something crashed</div>
             <div className="text-xs text-text-dim">{this.state.error.message}</div>
             <button className="mx-auto mt-2 px-3 py-1 text-xs text-text-dim" onClick={() => window.location.reload()}>
               Reload

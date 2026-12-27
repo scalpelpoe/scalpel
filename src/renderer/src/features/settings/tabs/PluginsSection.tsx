@@ -126,7 +126,7 @@ function InstalledRow({
         <div className="min-w-0">
           <div className="flex items-center gap-x-2.5 flex-wrap leading-tight">
             <span className="text-[13.5px] font-semibold text-text truncate">{manifest.name}</span>
-            <span className="font-mono text-[10.5px] text-zinc-500">v{manifest.version}</span>
+            <span className="font-mono text-[10.5px] text-text-dim">v{manifest.version}</span>
           </div>
           <div className="text-[11.5px] text-text-dim mt-0.5 truncate">
             {m.settings_plg_by({ author: manifest.author })}
@@ -233,10 +233,10 @@ function BrowseRow({
           <div className="min-w-0">
             <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap leading-tight">
               <span className="text-[13.5px] font-semibold text-text">{entry.name}</span>
-              <span className="font-mono text-[10.5px] text-zinc-500">v{entry.latestVersion}</span>
+              <span className="font-mono text-[10.5px] text-text-dim">v{entry.latestVersion}</span>
               {shots.length > 0 && (
                 <span
-                  className="inline-flex items-center gap-1 font-mono text-[10.5px] text-zinc-500"
+                  className="inline-flex items-center gap-1 font-mono text-[10.5px] text-text-dim"
                   title={m.settings_plg_screenshots_count({ count: shots.length })}
                 >
                   <svg width="10" height="10" viewBox="0 0 16 16" aria-hidden="true">
@@ -272,7 +272,7 @@ function BrowseRow({
               aria-label={expanded ? m.common_collapse() : m.common_expand()}
               className={
                 'w-6 h-6 p-0 shrink-0 grid place-items-center rounded bg-transparent transition-colors hover:bg-white/[0.05] ' +
-                (expanded ? 'text-accent' : 'text-zinc-500 hover:text-text-dim')
+                (expanded ? 'text-accent' : 'text-text-dim hover:text-text')
               }
             >
               <svg
@@ -333,7 +333,7 @@ function BrowseRow({
                 {m.settings_plg_repo()}
               </a>
             )}
-            <span className="text-zinc-500 font-mono text-[10.5px]">
+            <span className="text-text-dim font-mono text-[10.5px]">
               {m.settings_plg_requires({ version: entry.scalpelMinVersion })}
             </span>
           </div>
@@ -455,7 +455,7 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
           onChange={(val) => update('pluginAutoUpdate', val)}
         />
         {installed.length === 0 ? (
-          <div className="text-xs text-zinc-500">{m.settings_plg_none_installed()}</div>
+          <div className="text-xs text-text-dim">{m.settings_plg_none_installed()}</div>
         ) : (
           <div className="flex flex-col gap-1">
             {installed.map(({ manifest }) => {
@@ -528,13 +528,13 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
           />
         </div>
         {registryError ? (
-          <div className="text-xs text-red-400">{m.settings_plg_registry_unavailable({ error: registryError })}</div>
+          <div className="text-xs text-danger">{m.settings_plg_registry_unavailable({ error: registryError })}</div>
         ) : !registry ? (
-          <div className="text-xs text-zinc-500">{m.common_loading()}</div>
+          <div className="text-xs text-text-dim">{m.common_loading()}</div>
         ) : browseEntries.length === 0 ? (
-          <div className="text-xs text-zinc-500">{m.settings_plg_all_installed()}</div>
+          <div className="text-xs text-text-dim">{m.settings_plg_all_installed()}</div>
         ) : visibleEntries.length === 0 ? (
-          <div className="text-xs text-zinc-500">{m.settings_plg_no_match()}</div>
+          <div className="text-xs text-text-dim">{m.settings_plg_no_match()}</div>
         ) : (
           <div className="flex flex-col gap-1">
             {visibleEntries.map((entry) => (

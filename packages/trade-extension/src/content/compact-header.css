@@ -1,0 +1,134 @@
+/* The trade site's own header while "Compact header" is on. app.ts sets the attribute on trade pages only.
+ * Every rule wins with !important, so the site's own layout of these parts doesn't matter. */
+
+/* --- www.pathofexile.com: one line with the back link on the left and the account on the right. --- */
+html[data-st-compact-header] :is(.wrapper > .logo, .wrapper > .language-select, .statusBarCenter, .statusBarRight) {
+  display: none !important;
+}
+html[data-st-compact-header] .wrapper:has(> #statusBar) {
+  position: relative !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+html[data-st-compact-header] #statusBar {
+  position: static !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 0 12px !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  /* Room for the back link. */
+  padding: 0 8px 0 180px !important;
+  background: none !important;
+  transform: none !important;
+}
+html[data-st-compact-header] #statusBar > :is(.row1, .row2) {
+  position: static !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  float: none !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-st-compact-header] #statusBar .statusItem {
+  float: none !important;
+  margin: 0 !important;
+}
+html[data-st-compact-header] .wrapper > .linkBack {
+  position: absolute !important;
+  inset: 0 auto auto 8px !important;
+  display: flex !important;
+  align-items: center !important;
+  width: auto !important;
+  height: 28px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-st-compact-header] #trade {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+/* --- pathofexile2.com: one line with the trade tabs on the left and the account on the right. --- */
+html[data-st-compact-header]
+  :is(
+    .account-bar__ggg-switcher,
+    .account-bar__access-now,
+    .account-bar__hamburger,
+    .account-bar__language,
+    .poe2-nav__logo-container,
+    .poe2-nav__nav-section
+  ) {
+  display: none !important;
+}
+html[data-st-compact-header] .account-bar {
+  --account-bar-height: 32px;
+  height: 32px !important;
+  min-height: 0 !important;
+  margin-bottom: 0 !important;
+}
+html[data-st-compact-header] .account-bar__container {
+  height: 32px !important;
+}
+/* Pulled up over the empty left side of the account bar. The width leaves the account links clickable;
+ * a narrow page wraps the tabs onto a second line. */
+html[data-st-compact-header] .poe2-nav {
+  position: relative !important;
+  z-index: 3 !important;
+  display: block !important;
+  align-self: flex-start !important;
+  width: fit-content !important;
+  min-width: 0 !important;
+  max-width: calc(100% - 400px) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: -32px 0 0 !important;
+  padding: 0 !important;
+  background: none !important;
+}
+html[data-st-compact-header] .poe2-nav__breadcrumbs {
+  position: static !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  background: none !important;
+}
+html[data-st-compact-header] .poe2-nav .trade__navigation {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0 24px !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-st-compact-header] .poe2-nav .trade__navigation > ul {
+  position: static !important;
+  display: flex !important;
+  float: none !important;
+  align-items: center !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+/* The site shows these three in reverse. */
+html[data-st-compact-header] .poe2-nav .trade__navigation > ul.account {
+  flex-direction: row-reverse !important;
+}
+html[data-st-compact-header] .trade__main > .top {
+  margin-top: 0 !important;
+}

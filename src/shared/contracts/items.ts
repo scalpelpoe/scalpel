@@ -249,6 +249,17 @@ export interface RemovalPreview {
    *  available -- it is the only one that leaves the base lists untouched, and it
    *  is the one case a `last-base` tier can be hidden at all. */
   flipTier: string | null
+  /** One entry per stack size on the threshold slider, smallest first. Set only
+   *  when stack size changes how the item shows; Hide then works by size. */
+  stackRanges?: StackHideRange[]
+}
+
+export interface StackHideRange {
+  /** Largest stack in this range; `Infinity` for the last one. */
+  max: number
+  hidden: boolean
+  /** Everything up to `max` can be hidden without changing larger stacks. */
+  canHide: boolean
 }
 
 /**
@@ -297,6 +308,9 @@ export interface StackSizeBreakpoint {
   activeMatch: MatchResult | null
   tierGroup?: TierGroup
 }
+
+/** The tab an item can be sent to. The price checker opens through its own event. */
+export type ItemView = 'item' | 'audit'
 
 export interface OverlayData {
   item: PoeItem

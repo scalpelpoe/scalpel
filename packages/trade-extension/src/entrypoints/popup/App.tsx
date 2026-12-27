@@ -81,8 +81,9 @@ function ScalpelRow({
   if (!connected)
     return (
       <>
-        <LinkRow href={SCALPEL_URL} label={t('popup_not_connected')} />
-        {hint && <p className="text-[11px] text-text-dim">{hint}</p>}
+        <div className="setting-box min-h-[40px] text-xs !cursor-default">{t('popup_not_connected')}</div>
+        <p className="text-[11px] text-text-dim px-1">{hint ?? t('popup_not_connected_hint')}</p>
+        <LinkRow href={SCALPEL_URL} label={t('popup_get_scalpel')} />
       </>
     )
   return (

@@ -102,6 +102,16 @@ export const ImportResult: Story = {
   ),
 }
 
+const LIVE_URL = 'https://www.pathofexile.com/trade/search/Standard/Ab1cD/live'
+
+export const LiveSearch: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ ...seed(), url: LIVE_URL })} />,
+}
+
+export const LiveSearchNotConnected: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ ...seed(), url: LIVE_URL, linked: false })} />,
+}
+
 export const FolderEditor: Story = {
   render: () => <SidebarFrame env={makeStoryEnv(seed())} bookmarks={{ initialDialog: { kind: 'new-folder' } }} />,
 }
@@ -112,7 +122,14 @@ export const History: Story = {
       env={makeStoryEnv({
         page: 'history',
         history: [
-          historyEntry('Ring (Rare)', 0),
+          historyEntry('Ring (Rare)', 0, ['maximum Life', 'Fire Resistance']),
+          historyEntry('Ring (Rare)', 4, [
+            'Cast Speed',
+            'Chaos Resistance',
+            'Mana Regeneration Rate',
+            'all Attributes',
+          ]),
+          historyEntry('Any item', 9, ['Item Rarity']),
           historyEntry('Mageblood Heavy Belt', 12),
           historyEntry('Two-Toned Boots (Rare)', 95),
           historyEntry('Untitled search', 60 * 26),

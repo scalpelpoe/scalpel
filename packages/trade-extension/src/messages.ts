@@ -8,6 +8,7 @@ export const messages = {
   currency_exalted: 'Exalted Orb',
 
   search_untitled: 'Untitled search',
+  search_any_item: 'Any item',
 
   sidebar_title: 'Scalpel Trade',
   sidebar_resize: 'Drag to resize',
@@ -32,7 +33,9 @@ export const messages = {
   feature_pinnable: 'Pin button',
   feature_regroup_similars: 'Group similar listings',
   feature_tier_badges: 'Mod tiers',
+  feature_one_line: 'One-line listings',
 
+  bookmarks_save_search: 'Save this search',
   bookmarks_add_current: 'Add current search',
   bookmarks_no_current: 'Run a search first, then you can save it here.',
   bookmarks_new_folder: 'New folder',
@@ -66,6 +69,8 @@ export const messages = {
   trade_open_live: 'Open live search',
   trade_copy_link: 'Copy link',
   trade_update_location: 'Replace with current search',
+  trade_replaced: 'Replaced with the search on screen.',
+  trade_undo: 'Undo',
   trade_complete: 'Mark done',
   trade_uncomplete: 'Mark not done',
   trade_rename: 'Rename',
@@ -86,10 +91,16 @@ export const messages = {
 
   rename_title: 'Rename search',
   rename_label: 'Title',
+  save_title: 'Save search',
+  save_folder_label: 'Folder',
 
   banner_dismiss: 'Dismiss',
 
-  live_banner_on: 'When Scalpel is running, it shows new listings from this live search in game.',
+  live_banner_on: 'Connected to Scalpel. New listings from this search show in game.',
+  live_banner_checking: 'Looking for Scalpel...',
+  live_banner_off: "Not connected to Scalpel. You won't see new listings in game. Start Scalpel, then click this page.",
+  live_banner_off_firefox:
+    "Not connected to Scalpel. You won't see new listings in game. Click the Scalpel Trade button in your toolbar to connect.",
   live_banner_muted: "Scalpel doesn't show listings from this live search.",
   live_mute: 'Mute',
   live_unmute: 'Unmute',
@@ -159,6 +170,8 @@ export const messages = {
   tier_hover_full: 'T{rank} of {count}, {roll}% roll',
   tier_hover_rank: 'T{rank} of {count}',
   tier_hover_roll: '{roll}% roll',
+  one_line_open: 'Show the whole listing',
+  one_line_close: 'Back to one line',
   regroup_show: '+{count} similar',
   regroup_hide: 'Hide similar',
   settings_enhancers_title: 'Trade listings',
@@ -170,10 +183,18 @@ export const messages = {
     'Shows sockets and the max on PoE2 listings. On PoE1, only when an item has fewer than its max.',
   settings_pinnable_desc: 'Adds a Pin button to each listing. Pins show up in the Pinned tab.',
   settings_tierBadges_desc: 'Fades the weaker mod tiers. Hover a tier to see how good the roll is.',
+  settings_oneLine_desc: 'Really, really compact.',
   settings_search_title: 'Search',
   settings_fuzzyStats: 'Always fuzzy stat search',
   settings_fuzzyStats_desc:
     'Adds a ~ when you type in the stat filter box, so you can find a mod from just parts of its words.',
+  settings_wheelNumbers: 'Scroll to change numbers',
+  settings_wheelNumbers_desc: 'Hover over an input and scroll to change it.',
+  settings_scrubNumbers: 'Drag to change numbers',
+  settings_scrubNumbers_desc: 'Drag a number box left or right to change it.',
+  settings_page_title: 'Trade site',
+  settings_compactHeader: 'Compact header',
+  settings_compactHeader_desc: 'Hides the logo, site menu and language links, and fits the rest in a slim bar.',
   settings_theme_title: 'Theme',
   settings_theme_charcoal: 'Charcoal',
   settings_theme_game: 'Game',
@@ -209,7 +230,9 @@ export const messages = {
   popup_open_poe1: 'Open the PoE1 trade site',
   popup_open_poe2: 'Open the PoE2 trade site',
   popup_connected: 'Connected to Scalpel',
-  popup_not_connected: 'Works with the Scalpel app',
+  popup_not_connected: 'Not connected to Scalpel',
+  popup_not_connected_hint: 'Start Scalpel, or check Settings > Trade in the app.',
+  popup_get_scalpel: 'Get Scalpel',
   popup_connect: 'Connect to Scalpel',
   popup_allow_hint: 'Start Scalpel. If it asks about Firefox, click Allow.',
 } as const

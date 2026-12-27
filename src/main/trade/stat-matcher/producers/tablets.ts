@@ -115,8 +115,12 @@ export function buildTabletFilters(ctx: MatchContext): StatFilter[] {
       // +increased Tribute, finding the opposite of the item).
       if (!isUnique && value != null && value > 0) {
         const clipNegative = REDUCING_KEYWORDS_RE.test(cleaned)
-        const statNegative = REDUCING_KEYWORDS_RE.test(statTextById(id))
-        if (clipNegative && !statNegative) value = -value
+        const statText = statTextById(id)
+        const statNegative = REDUCING_KEYWORDS_RE.test(statText)
+        // "slower" only flips against a "faster" stat; the table also maps a "slower"
+        // phrasing onto "increased Deliriousness", which isn't its opposite.
+        const slowerOnFaster = /\bslower\b/i.test(cleaned) && /\bfaster\b/i.test(statText)
+        if ((clipNegative && !statNegative) || slowerOnFaster) value = -value
       }
     } else {
       // A tablet mod whose clipboard text already matches the live trade stat

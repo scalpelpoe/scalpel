@@ -11,8 +11,8 @@ import type {
 } from '@shared/types'
 import { destinationBlocked, planBatchMove, sourceLockFor } from '@shared/filter-move'
 import { checkRemovable, namesBase } from '@shared/filter-removal'
-import { evaluateAndSend } from '../evaluation'
-import { planHide, planRemoval } from '../filter/removal-plan'
+import { applyZoneAreaLevel, evaluateAndSend } from '../evaluation'
+import { planHide, planHideStacks, planRemoval, stackHideRanges } from '../filter/removal-plan'
 import { evaluateBlock, findMatchingBlocks } from '../filter/matcher'
 import { describeIntent } from '../filter/intent-describe'
 import { getIntents, record } from '../filter/intent-recorder'
@@ -20,6 +20,7 @@ import { handleFilterEdit } from '../filter/sync-lock'
 import {
   moveBaseTypeBetweenTiers,
   addBaseTypeToTier,
+  applyHideEdits,
   removeBaseTypeFromTiers,
   updateQualityThresholds,
   updateStackThresholds,
@@ -316,6 +317,7 @@ export function register(store: Store<AppSettings>): void {
         hideDestination: plan.destination?.tierTag?.tier ?? null,
         alreadyHidden: plan.alreadyHidden,
         flipTier: plan.flip?.tierTag?.tier ?? (plan.flip ? `block #${plan.flip.blockIndex + 1}` : null),
+        stackRanges: stackHideRanges(currentFilter, applyZoneAreaLevel(item), item.baseType),
       }
     } catch {
       return empty
@@ -330,13 +332,61 @@ export function register(store: Store<AppSettings>): void {
    * nothing else is touched. Otherwise the base is stripped from every tier that
    * names it and added to the nearest Hide tier; the strip is required, because
    * appending alone would not work while an earlier tier still names the base.
+   *
+   * With `maxStack`, hides every stack up to that size instead (`Infinity` for all).
    */
-  handleFilterEdit('hide-item', (_event, baseType: string, itemJson: string) => {
+  handleFilterEdit('hide-item', (_event, baseType: string, itemJson: string, maxStack?: number) => {
     const currentFilter = getCurrentFilter()
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     if (!itemJson) return { ok: false, error: 'No item supplied' }
     try {
       const item: PoeItem = JSON.parse(itemJson)
+
+      if (maxStack !== undefined) {
+        const plan = planHideStacks(currentFilter, applyZoneAreaLevel(item), baseType, maxStack)
+        if (!plan) return { ok: false, error: `Cannot hide those stacks of "${baseType}"` }
+        const { flips, strips, adds } = plan
+        if (flips.length + strips.length + adds.length === 0) {
+          return { ok: false, error: `"${baseType}" is already hidden` }
+        }
+
+        const sizes = maxStack === Infinity ? 'all stacks' : `stacks up to ${maxStack}`
+        captureSnapshot(currentFilter.path, 'basetype-remove', `Hid ${sizes} of "${baseType}"`, baseType)
+
+        const now = Date.now()
+        for (const { tierTag } of flips) {
+          if (!tierTag) continue
+          const target = { typePath: tierTag.typePath, tier: tierTag.tier }
+          record({ type: 'set-visibility', target, payload: { visibility: 'Hide' }, timestamp: now })
+        }
+        for (const { tierTag } of strips) {
+          if (!tierTag) continue
+          const target = { typePath: tierTag.typePath, tier: tierTag.tier }
+          record({ type: 'remove-basetype', target, payload: { value: baseType }, timestamp: now })
+        }
+        for (const { tierTag, blockIndex } of adds) {
+          if (!tierTag) continue
+          const target = { typePath: tierTag.typePath, tier: tierTag.tier }
+          const payload = {
+            value: baseType,
+            ...(namesBase(currentFilter.blocks[blockIndex], baseType) && { alreadyNamed: true as const }),
+          }
+          record({ type: 'add-basetype', target, payload, timestamp: now + 1 })
+        }
+
+        applyHideEdits(currentFilter, baseType, {
+          flips: flips.map((t) => t.blockIndex),
+          strips: strips.map((t) => t.blockIndex),
+          adds: adds.map((t) => t.blockIndex),
+        })
+
+        const path = getProfileBackedSetting(store, 'filterPath')
+        if (path) loadFilter(path)
+        if (getCurrentFilter()) evaluateAndSend(item)
+        if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+        return { ok: true }
+      }
+
       const active = findMatchingBlocks(currentFilter, item).find((m) => m.isFirstMatch)
       const typePath = active?.block.tierTag?.typePath
       if (!typePath) return { ok: false, error: 'Active tier has no type path' }

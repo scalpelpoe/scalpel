@@ -50,8 +50,8 @@ export function UpdateBanner({
       {justUpdated && <JustUpdatedBanner version={justUpdated} />}
 
       {needsElevation && (
-        <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] shrink-0 gap-2 bg-[rgba(239,83,80,0.15)]">
-          <span className="font-semibold text-[#ef5350]">{m.overlay_needs_elevation()}</span>
+        <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] shrink-0 gap-2 bg-[color:color-mix(in_srgb,var(--danger)_15%,transparent)]">
+          <span className="font-semibold text-danger">{m.overlay_needs_elevation()}</span>
         </div>
       )}
 

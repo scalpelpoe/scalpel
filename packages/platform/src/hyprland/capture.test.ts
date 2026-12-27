@@ -63,6 +63,63 @@ describe('Hyprland game capture', () => {
     mock.displays.mockReturnValue([{ label: '', bounds: { x: 1920, y: 0 }, scaleFactor: 2 }])
     expect((await captureHyprlandGame()).frame).toMatchObject({ width: 3840, scale: 2 })
   })
+  it('matches unnamed XWayland displays by physical size on a multi-monitor desktop', async () => {
+    // Electron's X11 backend leaves every label empty; the game monitor is 3840x2160 at scale 1.6.
+    mock.displays.mockReturnValue([
+      { label: '', bounds: { x: 0, y: 0, width: 1720, height: 720 }, scaleFactor: 2 },
+      { label: '', bounds: { x: 1920, y: 0, width: 1920, height: 1080 }, scaleFactor: 2 },
+    ])
+    const original = mock.exec.getMockImplementation()!
+    mock.exec.mockImplementation(async (cmd, args) =>
+      args[1] === 'monitors'
+        ? {
+            stdout: JSON.stringify([
+              { id: 0, name: 'DP-3', x: 0, y: 0, width: 3440, height: 1440, scale: 1 },
+              { id: 1, name: 'DP-2', x: 2400, y: 0, width: 3840, height: 2160, scale: 1.6 },
+            ]),
+          }
+        : original(cmd, args),
+    )
+    expect((await captureHyprlandGame()).frame).toMatchObject({ width: 3840, scale: 2 })
+  })
+  it('matches an unnamed display on a rotated monitor', async () => {
+    // Hyprland reports the mode before rotation, XWayland the rotated size.
+    mock.displays.mockReturnValue([
+      { label: '', bounds: { x: 0, y: 0, width: 1720, height: 720 }, scaleFactor: 2 },
+      { label: '', bounds: { x: 1920, y: 0, width: 1920, height: 1080 }, scaleFactor: 2 },
+    ])
+    const original = mock.exec.getMockImplementation()!
+    mock.exec.mockImplementation(async (cmd, args) =>
+      args[1] === 'monitors'
+        ? {
+            stdout: JSON.stringify([
+              { id: 0, name: 'DP-3', x: 0, y: 0, width: 3440, height: 1440, scale: 1, transform: 0 },
+              { id: 1, name: 'DP-2', x: 2400, y: 0, width: 2160, height: 3840, scale: 1.6, transform: 1 },
+            ]),
+          }
+        : original(cmd, args),
+    )
+    expect((await captureHyprlandGame()).frame).toMatchObject({ width: 3840, scale: 2 })
+  })
+  it('refuses to guess between unnamed displays of the same size', async () => {
+    mock.displays.mockReturnValue([
+      { label: '', bounds: { x: 0, y: 0, width: 1920, height: 1080 }, scaleFactor: 2 },
+      { label: '', bounds: { x: 1920, y: 0, width: 1920, height: 1080 }, scaleFactor: 2 },
+    ])
+    const original = mock.exec.getMockImplementation()!
+    mock.exec.mockImplementation(async (cmd, args) =>
+      args[1] === 'monitors'
+        ? {
+            stdout: JSON.stringify([
+              { id: 0, name: 'DP-3', x: 0, y: 0, width: 3840, height: 2160, scale: 1.6 },
+              { id: 1, name: 'DP-2', x: 2400, y: 0, width: 3840, height: 2160, scale: 1.6 },
+            ]),
+          }
+        : original(cmd, args),
+    )
+    expect(await captureHyprlandGame()).toEqual({ frame: null, failure: 'geometry' })
+    expect(mock.exec.mock.calls.some(([cmd]) => cmd === 'grim')).toBe(false)
+  })
   it('rejects stale tracker focus before starting a screenshot', async () => {
     active = { ...game, address: '0x2' }
     expect(await captureHyprlandGame()).toEqual({ frame: null, failure: 'focus' })

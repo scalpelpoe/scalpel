@@ -98,7 +98,7 @@ export function RateLimitBar({ rateLimitTiers }: { rateLimitTiers: Tier[] }): JS
           />
         </div>
         {hasPenalty && (
-          <span className="text-[9px] text-[#ef5350] font-semibold px-[6px]">
+          <span className="text-[9px] text-danger font-semibold px-[6px]">
             {rateLimitTiers.find((t) => t.penalty > 0)!.penalty}s
           </span>
         )}

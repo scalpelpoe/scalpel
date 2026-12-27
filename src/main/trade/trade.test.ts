@@ -146,6 +146,7 @@ import { TRANSFIGURED_GEM_DISC } from '@shared/data/trade/transfigured-gems'
 import { setPoeVersion } from '../game-state'
 import { getUniquesByBase, _setUniquesByBaseForTests } from './prices'
 import { matchItemMods, _setStatEntriesForTests } from './stat-matcher'
+import { _setIndexedEndgameKeysForTests } from './endgame-filter-support'
 
 // Shared rare-body-armour fixture for the searchTrade describes below. The
 // evasion/energyShield feed the defence-filter tests and are harmless to the
@@ -3021,8 +3022,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       [],
       'any',
-      {},
-      {},
       {
         corrupted: true,
         uncorrupted: false,
@@ -3051,8 +3050,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       [],
       'any',
-      {},
-      {},
       { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
       { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
       'any',
@@ -3070,8 +3067,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       [],
       'any',
-      {},
-      {},
       { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
       { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
       'any',
@@ -3097,8 +3092,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       ['#% increased Magic Monsters|Area has patches of Ignited Ground'],
       'any',
-      {},
-      {},
       {
         corrupted: false,
         uncorrupted: false,
@@ -3123,8 +3116,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       [],
       'any',
-      {},
-      {},
       {
         corrupted: false,
         uncorrupted: false,
@@ -3149,8 +3140,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       [],
       'any',
-      {},
-      {},
       {
         corrupted: false,
         uncorrupted: true,
@@ -3168,25 +3157,85 @@ describe('searchWaystonesByRegex', () => {
     expect(body.query.filters.misc_filters?.filters.corrupted).toEqual({ option: 'false' })
   })
 
-  it('does NOT send Quantity & yield thresholds to trade (disabled for now)', async () => {
-    await searchWaystonesByRegex(
-      'Standard',
-      14,
-      [],
-      [],
-      'any',
-      {},
-      {},
-      { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
-      { packSize: 50, monsterEffectiveness: 30, monsterRarity: 25, itemRarity: 40, dropChance: 200 },
-      'any',
-      'exalted_divine',
-      true,
-    )
-    const req = capturedRequests.find((r) => r.url.includes('/search/'))
-    const mapFilters = parseCapturedBody(req).query.filters.map_filters?.filters
-    // Only tier is sent; quantity map_filters are commented out in searchWaystonesByRegex.
-    expect(mapFilters).toEqual({ map_tier: { min: 14, max: 14 } })
+  describe('waystone properties', () => {
+    afterEach(() => _setIndexedEndgameKeysForTests(null))
+
+    const NO_QUANTITIES = {
+      packSize: null,
+      monsterEffectiveness: null,
+      monsterRarity: null,
+      itemRarity: null,
+      dropChance: null,
+    }
+    const searchFilters = async (
+      quantities: Parameters<typeof searchWaystonesByRegex>[6],
+      extra: Partial<Parameters<typeof searchWaystonesByRegex>[5]> = {},
+    ) => {
+      capturedRequests.length = 0
+      // One search per 5s otherwise, and some tests here run two.
+      _resetRateLimitsForTests()
+      await searchWaystonesByRegex(
+        'Standard',
+        14,
+        [],
+        [],
+        'any',
+        { corrupted: false, uncorrupted: false, delirious: false, anyPack: false, ...extra },
+        quantities,
+        'any',
+        'exalted_divine',
+        true,
+      )
+      return parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/'))).query.filters
+    }
+
+    it('sends the Quantity & yield minimums, leaving out unset ones', async () => {
+      const all = { packSize: 30, monsterEffectiveness: 40, monsterRarity: 25, itemRarity: 50, dropChance: 100 }
+      expect((await searchFilters(all)).map_filters?.filters).toEqual({
+        map_tier: { min: 14, max: 14 },
+        map_packsize: { min: 30 },
+        map_magic_monsters: { min: 40 },
+        map_rare_monsters: { min: 25 },
+        map_iir: { min: 50 },
+        map_bonus: { min: 100 },
+      })
+      expect((await searchFilters({ ...NO_QUANTITIES, packSize: 0, itemRarity: 20 })).map_filters?.filters).toEqual({
+        map_tier: { min: 14, max: 14 },
+        map_iir: { min: 20 },
+      })
+    })
+
+    it('leaves out a property trade no longer indexes', async () => {
+      _setIndexedEndgameKeysForTests(['map.map_iir'])
+      const filters = await searchFilters(
+        { ...NO_QUANTITIES, packSize: 30, itemRarity: 50 },
+        { revives: { min: 2, max: 4 } },
+      )
+      expect(filters.map_filters?.filters).toEqual({ map_tier: { min: 14, max: 14 }, map_iir: { min: 50 } })
+    })
+
+    it.each([
+      [
+        { min: 2, max: 4 },
+        { min: 2, max: 4 },
+      ],
+      [
+        { min: 0, max: 0 },
+        { min: 0, max: 0 },
+      ],
+      // The full span and an inverted range are no-ops in the regex too.
+      [{ min: 0, max: 6 }, undefined],
+      [{ min: 4, max: 2 }, undefined],
+    ])('revives %o sends %o', async (revives, expected) => {
+      expect((await searchFilters(NO_QUANTITIES, { revives })).map_filters?.filters.map_revives).toEqual(expected)
+    })
+
+    it('narrows by rarity only when exactly one is ticked', async () => {
+      const one = await searchFilters(NO_QUANTITIES, { rarity: { normal: false, magic: true, rare: false } })
+      expect(one.type_filters.filters.rarity).toEqual({ option: 'magic' })
+      const two = await searchFilters(NO_QUANTITIES, { rarity: { normal: false, magic: true, rare: true } })
+      expect(two.type_filters.filters.rarity).toBeUndefined()
+    })
   })
 
   it('empty texts produce the empty and stats group fallback', async () => {
@@ -3196,8 +3245,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       [],
       'any',
-      {},
-      {},
       {
         corrupted: false,
         uncorrupted: false,
@@ -3225,8 +3272,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       ['#% increased Monster Damage'],
       'any',
-      {},
-      {},
       { corrupted: false, uncorrupted: false, delirious: true, anyPack: false },
       { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
       'any',
@@ -3251,8 +3296,6 @@ describe('searchWaystonesByRegex', () => {
       [],
       ['#% increased Monster Damage'],
       'all',
-      {},
-      {},
       { corrupted: false, uncorrupted: false, delirious: true, anyPack: false },
       { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
       'any',
@@ -3266,6 +3309,52 @@ describe('searchWaystonesByRegex', () => {
         (g) => g.type === 'and' && (g.filters?.length ?? 0) === 1 && g.filters?.[0]?.id === 'explicit.stat_delir',
       ),
     ).toBe(true)
+  })
+
+  it('sends a set minimum for wanted and avoided mods', async () => {
+    _setStatEntriesForTests([
+      { id: 'explicit.stat_dmg', text: '#% increased Monster Damage', type: 'explicit' },
+      { id: 'explicit.stat_res', text: '#% maximum Player Resistances', type: 'explicit' },
+      { id: 'explicit.stat_cdr', text: 'Players have #% more Cooldown Recovery Rate', type: 'explicit' },
+      { id: 'explicit.stat_curse', text: '#% less effect of Curses on Monsters', type: 'explicit' },
+    ])
+    await searchWaystonesByRegex(
+      'Standard',
+      14,
+      [
+        { text: '-#% maximum Player Resistances', min: 7 },
+        { text: 'Players have #% less Cooldown Recovery Rate', min: 20 },
+      ],
+      [
+        { text: '#% increased Monster Damage', min: 15 },
+        { text: '#% less effect of Curses on Monsters', min: 30 },
+      ],
+      'any',
+      { corrupted: false, uncorrupted: false, delirious: false, anyPack: false },
+      { packSize: null, monsterEffectiveness: null, monsterRarity: null, itemRarity: null, dropChance: null },
+      'any',
+      'exalted_divine',
+      true,
+    )
+    const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
+    expect(body.query.stats).toEqual([
+      {
+        type: 'not',
+        filters: [
+          // Trade stores these two as negative rolls, so "at least 7" is a max of -7.
+          { id: 'explicit.stat_res', value: { max: -7 } },
+          { id: 'explicit.stat_cdr', value: { max: -20 } },
+        ],
+      },
+      {
+        type: 'count',
+        filters: [
+          { id: 'explicit.stat_dmg', value: { min: 15 } },
+          { id: 'explicit.stat_curse', value: { min: 30 } },
+        ],
+        value: { min: 1 },
+      },
+    ])
   })
 })
 
@@ -3284,7 +3373,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       ['20% increased Pack Size in Map'],
       'any',
-      {},
       { normal: false, magic: true, rare: false },
       {},
       { enabled: false, value: 1 },
@@ -3314,7 +3402,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       ['#% increased Quantity of Wombgifts found in Map'],
       'any',
-      {},
       { normal: false, magic: false, rare: false },
       {},
       { enabled: false, value: 1 },
@@ -3335,7 +3422,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: true, rare: false },
       { breach: true },
       { enabled: false, value: 1 },
@@ -3353,7 +3439,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: true, rare: false },
       { breach: true, delirium: true },
       { enabled: false, value: 1 },
@@ -3371,7 +3456,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: false, rare: false },
       {},
       { enabled: false, value: 1 },
@@ -3389,7 +3473,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: false, rare: true },
       {},
       { enabled: false, value: 1 },
@@ -3407,7 +3490,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: false, rare: false },
       { abyss: true },
       { enabled: false, value: 1 },
@@ -3424,7 +3506,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: false, rare: false },
       { temple: true },
       { enabled: false, value: 1 },
@@ -3441,7 +3522,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: false, rare: false },
       { expedition: true },
       { enabled: false, value: 1 },
@@ -3458,7 +3538,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       ['20% increased Pack Size in Map'],
       'any',
-      {},
       { normal: false, magic: false, rare: false },
       {},
       { enabled: true, value: 10 },
@@ -3478,7 +3557,6 @@ describe('searchTabletsByRegex', () => {
       'Standard',
       [],
       'any',
-      {},
       { normal: false, magic: false, rare: false },
       {},
       { enabled: false, value: 10 },
@@ -3488,6 +3566,132 @@ describe('searchTabletsByRegex', () => {
     )
     const body = parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/')))
     expect(body.query.stats).toEqual([{ type: 'and', filters: [] }])
+  })
+
+  const searchWants = async (wants: Parameters<typeof searchTabletsByRegex>[1]) => {
+    await searchTabletsByRegex(
+      'Standard',
+      wants,
+      'all',
+      { normal: false, magic: false, rare: false },
+      {},
+      { enabled: false, value: 1 },
+      'any',
+      'exalted_divine',
+      true,
+    )
+    return parseCapturedBody(capturedRequests.find((r) => r.url.includes('/search/'))).query.stats
+  }
+
+  it('sends each mod its own minimum', async () => {
+    _setStatEntriesForTests([
+      { id: 'explicit.stat_2065500219', text: 'Monsters have #% increased Effectiveness', type: 'explicit' },
+      { id: 'explicit.stat_2017682521', text: '#% increased Pack Size in Map', type: 'explicit' },
+    ])
+    expect(
+      await searchWants([
+        { text: '#% increased Pack Size in Map' },
+        { text: 'Monsters have #% increased Effectiveness', min: 15 },
+      ]),
+    ).toEqual([
+      {
+        type: 'and',
+        filters: [
+          { id: 'explicit.stat_2017682521', value: {} },
+          { id: 'explicit.stat_2065500219', value: { min: 15 } },
+        ],
+      },
+    ])
+  })
+
+  it('turns the minimum of a mod trade stores as a negative roll into a max', async () => {
+    _setStatEntriesForTests([
+      {
+        id: 'explicit.stat_2282052746',
+        text: 'Rerolling Favours at Ritual Altars in Area costs #% increased Tribute',
+        type: 'explicit',
+      },
+      { id: 'explicit.stat_3350944114', text: 'Delirium Fog in Area dissipates #% faster', type: 'explicit' },
+    ])
+    expect(
+      await searchWants([
+        { text: 'Rerolling Favours at Ritual Altars in Map costs #% reduced Tribute', min: 25 },
+        { text: 'Delirium Fog in Map dissipates #% slower', min: 22 },
+      ]),
+    ).toEqual([
+      {
+        type: 'and',
+        filters: [
+          { id: 'explicit.stat_2282052746', value: { max: -25 } },
+          { id: 'explicit.stat_3350944114', value: { max: -22 } },
+        ],
+      },
+    ])
+  })
+
+  it('searches the numbered encounter mods on the Overseer stat, which holds the rolls of 2', async () => {
+    expect(
+      await searchWants([
+        { text: 'Map contains # additional Shrines', min: 2 },
+        { text: 'Map contains # additional Strongboxes', min: 2 },
+        { text: 'Map contains # additional Essences', min: 2 },
+        { text: 'Map contains # additional Azmeri Spirits', min: 2 },
+        // Separate rows for the mods every tablet type can roll: these keep the regular stat.
+        { text: 'Map contains an additional Shrine' },
+        { text: 'Map contains # additional Azmeri Spirit' },
+      ]),
+    ).toEqual([
+      {
+        type: 'and',
+        filters: [
+          { id: 'explicit.stat_3042527515', value: { min: 2 } },
+          { id: 'explicit.stat_3040603554', value: { min: 2 } },
+          { id: 'explicit.stat_2162684861', value: { min: 2 } },
+          { id: 'explicit.stat_775597083', value: { min: 2 } },
+          { id: 'explicit.stat_1468737867', value: {} },
+          { id: 'explicit.stat_358129101', value: {} },
+        ],
+      },
+    ])
+  })
+
+  it('finds mods whose trade text hard-codes the number', async () => {
+    _setStatEntriesForTests([
+      { id: 'explicit.stat_relic', text: 'Expeditions contain 1 Vaal Relic in Map', type: 'explicit' },
+      {
+        id: 'explicit.stat_stabilised',
+        text: 'Unstable Breaches in Map spawn an additional Rare Monster when Stabilised',
+        type: 'explicit',
+      },
+      {
+        id: 'explicit.stat_runic',
+        text: 'The first unearthed Runic Monster will be a Rare Monster in Map',
+        type: 'explicit',
+      },
+      {
+        id: 'explicit.stat_pit',
+        text: 'Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to 100%',
+        type: 'explicit',
+      },
+    ])
+    expect(
+      await searchWants([
+        { text: 'Expeditions contain # Vaal Relics in Map', min: 2 },
+        { text: 'Unstable Breaches in Map spawn # additional Rare Monsters when Stabilised', min: 2 },
+        { text: 'The first # unearthed Runic Monsters will be Rare Monsters in Map', min: 2 },
+        { text: 'Abyssal Monsters have #% increased Effectiveness for each closed Pit, up to #%', min: 10 },
+      ]),
+    ).toEqual([
+      {
+        type: 'and',
+        filters: [
+          { id: 'explicit.stat_relic', value: { min: 2 } },
+          { id: 'explicit.stat_stabilised', value: { min: 2 } },
+          { id: 'explicit.stat_runic', value: { min: 2 } },
+          { id: 'explicit.stat_pit', value: { min: 10 } },
+        ],
+      },
+    ])
   })
 })
 

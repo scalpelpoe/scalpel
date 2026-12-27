@@ -1,5 +1,7 @@
+import { t } from '../messages'
 import type { HistoryEntry, HistoryState } from '../history/store'
 import { type Game, parseTradeLocation } from '../site/location'
+import { UNTITLED_SEARCH } from '../site/search-title'
 import type { TapMessage } from '../tap/messages'
 
 type SearchMessage = Extract<TapMessage, { kind: 'search' }>
@@ -11,6 +13,8 @@ export interface SearchLogDeps {
   getUrl(): string
   /** The recommended title for the search on screen. */
   title(game: Game): string
+  /** The mods the search on screen asks for. */
+  mods?(game: Game, query: unknown): string[]
   newId?: () => string
   now?: () => string
 }
@@ -27,9 +31,12 @@ export function createSearchLogger(deps: SearchLogDeps): (msg: SearchMessage) =>
     const loc = parseTradeLocation(deps.getUrl())
     if (!loc || !msg.response.id) return
     const query = (msg.request as { query?: unknown } | null)?.query ?? null
+    const title = deps.title(loc.game)
+    const mods = deps.mods?.(loc.game, query) ?? []
     const entry: HistoryEntry = {
       id: newId(),
-      title: deps.title(loc.game),
+      title: mods.length > 0 && title === UNTITLED_SEARCH ? t('search_any_item') : title,
+      ...(mods.length > 0 ? { mods } : {}),
       location: { ...loc, type: 'search', slug: msg.response.id, live: false },
       query,
       createdAt: now(),

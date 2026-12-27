@@ -12,8 +12,10 @@ interface ScrubInputProps {
   step?: number
   /** Keep a literal zero for ranges where it differs from an empty field. */
   allowZero?: boolean
-  /** Value to prefill when clicking into an empty input */
+  /** Text to prefill when clicking into an empty input. Only kept on Enter or blur. */
   defaultValue?: number | null
+  /** Value an empty input starts from when scrubbed. Wins over the placeholder midpoint. */
+  scrubStart?: number | null
   /** Override text color (e.g. to tint when the value is invalid) */
   color?: string
   /** Decorative suffix shown next to the value in display mode (not during edit). */
@@ -34,6 +36,7 @@ export function ScrubInput({
   step,
   allowZero = false,
   defaultValue,
+  scrubStart,
   color,
   suffix,
   decimals = 0,
@@ -52,6 +55,8 @@ export function ScrubInput({
   const [editText, setEditText] = useState('')
   const controlRef = useRef<HTMLDivElement>(null)
   const restoreFocus = useRef(false)
+  // Closing the edit unmounts the focused input, and the blur from that must not commit.
+  const editClosed = useRef(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const scrubRef = useRef<{ startX: number; startVal: number } | null>(null)
 
@@ -65,8 +70,14 @@ export function ScrubInput({
     }
   }, [editing])
 
-  const commitEdit = () => {
+  const closeEdit = () => {
+    editClosed.current = true
     setEditing(false)
+  }
+
+  const commitEdit = () => {
+    if (editClosed.current) return
+    closeEdit()
     const parsed = parseValue(editText)
     if (Number.isNaN(parsed) || (!allowZero && parsed === 0)) onChange(null)
     else onChange(snapToPrecision(Math.min(max, Math.max(min, parsed))))
@@ -75,12 +86,12 @@ export function ScrubInput({
   const startScrub = (e: React.MouseEvent) => {
     if (editing) return
     e.preventDefault()
-    // Scrubbing an empty field starts at the midpoint of a "min-max" placeholder range
-    // (e.g. "20-40" -> 30) so it begins in a sensible middle rather than at 0. Falls
-    // back to 0 when the placeholder isn't a range. A populated field scrubs from its
-    // current value as before.
-    const rangeMid = value == null ? placeholderRangeMidpoint(placeholder) : null
-    const seed = value ?? (rangeMid != null ? snapToPrecision(Math.min(max, Math.max(min, rangeMid))) : 0)
+    // Scrubbing an empty field starts at `scrubStart`, else the midpoint of a "min-max"
+    // placeholder range (e.g. "20-40" -> 30) so it begins in a sensible middle rather
+    // than at 0. Falls back to 0 when there is neither. A populated field scrubs from
+    // its current value as before.
+    const emptyStart = scrubStart ?? placeholderRangeMidpoint(placeholder)
+    const seed = value ?? (emptyStart != null ? snapToPrecision(Math.min(max, Math.max(min, emptyStart))) : 0)
     scrubRef.current = { startX: e.clientX, startVal: seed }
     document.body.style.cursor = 'ew-resize'
     document.body.classList.add('scrubbing')
@@ -133,12 +144,9 @@ export function ScrubInput({
 
   const handleClick = () => {
     if (!scrubRef.current) {
-      if (value == null && defaultValue != null) {
-        onChange(defaultValue)
-        setEditText(formatValue(defaultValue))
-      } else {
-        setEditText(value != null ? formatValue(value) : '')
-      }
+      const initial = value ?? defaultValue
+      setEditText(initial != null ? formatValue(initial) : '')
+      editClosed.current = false
       setEditing(true)
     }
   }
@@ -183,7 +191,7 @@ export function ScrubInput({
             e.stopPropagation()
             restoreFocus.current = Boolean(label)
             if (e.key === 'Enter') commitEdit()
-            else setEditing(false)
+            else closeEdit()
           }}
           className="w-full bg-transparent border-none outline-none text-[13px] text-inherit"
           style={{ padding: 0 }}

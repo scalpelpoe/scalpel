@@ -23,7 +23,7 @@ const isGetRates = (m: unknown): m is GetRatesMessage => {
   return r.type === 'getRates' && (r.game === 'poe1' || r.game === 'poe2') && typeof r.league === 'string'
 }
 
-/** Popup -> background: "is Scalpel there?" */
+/** Popup or trade page -> background: "is Scalpel there?" */
 const isLinkStatus = (m: unknown): boolean =>
   typeof m === 'object' && m !== null && (m as { type?: unknown }).type === 'linkStatus'
 
@@ -47,6 +47,8 @@ export interface HandlerDeps {
   icons: SearchIconDeps
   /** True when Scalpel is connected, or could be just now. */
   checkLink(): Promise<boolean>
+  /** True when Scalpel is connected. Never tries to connect. */
+  isLinked(): Promise<boolean>
 }
 
 /** True when the sender is a frame on one of the trade sites (by its own URL, not the tab's). */
@@ -81,8 +83,8 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
  * the page-work messages (inject the sidebar, resolve tier context) additionally only from a
- * trade-site frame, and the link status only from our own pages (the popup). Anything else gets no
- * answer. Returns true when it will answer asynchronously.
+ * trade-site frame. The link status is for the popup, which may also start a connection, and for trade
+ * pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer asynchronously.
  */
 export function createMessageHandler(deps: HandlerDeps) {
   return (message: unknown, sender: SenderLike, sendResponse: (r: unknown) => void): boolean => {
@@ -120,8 +122,9 @@ export function createMessageHandler(deps: HandlerDeps) {
       return true
     }
     if (isLinkStatus(message)) {
-      if (!sender.url?.startsWith(deps.extensionUrl)) return false
-      void deps.checkLink().then(sendResponse, () => sendResponse(false))
+      const popup = sender.url?.startsWith(deps.extensionUrl)
+      if (!popup && !fromTradePage(sender)) return false
+      void (popup ? deps.checkLink() : deps.isLinked()).then(sendResponse, () => sendResponse(false))
       return true
     }
     if (isGetRates(message)) {

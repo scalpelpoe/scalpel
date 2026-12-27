@@ -44,12 +44,13 @@ export function importSummary(r: ImportResult): string {
   return [...lines, ...otherGames].join(' ')
 }
 
-/** Whether something didn't import, or won't show on this page. A clean import says nothing. */
+/** Whether something didn't import, may not open, or won't show on this page. A clean import says nothing. */
 const needsNotice = (r: ImportResult) =>
   Boolean(r.error) ||
   r.imported === 0 ||
   r.skipped > 0 ||
   r.skippedTrades > 0 ||
+  Boolean(r.legacy) ||
   Object.keys(r.otherGame ?? {}).length > 0
 
 export function ImportResultBanner({

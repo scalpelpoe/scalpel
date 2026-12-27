@@ -78,7 +78,7 @@ export function TradeResults({
           </button>
         )}
       </div>
-      {tradeError && <div className="text-[10px] text-[#ef5350] px-3 py-2">{tradeError}</div>}
+      {tradeError && <div className="text-[10px] text-danger px-3 py-2">{tradeError}</div>}
       {!tradeError && tradeListings.length === 0 && (
         <div className="text-[11px] text-text-dim text-center p-4">{m.regex_trade_no_listings()}</div>
       )}

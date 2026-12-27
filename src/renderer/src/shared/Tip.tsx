@@ -12,22 +12,26 @@ interface TipProps {
 }
 
 const TONES = {
-  accent: { rgb: '200, 169, 110', color: 'var(--accent)' },
-  warn: { rgb: '230, 126, 34', color: 'var(--warn)' },
+  accent: 'var(--accent)',
+  warn: 'var(--warn)',
 }
 
 /** The tinted "i" note box used for hints across the app. */
 export function Tip({ children, onDismiss, dismissLabel, tone = 'accent' }: TipProps): JSX.Element {
-  const { rgb, color } = TONES[tone]
+  const color = TONES[tone]
   return (
     <div
       className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[12px]"
-      style={{ background: `rgba(${rgb}, 0.10)`, border: `1px solid rgba(${rgb}, 0.15)`, color }}
+      style={{
+        background: `color-mix(in srgb, ${color} 10%, transparent)`,
+        border: `1px solid color-mix(in srgb, ${color} 15%, transparent)`,
+        color,
+      }}
     >
       <span
         aria-hidden
         className="flex items-center justify-center rounded-full text-[9px] font-bold shrink-0"
-        style={{ width: 14, height: 14, background: color, color: '#0a0a0a' }}
+        style={{ width: 14, height: 14, background: color, color: 'var(--bg-solid)' }}
       >
         {tone === 'warn' ? '!' : 'i'}
       </span>

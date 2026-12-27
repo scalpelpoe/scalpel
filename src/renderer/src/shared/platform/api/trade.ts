@@ -255,10 +255,6 @@ export function onPriceCheckOpen(cb: () => void): () => void {
   return window.api.onPriceCheckOpen(cb)
 }
 
-export function onFilterHotkeyOpen(cb: () => void): () => void {
-  return window.api.onFilterHotkeyOpen(cb)
-}
-
 export function openExternal(url: string): Promise<void> {
   return window.api.openExternal(url)
 }

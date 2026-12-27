@@ -172,7 +172,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                       onClick={() => handleUndo(entry.id)}
                       disabled={!canUndo}
                       title={m.history_undo_title()}
-                      className="shrink-0 text-[10px] font-semibold px-2 py-[3px] text-[#171821] bg-accent"
+                      className="shrink-0 text-[10px] font-semibold px-2 py-[3px] text-bg-solid bg-accent"
                       style={{
                         opacity: isUndoing ? 0.5 : 1,
                         cursor: canUndo ? 'pointer' : 'default',
@@ -234,7 +234,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                 />
                 <button
                   onClick={handleCreateCheckpoint}
-                  className="text-[10px] font-semibold px-2 py-[3px] text-[#171821] bg-accent"
+                  className="text-[10px] font-semibold px-2 py-[3px] text-bg-solid bg-accent"
                 >
                   {m.history_save()}
                 </button>
@@ -245,7 +245,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
             ) : (
               <button
                 onClick={() => setShowCheckpointInput(true)}
-                className="text-[10px] font-semibold px-[10px] py-[3px] text-[#171821] bg-accent"
+                className="text-[10px] font-semibold px-[10px] py-[3px] text-bg-solid bg-accent"
               >
                 {m.history_create_checkpoint()}
               </button>
@@ -266,7 +266,7 @@ export function HistoryPanel({ item }: Props): JSX.Element {
                   key={v.filename}
                   className={
                     'flex items-center gap-2 transition-colors duration-150 hover:bg-white/[0.06]' +
-                    (v.isCheckpoint ? ' bg-[rgba(200,169,110,0.06)]' : '')
+                    (v.isCheckpoint ? ' bg-[color:color-mix(in_srgb,var(--accent)_6%,transparent)]' : '')
                   }
                   style={{
                     padding: '7px 8px',

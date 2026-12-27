@@ -14,6 +14,22 @@ import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } fro
 
 type EnhancerKey = keyof Settings['enhancers']
 
+interface ToggleRow {
+  key: 'fuzzyStats' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader'
+  name: MessageKey
+  desc: MessageKey
+}
+
+const SEARCH_ROWS: readonly ToggleRow[] = [
+  { key: 'fuzzyStats', name: 'settings_fuzzyStats', desc: 'settings_fuzzyStats_desc' },
+  { key: 'wheelNumbers', name: 'settings_wheelNumbers', desc: 'settings_wheelNumbers_desc' },
+  { key: 'scrubNumbers', name: 'settings_scrubNumbers', desc: 'settings_scrubNumbers_desc' },
+]
+
+const PAGE_ROWS: readonly ToggleRow[] = [
+  { key: 'compactHeader', name: 'settings_compactHeader', desc: 'settings_compactHeader_desc' },
+]
+
 const ENHANCER_ROWS: ReadonlyArray<{ key: EnhancerKey; name: MessageKey; desc: MessageKey }> = [
   { key: 'equivalentPricing', name: 'feature_equivalent_pricing', desc: 'settings_equivalentPricing_desc' },
   { key: 'highlightStats', name: 'feature_highlight_stats', desc: 'settings_highlightStats_desc' },
@@ -21,6 +37,7 @@ const ENHANCER_ROWS: ReadonlyArray<{ key: EnhancerKey; name: MessageKey; desc: M
   { key: 'maxSockets', name: 'feature_max_sockets', desc: 'settings_maxSockets_desc' },
   { key: 'pinnable', name: 'feature_pinnable', desc: 'settings_pinnable_desc' },
   { key: 'tierBadges', name: 'feature_tier_badges', desc: 'settings_tierBadges_desc' },
+  { key: 'oneLine', name: 'feature_one_line', desc: 'settings_oneLine_desc' },
 ]
 
 const THEME_NAMES: Record<ThemeChoice, MessageKey> = {
@@ -53,6 +70,17 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
 
   const setEnhancer = (key: EnhancerKey, value: boolean) =>
     attempt(() => env.settings.getState().update({ enhancers: { [key]: value } }))
+  const toggle = (r: ToggleRow) => (
+    <SettingToggleBox
+      key={r.key}
+      inlineLabel
+      label={t(r.name)}
+      hint={t(r.desc)}
+      checked={settings[r.key]}
+      disabled={!status.writable}
+      onChange={(v) => attempt(() => env.settings.getState().update({ [r.key]: v }))}
+    />
+  )
   const hasBookmarks = data.folders.length > 0
 
   return (
@@ -73,16 +101,9 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         ))}
       </Section>
 
-      <Section title={t('settings_search_title')}>
-        <SettingToggleBox
-          inlineLabel
-          label={t('settings_fuzzyStats')}
-          hint={t('settings_fuzzyStats_desc')}
-          checked={settings.fuzzyStats}
-          disabled={!status.writable}
-          onChange={(v) => attempt(() => env.settings.getState().update({ fuzzyStats: v }))}
-        />
-      </Section>
+      <Section title={t('settings_search_title')}>{SEARCH_ROWS.map(toggle)}</Section>
+
+      <Section title={t('settings_page_title')}>{PAGE_ROWS.map(toggle)}</Section>
 
       <Section title={t('settings_theme_title')}>
         <ThemePresetGrid

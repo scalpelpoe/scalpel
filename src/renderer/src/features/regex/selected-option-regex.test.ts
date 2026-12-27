@@ -4,7 +4,7 @@ import { TABLET_MODS } from '@shared/data/regex/tablet-mods'
 import { WAYSTONE_MODS } from '@shared/data/regex/waystone-mods'
 import { selectedOptionRegex as upstream } from './__fixtures__/poe2re/SelectedOptionRegex'
 import { generateBoundedValueRegex } from './number-regex-current'
-import { buildRangeHints, selectedOptionRegex } from './selected-option-regex'
+import { buildRangeHints, selectedOptionRegex, selectedTradeMods } from './selected-option-regex'
 
 const bounded = (min: string, max: string): string => generateBoundedValueRegex(min, max, false)
 const ALL = [...WAYSTONE_MODS, ...TABLET_MODS, ...RELIC_MODS]
@@ -69,5 +69,27 @@ describe('buildRangeHints', () => {
       { id: 4, regex: 'fee', text: 'Cursed with Enfeeble', ranges: [] },
     ])
     expect([...hints]).toEqual([[3, '3-10']])
+  })
+})
+
+describe('selectedTradeMods', () => {
+  it('pairs each selected mod with its own value, only where a slider is shown', () => {
+    const mods = [
+      { id: 10, text: 'Monsters have #% increased Effectiveness' },
+      { id: 20, text: 'Map contains an additional Abyss' },
+      { id: 30, text: '#% increased Gold found in Map' },
+      { id: 40, text: '#% increased Pack Size in Map' },
+    ]
+    const hints = new Map([
+      [10, '10-15'],
+      [30, '25-35'],
+      [40, '5-7'],
+    ])
+    const values = { 10: 15, 20: 3, 30: 30 }
+    expect(selectedTradeMods(mods, new Set([10, 20, 40]), values, hints)).toEqual([
+      { text: 'Monsters have #% increased Effectiveness', min: 15 },
+      { text: 'Map contains an additional Abyss' },
+      { text: '#% increased Pack Size in Map' },
+    ])
   })
 })

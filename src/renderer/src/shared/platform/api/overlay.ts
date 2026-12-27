@@ -6,7 +6,7 @@
  * screens.
  */
 
-import type { OverlayData, Zone } from '@shared/contracts/items'
+import type { ItemView, OverlayData, Zone } from '@shared/contracts/items'
 
 export function closeOverlay(): void {
   window.api.closeOverlay()
@@ -69,7 +69,7 @@ export function saveOverlayState(state: Record<string, unknown>): void {
 
 // ── Events ────────────────────────────────────────────────────────────────────
 
-export function onOverlayData(cb: (data: OverlayData) => void): () => void {
+export function onOverlayData(cb: (data: OverlayData, view?: ItemView) => void): () => void {
   return window.api.onOverlayData(cb)
 }
 

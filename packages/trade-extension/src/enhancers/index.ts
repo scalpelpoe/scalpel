@@ -4,6 +4,7 @@ import type { PersistedStore } from '../storage/persist'
 import { createEquivalentPricing } from './equivalent-pricing'
 import { createHighlightStats } from './highlight-stats'
 import { maxSockets } from './max-sockets'
+import { createOneLine } from './one-line'
 import { createPinnable } from './pinnable'
 import { createRegroupSimilars } from './regroup-similars'
 import { createTierBadges } from './tier-badges'
@@ -22,5 +23,7 @@ export function createAllEnhancers({ pins }: EnhancerDeps): Enhancer[] {
     maxSockets,
     createPinnable(pins),
     createTierBadges(),
+    // Last, so its arrow ends the line.
+    createOneLine(),
   ]
 }

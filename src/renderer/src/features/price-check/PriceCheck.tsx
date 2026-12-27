@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, Fragment } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, Fragment, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import type { PriceCheckProps, StatFilter, Listing, BulkListing } from './types'
 import { searchSignature } from './search-signature'
@@ -18,17 +18,11 @@ import { ItemHeader } from './ItemHeader'
 import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
-import { ExactChip, ItemFilterChips, StatRangeButtons } from './FilterControls'
-import { isItemChip } from './stat-ranges'
+import { CategoryBar, type DockCategory, returnToFirstResult } from './CategoryBar'
+import { ExactChip, ItemFilterChips, StatRangeButtons, isItemChipActive } from './FilterControls'
+import { isItemChip, loosenStatRange } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
-import {
-  LABELED_LIST_STYLE,
-  SectionLabel,
-  type StatSection,
-  groupBySection,
-  statSection,
-  uncheckSection,
-} from './StatSections'
+import { SectionLabel, type StatSection, groupBySection, statSection, uncheckSection } from './StatSections'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
 import { buildModSearch, type ModSearch } from '../../shared/trade-results/listing-mods'
 import { BulkListings } from './BulkListings'
@@ -48,7 +42,7 @@ import {
 } from './base-mode'
 import { applyLearnedDecisions } from './learned-decisions'
 import { pickMercenarySupportsToEnable } from './mercenary-tighten'
-import { toggleFilterAt } from './toggle-filter'
+import { editBoundAt, toggleFilterAt } from './toggle-filter'
 import { shouldAutoBulkSearch, shouldShowExchangePanel } from './exchange-view'
 import { BuyoutCurrencyChip } from './BuyoutCurrencyChip'
 import type { ListedTime, PriceOption, ResultsView, StatusOption } from './search-settings'
@@ -70,12 +64,20 @@ import {
   applyMemory,
   forgetItem,
   itemMemoryKey,
+  recallCategoryCurrency,
   recallItem,
+  rememberCategoryCurrency,
   rememberSession,
+  remembersCategoryCurrency,
   snapshotSession,
   type SessionSettings,
 } from './filter-memory'
 import { buildHandoff } from './trade-handoff'
+import { TimeoutSearchLabel } from './TimeoutSearchLabel'
+import { NoListings } from './NoListings'
+
+/** How long the pointer rests on Search before a hover search. Passing over it on the way to the listings is quicker. */
+const HOVER_SEARCH_DELAY_MS = 180
 
 export function PriceCheck({
   item,
@@ -136,6 +138,16 @@ export function PriceCheck({
       unsubPenalty()
     }
   }, [])
+
+  // Whether that penalty is still running. The trade site refuses every search until it ends.
+  const [timedOut, setTimedOut] = useState(false)
+  useEffect(() => {
+    const wait = penaltyUntil == null ? 0 : penaltyUntil - Date.now()
+    setTimedOut(wait > 0)
+    if (wait <= 0) return
+    const id = setTimeout(() => setTimedOut(false), wait)
+    return () => clearTimeout(id)
+  }, [penaltyUntil])
 
   const [filters, setFilters] = useState<StatFilter[]>(initialFilters)
   // Right-click learned-preference menu on a stat row: viewport coords + the
@@ -257,8 +269,26 @@ export function PriceCheck({
   const [showSettings, setShowSettings] = useState(false)
   const [listedTime, setListedTime] = useState<ListedTime>('')
   const [priceOption, setPriceOption] = useState<PriceOption>(() => defaultPriceOption(poeVersion))
+  // Settings/cross-currency baseline: keeps non-common Settings defaults (e.g. mirror) in the chip cycle
+  // and lets cycling back to the Settings default clear the per-category override.
+  const defaultPriceOptionRef = useRef<PriceOption>(defaultPriceOption(poeVersion))
   const [statusOption, setStatusOption] = useState<StatusOption>('securable')
   const [resultsView, setResultsView] = useState<ResultsView>('default')
+
+  const usesCategoryCurrency = remembersCategoryCurrency(item.itemClass)
+
+  const handlePriceOptionChange = (next: PriceOption): void => {
+    setPriceOption(next)
+    // Wait for settings to load so defaultPriceOptionRef is settled.
+    if (usesCategoryCurrency && defaultsApplied.current) {
+      rememberCategoryCurrency(
+        localStorage,
+        poeVersion,
+        item.itemClass,
+        next === defaultPriceOptionRef.current ? null : next,
+      )
+    }
+  }
 
   const includeImplicits = shouldIncludeImplicitsInBase(item.rarity, item.corrupted, item.vestigial)
   const applyBaseMode = (): void => {
@@ -357,20 +387,20 @@ export function PriceCheck({
       // is meaningless. Override to the OTHER primary currency so the user
       // sees a real exchange rate (PoE1: chaos<->divine, PoE2: exalted<->divine).
       const crossCurrency = primaryCurrencySwap(item.name, poeVersion)
-      const defaults: SessionSettings = { listedTime, priceOption, statusOption }
-      if (crossCurrency) defaults.priceOption = crossCurrency
-      // normalize: the two games' currency lists barely overlap, so a value
-      // carried over from the other game (or a retired catalog entry) has to
-      // fall back rather than silently ship a dead option id to the API.
-      else if (s.activeProfile?.tradePriceOption)
-        defaults.priceOption = normalizePriceOption(s.activeProfile.tradePriceOption, poeVersion)
+      const settingsPrice = crossCurrency ?? normalizePriceOption(s.activeProfile?.tradePriceOption, poeVersion)
+      defaultPriceOptionRef.current = settingsPrice
+      const defaults: SessionSettings = { listedTime, priceOption: settingsPrice, statusOption }
       if (s.tradeStatus) defaults.statusOption = s.tradeStatus as StatusOption
       if (s.tradeDefaultListedTime !== undefined) defaults.listedTime = s.tradeDefaultListedTime as ListedTime
       defaultSettingsRef.current = defaults
       // Re-checking an item the user already adjusted reopens where they left it.
       const memory = recallItem(localStorage, poeVersion, memoryKey)
       const opening = memory?.settings ?? defaults
-      setPriceOption(opening.priceOption)
+      setPriceOption(
+        usesCategoryCurrency
+          ? (recallCategoryCurrency(localStorage, poeVersion, item.itemClass) ?? settingsPrice)
+          : opening.priceOption,
+      )
       setStatusOption(opening.statusOption)
       setListedTime(opening.listedTime)
       if (memory?.selectedUnique && unidCandidates?.some((c) => c.name === memory.selectedUnique)) {
@@ -428,9 +458,10 @@ export function PriceCheck({
   // so an app quit mid-check still keeps it). Back at the defaults = forget.
   useEffect(() => {
     if (!defaultsApplied.current || !defaultFiltersRef.current || !defaultSettingsRef.current) return
+    const sessionPriceOption = usesCategoryCurrency ? defaultSettingsRef.current.priceOption : priceOption
     const snap = snapshotSession(
       filters,
-      { listedTime, priceOption, statusOption },
+      { listedTime, priceOption: sessionPriceOption, statusOption },
       selectedUnique,
       defaultFiltersRef.current,
       defaultSettingsRef.current,
@@ -438,7 +469,7 @@ export function PriceCheck({
     )
     if (snap) rememberSession(localStorage, poeVersion, memoryKey, snap)
     else forgetItem(localStorage, poeVersion, memoryKey)
-  }, [filters, listedTime, priceOption, statusOption, selectedUnique, memoryKey, poeVersion])
+  }, [filters, listedTime, priceOption, statusOption, selectedUnique, memoryKey, poeVersion, usesCategoryCurrency])
 
   // Filters or search settings differ from what Scalpel would open with. The
   // picked unid candidate is not part of this: Reset keeps it.
@@ -448,7 +479,11 @@ export function PriceCheck({
     defaultSettingsRef.current !== null &&
     snapshotSession(
       filters,
-      { listedTime, priceOption, statusOption },
+      {
+        listedTime,
+        priceOption: usesCategoryCurrency ? defaultSettingsRef.current.priceOption : priceOption,
+        statusOption,
+      },
       null,
       defaultFiltersRef.current,
       defaultSettingsRef.current,
@@ -482,35 +517,41 @@ export function PriceCheck({
     // Bring back rows a search or "hide unused" folded away while they were unticked.
     setCollapsedVisibleIndices((prev) => prev && new Set([...prev, ...rowsAboveFold(df)]))
     setListedTime(ds.listedTime)
-    setPriceOption(ds.priceOption)
+    if (!usesCategoryCurrency) setPriceOption(ds.priceOption)
     setStatusOption(ds.statusOption)
     setRestored(false)
   }
   // The Currency Exchange dashboard is up and has taken over the results area.
   const showExchangePanel = shouldShowExchangePanel({ isBulk, details: exchange })
 
-  // Retire the previous query before requesting a new one. A failure must not
-  // bring back its listings, trade handoff or a late page of prefetched results.
+  // Retire the previous query before requesting a new one, so its trade handoff and any
+  // late page of prefetched results are gone. Its listings stay on screen, marked as old,
+  // until the new ones land or the search fails.
   const beginSearch = (): void => {
     queryIdRef.current = null
     searchedWithRef.current = null
     autoPrefetchedFor.current = null
     setQueryId(null)
     setRemainingIds([])
-    setListings([])
-    setBulkListings([])
-    setTotal(null)
-    setExpandedListing(null)
     setLoginRequiredPseudoIds([])
     setLoginRequiredMercenaryIds([])
     setSearching(true)
     setError(null)
-    setPenaltyUntil(null)
+    // Keep a countdown that is still running, whatever started this search.
+    setPenaltyUntil((until) => (until != null && until > Date.now() ? until : null))
     setSearched(true)
+  }
+
+  const dropResults = (): void => {
+    setListings([])
+    setBulkListings([])
+    setTotal(null)
+    setExpandedListing(null)
   }
 
   const doBulkSearch = async (): Promise<void> => {
     beginSearch()
+    dropResults()
     try {
       // PriceInfo.chaosValue keeps its PoE1 name but semantically means
       // "baseline currency count" -- chaos in PoE1, exalted in PoE2 -- so the
@@ -534,9 +575,15 @@ export function PriceCheck({
 
   // `overrideFilters` is the tightening pass re-searching with rows it has just
   // switched on: setFilters won't have landed by the time we need them, so the
-  // array travels by argument rather than through state.
-  const doSearch = async (overrideFilters?: StatFilter[]): Promise<void> => {
-    const active = overrideFilters ?? filters
+  // array travels by argument rather than through state. `changes` is the same for
+  // the suggestions under an empty result, which start a normal new search. `keepRows`
+  // leaves unticked rows where they are: a hover search must not move what is under the pointer.
+  const doSearch = async (
+    overrideFilters?: StatFilter[],
+    changes: { filters?: StatFilter[]; statusOption?: StatusOption; keepRows?: boolean } = {},
+  ): Promise<void> => {
+    const active = overrideFilters ?? changes.filters ?? filters
+    const status = changes.statusOption ?? statusOption
     // The tightening pass follows a search that just succeeded. Keep those results until
     // it lands, so a failure (a rate limit, usually) leaves them on screen.
     if (overrideFilters) setSearching(true)
@@ -545,12 +592,12 @@ export function PriceCheck({
     // re-collapse on subsequent manual searches. If "don't auto-search initially" is also on, there
     // is no auto-search -- the user is actively unchecking from the start, so skip even the
     // first manual search.
-    const skipCollapse = keepUncheckedVisible.current && (searched || neverAutoSearch.current)
+    const skipCollapse = changes.keepRows || (keepUncheckedVisible.current && (searched || neverAutoSearch.current))
     if (!skipCollapse) {
       setFiltersCollapsed(true)
       setCollapsedVisibleIndices(rowsAboveFold(active))
     }
-    lastSearchedSig.current = searchSignature(active, { listedTime, priceOption, statusOption })
+    lastSearchedSig.current = searchSignature(active, { listedTime, priceOption, statusOption: status })
     try {
       const result = await window.api.tradeSearch(
         {
@@ -566,9 +613,10 @@ export function PriceCheck({
           vaalGem: item.vaalGem,
         },
         active,
-        { listedTime, priceOption, statusOption },
+        { listedTime, priceOption, statusOption: status },
       )
       setListings(result.listings)
+      if (!overrideFilters) setExpandedListing(null)
       setModSearch(buildModSearch(active, result.loginRequiredPseudoIds))
       setTotal(result.total)
       setQueryId(result.queryId)
@@ -606,14 +654,46 @@ export function PriceCheck({
           // `enabled`, so the indices still line up. If they did click, the query
           // we are about to send no longer matches state and the panel says so.
           setFilters((prev) => prev.map((f, i) => (picks.includes(i) ? { ...f, enabled: true } : f)))
-          await doSearch(tightened)
+          await doSearch(tightened, changes)
         }
       }
     } catch (e) {
+      if (!overrideFilters) dropResults()
       setError(stripIpcErrorWrapper(e instanceof Error ? e.message : m.price_check_search_failed()))
     }
     setSearching(false)
   }
+
+  // Read when the wait is over, so it searches with the filters as they are then.
+  const hoverSearch = useRef(() => {})
+  hoverSearch.current = () => {
+    if (searchOnHover && searchDirty && !timedOut) void doSearch(undefined, { keepRows: true })
+  }
+  const hoverTimer = useRef<ReturnType<typeof setTimeout>>()
+  // Search stays put while the listings scroll, so scrolling can bring it under a pointer that
+  // never moved. That is not hovering: wait for the pointer itself to move.
+  const pointer = useRef<{ x: number; y: number } | null>(null)
+  const pointerMoved = (e: MouseEvent): boolean => pointer.current?.x !== e.clientX || pointer.current.y !== e.clientY
+  const scrolledUnder = useRef(false)
+  const startHoverSearch = (): void => {
+    clearTimeout(hoverTimer.current)
+    hoverTimer.current = setTimeout(() => hoverSearch.current(), HOVER_SEARCH_DELAY_MS)
+  }
+  const cancelHoverSearch = (): void => {
+    clearTimeout(hoverTimer.current)
+    scrolledUnder.current = false
+  }
+  useEffect(() => cancelHoverSearch, [])
+
+  // New results start at the first listing. The filters stay as they were, open or collapsed.
+  const workspace = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const list = workspace.current?.querySelector('[data-dock-list]')
+    if (queryId && list) returnToFirstResult(list)
+  }, [queryId])
+  const searchLocked = searching || timedOut
+  // Gold only when there is something to search for: the first search, a change, or a failed one to retry.
+  const searchCalls = !searchLocked && (!searched || searchDirty || error != null)
 
   const loadMore = async (): Promise<void> => {
     if (!queryId || remainingIds.length === 0 || loadingMore) return
@@ -658,17 +738,38 @@ export function PriceCheck({
   }
 
   const updateFilterMin = (idx: number, val: string): void => {
-    setFilters((prev) => prev.map((f, i) => (i === idx ? { ...f, min: val === '' ? null : parseFloat(val) } : f)))
+    setFilters((prev) => editBoundAt(prev, idx, 'min', val === '' ? null : parseFloat(val)))
   }
 
   const updateFilterMax = (idx: number, val: string): void => {
-    setFilters((prev) => prev.map((f, i) => (i === idx ? { ...f, max: val === '' ? null : parseFloat(val) } : f)))
+    setFilters((prev) => editBoundAt(prev, idx, 'max', val === '' ? null : parseFloat(val)))
   }
+
+  const loosen = (percent: number): StatFilter[] => filters.map((f) => loosenStatRange(f, percent))
+
+  // The seller type an empty search left out. Both and Any already include it.
+  const widenSellers =
+    statusOption === 'securable' || statusOption === 'online'
+      ? {
+          label:
+            statusOption === 'securable' ? m.price_check_suggest_in_person() : m.price_check_suggest_instant_buyout(),
+          onClick: () => {
+            setStatusOption('available')
+            void doSearch(undefined, { statusOption: 'available' })
+          },
+        }
+      : undefined
 
   const allIcons = iconMap as Record<string, string>
 
   return (
-    <div className="price-workspace flex flex-col flex-1 min-h-0 bg-bg">
+    <div
+      ref={workspace}
+      onMouseMove={(e) => {
+        pointer.current = { x: e.clientX, y: e.clientY }
+      }}
+      className="price-workspace flex flex-col flex-1 min-h-0 bg-bg"
+    >
       {/* Item header */}
       <ItemHeader
         heroIcon={heroIcon}
@@ -691,7 +792,12 @@ export function PriceCheck({
         onOpenNinja={onOpenNinja}
       />
 
-      <div className="flex-1 overflow-y-auto px-[14px] py-[10px] flex flex-col gap-[10px]">
+      {/* The empty first item gives the top its gap. As padding, it would also hold the pinned rows
+          that far from the edge. */}
+      <div
+        data-dock-list
+        className="price-list flex-1 overflow-y-auto px-[14px] pb-[10px] flex flex-col gap-[10px] before:content-[''] before:shrink-0"
+      >
         {/* Unidentified unique: show candidate selection */}
         {unidCandidates && (
           <div
@@ -865,8 +971,8 @@ export function PriceCheck({
               <BuyoutCurrencyChip
                 version={poeVersion}
                 value={priceOption}
-                defaultValue={defaultSettingsRef.current?.priceOption ?? priceOption}
-                onChange={setPriceOption}
+                defaultValue={defaultPriceOptionRef.current}
+                onChange={handlePriceOptionChange}
               />
               <FilterChip
                 compact
@@ -892,7 +998,6 @@ export function PriceCheck({
         {!isBulk &&
           (() => {
             const statFilters = filters.map((f, i) => ({ f, i })).filter(({ f }) => !isItemChip(f))
-            if (statFilters.length === 0) return null
 
             // When collapsed, show filters that were enabled at time of search (snapshot)
             // Toggling a filter after search doesn't move it -- it stays in place
@@ -904,120 +1009,139 @@ export function PriceCheck({
             const hiddenCount = filtersCollapsed
               ? statFilters.length - visibleStats.length
               : statFilters.filter(({ f }) => !f.enabled).length
-            const activeSections = new Set<StatSection>()
-            if (showSearchLabels) {
-              for (const { f } of statFilters) {
-                if (f.enabled) activeSections.add(statSection(f.type))
-              }
+
+            const activeCounts = new Map<StatSection, number>()
+            // Sections in the order they appear, then any whose rows are all hidden.
+            for (const { f } of visibleStats) activeCounts.set(statSection(f.type), 0)
+            for (const { f } of statFilters) {
+              const section = statSection(f.type)
+              if (f.enabled) activeCounts.set(section, (activeCounts.get(section) ?? 0) + 1)
             }
+            const itemCount = filters.filter((f) => isItemChip(f) && isItemChipActive(f)).length
+            const categories: DockCategory[] = [
+              ...(itemCount > 0 ? [{ key: 'item' as const, count: itemCount }] : []),
+              ...[...activeCounts].filter(([, count]) => count > 0).map(([key, count]) => ({ key, count })),
+            ]
+            const sectionHeading = (section: StatSection, rowIdx: number): JSX.Element => (
+              <SectionLabel
+                section={section}
+                rowIdx={rowIdx}
+                count={activeCounts.get(section) ?? 0}
+                onClear={() => setFilters((prev) => uncheckSection(prev, section))}
+              />
+            )
+            const firstSection = visibleStats.length > 0 ? statSection(visibleStats[0].f.type) : null
+            const marked = new Set<StatSection>()
 
             return (
-              <div
-                className={`flex flex-col rounded-none mx-[-14px] p-0 ${showSearchLabels ? '' : 'bg-black/20'}`}
-                style={showSearchLabels ? LABELED_LIST_STYLE : undefined}
-              >
-                {/* Visible filters */}
-                {visibleStats.map(({ f, i }, rowIdx) => {
-                  const section = statSection(f.type)
-                  const startsSection = rowIdx === 0 || section !== statSection(visibleStats[rowIdx - 1].f.type)
-                  return (
-                    <Fragment key={i}>
-                      {showSearchLabels && startsSection && (
-                        <SectionLabel
-                          section={section}
-                          rowIdx={rowIdx}
-                          active={activeSections.has(section)}
-                          onClear={() => setFilters((prev) => uncheckSection(prev, section))}
-                        />
-                      )}
-                      <StatFilterRow
-                        fadeUnchecked={!noFadeUnchecked}
-                        f={f}
-                        i={i}
-                        rowIdx={rowIdx}
-                        toggleFilter={toggleFilter}
-                        updateFilterMin={updateFilterMin}
-                        updateFilterMax={updateFilterMax}
-                        itemRarity={item.rarity}
-                        onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
-                      />
-                      {/* This pseudo needs a Weighted Sum search, which the trade API
+              <>
+                <CategoryBar
+                  categories={categories}
+                  heading={showSearchLabels && firstSection ? sectionHeading(firstSection, 0) : undefined}
+                />
+                {statFilters.length > 0 && (
+                  <div className="flex flex-col rounded-none mx-[-14px] p-0 bg-black/20">
+                    {/* Visible filters */}
+                    {visibleStats.map(({ f, i }, rowIdx) => {
+                      const section = statSection(f.type)
+                      const startsSection = rowIdx === 0 || section !== statSection(visibleStats[rowIdx - 1].f.type)
+                      const startsUnlabeled = !showSearchLabels && !marked.has(section)
+                      marked.add(section)
+                      return (
+                        <Fragment key={i}>
+                          {/* The first heading is in the bar above. */}
+                          {showSearchLabels && startsSection && rowIdx > 0 && sectionHeading(section, rowIdx)}
+                          {startsUnlabeled && <div data-dock={section} />}
+                          <StatFilterRow
+                            fadeUnchecked={!noFadeUnchecked}
+                            f={f}
+                            i={i}
+                            rowIdx={rowIdx}
+                            toggleFilter={toggleFilter}
+                            updateFilterMin={updateFilterMin}
+                            updateFilterMax={updateFilterMax}
+                            itemRarity={item.rarity}
+                            onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
+                          />
+                          {/* This pseudo needs a Weighted Sum search, which the trade API
                         only allows for logged-in users; it was dropped this search. */}
-                      {loginRequiredPseudoIds.includes(f.id) && (
-                        <div
-                          className="px-3 pt-2 pb-2"
-                          // Match the StatFilterRow alternating background (same rowIdx)
-                          // so the tip reads as part of its pseudo's row, not a gap.
-                          style={{ background: zebraRowBg(rowIdx) }}
-                        >
-                          <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
-                            <span
-                              className="font-bold underline cursor-pointer"
-                              onClick={() => {
-                                login().then(() => doSearch())
-                              }}
+                          {loginRequiredPseudoIds.includes(f.id) && (
+                            <div
+                              className="px-3 pt-2 pb-2"
+                              // Match the StatFilterRow alternating background (same rowIdx)
+                              // so the tip reads as part of its pseudo's row, not a gap.
+                              style={{ background: zebraRowBg(rowIdx) }}
                             >
-                              {m.price_check_login()}
-                            </span>{' '}
-                            {m.price_check_pseudo_login_suffix()}
-                          </DismissibleTip>
-                        </div>
-                      )}
-                      {/* This support searched item-wide instead of on its own skill:
+                              <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
+                                <span
+                                  className="font-bold underline cursor-pointer"
+                                  onClick={() => {
+                                    login().then(() => doSearch())
+                                  }}
+                                >
+                                  {m.price_check_login()}
+                                </span>{' '}
+                                {m.price_check_pseudo_login_suffix()}
+                              </DismissibleTip>
+                            </div>
+                          )}
+                          {/* This support searched item-wide instead of on its own skill:
                         the scoped form is a `mercenary` stat group, and anonymous
                         queries only fit one. Shown once, on the first such row. */}
-                      {loginRequiredMercenaryIds[0] === f.id && (
-                        <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
-                          <DismissibleTip id="mercenary-support-login" dismissible={false}>
-                            {m.price_check_mercenary_login_prefix()}{' '}
-                            <span
-                              className="font-bold underline cursor-pointer"
-                              onClick={() => {
-                                login().then(() => doSearch())
-                              }}
-                            >
-                              {m.price_check_login_dot()}
-                            </span>
-                          </DismissibleTip>
-                        </div>
-                      )}
-                    </Fragment>
-                  )
-                })}
+                          {loginRequiredMercenaryIds[0] === f.id && (
+                            <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
+                              <DismissibleTip id="mercenary-support-login" dismissible={false}>
+                                {m.price_check_mercenary_login_prefix()}{' '}
+                                <span
+                                  className="font-bold underline cursor-pointer"
+                                  onClick={() => {
+                                    login().then(() => doSearch())
+                                  }}
+                                >
+                                  {m.price_check_login_dot()}
+                                </span>
+                              </DismissibleTip>
+                            </div>
+                          )}
+                        </Fragment>
+                      )
+                    })}
 
-                {/* Footer: collapse toggle on the left, range steps on the right */}
-                <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
-                  {searched && hiddenCount > 0 && (
-                    <button
-                      type="button"
-                      aria-expanded={!filtersCollapsed}
-                      onClick={() => {
-                        if (filtersCollapsed) {
-                          setFiltersCollapsed(false)
-                          setCollapsedVisibleIndices(null)
-                        } else {
-                          setFiltersCollapsed(true)
-                          const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
-                          setCollapsedVisibleIndices(visible)
-                        }
-                      }}
-                      className="flex flex-1 items-center gap-[6px] p-0 py-[6px] text-left text-[12px] text-text bg-transparent"
-                    >
-                      <span aria-hidden="true" className="text-[10px]">
-                        {filtersCollapsed ? '▶' : '▲'}
-                      </span>
-                      <span>
-                        {!filtersCollapsed
-                          ? m.price_check_hide_unused_filters()
-                          : hiddenCount === 1
-                            ? m.price_check_more_filters_one({ count: hiddenCount })
-                            : m.price_check_more_filters_many({ count: hiddenCount })}
-                      </span>
-                    </button>
-                  )}
-                  {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
-                </div>
-              </div>
+                    {/* Footer: collapse toggle on the left, range steps on the right */}
+                    <div className="flex items-center gap-2 px-3 min-h-7 empty:hidden">
+                      {searched && hiddenCount > 0 && (
+                        <button
+                          type="button"
+                          aria-expanded={!filtersCollapsed}
+                          onClick={() => {
+                            if (filtersCollapsed) {
+                              setFiltersCollapsed(false)
+                              setCollapsedVisibleIndices(null)
+                            } else {
+                              setFiltersCollapsed(true)
+                              const visible = new Set(filters.map((f, i) => (f.enabled ? i : -1)).filter((i) => i >= 0))
+                              setCollapsedVisibleIndices(visible)
+                            }
+                          }}
+                          className="flex flex-1 items-center gap-[6px] p-0 py-[6px] text-left text-[12px] text-text bg-transparent"
+                        >
+                          <span aria-hidden="true" className="text-[10px]">
+                            {filtersCollapsed ? '▶' : '▲'}
+                          </span>
+                          <span>
+                            {!filtersCollapsed
+                              ? m.price_check_hide_unused_filters()
+                              : hiddenCount === 1
+                                ? m.price_check_more_filters_one({ count: hiddenCount })
+                                : m.price_check_more_filters_many({ count: hiddenCount })}
+                          </span>
+                        </button>
+                      )}
+                      {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
+                    </div>
+                  </div>
+                )}
+              </>
             )
           })()}
 
@@ -1028,7 +1152,7 @@ export function PriceCheck({
             <SearchSettingDropdown
               value={priceOption}
               options={getPriceOptions(poeVersion)}
-              onChange={setPriceOption}
+              onChange={handlePriceOptionChange}
             />
             <SearchSettingDropdown value={statusOption} options={getStatusOptions()} onChange={setStatusOption} />
           </div>
@@ -1039,26 +1163,50 @@ export function PriceCheck({
             the listings it belongs with. An empty row would still count as a
             flex child of the parent's gap-[10px] stack and leave dead space. */}
         {!showExchangePanel && (
-          <div className="flex flex-wrap gap-[6px]">
+          <div
+            data-dock-search
+            className={`flex flex-wrap gap-[6px] ${
+              isBulk
+                ? ''
+                : 'price-pinned sticky top-[calc(var(--dock-bar,0px)-1px)] z-20 mx-[-14px] px-[14px] -my-[6px] py-[6px] data-[stuck]:bg-bg-solid'
+            }`}
+          >
             <button
-              onClick={() => (isBulk ? doBulkSearch() : doSearch())}
-              onMouseEnter={() => {
-                if (searchOnHover && searchDirty) void doSearch()
+              onClick={() => {
+                cancelHoverSearch()
+                void (isBulk ? doBulkSearch() : doSearch())
               }}
-              disabled={searching}
+              onMouseEnter={(e) => {
+                cancelHoverSearch()
+                // Entering comes before the move that caused it, so the same spot means no move.
+                if (pointerMoved(e)) startHoverSearch()
+                else scrolledUnder.current = true
+              }}
+              onMouseMove={(e) => {
+                if (!scrolledUnder.current || !pointerMoved(e)) return
+                scrolledUnder.current = false
+                startHoverSearch()
+              }}
+              onMouseLeave={cancelHoverSearch}
+              disabled={searchLocked}
               className="flex-1 px-4 py-2 text-xs font-semibold border-none rounded"
               style={{
-                background: searching ? 'rgba(255,255,255,0.1)' : 'var(--accent)',
-                color: searching ? 'var(--text-dim)' : '#171821',
-                cursor: searching ? 'default' : 'pointer',
-                boxShadow: searchDirty ? '0 0 4px 0 var(--accent)' : undefined,
+                background: searchCalls ? 'var(--accent)' : 'rgba(255,255,255,0.1)',
+                color: searchCalls ? 'var(--bg-solid)' : searchLocked ? 'var(--text-dim)' : 'var(--text)',
+                cursor: searchLocked ? 'default' : 'pointer',
               }}
             >
-              {searching
-                ? m.price_check_searching()
-                : searched
-                  ? m.price_check_search_again()
-                  : m.price_check_search_trade()}
+              {searching ? (
+                m.price_check_searching()
+              ) : timedOut && penaltyUntil != null ? (
+                <TimeoutSearchLabel until={penaltyUntil} />
+              ) : searchDirty ? (
+                m.price_check_search_changes()
+              ) : searched ? (
+                m.price_check_search_again()
+              ) : (
+                m.price_check_search_trade()
+              )}
             </button>
             {searched && !searching && queryId !== null && (
               <button
@@ -1120,7 +1268,12 @@ export function PriceCheck({
             key={penaltyUntil}
             until={penaltyUntil}
             showLogin={auth?.loggedIn === false}
-            onLogin={login}
+            // A logged-in session has its own limits, so let it try right away. Closing the
+            // login window without logging in leaves the countdown running.
+            onLogin={async () => {
+              await login()
+              if ((await window.api.poeCheckAuth()).loggedIn) setPenaltyUntil(null)
+            }}
           />
         ) : (
           error && (
@@ -1132,7 +1285,7 @@ export function PriceCheck({
 
         {/* Searching placeholder rows so the results area isn't empty while the trade
             API is in flight (can take several seconds under rate limit). */}
-        {searching && <ListingRowsSkeleton />}
+        {searching && listings.length === 0 && <ListingRowsSkeleton />}
 
         {/* Bulk Exchange Results. With the dashboard up these are opt-in: the
             search only runs on the first expand. If the expand search failed
@@ -1187,8 +1340,11 @@ export function PriceCheck({
         )}
 
         {/* Regular Trade Results */}
-        {!isBulk && searched && !searching && listings.length > 0 && (
+        {!isBulk && searched && listings.length > 0 && (
           <TradeListings
+            inline
+            stale={searchDirty}
+            loading={searching}
             listings={listings}
             modSearch={modSearch}
             hideBondedMods={hideBondedMods}
@@ -1215,9 +1371,17 @@ export function PriceCheck({
         )}
 
         {!isBulk && searched && !searching && listings.length === 0 && !error && (
-          <div role="status" className="text-[13px] text-text text-center p-2">
-            {m.price_check_no_listings()}
-          </div>
+          <NoListings
+            statCount={searchedWithRef.current?.filters.filter((f) => f.enabled && !isItemChip(f)).length ?? 0}
+            canLoosen={(percent) => loosen(percent).some((f, i) => f !== filters[i])}
+            onLoosen={(percent) => {
+              const loosened = loosen(percent)
+              setFilters(loosened)
+              void doSearch(undefined, { filters: loosened })
+            }}
+            widen={widenSellers}
+            disabled={timedOut}
+          />
         )}
       </div>
       {searched && !searching && <RateLimitBar rateLimitTiers={rateLimitTiers} />}

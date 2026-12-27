@@ -31,9 +31,9 @@ export class PluginErrorBoundary extends Component<Props, State> {
     if (this.state.error) {
       return (
         <div className="flex flex-col items-center justify-center gap-2 p-6 text-center">
-          <div className="text-red-400 font-semibold">Plugin crashed</div>
-          <div className="text-xs text-zinc-400 max-w-xs">{this.state.error.message}</div>
-          <button onClick={this.reload} className="mt-2 px-3 py-1 bg-zinc-700 hover:bg-zinc-600 text-xs rounded">
+          <div className="text-danger font-semibold">Plugin crashed</div>
+          <div className="text-xs text-text-dim max-w-xs">{this.state.error.message}</div>
+          <button onClick={this.reload} className="mt-2 px-3 py-1 bg-white/[0.08] hover:bg-bg-hover text-xs rounded">
             Reload
           </button>
         </div>

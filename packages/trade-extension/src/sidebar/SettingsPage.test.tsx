@@ -100,20 +100,25 @@ describe('SettingsPage enhancer toggles', () => {
   it('gives every toggle a description', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     const switches = screen.getAllByRole('switch')
-    expect(switches).toHaveLength(7)
+    expect(switches).toHaveLength(11)
     for (const s of switches) expect(s.getAttribute('aria-describedby')).toBeTruthy()
   })
 })
 
-describe('SettingsPage search', () => {
-  it('fuzzy stat search starts off, and saves when turned on', async () => {
+describe('SettingsPage options', () => {
+  it.each([
+    ['Always fuzzy stat search', 'fuzzyStats'],
+    ['Scroll to change numbers', 'wheelNumbers'],
+    ['Drag to change numbers', 'scrubNumbers'],
+    ['Compact header', 'compactHeader'],
+  ])('%s starts off, and saves when turned on', async (name, key) => {
     const mem = createMemoryStorage()
     render(<Sidebar env={makeStoryEnv({ page: 'settings', storage: mem })} />)
-    const toggle = screen.getByRole('switch', { name: 'Always fuzzy stat search' })
+    const toggle = screen.getByRole('switch', { name })
     expect(toggle.getAttribute('aria-checked')).toBe('false')
     fireEvent.click(toggle)
     await tick()
-    expect(persisted(mem)).toMatchObject({ fuzzyStats: true })
+    expect(persisted(mem)).toMatchObject({ [key]: true })
   })
 })
 

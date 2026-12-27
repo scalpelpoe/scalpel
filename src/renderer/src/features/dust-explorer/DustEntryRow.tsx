@@ -34,10 +34,7 @@ export function DustEntryRow({
     window.api.lookupBaseType(entry.baseType, classMap[entry.baseType] || '', 'Unique', entry.name)
   }
   const openPriceCheck = (): void => {
-    // Routes through main's runPriceCheck so it fires 'price-check-open', which
-    // arms the priceCheckPending flag in App. That flag then suppresses the
-    // 'item' view-switch in onOverlayData. The actual setView('pricecheck')
-    // happens via onPriceCheckItem -- the IPC just guards against the race.
+    // Routes through main's runPriceCheck, which opens the price checker.
     window.api.sisterOpenPriceCheck({ name: entry.name, baseType: entry.baseType, category: 'unique' })
   }
   return (

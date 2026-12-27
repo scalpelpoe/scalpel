@@ -17,7 +17,7 @@ export function PluginErrorBanner({ broken, onDismiss }: Props): JSX.Element | n
   return (
     <div className="flex flex-col gap-1 px-3 py-2 border-b border-border bg-bg">
       {broken.map((b) => (
-        <div key={b.id} className="flex items-center gap-2 text-xs text-red-400">
+        <div key={b.id} className="flex items-center gap-2 text-xs text-danger">
           <Caution size={14} {...IP} />
           <span className="flex-1 truncate">
             {m.plugin_crashed_prefix()} <strong>{b.id}</strong> {m.plugin_crashed_mid()} {b.message}

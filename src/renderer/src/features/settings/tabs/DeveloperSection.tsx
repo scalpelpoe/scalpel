@@ -70,12 +70,12 @@ export function DeveloperSection({ settings, update, onError }: Props): JSX.Elem
       <div className="flex items-center justify-between">
         <div className="flex flex-col">
           <span className="text-sm">{m.settings_dev_mode()}</span>
-          <span className="text-[10px] text-zinc-500">{m.settings_dev_mode_desc()}</span>
+          <span className="text-[10px] text-text-dim">{m.settings_dev_mode_desc()}</span>
         </div>
         <button
           onClick={() => update('developerMode', !enabled)}
           className={
-            (enabled ? 'bg-accent text-[#171821]' : 'bg-zinc-700 text-zinc-200') +
+            (enabled ? 'bg-accent text-bg-solid' : 'bg-white/[0.08] text-text') +
             ' btn-bounce px-3 py-1 text-xs rounded'
           }
         >
@@ -84,21 +84,21 @@ export function DeveloperSection({ settings, update, onError }: Props): JSX.Elem
       </div>
       {enabled && (
         <div className="flex flex-col gap-2 pt-2 border-t border-border">
-          <div className="text-xs text-zinc-400">{m.settings_dev_load_unpacked_desc()}</div>
+          <div className="text-xs text-text-dim">{m.settings_dev_load_unpacked_desc()}</div>
           <button
             onClick={installPlugin}
-            className="btn-bounce self-start px-3 py-1 text-xs bg-zinc-700 hover:bg-zinc-600 rounded"
+            className="btn-bounce self-start px-3 py-1 text-xs bg-white/[0.08] hover:bg-bg-hover rounded"
           >
             {m.settings_dev_load_unpacked()}
           </button>
           <div className="flex flex-col gap-1 mt-1">
-            <span className="text-xs text-zinc-400">Loaded unpacked plugins</span>
-            <span className="text-[10px] text-zinc-500">
+            <span className="text-xs text-text-dim">Loaded unpacked plugins</span>
+            <span className="text-[10px] text-text-dim">
               Reload re-copies the plugin from the directory you loaded it from and swaps the running code - rebuild,
               reload, no restart. Removing only deletes Scalpel's copy; your source directory is untouched.
             </span>
             {unpacked.length === 0 ? (
-              <span className="text-xs text-zinc-500">None loaded.</span>
+              <span className="text-xs text-text-dim">None loaded.</span>
             ) : (
               <div className="flex flex-col gap-1">
                 {unpacked.map(({ manifest, sourceDir }) => (
@@ -107,18 +107,18 @@ export function DeveloperSection({ settings, update, onError }: Props): JSX.Elem
                     className="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-white/[0.04]"
                   >
                     <span className="flex flex-col min-w-0">
-                      <span className="text-xs text-zinc-200">
-                        {manifest.name} <span className="font-mono text-[10px] text-zinc-500">v{manifest.version}</span>
+                      <span className="text-xs text-text">
+                        {manifest.name} <span className="font-mono text-[10px] text-text-dim">v{manifest.version}</span>
                       </span>
                       {sourceDir && (
-                        <span className="font-mono text-[10px] text-zinc-500 truncate" title={sourceDir}>
+                        <span className="font-mono text-[10px] text-text-dim truncate" title={sourceDir}>
                           {sourceDir}
                         </span>
                       )}
                     </span>
                     <span className="flex items-center gap-1 shrink-0">
                       <button
-                        className="btn-bounce px-2 py-1 text-[11px] bg-zinc-700 hover:bg-zinc-600 rounded disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="btn-bounce px-2 py-1 text-[11px] bg-white/[0.08] hover:bg-bg-hover rounded disabled:opacity-40 disabled:cursor-not-allowed"
                         disabled={!sourceDir}
                         title={
                           sourceDir
@@ -130,7 +130,7 @@ export function DeveloperSection({ settings, update, onError }: Props): JSX.Elem
                         Reload
                       </button>
                       <button
-                        className="btn-bounce px-2 py-1 text-[11px] bg-zinc-700 hover:bg-zinc-600 rounded"
+                        className="btn-bounce px-2 py-1 text-[11px] bg-white/[0.08] hover:bg-bg-hover rounded"
                         onClick={() => void remove(manifest.id, manifest.name)}
                       >
                         Remove
@@ -142,14 +142,14 @@ export function DeveloperSection({ settings, update, onError }: Props): JSX.Elem
             )}
           </div>
           <div className="flex flex-col gap-1 mt-3 pt-3 border-t border-border">
-            <span className="text-xs text-zinc-400">Restart Scalpel</span>
-            <span className="text-[10px] text-zinc-500">
+            <span className="text-xs text-text-dim">Restart Scalpel</span>
+            <span className="text-[10px] text-text-dim">
               Relaunches the app. Rebuilt plugin code no longer needs this - use Reload above - but a full restart still
               clears anything that only initialises at startup. Packaged builds only.
             </span>
             <button
               onClick={() => window.api.restartApp()}
-              className="btn-bounce self-start px-3 py-1 text-xs bg-zinc-700 hover:bg-zinc-600 rounded mt-1"
+              className="btn-bounce self-start px-3 py-1 text-xs bg-white/[0.08] hover:bg-bg-hover rounded mt-1"
             >
               Restart now
             </button>

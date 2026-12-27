@@ -33,7 +33,7 @@ function ringColor(remaining: number): string {
   return lerpColor(GREEN, YELLOW, remaining * 2)
 }
 
-function formatMMSS(ms: number): string {
+export function formatMMSS(ms: number): string {
   const totalSec = Math.max(0, Math.ceil(ms / 1000))
   const mins = Math.floor(totalSec / 60)
   const s = totalSec % 60
@@ -45,7 +45,8 @@ function formatMMSS(ms: number): string {
  *  countdown ring so the user knows exactly when they can retry instead of
  *  staring at a stuck shimmer. When the countdown reaches zero, the banner
  *  flips to an expired "try again" state rather than disappearing -- the
- *  parent clears it (by setting penaltyUntil to null) when a new search starts. */
+ *  parent clears it (by setting penaltyUntil to null) when a new search starts
+ *  after it has expired, or after a login. */
 export function TradeTimeoutBanner({
   until,
   showLogin,
@@ -104,7 +105,7 @@ export function TradeTimeoutBanner({
           </>
         ) : (
           <>
-            <div className="text-[11px] text-[#ef5350] font-semibold">
+            <div className="text-[11px] text-danger font-semibold">
               {m.price_check_timeout_active_title({ duration: formatMMSS(remainingMs) })}
             </div>
             <div className="text-[10px] text-text-dim">

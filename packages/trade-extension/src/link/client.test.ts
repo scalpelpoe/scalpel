@@ -635,6 +635,19 @@ describe('link client: things that throw', () => {
   })
 })
 
+describe('isConnected', () => {
+  it('waits for a running attempt, and never starts one', async () => {
+    const { client, sockets, welcome } = setup()
+    expect(await client.isConnected()).toBe(false)
+    expect(sockets).toHaveLength(0)
+    client.addPage(fakePage().port)
+    const answer = client.isConnected()
+    await welcome()
+    expect(await answer).toBe(true)
+    expect(sockets).toHaveLength(1)
+  })
+})
+
 describe('checkConnected', () => {
   it('connects, answers true, and closes again when no trade page is open', async () => {
     const { client, sockets, welcome } = setup()

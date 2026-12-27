@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { FilterBlock, MatchResult, PoeItem, RemovalPreview, TierGroup } from '@shared/types'
 import { checkRemovable } from '@shared/filter-removal'
 import { TierNavigator, switchableSiblings } from './TierNavigator'
@@ -87,9 +87,9 @@ function open(props: Partial<Parameters<typeof TierNavigator>[0]> = {}): void {
 /** Rows inside the portalled dropdown. The current tier label also renders on the
  *  toggle, so unscoped text queries would double-count it. */
 function dropdownRows(): Element[] {
-  const hide = screen.getByText('Hide')
-  const dropdown = hide.parentElement?.parentElement
-  return dropdown ? [...dropdown.children] : []
+  const hideRow = screen.getByText('Hide').parentElement
+  const list = hideRow?.previousElementSibling
+  return hideRow && list ? [...list.children, hideRow] : []
 }
 
 describe('switchableSiblings', () => {
@@ -195,6 +195,38 @@ describe('TierNavigator hide row', () => {
     open({ preview: undefined })
     expect(screen.queryByText(/adding it to tier/i)).toBeNull()
     expect(screen.queryByText(/no hidden tier is available/i)).toBeNull()
+  })
+})
+
+describe('TierNavigator hide by stack size', () => {
+  const ranges = (...hidden: boolean[]): RemovalPreview['stackRanges'] =>
+    [2, 5, Infinity].map((max, i) => ({ max, hidden: hidden[i], canHide: true }))
+  const buttons = (): (string | null)[] => screen.queryAllByRole('button').map((b) => b.textContent)
+
+  it('offers the selected size and all stacks, and sends the one pressed', async () => {
+    const hide = vi.fn(async () => ({ ok: true }))
+    ;(window as unknown as { api: Partial<typeof window.api> }).api = { hideItem: hide }
+    open({ preview: mkPreview({ stackRanges: ranges(false, false, false) }), selectedStack: 1 })
+
+    expect(buttons()).toEqual(['Up to 5', 'All stacks'])
+    fireEvent.click(screen.getByText('Hide'))
+    expect(hide).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Up to 5'))
+    await waitFor(() => expect(hide).toHaveBeenCalledWith('Chaos Orb', JSON.stringify(item), 5))
+  })
+
+  it('offers only all stacks on the largest size, or when the smaller ones are hidden', () => {
+    open({ preview: mkPreview({ stackRanges: ranges(false, false, false) }), selectedStack: 2 })
+    expect(buttons()).toEqual(['All stacks'])
+    cleanup()
+    open({ preview: mkPreview({ stackRanges: ranges(true, false, false) }), selectedStack: 0 })
+    expect(buttons()).toEqual(['All stacks'])
+  })
+
+  it('says already hidden only when every size is', () => {
+    open({ preview: mkPreview({ stackRanges: ranges(true, true, true) }) })
+    expect(buttons()).toEqual([])
+    expect(screen.getByText(/already hidden/i)).toBeTruthy()
   })
 })
 

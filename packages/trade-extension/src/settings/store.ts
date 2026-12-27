@@ -1,3 +1,4 @@
+import type { Game } from '../site/location'
 import type { ChangeHub, KeyValueStore } from '../storage/kv'
 import { createPersistedStore, type PersistedBase } from '../storage/persist'
 import { KEYS } from '../storage/schema'
@@ -11,14 +12,23 @@ export interface Settings {
     maxSockets: boolean
     pinnable: boolean
     tierBadges: boolean
+    oneLine: boolean
   }
   /** Puts a `~` (the site's fuzzy search) in front of what you type in the stat filter box. */
   fuzzyStats: boolean
+  /** The scroll wheel changes the number box under the pointer. */
+  wheelNumbers: boolean
+  /** Dragging a number box changes it, like Scalpel's own inputs. */
+  scrubNumbers: boolean
+  /** Shrinks the trade site's own header. */
+  compactHeader: boolean
   sidebarSide: 'left' | 'right'
   /** Collapsed/expanded is per-tab state (R32), not a setting. */
   sidebarWidth: number
   /** Slugs of the live searches Scalpel doesn't show items from, newest last. */
   liveMuted: string[]
+  /** The bookmark folder last saved to, per game. */
+  lastFolder: Partial<Record<Game, string>>
   theme: ThemeChoice
 }
 
@@ -30,11 +40,16 @@ export const defaultSettings = (): Settings => ({
     maxSockets: true,
     pinnable: true,
     tierBadges: true,
+    oneLine: false,
   },
   fuzzyStats: false,
+  wheelNumbers: false,
+  scrubNumbers: false,
+  compactHeader: false,
   sidebarSide: 'right',
   sidebarWidth: 340,
   liveMuted: [],
+  lastFolder: {},
   theme: DEFAULT_THEME,
 })
 
@@ -45,6 +60,14 @@ function normalizeMuted(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []
   const newestFirst = raw.filter((s): s is string => typeof s === 'string').reverse()
   return [...new Set(newestFirst)].slice(0, MAX_MUTED).reverse()
+}
+
+function normalizeLastFolder(raw: unknown): Settings['lastFolder'] {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    ...(typeof r.poe1 === 'string' ? { poe1: r.poe1 } : {}),
+    ...(typeof r.poe2 === 'string' ? { poe2: r.poe2 } : {}),
+  }
 }
 
 /**
@@ -63,10 +86,14 @@ export function normalizeSettings(raw: unknown): Settings {
   return {
     enhancers,
     fuzzyStats: typeof r.fuzzyStats === 'boolean' ? r.fuzzyStats : d.fuzzyStats,
+    wheelNumbers: typeof r.wheelNumbers === 'boolean' ? r.wheelNumbers : d.wheelNumbers,
+    scrubNumbers: typeof r.scrubNumbers === 'boolean' ? r.scrubNumbers : d.scrubNumbers,
+    compactHeader: typeof r.compactHeader === 'boolean' ? r.compactHeader : d.compactHeader,
     sidebarSide: r.sidebarSide === 'left' || r.sidebarSide === 'right' ? r.sidebarSide : d.sidebarSide,
     sidebarWidth:
       typeof r.sidebarWidth === 'number' && Number.isFinite(r.sidebarWidth) ? r.sidebarWidth : d.sidebarWidth,
     liveMuted: normalizeMuted(r.liveMuted),
+    lastFolder: normalizeLastFolder(r.lastFolder),
     theme: THEME_CHOICES.find((c) => c === r.theme) ?? d.theme,
   }
 }
