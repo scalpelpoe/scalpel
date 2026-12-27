@@ -309,6 +309,9 @@ export interface StackSizeBreakpoint {
   tierGroup?: TierGroup
 }
 
+/** The tab an item can be sent to. The price checker opens through its own event. */
+export type ItemView = 'item' | 'audit'
+
 export interface OverlayData {
   item: PoeItem
   matches: MatchResult[]

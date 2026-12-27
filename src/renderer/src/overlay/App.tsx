@@ -56,6 +56,7 @@ import { PluginErrorBanner } from '../plugins/PluginErrorBanner'
 import { usePluginAutoUpdate } from '../plugins/use-plugin-auto-update'
 import type { BrokenPlugin } from '../plugins/PluginErrorBanner'
 import { restorableView, type View } from './view'
+import { usePanelView } from './usePanelView'
 
 /** Shape published to globalThis.__scalpel so the plugin SDK can read live
  *  icon maps without importing renderer-internal modules directly. */
@@ -65,7 +66,7 @@ interface ScalpelGlobal {
 }
 
 export default function App(): JSX.Element {
-  const [view, setView] = useState<View>('idle')
+  const { view, setView, openView, closeView, closing } = usePanelView()
   // External requests to focus a specific settings tab (e.g. cheat-sheets
   // overlay's "Open Sheet Settings" button). Counter bumps each time so
   // SettingsPanel can detect re-requests for the same tab. Cleared whenever
@@ -75,7 +76,6 @@ export default function App(): JSX.Element {
   useEffect(() => {
     if (view !== 'setup') setSettingsTabRequest(null)
   }, [view])
-  const [closing, setClosing] = useState(false)
   const showCountRef = useRef(0)
   const wasHiddenRef = useRef(true)
   const showAnimDone = useRef(false)
@@ -108,9 +108,6 @@ export default function App(): JSX.Element {
   const [selectedQualityBpIndex, setSelectedQualityBpIndex] = useState<number | null>(null)
   const [selectedStrandBpIndex, setSelectedStrandBpIndex] = useState<number | null>(null)
   const prevItemKey = useRef<string>('')
-  const priceCheckPending = useRef(false)
-  const auditPending = useRef(false)
-  const filterHotkeyPending = useRef(false)
   // Set when a click inside the tier sister fires lookup-base-type. Consumed by
   // the next overlay-data arrival so that drill-down synth items don't invalidate
   // the tier sister freeze (real hotkey arrivals will, since they leave it false).
@@ -313,7 +310,7 @@ export default function App(): JSX.Element {
         if (dragOffsetRef.current.x !== 0 || dragOffsetRef.current.y !== 0) return
         setCursorSide(side)
       }),
-      window.api.onOverlayData((data) => {
+      window.api.onOverlayData((data, requested) => {
         // Tier-sister freeze: a drill-down click set the flag, so leave the freeze
         // alone (the synth item often has empty baseTypes). Anything else (real
         // hotkey, search combobox, etc.) is a genuine new arrival -- drop the
@@ -337,74 +334,49 @@ export default function App(): JSX.Element {
           prevItemKey.current = itemKey
         }
 
-        if (auditPending.current) {
-          auditPending.current = false
-          setView('audit')
-        } else if (priceCheckPending.current) {
-          priceCheckPending.current = false
-        } else if (filterHotkeyPending.current) {
-          // User pressed the filter hotkey: always jump to item view, even if the same
-          // item was already loaded on another tab (e.g. pricecheck).
-          filterHotkeyPending.current = false
-          setView('item')
-        } else if (isNewItem) {
-          // New item from hotkey: always go to item view
-          setView('item')
-        } else {
-          // Same item re-shown (e.g. after zone transition, or re-picking the same row
-          // from the search combobox): re-show if hidden, and also leave the notice views
-          // ('no-item', 'no-filter') since the user explicitly surfaced an item.
-          setView((prev) => (prev === 'idle' || prev === 'no-item' || prev === 'no-filter' ? 'item' : prev))
-        }
+        // A refresh (an edit, a filter reload) asks for no view: it must not change
+        // tabs, or open a panel the user closed. The one exception is the no-filter
+        // notice, which is out of date once an item has been evaluated.
+        if (requested) openView(requested)
+        else setView((prev) => (prev === 'no-filter' ? 'item' : prev))
       }),
       window.api.onPriceCheck((data) => {
         setPriceCheckData({ ...data, _key: Date.now() } as typeof data & { _key: number })
       }),
-      window.api.onFilterHotkeyOpen(() => {
-        filterHotkeyPending.current = true
-      }),
       window.api.onPriceCheckOpen(() => {
-        priceCheckPending.current = true
         // Keep the previous priceCheckData mounted until the new data arrives -- nulling
         // here unmounts the sister mid-drill-down, which re-plays its slide animation and
         // loses its internal entry state. Showing one frame of stale data is cheaper than
         // losing the "stay open across clicks" behavior users expect.
-        setView('pricecheck')
+        openView('pricecheck')
       }),
-      window.api.onNoFilterLoaded(() => setView('no-filter')),
-      window.api.onNoItemInClipboard(() => setView('no-item')),
+      window.api.onNoFilterLoaded(() => openView('no-filter')),
+      window.api.onNoItemInClipboard(() => openView('no-item')),
       window.api.onOverlayHide(() => {
         window.api.reportOverlayHide('received')
         cancelDragRef.current?.()
-        setClosing(true)
-        setTimeout(() => {
-          setClosing(false)
-          setView('idle')
+        closeView(() => {
           // The second frame only starts once the one without the panel is out, so a
           // late report means painting is stuck even though this code is running.
           // A covered window gets no frames at all, which is not a stall.
           if (document.hidden) window.api.reportOverlayHide('painted')
           else requestAnimationFrame(() => requestAnimationFrame(() => window.api.reportOverlayHide('painted')))
-        }, 150)
+        })
       }),
-      window.api.onOpenSettings(() => setView('setup')),
+      window.api.onOpenSettings(() => openView('setup')),
       window.api.onOpenView((v, tab) => {
-        if (v === 'audit') {
-          auditPending.current = true
-        } else {
-          const valid = ['setup', 'dust', 'divcards', 'regex', 'livehits'] as const
-          if (!valid.includes(v as (typeof valid)[number])) return
-          // Don't reopen tabs that the active game has disabled (e.g. regex on PoE2).
-          const active = getGameFeatures(settings?.poeVersion ?? 1)
-          if (v === 'dust' && !active.dustExplorer) return
-          if (v === 'divcards' && !active.divCards) return
-          if (v === 'regex' && !active.regexTool) return
-          setView(v as View)
-          // Optional second arg: the settings sub-tab to focus. Bump a
-          // counter alongside so re-opens to the same tab still re-trigger
-          // the switch in SettingsPanel.
-          if (v === 'setup' && tab) setSettingsTabRequest((prev) => ({ tab, n: (prev?.n ?? 0) + 1 }))
-        }
+        const valid = ['setup', 'dust', 'divcards', 'regex', 'livehits'] as const
+        if (!valid.includes(v as (typeof valid)[number])) return
+        // Don't reopen tabs that the active game has disabled (e.g. regex on PoE2).
+        const active = getGameFeatures(settings?.poeVersion ?? 1)
+        if (v === 'dust' && !active.dustExplorer) return
+        if (v === 'divcards' && !active.divCards) return
+        if (v === 'regex' && !active.regexTool) return
+        openView(v as View)
+        // Optional second arg: the settings sub-tab to focus. Bump a
+        // counter alongside so re-opens to the same tab still re-trigger
+        // the switch in SettingsPanel.
+        if (v === 'setup' && tab) setSettingsTabRequest((prev) => ({ tab, n: (prev?.n ?? 0) + 1 }))
       }),
       window.api.onGameBounds((bounds) => setGameBounds(bounds)),
       window.api.onSkipAnimation(() => {
@@ -449,11 +421,7 @@ export default function App(): JSX.Element {
 
   const close = (): void => {
     cancelDragRef.current?.()
-    setClosing(true)
-    setTimeout(() => {
-      setClosing(false)
-      setView('idle')
-    }, 150)
+    closeView()
     window.api.closeOverlay()
   }
 
@@ -1087,7 +1055,7 @@ export default function App(): JSX.Element {
                     />
                   </div>
                 )}
-                {view === 'audit' && overlayData && overlayData.matches.length > 0 && (
+                {view === 'audit' && overlayData && (
                   <AuditView
                     overlayData={overlayData}
                     selectedBpIndex={selectedBpIndex}
@@ -1161,7 +1129,7 @@ export default function App(): JSX.Element {
           onOpenExternal={(url) => window.api.openExternal(url)}
           onTabsChange={setPluginTabs}
           onOpenPluginTab={(pluginId) => {
-            setView(`plugin:${pluginId}` as View)
+            openView(`plugin:${pluginId}` as View)
             void window.api.pluginShowOverlay()
           }}
           onCopyAndEvaluateItem={(opts) => window.api.pluginTriggerMainHotkey(opts)}

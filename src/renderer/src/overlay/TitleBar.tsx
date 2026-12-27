@@ -53,7 +53,14 @@ export function TitleBar({
   onMouseDown,
 }: TitleBarProps): JSX.Element {
   const fallbackIcon = getCurrencyIcons(poeVersion ?? 1).baseline
-  const visiblePluginTabs = pluginTabs.filter((tab) => !hiddenPluginTabIds.has(tab.pluginId))
+  // A hidden tab still shows while its tool is open (a hotkey can open it), so the row
+  // always says where you are. The audit and tools belong to the item, so they keep
+  // its tab as the way back.
+  const showTab = (key: HideableTabKey): boolean =>
+    !hiddenTabs.has(key) || view === key || (key === 'item' && (view === 'audit' || view === 'tools'))
+  const visiblePluginTabs = pluginTabs.filter(
+    (tab) => !hiddenPluginTabIds.has(tab.pluginId) || view === `plugin:${tab.pluginId}`,
+  )
 
   // Reserve the brand, padding and gap, then count 30px tools at a 36px pitch.
   const capacity = Math.floor((panelWidth - 66 - 62 * fontScale) / 36)
@@ -61,14 +68,14 @@ export function TitleBar({
     view === 'tools',
     view === 'audit',
     true, // search is always rendered
-    Boolean(overlayData) && !hiddenTabs.has('item'),
-    !hiddenTabs.has('pricecheck'),
-    features.dustExplorer && !hiddenTabs.has('dust'),
-    features.divCards && !hiddenTabs.has('divcards'),
-    features.regexTool && !hiddenTabs.has('regex'),
+    Boolean(overlayData) && showTab('item'),
+    showTab('pricecheck'),
+    features.dustExplorer && showTab('dust'),
+    features.divCards && showTab('divcards'),
+    features.regexTool && showTab('regex'),
     showLiveHits,
   ].filter(Boolean).length
-  const rightCount = (hiddenTabs.has('extras') ? 0 : 1) + 2 // setup + close
+  const rightCount = (showTab('extras') ? 1 : 0) + 2 // setup + close
   const compact = capacity < builtInCount + rightCount
   const slots = compact ? Math.floor((panelWidth - 24 - 44 * fontScale) / 34) : capacity
   const pluginSlots = Math.max(0, slots - builtInCount - rightCount)
@@ -161,7 +168,7 @@ export function TitleBar({
           </button>
           {/* Item icon -- navigates back to the filter page. Nothing copied means no item
             art and nowhere to navigate, so the tab isn't rendered at all. */}
-          {overlayData && !hiddenTabs.has('item') && (
+          {overlayData && showTab('item') && (
             <button
               aria-current={view === 'item' ? 'page' : undefined}
               onClick={() => onSetView('item')}
@@ -194,7 +201,7 @@ export function TitleBar({
               })()}
             </button>
           )}
-          {!hiddenTabs.has('pricecheck') && (
+          {showTab('pricecheck') && (
             <button
               aria-current={view === 'pricecheck' ? 'page' : undefined}
               onClick={() => hasPriceCheckData && onSetView('pricecheck')}
@@ -210,7 +217,7 @@ export function TitleBar({
               <Buy size={16} {...IP} />
             </button>
           )}
-          {features.dustExplorer && !hiddenTabs.has('dust') && (
+          {features.dustExplorer && showTab('dust') && (
             <button
               aria-current={view === 'dust' ? 'page' : undefined}
               onClick={() => onSetView('dust')}
@@ -223,20 +230,26 @@ export function TitleBar({
               <img src={dustIconAsset} alt="" className="w-[18px] h-[18px] object-contain" />
             </button>
           )}
-          {features.divCards && !hiddenTabs.has('divcards') && (
+          {features.divCards && showTab('divcards') && (
             <button
               aria-current={view === 'divcards' ? 'page' : undefined}
               onClick={() => onSetView('divcards')}
               title={m.feature_div_card_explorer()}
-              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center p-0.5 text-[15px]"
+              className="btn-bounce w-[30px] h-[30px] flex items-center justify-center p-0.5"
               style={{
                 background: view === 'divcards' ? 'var(--accent)' : undefined,
               }}
             >
-              <img src={DIV_CARD_ICON_URL} alt="" className="w-[18px] h-[18px] object-contain" />
+              {/* The art is near-black, so lift it off the dark button. */}
+              <img
+                src={DIV_CARD_ICON_URL}
+                alt=""
+                className="w-[18px] h-[18px] object-contain"
+                style={{ filter: view === 'divcards' ? undefined : 'brightness(2)' }}
+              />
             </button>
           )}
-          {features.regexTool && !hiddenTabs.has('regex') && (
+          {features.regexTool && showTab('regex') && (
             <button
               aria-current={view === 'regex' ? 'page' : undefined}
               onClick={() => onSetView('regex')}
@@ -280,7 +293,7 @@ export function TitleBar({
             </button>
           )}
           {rowOnePluginTabs.map(renderPluginTab)}
-          {!hiddenTabs.has('extras') && (
+          {showTab('extras') && (
             <button
               aria-current={view === 'extras' ? 'page' : undefined}
               onClick={() => onSetView('extras')}

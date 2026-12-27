@@ -37,6 +37,7 @@ export type {
   TierSibling,
   TierGroup,
   StackSizeBreakpoint,
+  ItemView,
   OverlayData,
   SearchableItem,
   HideableTabKey,

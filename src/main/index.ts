@@ -581,8 +581,7 @@ app.whenReady().then(() => {
     const overlayWin = getOverlayWindow()
     if (!overlayWin || overlayWin.isDestroyed()) return
     if (action === 'openAudit') {
-      onHotkeyFired()
-      overlayWin.webContents.send('open-view', 'audit')
+      void onHotkeyFired('audit')
     } else {
       const view = APP_MACRO_VIEWS[action] ?? 'setup'
       overlayWin.webContents.send('open-view', view)

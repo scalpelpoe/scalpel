@@ -18,6 +18,7 @@ import type {
   RadialOpenPayload,
   RadialPendingState,
   RemovalPreview,
+  ItemView,
   OverlayData,
   PoeProfileSummary,
   ProfileSettingKey,
@@ -346,8 +347,8 @@ export const api = {
   },
 
   // Event subscriptions
-  onOverlayData: (cb: (data: OverlayData) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, data: OverlayData): void => cb(data)
+  onOverlayData: (cb: (data: OverlayData, view?: ItemView) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, data: OverlayData, view?: ItemView): void => cb(data, view)
     ipcRenderer.on('overlay-data', handler)
     return () => ipcRenderer.removeListener('overlay-data', handler)
   },
@@ -496,11 +497,6 @@ export const api = {
     const handler = (): void => cb()
     ipcRenderer.on(IPC_CHANNELS.OVERLAY.PRICE_CHECK_OPEN_EVENT, handler)
     return () => ipcRenderer.removeListener(IPC_CHANNELS.OVERLAY.PRICE_CHECK_OPEN_EVENT, handler)
-  },
-  onFilterHotkeyOpen: (cb: () => void): (() => void) => {
-    const handler = (): void => cb()
-    ipcRenderer.on('filter-hotkey-open', handler)
-    return () => ipcRenderer.removeListener('filter-hotkey-open', handler)
   },
   onGameSwitchPrompt: (cb: (target: 1 | 2) => void): (() => void) => {
     const handler = (_: Electron.IpcRendererEvent, target: 1 | 2): void => cb(target)

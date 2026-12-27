@@ -400,7 +400,7 @@ export function register(store: Store<AppSettings>): void {
         },
         getPoeVersion(),
       )
-      evaluateAndSend(synthetic)
+      evaluateAndSend(synthetic, 'item')
       // Preload the price check too so switching to the Price tab lands on populated
       // results, matching the clipboard-hotkey behavior.
       await preloadPriceCheck(synthetic, store)
