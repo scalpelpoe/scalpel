@@ -38,6 +38,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Items with no price or dust value now stay in their tier when auditing.',
       "Hidden tabs now show while you're using them.",
       'Added a Firefox link for Scalpel Trade to the Extras tab.',
+      'Plugin windows can now take the keyboard when you open them, so you can type right away.',
       'Fixed the overlay sometimes not taking clicks on Windows.',
       'Fixed uniques not offering their own tiers when a catch-all block hides them.',
       'Fixed item search listing items from the wrong game.',
