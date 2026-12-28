@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { controllerTracker } from './controller'
-import { electronClipboard, electronShortcuts } from './electron'
-import { isElevated } from './elevation'
-import { createHyprlandBackend } from './hyprland/backend'
+import { controllerTracker } from './common/controller'
+import { electronClipboard, electronShortcuts } from './common/electron'
+import { isElevated } from './ms-windows/elevation'
+import { createHyprlandBackend } from './linux/desktops/hyprland/backend'
 import { uiohookInput } from './input'
-import { createNativeBackend } from './native/backend'
+import { createOverlayWindowBackend } from './overlay-window-backend'
 import { currentEnv, selectBackend } from './select'
 import type { Backend, BackendId, Platform } from './types'
 
@@ -17,7 +17,7 @@ function active(): { id: BackendId; backend: Backend } {
   const id = selectBackend(currentEnv(), () =>
     execFileSync('hyprctl', ['-j', 'version'], { encoding: 'utf8', timeout: 1000 }),
   )
-  selected = { id, backend: id === 'hyprland' ? createHyprlandBackend() : createNativeBackend(id) }
+  selected = { id, backend: id === 'hyprland' ? createHyprlandBackend() : createOverlayWindowBackend(id) }
   return selected
 }
 

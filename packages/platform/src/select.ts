@@ -1,4 +1,4 @@
-import { hyprlandVersionAtLeast, MIN_HYPRLAND } from './hyprland/policy'
+import { hyprlandVersionAtLeast, MIN_HYPRLAND } from './linux/desktops/hyprland/policy'
 import type { BackendId, PlatformEnv } from './types'
 
 export function currentEnv(): PlatformEnv {

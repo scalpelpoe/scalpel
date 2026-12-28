@@ -8,17 +8,17 @@ const mock = vi.hoisted(() => ({
 vi.mock('node:child_process', () => ({ execFileSync: mock.version }))
 vi.mock('electron-overlay-window', () => ({ OverlayController: mock.controller }))
 // input.ts resolves layout keycodes and polls the pointer through user32; the native module cannot load under vite.
-vi.mock('./native/windows-keyboard-layout', () => ({ layoutKeycode: (keycode: number) => keycode }))
-vi.mock('./native/windows-pointer-fallback', () => ({ loadWindowsPointerReaders: () => null }))
-vi.mock('./hyprland/backend', () => ({
+vi.mock('./ms-windows/keyboard-layout', () => ({ layoutKeycode: (keycode: number) => keycode }))
+vi.mock('./ms-windows/pointer-fallback', () => ({ loadWindowsPointerReaders: () => null }))
+vi.mock('./linux/desktops/hyprland/backend', () => ({
   createHyprlandBackend: () => ({
     traits: { compositorFocus: mock.hyprland.compositorFocus },
     cursor: { warpTo: mock.hyprland.warpTo },
     capture: { captureGame: mock.hyprland.capture },
   }),
 }))
-vi.mock('./native/backend', () => ({
-  createNativeBackend: () => ({
+vi.mock('./overlay-window-backend', () => ({
+  createOverlayWindowBackend: () => ({
     traits: { compositorFocus: mock.native.compositorFocus },
     cursor: { warpTo: mock.native.warpTo },
     capture: { captureGame: mock.native.capture },

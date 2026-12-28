@@ -1,8 +1,8 @@
 import { EventType, UiohookKey, uIOhook } from 'uiohook-napi'
-import { gateOnAccessibility } from './native/macos'
-import { syncGameModifiers } from './native/macos-keys'
-import { layoutKeycode } from './native/windows-keyboard-layout'
-import { createPointerFallback, loadWindowsPointerReaders } from './native/windows-pointer-fallback'
+import { gateOnAccessibility } from './macos/native'
+import { syncGameModifiers } from './macos/keys'
+import { layoutKeycode } from './ms-windows/keyboard-layout'
+import { createPointerFallback, loadWindowsPointerReaders } from './ms-windows/pointer-fallback'
 import type { InputEvents, InputHook } from './types'
 
 /** Key codes for `InputHook`: PC scancodes as uiohook reports them. */

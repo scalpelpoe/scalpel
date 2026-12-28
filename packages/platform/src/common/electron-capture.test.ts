@@ -35,7 +35,7 @@ vi.mock('electron-overlay-window', () => ({
 }))
 
 import type { CaptureOptions } from '../types'
-import { captureElectronGame } from './capture'
+import { captureElectronGame } from './electron-capture'
 
 const captureGameWindowResult = captureElectronGame
 const captureGameWindow = async (opts?: CaptureOptions) => (await captureElectronGame(opts)).frame

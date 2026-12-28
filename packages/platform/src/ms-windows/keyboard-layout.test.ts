@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('koffi', () => ({ default: { load: () => ({ func: () => () => 0 }) } }))
 
-import { createLayoutKeycode, uiohookKeycodeForVk } from './windows-keyboard-layout'
+import { createLayoutKeycode, uiohookKeycodeForVk } from './keyboard-layout'
 
 const VK_OEM_3 = 0xc0
 const VK_OEM_7 = 0xde

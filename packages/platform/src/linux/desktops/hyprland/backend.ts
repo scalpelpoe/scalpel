@@ -1,7 +1,7 @@
 import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
-import { controllerTracker } from '../controller'
-import { electronGameWindowSource } from '../native/window-source'
-import type { Backend } from '../types'
+import { controllerTracker } from '@platform/common/controller'
+import { electronGameWindowSource } from '@platform/common/electron-window-source'
+import type { Backend } from '@platform/types'
 import { captureHyprlandGame } from './capture'
 import {
   attachHyprlandOverlay,

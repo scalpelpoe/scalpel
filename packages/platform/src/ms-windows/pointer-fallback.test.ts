@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { type ButtonStates, createPointerFallback, POLL_MS, WATCH_MS } from './windows-pointer-fallback'
+import { type ButtonStates, createPointerFallback, POLL_MS, WATCH_MS } from './pointer-fallback'
 
 function setup() {
   const state = {
