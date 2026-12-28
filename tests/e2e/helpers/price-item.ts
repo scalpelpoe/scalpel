@@ -1,3 +1,7 @@
+import { join } from 'node:path'
+import { expect, type Page } from '@playwright/test'
+import type { ScalpelE2EApp } from './electron'
+
 export function rareBow(life: number) {
   return {
     itemClass: 'Bows',
@@ -84,3 +88,45 @@ export const statFilters = [
     type: 'explicit',
   })),
 ]
+
+/** The e2e app boots without the overlay, so open the overlay renderer ourselves. */
+export async function openPriceOverlay(scalpel: ScalpelE2EApp): Promise<Page> {
+  const out = join(process.cwd(), 'out')
+  await scalpel.app.evaluate(({ BrowserWindow }, dir) => {
+    const win = new BrowserWindow({
+      width: 520,
+      height: 900,
+      show: true,
+      webPreferences: { preload: `${dir}/preload/index.js`, sandbox: false, contextIsolation: true },
+    })
+    void win.loadFile(`${dir}/renderer/index.html`)
+  }, out)
+  await expect.poll(() => scalpel.app.windows().some((p) => p.url().endsWith('index.html'))).toBe(true)
+  const page = scalpel.app.windows().find((p) => p.url().endsWith('index.html'))!
+  await page.waitForLoadState('domcontentloaded')
+  await expect.poll(() => page.evaluate(() => typeof window.api?.getSettings)).toBe('function')
+  return page
+}
+
+export async function priceCheck(
+  scalpel: ScalpelE2EApp,
+  life: number,
+  statFilters: ReturnType<typeof filtersFor> = filtersFor(life),
+): Promise<void> {
+  await scalpel.app.evaluate(
+    ({ BrowserWindow }, payload) => {
+      const overlay = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith('index.html'))
+      if (!overlay) throw new Error('no overlay window')
+      overlay.webContents.send('price-check-open')
+      overlay.webContents.send('price-check', payload)
+    },
+    {
+      item: rareBow(life),
+      statFilters,
+      league: 'Standard',
+      chaosPerDivine: 200,
+      sessionId: life,
+      learnedDecisions: {},
+    },
+  )
+}

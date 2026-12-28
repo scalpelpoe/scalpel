@@ -70,6 +70,16 @@ export function ScrubInput({
     }
   }, [editing])
 
+  // Chromium steps a focused number input on wheel, but only when something listens
+  // non-passively. Otherwise the list under it scrolls. React's onWheel is passive.
+  useEffect(() => {
+    const input = inputRef.current
+    if (!editing || !input) return
+    const claimWheel = (): void => {}
+    input.addEventListener('wheel', claimWheel, { passive: false })
+    return () => input.removeEventListener('wheel', claimWheel)
+  }, [editing])
+
   const closeEdit = () => {
     editClosed.current = true
     setEditing(false)
