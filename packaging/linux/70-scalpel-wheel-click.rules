@@ -1,0 +1,5 @@
+# Lets the user at the local seat use Scalpel's scroll-to-click: read mice and
+# create a virtual one. This applies to every program that user runs, not only
+# Scalpel. Keyboards are not included unless a device also identifies as a mouse.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_MOUSE}=="1", TAG+="uaccess"

@@ -173,6 +173,10 @@
       {
         "from": "resources/icon.png",
         "to": "icon.png"
+      },
+      {
+        "from": "packaging/linux/70-scalpel-wheel-click.rules",
+        "to": "70-scalpel-wheel-click.rules"
       }
     ],
     "asar": true,

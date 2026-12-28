@@ -74,5 +74,6 @@ package() {
     install -Dm755 "$srcdir/scalpel-poe.sh" "$pkgdir/usr/bin/scalpel-poe"
     install -Dm644 "$srcdir/scalpel-poe.desktop" "$pkgdir/usr/share/applications/scalpel-poe.desktop"
     install -Dm644 resources/icon.png "$pkgdir/usr/share/pixmaps/scalpel-poe.png"
+    install -Dm644 packaging/linux/70-scalpel-wheel-click.rules "$pkgdir/usr/lib/udev/rules.d/70-scalpel-wheel-click.rules"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

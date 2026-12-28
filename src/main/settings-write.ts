@@ -18,7 +18,9 @@ import {
   setOverlayZoomEnabled,
   setStashScrollEnabled,
   setStashScrollModifier,
+  setWheelClickButton,
   setWheelClickEnabled,
+  setWheelClickHotkey,
   setWheelClickToggleKey,
 } from './hotkeys'
 import { applyPinnedZoneEnabled, getPinnedZoneOverlay } from './pinned-zone'
@@ -115,6 +117,10 @@ function sideEffect(setting: ProfileChangedSetting, prevAppSettings?: AppSetting
     setWheelClickEnabled(value === true)
   } else if (key === 'wheelClickToggleKey') {
     setWheelClickToggleKey(value)
+  } else if (key === 'wheelClickHotkey') {
+    setWheelClickHotkey(value as string)
+  } else if (key === 'wheelClickButton') {
+    setWheelClickButton(value)
   } else if (key === 'openSide') {
     setOpenSide(value as AppSettings['openSide'])
   } else if (key === 'tradeLinkEnabled') {

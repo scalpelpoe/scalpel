@@ -28,6 +28,9 @@ export default defineConfig({
           // by wheel-click.ts (a blocking Win32 message loop can't share the
           // main thread).
           'wheel-click-worker': resolve(__dirname, 'src/main/wheel-click-worker.ts'),
+          // Linux counterpart: grabs the mouse through evdev and re-emits it
+          // through uinput.
+          'wheel-click-linux-worker': resolve(__dirname, 'src/main/wheel-click-linux-worker.ts'),
         },
       },
     },

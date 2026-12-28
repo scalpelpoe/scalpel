@@ -27,26 +27,42 @@ export const SLOT = {
   TOGGLE_VK: 10,
   /** 1 while the WH_MOUSE_LL hook is installed (worker writes). */
   HOOKED: 11,
+  /** 1 while the custom-hotkey toggle is on (main writes). */
+  HOTKEY_ON: 12,
+  /** Index into OUTPUTS (main writes). */
+  BUTTON: 13,
 } as const
 
-export const SLOT_COUNT = 12
+export const SLOT_COUNT = 14
 
-export type WheelClickToggleKey = 'CapsLock' | 'ScrollLock'
+export type WheelClickToggleKey = 'CapsLock' | 'ScrollLock' | 'Hotkey'
 
 export const DEFAULT_TOGGLE_KEY: WheelClickToggleKey = 'CapsLock'
 
 const VK_CAPITAL = 0x14
 const VK_SCROLL = 0x91
+/** TOGGLE_VK value for the custom-hotkey mode, where no lock key is read. */
+export const VK_HOTKEY = -1
 
-/** Lock key -> Win32 virtual-key code. Anything unrecognised (a hand-edited
+/** Toggle mode -> Win32 virtual-key code, or VK_HOTKEY. Anything unrecognised (a hand-edited
  *  settings file, a key removed in a later version) falls back to CapsLock. */
 export function toggleKeyVk(key: string | undefined): number {
+  if (key === 'Hotkey') return VK_HOTKEY
   return key === 'ScrollLock' ? VK_SCROLL : VK_CAPITAL
 }
 
 /** Validate a stored/incoming toggle key value. */
 export function normalizeToggleKey(key: unknown): WheelClickToggleKey {
-  return key === 'ScrollLock' ? 'ScrollLock' : DEFAULT_TOGGLE_KEY
+  return key === 'ScrollLock' || key === 'Hotkey' ? key : DEFAULT_TOGGLE_KEY
+}
+
+export function normalizeOutput(output: unknown): WheelClickOutput {
+  return output === 'left' || output === 'right' ? output : 'split'
+}
+
+/** The button one scroll event clicks. */
+export function buttonForOutput(output: WheelClickOutput, delta: number): WheelClickButton {
+  return output === 'split' ? buttonForDelta(delta) : output
 }
 
 export const STATUS = {
@@ -70,6 +86,9 @@ export const ACCUMULATOR_IDLE_MS = 1000
 export const MAX_CLICKS_PER_EVENT = 1
 
 export type WheelClickButton = 'left' | 'right'
+/** What the user picked: one button for both directions, or one per direction. */
+export type WheelClickOutput = WheelClickButton | 'split'
+export const OUTPUTS: readonly WheelClickOutput[] = ['left', 'right', 'split']
 
 /** Scroll up (positive delta, wheel rolled away from the user) left-clicks,
  *  scroll down right-clicks. */

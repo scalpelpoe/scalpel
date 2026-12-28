@@ -220,6 +220,7 @@ function settingsSummary(): Record<string, unknown> {
     stashScrollModifier: s.stashScrollModifier,
     wheelClickEnabled: s.wheelClickEnabled,
     wheelClickToggleKey: s.wheelClickToggleKey,
+    wheelClickButton: s.wheelClickButton,
     cheatSheetsCategories: profile?.cheatSheets?.categories?.length ?? 0,
   }
 }

@@ -16,12 +16,27 @@ import { advancedCopyTracker } from './trade/advanced-copy'
 import { hideFocusedOrAnyVisibleSecondaryOverlay, isAnyScalpelBrowserWindowFocused } from './windowing'
 import {
   getWheelClickDiagnostics,
-  setWheelClickEnabled,
-  setWheelClickToggleKey,
+  handleWheelClickKey,
+  setWheelClickButton,
+  setWheelClickEnabled as applyWheelClickEnabled,
+  setWheelClickToggleKey as applyWheelClickToggleKey,
   stopWheelClick,
+  toggleWheelClickHotkey,
   wheelClickOwnsWheel,
+  wheelClickUsesHotkey,
 } from './wheel-click'
-export { setWheelClickEnabled, setWheelClickToggleKey }
+export { setWheelClickButton }
+
+// Both decide whether the custom hotkey is bound, so rebind after either.
+export function setWheelClickEnabled(on: boolean): void {
+  applyWheelClickEnabled(on)
+  setWheelClickHotkey(wheelClickAccelerator)
+}
+
+export function setWheelClickToggleKey(key: unknown): void {
+  applyWheelClickToggleKey(key)
+  setWheelClickHotkey(wheelClickAccelerator)
+}
 
 const { clipboard, cursor, input, shortcuts, traits, windowTracker } = platform()
 
@@ -223,16 +238,20 @@ interface ActionBinding {
 let chatActionBindings: ActionBinding[] = []
 let macroActionBindings: ActionBinding[] = []
 let overlayActionBindings: ActionBinding[] = []
+let wheelClickActionBindings: ActionBinding[] = []
+let wheelClickAccelerator = ''
+let registeredWheelClickAccelerator = ''
 
 function clearActionBindings(): void {
   chatActionBindings = []
   macroActionBindings = []
   overlayActionBindings = []
+  wheelClickActionBindings = []
 }
 
 function fireMatchingActionBindings(e: HookKeyEvent): void {
   const now = Date.now()
-  for (const list of [chatActionBindings, macroActionBindings, overlayActionBindings]) {
+  for (const list of [chatActionBindings, macroActionBindings, overlayActionBindings, wheelClickActionBindings]) {
     for (const b of list) {
       if (!matchesCombo(e, b.combo)) continue
       if (now - b.lastFireAt < DEDUPE_MS) continue
@@ -307,6 +326,7 @@ export function startHotkeyListener(handler: () => void): void {
     'keydown',
     guardNativeListener('keydown-main', (e) => {
       if (injecting) return
+      handleWheelClickKey(e.keycode, true)
       // uiohook fallback for Escape: the globalShortcut registered by
       // syncEscapeShortcut consumes the key when it's active, but uiohook still
       // sees every press regardless (kernel-level hook), and this is the only
@@ -325,6 +345,11 @@ export function startHotkeyListener(handler: () => void): void {
       // OEM keys globalShortcut cannot register (see ActionBinding above).
       fireMatchingActionBindings(e)
     }),
+  )
+
+  input.on(
+    'keyup',
+    guardNativeListener('keyup-wheel-click', (e) => handleWheelClickKey(e.keycode, false)),
   )
 
   // Stash tab scrolling: ModKey+scroll outside stash grid -> arrow key taps
@@ -444,6 +469,7 @@ function disarmHotkeys(): void {
   clearActionBindings()
   registeredChatAccelerators = []
   appMacroAccelerators = []
+  registeredWheelClickAccelerator = ''
 }
 
 function rearmHotkeys(reason: string): void {
@@ -451,6 +477,7 @@ function rearmHotkeys(reason: string): void {
   if (priceCheckAccelerator) setPriceCheckHotkey(priceCheckAccelerator)
   refreshScopedHotkeys(reason)
   setSecondaryOverlayHotkeys(secondaryOverlayHotkeys)
+  setWheelClickHotkey(wheelClickAccelerator)
   syncEscapeShortcut()
 }
 
@@ -701,6 +728,32 @@ export function setSecondaryOverlayHotkeys(hotkeys: OverlayHotkey[]): void {
     } catch (e) {
       console.error(`[hotkeys] Failed to register secondary-overlay hotkey "${accelerator}":`, e)
     }
+  }
+}
+
+/** The hotkey that toggles scroll-to-click. Like every gameplay hotkey it is
+ *  only live while the game or a Scalpel overlay has focus. */
+export function setWheelClickHotkey(accelerator: string): void {
+  if (registeredWheelClickAccelerator) {
+    try {
+      shortcuts.unregister(registeredWheelClickAccelerator)
+    } catch {}
+  }
+  registeredWheelClickAccelerator = ''
+  wheelClickActionBindings = []
+  wheelClickAccelerator = accelerator
+  if (!accelerator || !wheelClickUsesHotkey() || hotkeysAreSuspended()) return
+  const combo = parseAccelerator(accelerator)
+  const fire = (): void => runSecondaryOverlay(toggleWheelClickHotkey, combo)
+  // International/OEM keys can't go through globalShortcut; match them via uiohook.
+  if (!isElectronRegisterable(accelerator)) {
+    if (combo) wheelClickActionBindings.push({ combo, lastFireAt: 0, fire })
+    return
+  }
+  try {
+    if (shortcuts.register(accelerator, fire)) registeredWheelClickAccelerator = accelerator
+  } catch (e) {
+    console.error(`[hotkeys] Failed to register scroll-to-click hotkey "${accelerator}":`, e)
   }
 }
 

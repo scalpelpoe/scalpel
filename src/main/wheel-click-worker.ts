@@ -25,9 +25,11 @@ import koffi from 'koffi'
 import {
   SLOT,
   STATUS,
+  VK_HOTKEY,
   type NotchAccumulator,
   type WheelClickButton,
-  buttonForDelta,
+  buttonForOutput,
+  OUTPUTS,
   pointInBounds,
   takeNotches,
   toggleKeyVk,
@@ -134,6 +136,7 @@ function run(): void {
     // doesn't own the foreground input. Main keeps a valid VK in the slot;
     // 0 (not yet written) falls back to CapsLock.
     const vk = Atomics.load(state, SLOT.TOGGLE_VK) || toggleKeyVk(undefined)
+    if (vk === VK_HOTKEY) return Atomics.load(state, SLOT.HOTKEY_ON) === 1
     return ((GetKeyState(vk) as number) & 1) === 1
   }
 
@@ -167,7 +170,8 @@ function run(): void {
     // Inject from the message loop rather than inside the hook callback, so
     // the hook returns immediately and the injected events don't re-enter it
     // mid-call. lParam carries the button: 1 = right, 0 = left.
-    if (clicks > 0) PostThreadMessageW(threadId, WM_APP_CLICK, clicks, buttonForDelta(delta) === 'right' ? 1 : 0)
+    const button = buttonForOutput(OUTPUTS[Atomics.load(state, SLOT.BUTTON)] ?? 'split', delta)
+    if (clicks > 0) PostThreadMessageW(threadId, WM_APP_CLICK, clicks, button === 'right' ? 1 : 0)
     return true
   }
 
