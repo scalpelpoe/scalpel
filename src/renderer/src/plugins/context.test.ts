@@ -220,6 +220,12 @@ describe('createPluginContext registerOverlay', () => {
     )
   })
 
+  it('forwards focusOnOpen to deps', () => {
+    const deps = baseDeps()
+    createPluginContext(deps).registerOverlay({ title: 'T', focusOnOpen: true }, () => {})
+    expect(deps.registerOverlay).toHaveBeenCalledWith('test', expect.objectContaining({ focusOnOpen: true }))
+  })
+
   it('throws if registerOverlay is called twice', () => {
     const ctx = createPluginContext(baseDeps())
     ctx.registerOverlay({ title: 'T' }, () => {})

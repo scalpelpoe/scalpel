@@ -11,6 +11,7 @@ type CapturedSpec = {
   onVisibilityChange?: (visible: boolean) => void
   onFirstShow?: (win: unknown) => void
   defaultUserPinned?: boolean
+  focusOnOpen?: boolean
 }
 const registeredSpecs: CapturedSpec[] = []
 const fakeOverlay = {
@@ -64,6 +65,12 @@ describe('plugin-overlay registry', () => {
   it('windowed overlays default the user pin on so game-Esc does not dismiss them', () => {
     registerPluginOverlay('demo-pin', { title: 'Demo' })
     expect(registeredSpecs[0]?.defaultUserPinned).toBe(true)
+  })
+
+  it('asks for focus on open only when the plugin does', () => {
+    registerPluginOverlay('demo-focus', { title: 'Demo', focusOnOpen: true })
+    registerPluginOverlay('demo-no-focus', { title: 'Demo' })
+    expect(registeredSpecs.map((s) => s.focusOnOpen === true)).toEqual([true, false])
   })
 
   it('is idempotent per plugin id', () => {

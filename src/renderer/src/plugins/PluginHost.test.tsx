@@ -355,7 +355,7 @@ describe('PluginHost', () => {
     ;(window as unknown as { __pluginImport: (u: string) => Promise<unknown> }).__pluginImport = vi.fn(async () => ({
       default: (ctx: ScalpelPluginContext) => {
         ctx.registerTab({ label: 'Demo', icon: '<svg/>', render: () => {} })
-        ctx.registerOverlay({ title: 'Demo Overlay' }, () => {})
+        ctx.registerOverlay({ title: 'Demo Overlay', focusOnOpen: true }, () => {})
       },
     }))
     const { PluginHost } = await import('./PluginHost')
@@ -383,7 +383,10 @@ describe('PluginHost', () => {
       expect(last[0].pluginId).toBe('hello')
       expect(last[0].overlay).toEqual(expect.objectContaining({ title: 'Demo Overlay' }))
     })
-    expect(pluginRegisterOverlay).toHaveBeenCalledWith('hello', expect.objectContaining({ title: 'Demo Overlay' }))
+    expect(pluginRegisterOverlay).toHaveBeenCalledWith(
+      'hello',
+      expect.objectContaining({ title: 'Demo Overlay', focusOnOpen: true }),
+    )
   })
 
   it('carries the overlay mode through to the tab state', async () => {

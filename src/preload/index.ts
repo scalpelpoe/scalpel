@@ -1099,6 +1099,7 @@ export const api = {
       defaultSize?: { width: number; height: number }
       defaultPosition?: { fracX: number; fracY: number }
       snapPositions?: { fracX: number; fracY: number }[]
+      focusOnOpen?: boolean
       mode?: 'window' | 'annotation'
       dismissOnEscape?: boolean
       dismissOnGameClick?: boolean

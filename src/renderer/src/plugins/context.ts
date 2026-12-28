@@ -51,6 +51,7 @@ export function createPluginContext(deps: PluginContextFactoryDeps): ScalpelPlug
         defaultSize: opts.defaultSize,
         defaultPosition: opts.defaultPosition,
         snapPositions: opts.snapPositions,
+        focusOnOpen: opts.focusOnOpen,
         mode: opts.mode,
         dismissOnEscape: opts.dismissOnEscape,
         dismissOnGameClick: opts.dismissOnGameClick,

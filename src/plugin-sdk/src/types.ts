@@ -87,6 +87,15 @@ export interface RegisterOverlayOptions {
    */
   snapPositions?: { fracX: number; fracY: number }[]
   /**
+   * Give the window the keyboard each time the user opens it, so they can type
+   * without clicking it first. Focus your own field (e.g. `autoFocus`); Scalpel
+   * only focuses the window. The game gets the keyboard back when the window
+   * closes. Leave this off unless the window exists to be typed into: while it
+   * has focus, the game receives no keys. Default false. Ignored in
+   * 'annotation' mode, and by Scalpel versions that predate it.
+   */
+  focusOnOpen?: boolean
+  /**
    * Overlay surface kind. 'window' (default) is the chrome'd, draggable,
    * snap-anchored window. 'annotation' is a borderless, transparent,
    * click-through surface locked to the full game window: `render`'s container
@@ -334,10 +343,10 @@ export interface ScalpelPluginContext {
    * Closing an overlay does NOT unmount your `registerOverlay` render - Scalpel
    * hides the window rather than destroying it, so the same DOM (and any React
    * state in it) is still there when the user reopens. Nothing in the DOM
-   * reflects that: the window stays visible to the OS and is never focused, so
-   * `visibilitychange` and focus events don't fire. Use this when reopening
-   * should feel like a fresh start - clearing stale input, resetting a form,
-   * restoring focus to your main field.
+   * reflects that: the window stays visible to the OS and is not focused unless
+   * you set `focusOnOpen`, so `visibilitychange` and focus events don't tell
+   * you. Use this when reopening should feel like a fresh start - clearing
+   * stale input, resetting a form, restoring focus to your main field.
    *
    * Fires only on a real change, and only for deliberate opens and closes. The
    * transient hide when the user alt-tabs out of PoE (and the matching restore

@@ -11,6 +11,8 @@ export interface PluginOverlayOptions {
    *  defaultSize. Nearest to the drag wins. Lets a widget offer more than one
    *  mount (e.g. flush right by default, flush left as an alternative). */
   snapPositions?: { fracX: number; fracY: number }[]
+  /** Give the window the keyboard each time the user opens it. */
+  focusOnOpen?: boolean
   /** The user-moved geometry for this plugin, read lazily so a move made after
    *  registration is picked up on the next show. Undefined = never moved. */
   storedAnchor?: () => OverlayAnchor | undefined
@@ -86,9 +88,10 @@ function registerPluginOverlayInternal(pluginId: string, spec: OverlaySpec): Sec
     // Tell the plugin's own window when the user opens or closes it. The
     // overlay is hidden by dropping its opacity, not by destroying the window
     // (installOpacityHideShow), so the plugin's renderer stays mounted and has
-    // no DOM-level way to notice - no visibilitychange, and the window is
-    // never focused. This IPC is that signal. Lazy lookup because the map
-    // entry is written just below, after registerSecondaryOverlay returns.
+    // no DOM-level way to notice - no visibilitychange, and no focus change
+    // unless it set focusOnOpen. This IPC is that signal. Lazy lookup because
+    // the map entry is written just below, after registerSecondaryOverlay
+    // returns.
     onVisibilityChange: (visible) => {
       const win = overlays.get(pluginId)?.getWindow()
       if (!win || win.isDestroyed()) return
@@ -116,6 +119,7 @@ export function registerPluginOverlay(pluginId: string, opts: PluginOverlayOptio
     // placed (the Esc sweep also clears the alt-tab restore memory, so the
     // card would silently never come back). The chrome pin toggle opts out.
     defaultUserPinned: true,
+    focusOnOpen: opts.focusOnOpen,
     defaultAnchor: () => defaultAnchorFor(opts),
     snapAnchors: () => (opts.snapPositions ?? []).map((pos) => anchorFor(opts, pos)),
     storedAnchor: opts.storedAnchor,

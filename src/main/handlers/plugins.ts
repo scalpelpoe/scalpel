@@ -249,6 +249,7 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
         defaultSize?: { width: number; height: number }
         defaultPosition?: { fracX: number; fracY: number }
         snapPositions?: { fracX: number; fracY: number }[]
+        focusOnOpen?: boolean
         mode?: 'window' | 'annotation'
         dismissOnEscape?: boolean
         dismissOnGameClick?: boolean
@@ -263,6 +264,7 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
           defaultSize: opts.defaultSize,
           defaultPosition: opts.defaultPosition,
           snapPositions: Array.isArray(opts.snapPositions) ? opts.snapPositions : undefined,
+          focusOnOpen: opts.focusOnOpen === true,
           storedAnchor: () => getPluginOverlayAnchor(store, pluginId),
           onAnchorChanged: (anchor) => setPluginOverlayAnchor(store, pluginId, anchor),
         })

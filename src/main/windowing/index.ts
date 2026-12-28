@@ -3,7 +3,7 @@ import { app, type BrowserWindow, screen } from 'electron'
 import { platform } from '@scalpel/platform'
 import { gameDipBounds } from './geometry'
 import { guardNativeListener } from '../diagnostics'
-import { hideAllOnPoeBlur, isAnyScalpelWindowFocused } from './focus'
+import { hideAllOnPoeBlur, isAnyScalpelBrowserWindowFocused, isAnyScalpelWindowFocused } from './focus'
 import { seedUserPinned } from './pin'
 import { prewarmSnapCanvas, type Rect, setSnapGhost } from './snap-canvas'
 import { type FlushEdges, nearestMountTarget } from './snap-mounts'
@@ -82,6 +82,11 @@ export interface OverlaySpec {
    *  them also clears the alt-tab restore memory - the card silently never
    *  comes back. An explicit user unpin persists and beats this default. */
   defaultUserPinned?: boolean
+  /** When true, a deliberate open (hotkey, launch button) gives the window the
+   *  keyboard. The game-refocus restore never does: alt-tabbing back to the
+   *  game must leave the keyboard with the game, which is why this is not the
+   *  'dialog' interaction. Hiding a focused window hands focus back. */
+  focusOnOpen?: boolean
   /** Transient annotations can dismiss when a click is delivered to the game. */
   dismissOnGameClick?: boolean
   /** Optional predicate consulted before showing an already-created window
@@ -461,7 +466,10 @@ function ensureWin(state: OverlayState): BrowserWindow {
     // raced past showState's isLoading() guard: the caller set its gate state
     // synchronously before calling show, so re-reading it here performs the
     // show that showState skipped.
-    if (!state.spec.gateShow || state.spec.gateShow()) state.win.show()
+    if (!state.spec.gateShow || state.spec.gateShow()) {
+      state.win.show()
+      claimFocusOnOpen(state)
+    }
     state.spec.onFirstShow?.(state.win)
   })
   return win
@@ -482,6 +490,15 @@ function pickPlaceholderBounds(): Rect {
   return screen.getPrimaryDisplay().workArea
 }
 
+/** Give a `focusOnOpen` overlay the keyboard. The first open finishes only once
+ *  the renderer has loaded, so the user may have left the game by then - never
+ *  pull focus out of another application. */
+function claimFocusOnOpen(state: OverlayState): void {
+  if (!state.spec.focusOnOpen || !state.win) return
+  if (!platform().windowTracker.targetHasFocus && !isAnyScalpelBrowserWindowFocused()) return
+  desktop.focusOverlay(state.win)
+}
+
 function showState(state: OverlayState): void {
   const win = ensureWin(state)
   // The did-finish-load handler above takes care of the very first show.
@@ -491,6 +508,7 @@ function showState(state: OverlayState): void {
   if (state.spec.gateShow && !state.spec.gateShow()) return
   if (state.spec.repositionOnShow) applyAnchorBounds(state)
   win.show()
+  claimFocusOnOpen(state)
   // Guarded by the isVisible() bail above, so this only fires on a real
   // hidden -> visible transition.
   state.spec.onVisibilityChange?.(true)
