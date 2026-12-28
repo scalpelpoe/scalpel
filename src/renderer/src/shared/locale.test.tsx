@@ -43,8 +43,8 @@ beforeEach(() => {
 })
 
 describe('locale labels', () => {
-  it('exposes the four compiled locales with a self-referential label each', () => {
-    expect(SUPPORTED_LOCALES).toEqual(['en', 'es', 'de', 'tr'])
+  it('exposes the five compiled locales with a self-referential label each', () => {
+    expect(SUPPORTED_LOCALES).toEqual(['en', 'es', 'de', 'tr', 'pt-BR'])
     for (const code of SUPPORTED_LOCALES) {
       expect(LOCALE_LABELS[code]).toBeTruthy()
     }
@@ -71,6 +71,12 @@ describe('setAppLocale', () => {
   it('resolves messages in Turkish after switching', () => {
     setAppLocale('tr')
     expect(m.common_change()).toBe('Değiştir')
+  })
+
+  it('resolves messages in Brazilian Portuguese after switching', () => {
+    setAppLocale('pt-BR')
+    expect(m.common_change()).toBe('Alterar')
+    expect(getLocale()).toBe('pt-BR')
   })
 })
 
