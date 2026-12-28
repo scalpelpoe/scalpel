@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The stat filter box can show only the mods your item or category can have. Turn on "Only mods the item can have" in the settings, or type ` first for one search
+- In a challenge league, when your search results have a mod that the filter hid, the filter shows it after that
+- When the mod data is far behind a new patch, you get the site's full list
+
 ## 0.2.0
 
 - Added "Save this search" at the top of Bookmarks, and it remembers your last folder

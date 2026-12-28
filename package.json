@@ -20,6 +20,7 @@
     "build:i18n": "paraglide-js compile --project ./project.inlang --outdir ./src/shared/paraglide",
     "validate:premium-mods": "node scripts/validate-premium-mods.mjs",
     "build-tier-data": "node scripts/build-tier-data.js",
+    "build-mod-pools": "node scripts/build-mod-pools.mjs",
     "build-trade-selectors": "node scripts/build-trade-selectors-manifest.mjs",
     "build-defence-bounds": "node scripts/build-defence-bounds.js",
     "sync-regex": "node scripts/sync-poe-re-data.js",

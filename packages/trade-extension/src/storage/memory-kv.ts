@@ -2,7 +2,8 @@ import type { ChangeHub, KeyValueStore } from './kv'
 
 /**
  * In-memory KeyValueStore plus a hub that mimics chrome.storage.onChanged:
- * fires for every write, including the writer's own, asynchronously. Test helper.
+ * fires for every write, including the writer's own, asynchronously. For tests, and for
+ * what a dev build must not share with a release build.
  * `pause()` holds notifications until `release()` to simulate delayed echoes.
  */
 export function createMemoryStorage() {

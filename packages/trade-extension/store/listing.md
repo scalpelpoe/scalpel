@@ -41,6 +41,10 @@ SEE MORE ON EACH LISTING
 • Similar listings: copies of the same item from one seller show as one listing.
 You can turn each of these off.
 
+FIND THE MOD YOU NEED
+• Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search. With it on, ` switches back to the full list.
+• In a challenge league, when your search results have a mod that the filter hid, the filter shows it after that.
+
 WITH THE SCALPEL APP (OPTIONAL)
 Scalpel is a free, open-source overlay for Path of Exile. If it runs on the same computer:
 • New listings from your live searches show up in game.
@@ -51,7 +55,7 @@ MAKE IT YOURS
 Pick a theme, and put the sidebar on the left or the right.
 
 PRIVACY
-No account, no ads and no analytics. Your bookmarks, history and pins stay in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
+No account, no ads and no analytics. Your bookmarks, history and pins stay in your browser. The lists of which mods an item can have come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
 
 Scalpel Trade is free and open source: https://github.com/scalpelpoe/scalpel
 It is based in part on Better Trading (MIT).
@@ -63,16 +67,16 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 **Single purpose**
 
-> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, and adds price, tier and socket info to the results.
+> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, narrows the stat filter list to the mods an item can have, and adds price, tier and socket info to the results.
 
 **Permission reasons**
 
 | Permission | Reason |
 | --- | --- |
-| `storage` | Saves the user's bookmarks, search history, pinned listings and settings in the browser. |
+| `storage` | Saves the user's bookmarks, search history, pinned listings, settings and the mod filter's corrections in the browser. |
 | `unlimitedStorage` | Bookmarks, history and pinned listings can grow past the default storage limit. Without it, a user with many bookmarks could lose new ones. |
 | `scripting` | Adds the sidebar to the trade page only when the user opens it. The code is part of the extension package. This keeps the page fast for users who don't open the sidebar. |
-| Host permissions | `pathofexile.com/trade` and `pathofexile2.com`: the trade pages where the sidebar and the listing info show up. `poe.ninja`: currency rates for the price conversion. `raw.githubusercontent.com/scalpelpoe/scalpel`: JSON data from our own public repository, with mod tiers and the page layout of the trade site. |
+| Host permissions | `pathofexile.com/trade` and `pathofexile2.com`: the trade pages where the sidebar and the listing info show up. `poe.ninja`: currency rates for the price conversion. `raw.githubusercontent.com/scalpelpoe/scalpel`: JSON data from our own public repository, with mod tiers, the lists of which mods an item can have, and the page layout of the trade site. |
 
 **Remote code:** No, I am not using remote code.
 
@@ -80,7 +84,7 @@ If they ask: the files from GitHub are JSON data, which the extension checks bef
 
 **Data usage**
 
-- Tick **Website content**. The extension reads searches and listings on the trade pages.
+- Tick **Website content**. The extension reads searches and listings on the trade pages. When the mod filter would hide a mod that a listing has, it keeps the item's name, base or category, the mod ids and the date, in the browser.
 - Tick **Web history**. The search history saves the trade searches the user opened, with the time. It covers no other pages.
 - Leave the rest empty.
 - Tick all three statements at the end: no sale of data, no unrelated use, no use for credit or lending. All three are true.

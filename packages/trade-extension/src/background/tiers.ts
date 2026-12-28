@@ -3,48 +3,27 @@ import { SCHEMA_VERSION } from '@shared/data/tiers/schema'
 import type { TierDataset } from '@shared/data/tiers/types'
 import { TIER_DATA_BASE_URL, TIER_DATA_MANIFEST_URL } from '@shared/endpoints'
 import type { Game } from '../site/location'
-import type { KeyValueStore } from '../storage/kv'
-import type { BlobStore } from './blob-store'
+import {
+  createRemoteJson,
+  isObj,
+  REMOTE_FAILURE_BACKOFF_MS,
+  REMOTE_TTL_MS,
+  type RemoteDeps,
+  type RemoteJson,
+} from './remote-json'
 
 /**
  * Tier dataset access for the background (R28): the content script never holds the 2.8 MB
  * PoE1 file. It sends mod ranges, the background resolves them against the dataset and
  * answers the ladder size only.
- *
- * Storage (I4): the raw file lives in the blob store (Cache API), keyed by game and hash; kv
- * holds only `{hash, fetchedAt, schemaVersion}`. Without a blob store the parsed copy stays in
- * memory only.
  */
-export interface TierDeps {
-  fetchJson(url: string): Promise<unknown>
-  fetchText(url: string): Promise<string>
-  kv: KeyValueStore
-  /** Where the raw file is kept between service-worker runs; null keeps it in memory only. */
-  blobs: BlobStore | null
-  now(): number
-}
+export type TierDeps = RemoteDeps
 
-export const TIER_TTL_MS = 6 * 60 * 60 * 1000
-/** After a failed refresh nothing is fetched again for this long (stale data keeps serving). */
-export const TIER_FAILURE_BACKOFF_MS = 30 * 60 * 1000
+export const TIER_TTL_MS = REMOTE_TTL_MS
+export const TIER_FAILURE_BACKOFF_MS = REMOTE_FAILURE_BACKOFF_MS
 
-interface Meta {
-  hash: string
-  fetchedAt: number
-  schemaVersion: number
-}
-interface Entry extends Meta {
-  data: TierDataset
-}
-
-const metaKey = (g: Game) => `tiers:meta:${g}`
-const failureKey = (g: Game) => `tiers:failure:${g}`
-const blobPrefix = (g: Game) => `tiers/${g}/`
-const blobKey = (g: Game, hash: string) => `${blobPrefix(g)}${hash}`
 /** kv keys where builds before I4 kept the whole file; the background removes them on start. */
 export const LEGACY_TIER_DATA_KEYS = ['tiers:data:poe1', 'tiers:data:poe2'] as const
-
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
 /** Shape-valid and compatible with this build's resolver (the same gate as Scalpel's refreshTierData). */
 function isDataset(v: unknown): v is TierDataset {
@@ -53,114 +32,27 @@ function isDataset(v: unknown): v is TierDataset {
   )
 }
 
-const isMeta = (v: unknown): v is Meta =>
-  isObj(v) &&
-  typeof v.hash === 'string' &&
-  /^[0-9a-f]{64}$/i.test(v.hash) &&
-  typeof v.fetchedAt === 'number' &&
-  Number.isFinite(v.fetchedAt) &&
-  v.schemaVersion === SCHEMA_VERSION
-
-async function sha256Hex(text: string): Promise<string> {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-/** The parsed copy per kv (one per service worker; tests use one kv each). */
-const memory = new WeakMap<KeyValueStore, Map<Game, Entry>>()
-const inFlight = new WeakMap<KeyValueStore, Map<Game, Promise<TierDataset | null>>>()
-
-const fresh = (e: Meta, now: number) => {
-  const age = now - e.fetchedAt
-  return age >= 0 && age < TIER_TTL_MS
-}
-
-async function readCached(game: Game, deps: TierDeps): Promise<Entry | null> {
-  if (!deps.blobs) return null
-  try {
-    const meta = await deps.kv.get<unknown>(metaKey(game))
-    if (!isMeta(meta)) return null
-    const text = await deps.blobs.get(blobKey(game, meta.hash))
-    if (text === null) return null
-    const data: unknown = JSON.parse(text)
-    return isDataset(data) ? { ...meta, data } : null
-  } catch {
-    return null
-  }
-}
-
-async function load(game: Game, deps: TierDeps): Promise<TierDataset | null> {
-  const mem = memory.get(deps.kv) ?? new Map<Game, Entry>()
-  memory.set(deps.kv, mem)
-  let cached = mem.get(game) ?? null
-  if (!cached) {
-    cached = await readCached(game, deps)
-    if (cached) mem.set(game, cached)
-  }
-  if (cached && fresh(cached, deps.now())) return cached.data
-
-  try {
-    const f = await deps.kv.get<{ failedAt?: number }>(failureKey(game))
-    const since = typeof f?.failedAt === 'number' ? deps.now() - f.failedAt : -1
-    if (since >= 0 && since < TIER_FAILURE_BACKOFF_MS) return cached?.data ?? null
-  } catch {
-    // ignore
-  }
-
-  try {
-    const manifest = await deps.fetchJson(TIER_DATA_MANIFEST_URL)
-    if (!isObj(manifest) || manifest.schemaVersion !== SCHEMA_VERSION || !isObj(manifest.perGameHash))
-      throw new Error('tier manifest rejected')
-    const hash = manifest.perGameHash[game]
-    if (typeof hash !== 'string' || !hash) throw new Error('tier manifest has no hash for game')
-    if (cached && cached.hash === hash) {
-      // Unchanged upstream: renew the TTL without downloading the file again.
-      const renewed: Entry = { ...cached, fetchedAt: deps.now() }
-      mem.set(game, renewed)
-      const meta: Meta = { hash, fetchedAt: renewed.fetchedAt, schemaVersion: SCHEMA_VERSION }
-      await deps.kv.set(metaKey(game), meta).catch(() => {})
-      return renewed.data
-    }
-    const text = await deps.fetchText(`${TIER_DATA_BASE_URL}tiers-${game}.json`)
-    if ((await sha256Hex(text)) !== hash) throw new Error('tier data hash mismatch')
-    const data: unknown = JSON.parse(text)
-    if (!isDataset(data)) throw new Error('tier data schema mismatch')
-    const meta: Meta = { hash, fetchedAt: deps.now(), schemaVersion: SCHEMA_VERSION }
-    mem.set(game, { ...meta, data })
-    try {
-      // The file first, so a meta record never points at a blob that is not there.
-      if (deps.blobs) await deps.blobs.put(blobKey(game, hash), text, blobPrefix(game))
-      await deps.kv.set(metaKey(game), meta)
-    } catch {
-      // A storage failure must not discard data we already hold in memory.
-    }
-    return data
-  } catch {
-    try {
-      await deps.kv.set(failureKey(game), { failedAt: deps.now() })
-    } catch {
-      // ignore
-    }
-    return cached?.data ?? null
-  }
-}
+/** One cache per deps object (the background has one; tests make their own). */
+const remotes = new WeakMap<TierDeps, RemoteJson<TierDataset>>()
 
 /**
  * The tier dataset for a game: memory, then the blob cache, then the remote file behind the manifest.
  * Cached 6 hours; null when nothing valid is available. Never throws.
  */
 export function getTierData(game: Game, deps: TierDeps): Promise<TierDataset | null> {
-  const mem = memory.get(deps.kv)?.get(game)
-  if (mem && fresh(mem, deps.now())) return Promise.resolve(mem.data)
-  let byGame = inFlight.get(deps.kv)
-  if (!byGame) inFlight.set(deps.kv, (byGame = new Map()))
-  const pending = byGame.get(game)
-  if (pending) return pending
-  const p = load(game, deps)
-    .catch(() => null)
-    .finally(() => byGame.delete(game))
-  byGame.set(game, p)
-  return p
+  let remote = remotes.get(deps)
+  if (!remote) {
+    remote = createRemoteJson({
+      name: 'tiers',
+      manifestUrl: TIER_DATA_MANIFEST_URL,
+      fileUrl: (g) => `${TIER_DATA_BASE_URL}tiers-${g}.json`,
+      schemaVersion: SCHEMA_VERSION,
+      isValid: isDataset,
+      deps,
+    })
+    remotes.set(deps, remote)
+  }
+  return remote.get(game)
 }
 
 // --- tierContext message -------------------------------------------------------------

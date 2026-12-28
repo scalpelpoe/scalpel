@@ -1,16 +1,19 @@
 import { THEME_CSS, type ThemeId } from '../settings/theme'
+import itemModsCss from './item-mods-chip.css?inline'
 import rowCss from './row.css?inline'
 import shellCss from './shell.css?inline'
 
 /**
  * Which sheet a shadow root starts with (R24). Row decorations take the minimal `row` sheet;
+ * the chip in the stat box adds its own few rules to that (`item-mods`);
  * the sidebar host takes `shell` (tokens and the plain-DOM rail), and the sidebar bundle adds
  * its Tailwind sheet with `adoptCss` once React loads.
  */
-export type SheetKind = 'row' | 'shell'
+export type SheetKind = 'row' | 'item-mods' | 'shell'
 
 const CSS: Record<SheetKind, string> = {
   row: `${rowCss}\n${THEME_CSS}`,
+  'item-mods': `${rowCss}\n${itemModsCss}\n${THEME_CSS}`,
   shell: `${shellCss}\n${THEME_CSS}`,
 }
 

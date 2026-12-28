@@ -2,6 +2,7 @@ import { defineContentScript } from 'wxt/utils/define-content-script'
 import { PAGE_MATCHES } from '../config'
 import { startContentApp } from '../content/app'
 import '../content/compact-header.css'
+import '../content/item-mods.css'
 import '../content/number-fields.css'
 import '../content/one-line.css'
 import { LINK_PORT_NAME, toPagePort } from '../link/page'
@@ -23,6 +24,8 @@ export default defineContentScript({
       loadSidebar: () => requestSidebar(send),
       requestSelectors: () => requestSelectors(send),
       rebuildQuery: (game, title) => requestRebuild(send, game, title),
+      requestItemMods: send,
+      learnItemMods: send,
       connectLink: () => toPagePort(chrome.runtime.connect({ name: LINK_PORT_NAME })),
     })
   },

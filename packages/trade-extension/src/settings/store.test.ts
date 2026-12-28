@@ -24,6 +24,16 @@ describe('retired sidebarCollapsed (R32)', () => {
   })
 })
 
+describe('itemMods', () => {
+  it('is off by default, also for settings saved before it existed or with another type', () => {
+    const { itemMods: _, ...older } = defaultSettings()
+    expect(defaultSettings().itemMods).toBe(false)
+    expect(normalizeSettings(older).itemMods).toBe(false)
+    expect(normalizeSettings({ ...older, itemMods: 'yes' }).itemMods).toBe(false)
+    expect(normalizeSettings({ ...older, itemMods: true }).itemMods).toBe(true)
+  })
+})
+
 describe('liveMuted', () => {
   it('starts empty, also for settings saved before it existed', () => {
     const { liveMuted: _, ...older } = defaultSettings()

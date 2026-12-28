@@ -100,7 +100,7 @@ describe('SettingsPage enhancer toggles', () => {
   it('gives every toggle a description', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     const switches = screen.getAllByRole('switch')
-    expect(switches).toHaveLength(11)
+    expect(switches).toHaveLength(12)
     for (const s of switches) expect(s.getAttribute('aria-describedby')).toBeTruthy()
   })
 })
@@ -108,6 +108,7 @@ describe('SettingsPage enhancer toggles', () => {
 describe('SettingsPage options', () => {
   it.each([
     ['Always fuzzy stat search', 'fuzzyStats'],
+    ['Only mods the item can have', 'itemMods'],
     ['Scroll to change numbers', 'wheelNumbers'],
     ['Drag to change numbers', 'scrubNumbers'],
     ['Compact header', 'compactHeader'],

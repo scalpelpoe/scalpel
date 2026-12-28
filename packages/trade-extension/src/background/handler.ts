@@ -1,13 +1,18 @@
 import { TRADE_ORIGINS } from '../config'
 import { LINK_PORT_NAME } from '../link/page'
+import { type Fixes, type ItemModsReply, resolveItemMods } from '../mod-pools/resolve'
+import type { ModPools } from '../mod-pools/types'
 import { type ExecuteScript, injectSidebar, isLoadSidebar } from '../sidebar/loader'
 import type { Game } from '../site/location'
 import { loadSelectorsShared, type SelectorDeps } from '../site/selectors'
 import { isGetSelectors } from '../site/selectors-client'
 import { isRebuildQuery } from '../site/rebuild-client'
 import { isSearchIcons } from '../site/search-icons-client'
+import { type Corrections, isLearnRequest } from './corrections'
+import { isItemModsRequest } from './mod-pools'
 import { getRates, type PriceDeps } from './prices'
 import { queryFromTitle } from './rebuild-query'
+import type { RemoteJson } from './remote-json'
 import { resolveSearchIcons, type SearchIconDeps } from './search-icons'
 import { getTierData, isTierContextRequest, resolveTierContext, type TierDeps } from './tiers'
 
@@ -42,6 +47,8 @@ export interface HandlerDeps {
   extensionUrl: string
   scripting: ExecuteScript
   tiers: TierDeps
+  modPools: RemoteJson<ModPools>
+  corrections: Corrections
   prices: PriceDeps
   selectors: SelectorDeps
   icons: SearchIconDeps
@@ -49,6 +56,15 @@ export interface HandlerDeps {
   checkLink(): Promise<boolean>
   /** True when Scalpel is connected. Never tries to connect. */
   isLinked(): Promise<boolean>
+}
+
+/** Reading the storage takes a few milliseconds. When it hangs, the filter must not. */
+const FIXES_TIMEOUT_MS = 2000
+
+/** The filter works without its corrections, only less exactly. */
+function readFixes(corrections: Corrections, game: Game): Promise<Fixes> {
+  const none = new Promise<Fixes>((resolve) => setTimeout(() => resolve({}), FIXES_TIMEOUT_MS))
+  return Promise.race([corrections.get(game).catch(() => ({})), none])
 }
 
 /** True when the sender is a frame on one of the trade sites (by its own URL, not the tab's). */
@@ -82,9 +98,10 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
- * the page-work messages (inject the sidebar, resolve tier context) additionally only from a
- * trade-site frame. The link status is for the popup, which may also start a connection, and for trade
- * pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer asynchronously.
+ * the page-work messages (inject the sidebar, resolve tier context or an item's mods, learn from listings)
+ * additionally only from a trade-site frame. The link status is for the popup, which may also start a connection,
+ * and for trade pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer
+ * asynchronously.
  */
 export function createMessageHandler(deps: HandlerDeps) {
   return (message: unknown, sender: SenderLike, sendResponse: (r: unknown) => void): boolean => {
@@ -106,6 +123,21 @@ export function createMessageHandler(deps: HandlerDeps) {
         },
         () => sendResponse(null),
       )
+      return true
+    }
+    if (isItemModsRequest(message)) {
+      if (!fromTradePage(sender)) return false
+      const unavailable: ItemModsReply = { status: 'unavailable' }
+      void Promise.all([deps.modPools.get(message.game), readFixes(deps.corrections, message.game)])
+        .then(([pools, fixes]) => (pools ? resolveItemMods(pools, message.item, fixes) : unavailable))
+        // A file that passes the shape check can still be broken inside.
+        .catch(() => unavailable)
+        .then(sendResponse)
+      return true
+    }
+    if (isLearnRequest(message)) {
+      if (!fromTradePage(sender)) return false
+      void deps.corrections.learn(message).then(sendResponse, () => sendResponse(null))
       return true
     }
     if (isGetSelectors(message)) {

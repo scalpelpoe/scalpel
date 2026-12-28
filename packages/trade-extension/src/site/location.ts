@@ -65,6 +65,26 @@ export function parseTradeLocation(url: string): TradeLocation | null {
   }
 }
 
+/**
+ * The game of an API call or socket that a trade page makes: `trade2` is in the path of PoE2's on pathofexile.com.
+ * pathofexile2.com serves PoE2 under either path.
+ */
+export function apiGame(trade2: boolean, page: Pick<TradeLocation, 'game' | 'basePath'> | null): Game {
+  return trade2 || (page?.game === 'poe2' && page.basePath === '/trade') ? 'poe2' : 'poe1'
+}
+
+/** The league in the address of a search request: `/api/trade/search/<league>`, with a realm before it or not. */
+export function searchLeague(path: string): string | null {
+  const parts = /^\/api\/trade2?\/search\/([^?]+)/.exec(path)?.[1].split('/').filter(Boolean) ?? []
+  if (REALMS.has(parts[0])) parts.shift()
+  if (parts.length !== 1) return null
+  try {
+    return decodeURIComponent(parts[0])
+  } catch {
+    return null
+  }
+}
+
 export function buildTradeUrl(loc: Omit<TradeLocation, 'slug' | 'live'>, slug: string): string {
   const segs = [loc.type, ...(loc.realm ? [loc.realm] : []), encodeURIComponent(loc.league), encodeURIComponent(slug)]
   return `${loc.origin}${loc.basePath}/${segs.join('/')}`

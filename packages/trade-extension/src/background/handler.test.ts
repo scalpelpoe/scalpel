@@ -2,8 +2,11 @@ import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { TierDataset } from '@shared/data/tiers/types'
 import { LINK_PORT_NAME } from '../link/page'
+import type { ModPools } from '../mod-pools/types'
 import { createMemoryStorage } from '../storage/memory-kv'
-import { acceptLinkPort, createMessageHandler, isLinkPort, type SenderLike } from './handler'
+import { createCorrections } from './corrections'
+import { acceptLinkPort, createMessageHandler, type HandlerDeps, isLinkPort, type SenderLike } from './handler'
+import { createModPools } from './mod-pools'
 
 const RUNTIME = 'ext-id'
 const EXTENSION_URL = 'chrome-extension://ext-id/'
@@ -24,7 +27,19 @@ const dataset: TierDataset = {
   bases: { 'Diamond Ring': 0 },
 }
 
-function setup() {
+const pools: ModPools = {
+  schemaVersion: 1,
+  ids: ['explicit.stat_1', 'explicit.stat_2'],
+  unexplained: [],
+  sets: [[0], []],
+  bases: { 'Cobalt Jewel': ['jewel.base', 0, 1] },
+  uniques: {},
+  categories: {},
+  unmatched: 0,
+}
+const modPools = { get: async () => pools }
+
+function setup(over: Partial<HandlerDeps> = {}) {
   const text = JSON.stringify(dataset)
   const hash = createHash('sha256').update(text).digest('hex')
   const fetchJson = vi.fn(async (u: string): Promise<unknown> => {
@@ -37,6 +52,7 @@ function setup() {
   const executeScript = vi.fn(async () => undefined)
   const checkLink = vi.fn(async () => true)
   const isLinked = vi.fn(async () => false)
+  const offline = createModPools({ ...base, blobs: null })
   const handle = createMessageHandler({
     runtimeId: RUNTIME,
     extensionUrl: EXTENSION_URL,
@@ -46,7 +62,10 @@ function setup() {
     tiers: { ...base, blobs: null },
     prices: base,
     selectors: { ...base, cache: kv },
+    modPools: offline,
+    corrections: createCorrections({ kv, pools: offline, now: base.now }),
     icons: { loadIcons: async () => ({ Headhunter: 'https://web.poecdn.com/hh.png' }) },
+    ...over,
   })
   /** Sends one message; resolves with the reply, or 'no reply' when the handler declined. */
   const send = (message: unknown, sender: SenderLike) =>
@@ -150,6 +169,98 @@ describe('background message handler', () => {
       expect(await send({ type: 'linkStatus' }, { id: RUNTIME, url })).toBe('no reply')
     expect(await send({ type: 'linkStatus' }, { ...popup, id: 'someone-else' })).toBe('no reply')
     expect(checkLink).not.toHaveBeenCalled()
+  })
+
+  it('answers itemMods only to a trade page, and only a well-formed request', async () => {
+    const { send, fetchJson } = setup()
+    const request = {
+      type: 'itemMods',
+      game: 'poe1',
+      item: { name: null, type: 'Cobalt Jewel', category: null, rarity: null },
+    }
+    for (const url of [undefined, 'https://example.com/trade', `${EXTENSION_URL}popup.html`])
+      expect(await send(request, { ...TRADE_FRAME, url })).toBe('no reply')
+    expect(await send({ ...request, item: { type: 'Cobalt Jewel' } }, TRADE_FRAME)).toBe('no reply')
+    expect(fetchJson).not.toHaveBeenCalled()
+  })
+
+  it('answers itemMods with unavailable when the download fails', async () => {
+    const { send } = setup()
+    const item = { name: null, type: 'Cobalt Jewel', category: null, rarity: null }
+    expect(await send({ type: 'itemMods', game: 'poe1', item }, TRADE_FRAME)).toEqual({ status: 'unavailable' })
+  })
+
+  it('answers itemMods from the file', async () => {
+    const { send } = setup({ modPools })
+    const item = { name: null, type: 'Cobalt Jewel', category: null, rarity: null }
+    const request = { type: 'itemMods', game: 'poe1', item }
+    expect(await send(request, TRADE_FRAME)).toEqual({
+      status: 'filtered',
+      label: 'Cobalt Jewel',
+      hide: ['explicit.stat_2'],
+      keep: ['explicit.stat_1'],
+      spare: 300,
+    })
+  })
+
+  describe('with corrections', () => {
+    const item = { name: null, type: 'Cobalt Jewel', category: null, rarity: null }
+    const ask = { type: 'itemMods', game: 'poe1', item }
+    const learn = {
+      type: 'itemModsLearn',
+      game: 'poe1',
+      league: 'Covens',
+      category: null,
+      records: [
+        { id: 'x', name: null, type: 'Cobalt Jewel', rarity: 'rare', identified: true, ids: ['explicit.stat_2'] },
+      ],
+    }
+    const learning = () =>
+      setup({
+        modPools,
+        corrections: createCorrections({ kv: createMemoryStorage().kv, pools: modPools, now: () => 1 }),
+      })
+
+    it('shows what it learned from a listing', async () => {
+      const { send } = learning()
+      expect(await send(ask, TRADE_FRAME)).toMatchObject({ hide: ['explicit.stat_2'] })
+      expect(await send(learn, TRADE_FRAME)).toEqual({
+        learned: 1,
+        mods: 1,
+        hidden: [{ item: 'Cobalt Jewel', id: 'explicit.stat_2' }],
+      })
+      expect(await send(ask, TRADE_FRAME)).toMatchObject({ hide: [] })
+    })
+
+    it('learns only from a trade page, and only from a well-formed request', async () => {
+      const { send } = learning()
+      for (const url of [undefined, 'https://example.com/trade', `${EXTENSION_URL}popup.html`])
+        expect(await send(learn, { ...TRADE_FRAME, url })).toBe('no reply')
+      expect(await send(learn, { ...TRADE_FRAME, id: 'someone-else' })).toBe('no reply')
+      expect(await send({ ...learn, records: null }, TRADE_FRAME)).toBe('no reply')
+      expect(await send(ask, TRADE_FRAME)).toMatchObject({ hide: ['explicit.stat_2'] })
+    })
+
+    const broken = (get: () => Promise<never>) =>
+      setup({ modPools, corrections: { get, learn: () => Promise.reject(new Error('no')) } })
+
+    it('filters without the corrections when they fail', async () => {
+      const { send } = broken(() => Promise.reject(new Error('no')))
+      expect(await send(ask, TRADE_FRAME)).toMatchObject({ hide: ['explicit.stat_2'] })
+      expect(await send(learn, TRADE_FRAME)).toBeNull()
+    })
+
+    it('filters without the corrections when they never come', async () => {
+      vi.useFakeTimers()
+      try {
+        const { send } = broken(() => new Promise(() => {}))
+        const reply = send(ask, TRADE_FRAME)
+        await vi.advanceTimersByTimeAsync(2000)
+        expect(await reply).toMatchObject({ hide: ['explicit.stat_2'] })
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   it('getSelectors answers with a table (bundled when the remote is unreachable)', async () => {

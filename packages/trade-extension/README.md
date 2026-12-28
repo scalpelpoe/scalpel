@@ -8,6 +8,7 @@ It adds these to the PoE1 and PoE2 trade sites:
 - Search history
 - Pinned listings
 - Extra info on each listing: price conversion, searched mods, similar listings, max sockets and mod tiers
+- An option for the stat filter box, "Only mods the item can have": it hides the mods that the item in your search can't have. Type a backtick first to switch it for one search. It's off until you turn it on in the settings.
 - A link to the Scalpel app on the same computer: a search you open from Scalpel's price check shows the item and its filters in the sidebar. New listings from your live searches go to Scalpel too (the item, its price, and the seller's account and character name), and Scalpel shows them in game. You can mute a live search in the sidebar. Keep the live search tab open: if your browser puts the tab to sleep, the live search can stop. It works in Chrome and Edge for now. Turn it off in Scalpel under Settings, Trade, "Connect to the Scalpel Trade browser extension".
 
 ## Develop
@@ -31,6 +32,66 @@ npm --prefix packages/trade-extension run build:firefox
 
 Output lands in `.output/chrome-mv3` and `.output/firefox-mv3`. Edge uses the Chrome build.
 
+A dev build without a dev server, with the mod data of this checkout (see Item mod filter):
+
+```
+npm --prefix packages/trade-extension run build:dev
+```
+
+Output lands in `.output/chrome-mv3-dev` (`run dev` writes there too, so don't run both). Load it like the other builds.
+
+## Item mod filter
+
+The option "Only mods the item can have". A new patch or league needs no work.
+
+### Data
+
+`.github/workflows/publish-mod-data.yml` runs `scripts/build-mod-pools.mjs` every day and pushes the result to the branch `mod-data`, which has one commit and no history. Released builds read it from there, so nobody merges anything, and `main` doesn't have the files. The sources are RePoE-fork, Path of Building, the trade site's stat list and Sidekick (see the root `THIRD-PARTY-NOTICES.md`). When the site refuses GitHub's servers, the job uses the stat list it saved last, with Sidekick's copy on top. The item categories come from Sidekick alone. When its file is gone or has another form, the job uses the last published ones, and a new category is missing until `readCategories` in `scripts/mod-pools/sources.mjs` can read the file again. Both cases only print a `WARNING:`. GitHub turns off scheduled workflows in a public repository after 60 days without activity: turn it on again on the Actions page.
+
+A dev build reads its own copy of the data. Make it from the repo root, before `run dev` or `run build:dev`:
+
+```
+npm run build-mod-pools
+```
+
+It writes to `data/` (git-ignored). Without the files the filter does nothing in a dev build. After a new data build, build the extension again (or restart `run dev`) and reload it. `-- --cache <dir>` keeps the downloads for the next run, and `-- --report` prints the stats that are unexplained, in doubt or on no item, and why.
+
+### Frozen lists
+
+`scripts/mod-pools/snapshot-poe1.json` and `snapshot-poe2.json` list every mod family and stat id of the day of the filter's first release. What isn't in them is new, and new mods stay visible until the data knows where they go. Never write them again for a new league: the old rules would then hide newer mods.
+
+The hand-made lists next to them (`curated.mjs`, `slots.json`, `cultivated.json`, `site-checked.json`) need no upkeep either. Each says at the top how to correct it.
+
+### In the browser
+
+- Over 300 stats that the data knows nothing about, and the filter steps aside: the site's own list shows. The box says why when the setting is on, or after a backtick. It does the same for an item that the data has nothing for. When no item is picked, or the data can't be had, it says so only after a backtick (with the setting on, that takes two: the first one switches the filter off).
+- When results that the site loaded anyway have a mod that the filter hides for that item, the extension remembers it and shows it from then on. It learns only while the filter is in use (the setting is on, or you typed a backtick on this page). It keeps the game, the item's name, base or category, the stat ids and the date in `chrome.storage.local`, for up to 120 days after a listing last had the mod, and at most 3,000 per game (one for each item and stat), the newest. Nothing about it leaves the browser. From the 5th such mod on one base or unique, a search for it gets the site's full list. Permanent and private leagues teach nothing.
+
+A dev build says in the trade page's console what it checked, while the filter is in use (the setting is on, or you typed a backtick on this page):
+
+```
+[item-mods] 10 items, 57 mods, 1 hidden (all: 57, 1)
+[item-mods] hidden on <item>: <stat id>
+```
+
+That is the listings read, the stats on those it could judge, and those of them that the data file alone hides. `all` has the last two numbers since the page loaded. `0 mods` means that the results are from a permanent or private league, or that the build has no data files.
+
+### When the daily job fails
+
+Users keep the last published files, so it can wait. The reason is at the end of the log. `WARNING:` lines don't stop the job.
+
+- `A source looks broken:`, then one line for each problem:
+  - `poe2 uniques: 520 last time, 410 now`: a source or the lists lost over 10% (over half for `shown`, the length of all lists). Check the source. If the loss is real, use `force`.
+  - `should be ...`, `missing`, `empty`, `none of ... has the ...` or `... entries have a field that is missing or of another type`: a source changed its format or renamed something. Fix `scripts/mod-pools`. `force` would publish only what can still be read.
+- `poe1: no bench from upstream. HTTP 404 for ... --force goes on without it`: a source moved or is gone. If it moved, change its address in `scripts/mod-pools/sources.mjs`. If it is gone for good, `force` publishes without it, but only once: the next daily run stops again. So also take it out of `sources.mjs` (its download and `REQUIRED`) and of `FIELDS` in `source-check.mjs`.
+- `HTTP 404 for ...` without such a text: the mods, base items or translations moved. Change the address in `sources.mjs`.
+- `HTTP 503 for ...`, `HTTP 429 for ...` or a timeout: the job tried three times. Run it again later.
+- `... item mods have no text upstream`: RePoE-fork published a broken export. Wait for the next one.
+- `... is broken` or `No ... in last, but other files are there`, with `--force goes on without it`: a file on `mod-data` is broken or missing. Use `force`.
+- `poe1: no stat list from the trade site, and no last one.` or `poe1: no categories from Sidekick, and no last ones.`: build on your own machine with `npm run build-mod-pools -- --out <empty folder>`, which takes the last ones from `data/`. Push the files in that folder to `mod-data` by hand, as its only commit (the last step of the workflow shows how).
+
+To use `force`: Actions, Publish mod data, Run workflow, and tick "Publish even if a source looks broken". It skips every check, and later runs compare with what it published, so read its log too. It doesn't help without the mods, base items, translations, categories or stat list, or when a host has a problem.
+
 ## Load unpacked
 
 - Chrome / Edge: open `chrome://extensions` (`edge://extensions`), turn on Developer mode, choose Load unpacked, and pick `.output/chrome-mv3`. The unpacked build has a fixed id (the manifest `key` in `src/manifest-config.ts`), so Scalpel can recognize it. Chrome 116 or newer.
@@ -53,7 +114,7 @@ Store notes:
 - The zip carries `THIRD-PARTY-NOTICES.txt` (from `public/`) with the license text of everything it bundles. Regenerate it when a bundled dependency changes.
 - Privacy policy: <https://live.scalpel.fourth.party/privacy#trade>. The page is `packages/stream-viewer/web/public/privacy.html`. Update it first when the extension reads, saves or sends something new.
 - Store listing: the text, privacy answers, reviewer notes and screenshots are in `store/`.
-- Store privacy answers: declare "Website content" and "Web history" (the search history). Chrome counts reading a page as handling user data, even when the data stays on the computer. The extension reads the searches and listings on trade pages, and pins keep the seller's account and character name in the browser. It sends new live search listings, with those names, to the Scalpel app on the same computer (127.0.0.1). Nothing goes to us or to any other service. It downloads prices (poe.ninja, which gets the game and league), trade site and tier data (raw.githubusercontent.com) and item art (web.poecdn.com). In Firefox the link stays off until the user clicks Connect to Scalpel in the popup and agrees to share website content. Scalpel then asks once per Firefox install, because Firefox gives every install a random id.
+- Store privacy answers: declare "Website content" and "Web history" (the search history). Chrome counts reading a page as handling user data, even when the data stays on the computer. The extension reads the searches and listings on trade pages, and pins keep the seller's account and character name in the browser. It sends new live search listings, with those names, to the Scalpel app on the same computer (127.0.0.1). Nothing goes to us or to any other service. It downloads prices (poe.ninja, which gets the game and league), trade site, mod tier and mod list data (raw.githubusercontent.com) and item art (web.poecdn.com). When the item mod filter would hide a mod that a listing has, it keeps the item's name, base or category, the mod ids and the date, in the browser. In Firefox the link stays off until the user clicks Connect to Scalpel in the popup and agrees to share website content. Scalpel then asks once per Firefox install, because Firefox gives every install a random id.
 
 ## Releasing
 
@@ -62,22 +123,23 @@ The trade-site selector table has a remote copy: the background fetches `data/se
 - Merge `data/selectors.json` changes to `main` no later than the extension release that needs them. Merged after the release, installed copies keep running on their bundled table until it lands.
 - Every released build picks up a merged table within 6 hours, so a selector change on `main` must also suit the builds already in the stores.
 - Run `npm run build-trade-selectors` after editing `data/selectors.json`, so the manifest hash matches (a test checks it).
+- Before the first release with the item mod filter, run the workflow "Publish mod data" once by hand on GitHub (Actions, Publish mod data, Run workflow). It makes the branch `mod-data`. Without it, users have no mod data until the first daily run.
 
 ## Permissions
 
 | Permission | Why |
 | --- | --- |
-| `storage` | Saves bookmarks, history, pins and settings in `chrome.storage.local`. |
+| `storage` | Saves bookmarks, history, pins, settings and the item mod filter's corrections in `chrome.storage.local`. |
 | `unlimitedStorage` | Bookmark and history data can outgrow the default quota. |
 | `scripting` | The background injects the sidebar bundle (React and the pages) into the trade tab only when the sidebar is first opened, so the script that always loads stays small. |
 | Host: `pathofexile.com/trade*` (`/trade` and `/trade2`) and all of `pathofexile2.com` (with and without `www.`) | The content scripts that read search results and draw the sidebar and row decorations. The sites are single-page apps: a link from the home page to the trade site never loads new scripts, so on pathofexile2.com the scripts run on every page and stay idle (nothing drawn, no rows watched) until the route is a trade page. |
 | Host: `poe.ninja` | Currency rates for price conversion. |
-| Host: `raw.githubusercontent.com/scalpelpoe/scalpel/*` | Remote-updatable trade-site selector table and mod tier data, from the Scalpel repository only. |
+| Host: `raw.githubusercontent.com/scalpelpoe/scalpel/*` | Remote-updatable trade-site selector table, mod tier data and the lists of which mods an item can have, from the Scalpel repository only. |
 
 What it doesn't do:
 
 - It never reads cookies or session data, and never asks for the `cookies` permission.
-- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form for you when you turn that on: the `~` in front of your stat search (Always fuzzy stat search), and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself.
+- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form for you when you turn that on: the `~` in front of your stat search (Always fuzzy stat search), and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
 
 ## WXT version
 

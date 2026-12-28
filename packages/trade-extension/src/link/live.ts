@@ -1,7 +1,7 @@
 import { LIVE_LIMITS, type LinkGame, type LiveListing } from '@shared/trade-link/protocol'
 import { normalizeModText, searchedStatIds } from '../enhancers/highlight-stats'
 import type { Listing } from '../listings/types'
-import { parseTradeLocation, sameSearch, type TradeLocation } from '../site/location'
+import { apiGame, parseTradeLocation, sameSearch, type TradeLocation } from '../site/location'
 import { parseLivePath } from '../tap/messages'
 
 /** Page -> background, over the port: new results of the live search on this page. */
@@ -97,9 +97,7 @@ export function createLiveReporter(deps: {
       const path = parseLivePath(url)
       if (!path) return
       const loc = locate()
-      // pathofexile2.com serves PoE2 under either path.
-      const poe2 = path.trade2 || (loc?.game === 'poe2' && loc.basePath === '/trade')
-      const game = poe2 ? 'poe2' : 'poe1'
+      const game = apiGame(path.trade2, loc)
       const before = socket?.game === game && socket.id === path.slug ? socket.query : null
       socket = { game, id: path.slug, query: (request as { query?: unknown } | null)?.query ?? before }
       for (const id of resultIds) remember(known, id)

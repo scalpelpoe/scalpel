@@ -1,6 +1,6 @@
 import { PAGE_MATCHES } from './config'
 
-/** The one GitHub repo the background fetches remote data from (selector table, tier dataset). */
+/** The one GitHub repo the background fetches remote data from (selector table, tier dataset, mod lists). */
 export const REMOTE_DATA_PATTERN = 'https://raw.githubusercontent.com/scalpelpoe/scalpel/*'
 
 /**
@@ -51,7 +51,7 @@ export function manifestFor(browser: string, mode: string) {
       'Bookmarks, search history, pins and price info for the Path of Exile trade site. Works with PoE1 and PoE2.',
     // `scripting`: the background injects the lazy sidebar bundle into the asking tab (R23).
     permissions: ['storage', 'unlimitedStorage', 'scripting'],
-    // raw.githubusercontent: only the Scalpel repo (selector table, tier data; see @shared/endpoints).
+    // raw.githubusercontent: only the Scalpel repo (selector table, tier data, mod lists; see @shared/endpoints).
     host_permissions: [...PAGE_MATCHES, 'https://poe.ninja/*', REMOTE_DATA_PATTERN],
     // <img> sources inside the sidebar, so the trade pages must be allowed to load them.
     web_accessible_resources: [

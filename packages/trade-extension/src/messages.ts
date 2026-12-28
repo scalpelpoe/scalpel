@@ -34,6 +34,7 @@ export const messages = {
   feature_regroup_similars: 'Group similar listings',
   feature_tier_badges: 'Mod tiers',
   feature_one_line: 'One-line listings',
+  feature_item_mods: 'Item mod filter',
 
   bookmarks_save_search: 'Save this search',
   bookmarks_add_current: 'Add current search',
@@ -174,6 +175,18 @@ export const messages = {
   one_line_close: 'Back to one line',
   regroup_show: '+{count} similar',
   regroup_hide: 'Hide similar',
+  item_mods_on: '{item} mods only',
+  item_mods_on_normal: 'Normal {item} mods only',
+  item_mods_on_magic: 'Magic {item} mods only',
+  item_mods_on_rare: 'Rare {item} mods only',
+  item_mods_on_nonunique: 'Non-unique {item} mods only',
+  item_mods_on_unique: 'Unique {item} mods only',
+  item_mods_show_all: 'Show all mods',
+  item_mods_no_item: 'Pick an item first',
+  item_mods_no_data: 'No mod data for {item}',
+  item_mods_unavailable: 'No mod data right now',
+  item_mods_behind: 'Mod data is behind the new patch',
+
   settings_enhancers_title: 'Trade listings',
   settings_equivalentPricing_desc:
     'Shows what a price is worth in divines, chaos and exalts. Rates come from poe.ninja.',
@@ -188,6 +201,9 @@ export const messages = {
   settings_fuzzyStats: 'Always fuzzy stat search',
   settings_fuzzyStats_desc:
     'Adds a ~ when you type in the stat filter box, so you can find a mod from just parts of its words.',
+  settings_itemMods: 'Only mods the item can have',
+  settings_itemMods_desc:
+    "Hides mods your item can't have in the stat filter box. Type ` first to switch this for one search.",
   settings_wheelNumbers: 'Scroll to change numbers',
   settings_wheelNumbers_desc: 'Hover over an input and scroll to change it.',
   settings_scrubNumbers: 'Drag to change numbers',

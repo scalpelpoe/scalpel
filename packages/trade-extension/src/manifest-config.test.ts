@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { DEV_EXTENSION_ID } from '@shared/trade-link/origins'
 import {
+  MOD_POOLS_BASE_URL,
+  MOD_POOLS_MANIFEST_URL,
   TIER_DATA_BASE_URL,
   TIER_DATA_MANIFEST_URL,
   TRADE_SELECTORS_MANIFEST_URL,
@@ -53,7 +55,14 @@ describe('manifest', () => {
     expect(hosts).not.toContain('https://raw.githubusercontent.com/*')
     expect(hosts.filter((h) => h.includes('githubusercontent'))).toEqual([REMOTE_DATA_PATTERN])
     const prefix = REMOTE_DATA_PATTERN.slice(0, -1)
-    for (const url of [TRADE_SELECTORS_URL, TRADE_SELECTORS_MANIFEST_URL, TIER_DATA_MANIFEST_URL, TIER_DATA_BASE_URL])
+    for (const url of [
+      TRADE_SELECTORS_URL,
+      TRADE_SELECTORS_MANIFEST_URL,
+      TIER_DATA_MANIFEST_URL,
+      TIER_DATA_BASE_URL,
+      MOD_POOLS_MANIFEST_URL,
+      MOD_POOLS_BASE_URL,
+    ])
       expect(url.startsWith(prefix)).toBe(true)
   })
 

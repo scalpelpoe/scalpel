@@ -9,7 +9,7 @@ import { createSettingsStore } from '../settings/store'
 import { createMemoryStorage } from '../storage/memory-kv'
 import { TAP_SOURCE } from '../tap/messages'
 import { installTap } from '../tap/tap'
-import { type ContentApp, startContentApp } from './app'
+import { type ContentApp, type ContentAppDeps, startContentApp } from './app'
 import { type Enhancer, isEnabled } from './enhancers'
 import { featureHealth } from './health'
 import { SIDEBAR_HOST_ID } from './sidebar-host'
@@ -46,9 +46,14 @@ const linkPort = {
   disconnect: vi.fn(),
 } satisfies PagePort
 const connectLink = vi.fn(() => linkPort)
+const requestItemMods = vi.fn(
+  async (): Promise<unknown> => ({ status: 'filtered', label: 'Jewel', hide: ['a'], keep: [], spare: 300 }),
+)
+
+const learnItemMods = vi.fn(async (): Promise<unknown> => ({ learned: 0, mods: 0, hidden: [] }))
 
 let app: ContentApp | null = null
-function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage()) {
+function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(), over: Partial<ContentAppDeps> = {}) {
   app = startContentApp({
     win: window,
     kv: storage.kv,
@@ -56,9 +61,12 @@ function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(
     loadSidebar: load,
     requestSelectors: async () => null,
     rebuildQuery: async () => null,
+    requestItemMods,
+    learnItemMods,
     connectLink,
     getUrl: asPoe2,
     enhancers: () => [],
+    ...over,
   })
   return app
 }
@@ -454,6 +462,259 @@ describe('content app lifecycle (R31)', () => {
     settings.dispose()
   })
 
+  describe('the item mod filter', () => {
+    const item = { name: null, type: null, category: 'jewel', rarity: null }
+    const fromPage = (message: Record<string, unknown>) =>
+      window.dispatchEvent(new MessageEvent('message', { source: window, data: { source: TAP_SOURCE, ...message } }))
+    const pageItem = () => fromPage({ kind: 'item', item })
+    let posted: unknown[]
+    const hides = () =>
+      (posted as Array<{ kind: string; hide: unknown }>).filter((m) => m.kind === 'stat-hide').map((m) => m.hide)
+
+    beforeEach(() => {
+      requestItemMods.mockClear()
+      learnItemMods.mockClear()
+      posted = []
+      vi.spyOn(window, 'postMessage').mockImplementation((m: unknown) => void posted.push(m))
+      history.replaceState({}, '', '/trade/search/poe2/Standard')
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it('follows the setting and the route, and stop() leaves the full list', async () => {
+      const storage = createMemoryStorage()
+      const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
+      await settings.hydrate()
+      start(fakeBundle().load, storage)
+      await flush()
+      pageItem()
+      await flush()
+      expect(requestItemMods).not.toHaveBeenCalled()
+      settings.getState().update({ itemMods: true })
+      await flush()
+      expect(requestItemMods).toHaveBeenCalledExactlyOnceWith({ type: 'itemMods', game: 'poe2', item })
+      expect(hides()).toEqual([null, ['a']])
+      history.pushState({}, '', '/home')
+      expect(hides()).toEqual([null, ['a'], null])
+      history.pushState({}, '', '/trade/search/poe2/Standard')
+      pageItem()
+      expect(hides()).toEqual([null, ['a'], null, ['a']])
+      app?.stop()
+      expect(hides()).toEqual([null, ['a'], null, ['a'], null])
+      settings.dispose()
+    })
+
+    const chip = () => document.getElementById('st-item-mods-chip')
+    /** Opens a stat box, types a backtick, and has the page script say that the list is filtered. */
+    const flipInBox = async () => {
+      const box = document.createElement('div')
+      box.className = 'multiselect filter-select-mutate'
+      box.innerHTML = '<input class="multiselect__input">'
+      document.body.appendChild(box)
+      const input = box.firstElementChild as HTMLInputElement
+      input.focus()
+      input.value = '`'
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      await flush()
+      fromPage({ kind: 'stat-list', filtered: true })
+      return input
+    }
+
+    /** The tap's messages of a ring search and of its results. */
+    const searchAndFetch = () => {
+      const filters = { type_filters: { filters: { category: { option: 'accessory.ring' } } } }
+      const response = { id: 'abc', total: 1, result: ['a'] }
+      fromPage({ kind: 'search', url: '/api/trade/search/poe2/Standard', request: { query: { filters } }, response })
+      const item = { baseType: 'Iron Ring', rarity: 'Rare' }
+      fromPage({
+        kind: 'fetch',
+        url: '/api/trade/fetch/a?query=abc&realm=poe2',
+        response: { result: [{ id: 'a', item }] },
+      })
+    }
+
+    it('learns from the results with the setting on, and asks again after a new correction', async () => {
+      vi.spyOn(console, 'info').mockImplementation(() => {})
+      const storage = createMemoryStorage()
+      const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
+      await settings.hydrate()
+      start(fakeBundle().load, storage)
+      await flush()
+      searchAndFetch()
+      expect(learnItemMods).not.toHaveBeenCalled()
+      settings.getState().update({ itemMods: true })
+      await flush()
+      pageItem()
+      await flush()
+      learnItemMods.mockResolvedValueOnce({ learned: 1, mods: 1, hidden: [] })
+      searchAndFetch()
+      expect(learnItemMods).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ game: 'poe2', league: 'Standard', category: 'accessory.ring' }),
+      )
+      await flush()
+      expect(requestItemMods).toHaveBeenCalledTimes(2)
+      settings.dispose()
+    })
+
+    it('learns from the results after a backtick, with the setting off', async () => {
+      start(fakeBundle().load)
+      await flush()
+      pageItem()
+      const input = await flipInBox()
+      input.blur()
+      searchAndFetch()
+      expect(learnItemMods).toHaveBeenCalledOnce()
+    })
+
+    it('a backtick in the stat box turns it on for that search', async () => {
+      start(fakeBundle().load)
+      await flush()
+      pageItem()
+      const input = await flipInBox()
+      expect(hides()).toEqual([null, ['a']])
+      input.blur()
+      expect(hides()).toEqual([null, ['a'], null])
+    })
+
+    it('the chip shows it, turns it off, and goes with stop()', async () => {
+      start(fakeBundle().load)
+      await flush()
+      pageItem()
+      const input = await flipInBox()
+      expect(chip()?.shadowRoot?.textContent).toContain('Jewel mods only')
+      chip()?.shadowRoot?.querySelector('button')?.click()
+      expect(hides()).toEqual([null, ['a'], null])
+      expect(chip()).toBeNull()
+      input.blur()
+      await flipInBox()
+      expect(chip()).not.toBeNull()
+      app?.stop()
+      expect(chip()).toBeNull()
+    })
+
+    describe('after an earlier copy in the same page', () => {
+      const chips = () => document.querySelectorAll('#st-item-mods-chip')
+      const box = () => document.querySelector('.multiselect') as HTMLElement
+      /** The extension is gone, so `chrome.runtime.sendMessage` throws before it returns a promise. */
+      const orphaned = vi.fn((): Promise<unknown> => {
+        throw new Error('Extension context invalidated.')
+      })
+      beforeEach(() => {
+        orphaned.mockClear()
+      })
+
+      /** Starts a copy, filters the open box with it, and then takes its background away. */
+      const startOld = async () => {
+        let alive = true
+        const send = (reply: () => Promise<unknown>) => () => (alive ? reply() : orphaned())
+        const old = start(fakeBundle().load, undefined, {
+          requestItemMods: send(requestItemMods),
+          learnItemMods: send(learnItemMods),
+        })
+        await flush()
+        pageItem()
+        const input = await flipInBox()
+        expect(chips()).toHaveLength(1)
+        alive = false
+        requestItemMods.mockClear()
+        posted.length = 0
+        return { old, input }
+      }
+
+      it('removes what a dead copy left in the box, and nothing else', async () => {
+        const { old } = await startOld()
+        const list = document.createElement('div')
+        list.className = 'multiselect__content-wrapper'
+        box().append(list)
+        // Again, now that there is a list for "Show all mods".
+        fromPage({ kind: 'stat-list', filtered: false })
+        fromPage({ kind: 'stat-list', filtered: true })
+        expect(document.getElementById('st-item-mods-all')).not.toBeNull()
+        const left = document.body.innerHTML
+        old.stop()
+        document.body.innerHTML = left
+        expect(chips()).toHaveLength(1)
+        expect(host()).not.toBeNull()
+
+        start(fakeBundle().load)
+        expect(chips()).toHaveLength(0)
+        expect(document.getElementById('st-item-mods-all')).toBeNull()
+        expect(box().hasAttribute('data-st-item-mods')).toBe(false)
+        expect(box().style.getPropertyValue('--st-item-mods-room')).toBe('')
+        expect(box().querySelector('.multiselect__content-wrapper')).not.toBeNull()
+      })
+
+      it('takes over from one that still runs: one chip, one switch for each backtick', async () => {
+        const { old, input } = await startOld()
+        const now = start(fakeBundle().load)
+        expect(chips()).toHaveLength(0)
+        await flush()
+        // Neither the page's messages nor the focus bring the old one back.
+        pageItem()
+        fromPage({ kind: 'stat-list', filtered: true })
+        input.blur()
+        input.focus()
+        await flush()
+        expect(chips()).toHaveLength(0)
+
+        input.value = '`'
+        input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        await flush()
+        fromPage({ kind: 'stat-list', filtered: true })
+        expect(input.value).toBe('')
+        expect(requestItemMods).toHaveBeenCalledOnce()
+        expect(hides().at(-1)).toEqual(['a'])
+        expect(chips()).toHaveLength(1)
+
+        searchAndFetch()
+        expect(learnItemMods).toHaveBeenCalledOnce()
+        expect(orphaned).not.toHaveBeenCalled()
+
+        // The old one has nothing left to stop.
+        const before = posted.length
+        old.stop()
+        expect(posted).toHaveLength(before)
+        expect(chips()).toHaveLength(1)
+        input.blur()
+        expect(chips()).toHaveLength(0)
+        app = now
+      })
+
+      it('a late answer to the old one changes nothing', async () => {
+        let answer: (r: unknown) => void = () => {}
+        start(fakeBundle().load, undefined, {
+          requestItemMods: () =>
+            new Promise((resolve) => {
+              answer = resolve
+            }),
+        })
+        const old = app
+        await flush()
+        pageItem()
+        await flipInBox()
+        start(fakeBundle().load)
+        await flush()
+        posted.length = 0
+        answer({ status: 'no-data', label: 'Jewel' })
+        await flush()
+        expect(hides()).toEqual([])
+        expect(chips()).toHaveLength(0)
+        old?.stop()
+      })
+
+      it('without a new copy, an orphaned one takes its chip away when the item changes or the box closes', async () => {
+        const { input } = await startOld()
+        fromPage({ kind: 'item', item: { ...item, category: 'accessory.ring' } })
+        await flush()
+        expect(orphaned).toHaveBeenCalled()
+        expect(hides().at(-1)).toBeNull()
+        expect(chips()[0]?.shadowRoot?.textContent).toContain('No mod data right now')
+        input.blur()
+        expect(chips()).toHaveLength(0)
+        expect(() => searchAndFetch()).not.toThrow()
+      })
+    })
+  })
+
   describe('after Firefox updated the extension in an open tab', () => {
     /** Firefox kills the old copy without running any of its code, so what it added stays. */
     async function leaveDeadSidebar() {
@@ -549,6 +810,8 @@ describe('content app lifecycle (R31)', () => {
       loadSidebar: fakeBundle().load,
       requestSelectors: async () => null,
       rebuildQuery: async () => null,
+      requestItemMods,
+      learnItemMods,
       connectLink: () => linkPort,
       getUrl: () => 'https://www.pathofexile.com/trade/search/Standard/abc',
       enhancers: () => [spy],

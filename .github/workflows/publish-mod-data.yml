@@ -1,0 +1,65 @@
+name: Publish mod data
+
+# The item mod filter of Scalpel Trade reads these files from the branch mod-data. It has one commit and no history.
+on:
+  schedule:
+    - cron: '37 6 * * *' # daily 06:37 UTC
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Publish even if a source looks broken'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: publish-mod-data
+
+# Named, it also stops when a command in the middle of a pipe fails. Half of the last files would hide a broken source.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    if: github.repository == 'scalpelpoe/scalpel'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Exit code 2 means that there is no such branch yet. Any other failure must stop the job: without the last files
+      # nothing would notice a broken source.
+      - name: Get the last files
+        run: |
+          mkdir last next
+          code=0
+          git ls-remote --exit-code --heads origin refs/heads/mod-data || code=$?
+          if [ "$code" = 0 ]; then
+            git fetch --depth 1 origin refs/heads/mod-data
+            git archive FETCH_HEAD | tar -x -C last
+          elif [ "$code" != 2 ]; then
+            exit "$code"
+          fi
+
+      - name: Build
+        run: node scripts/build-mod-pools.mjs --last last --out next ${{ inputs.force && '--force' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Publish if changed
+        run: |
+          if diff -rq last next; then exit 0; fi
+          cd next
+          git init -q -b mod-data
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm 'Mod data of the item mod filter'
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mod-data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

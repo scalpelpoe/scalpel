@@ -1,0 +1,113 @@
+// The tags a base can count as. A mod's spawn weights are matched against them.
+
+import {
+  ADDED_TAGS,
+  AFFIX,
+  AUGMENT_CLASSES,
+  CATARINA,
+  DEFAULT_TAG,
+  GUEST_DOMAINS,
+  INFLUENCES,
+  INFLUENCE_TAGS,
+  VEILED_TAG,
+} from './curated.mjs'
+
+const ALWAYS = 'always'
+const MAYBE = 'maybe'
+
+export const plain = (text) => text.replace(/\[(?:[^\]|]*\|)?([^\]|]*)\]/g, '$1')
+/** Builds once per sources object and index. */
+export const warmed = (build) => {
+  const cache = new WeakMap()
+  return (sources, index = sources) => {
+    if (!cache.has(sources)) cache.set(sources, new WeakMap())
+    const built = cache.get(sources)
+    if (!built.has(index)) built.set(index, build(sources, index))
+    return built.get(index)
+  }
+}
+
+/** The tags that let a mod roll. */
+export const liveTags = (mod) => (mod.spawn_weights ?? []).filter(({ weight }) => weight > 0).map(({ tag }) => tag)
+/** Whether mods of its domain go on the base. */
+export const fitsDomain = (game, mod, base) =>
+  mod.domain === base.domain || !!GUEST_DOMAINS[game][base.domain]?.includes(mod.domain)
+
+/**
+ * The first weight whose tag the item has decides. `tags` is from itemTags: a tag the item only may have can allow a mod
+ * but not rule it out.
+ */
+export function canSpawn(mod, tags) {
+  const decides = ({ tag, weight }) => tags.has(tag) && (weight > 0 || tags.get(tag) === ALWAYS)
+  return (mod.spawn_weights?.find(decides)?.weight ?? 0) > 0
+}
+
+/**
+ * Whether its weights keep a mod that rolls off the item: 0 on a tag the item always has. "default" says nothing here,
+ * and a mod that doesn't roll has 0 on the tags it is for.
+ */
+export function isDenied({ spawn_weights: weights = [] }, tags) {
+  const rolls = weights.some(({ weight }) => weight > 0)
+  return rolls && weights.find(({ tag }) => tag !== DEFAULT_TAG && tags.get(tag) === ALWAYS)?.weight === 0
+}
+
+const tagFacts = warmed(({ mods, augments }) => {
+  const veiled = new Set()
+  for (const { spawn_weights: weights = [] } of Object.values(mods)) {
+    for (const { tag } of weights) if (VEILED_TAG.test(tag)) veiled.add(tag)
+  }
+  // Some PoE2 runes let an item roll another family of mods: "Can roll Marksman modifiers"
+  const runeTags = []
+  for (const { categories } of Object.values(augments)) {
+    for (const [target, { stat_text: lines = [] }] of Object.entries(categories)) {
+      for (const line of lines) {
+        const family = /^Can roll (\w+) modifiers$/i.exec(plain(line))
+        if (family) runeTags.push({ tag: family[1].toLowerCase(), classes: augmentClasses(target) })
+      }
+    }
+  }
+  // Most tags that affixes add, has_attack_mod for one, only rule others out. These are the affixes with one that lets
+  // another roll.
+  const affixes = Object.values(mods).filter(({ generation_type: type }) => AFFIX.test(type))
+  const opening = new Set(affixes.flatMap(liveTags))
+  const openers = affixes.flatMap((mod) => {
+    const added = (mod.adds_tags ?? []).filter((tag) => opening.has(tag))
+    return added.length ? [{ mod, added }] : []
+  })
+  return { veiled, runeTags, openers }
+})
+
+/** Every tag a base can count as, with influence, unveiling and the like: a map of each to whether it always has it. */
+export function itemTags(base, sources) {
+  const tags = new Map(base.tags.map((tag) => [tag, ALWAYS]))
+  const add = (tag) => tags.has(tag) || tags.set(tag, MAYBE)
+  const { veiled, runeTags, openers } = tagFacts(sources)
+  if (base.domain === 'item') {
+    const influenced = INFLUENCE_TAGS[base.item_class] ? [INFLUENCE_TAGS[base.item_class]] : base.tags
+    for (const tag of influenced) for (const influence of INFLUENCES) add(`${tag}_${influence}`)
+    for (const tag of veiled) if (tag !== CATARINA.tag) add(tag)
+    for (const { tag, classes } of runeTags) if (classes.includes(base.item_class)) add(tag)
+  }
+  for (const { classes, tags: added } of ADDED_TAGS[sources.game]) {
+    if (classes.includes(base.item_class)) for (const tag of added) add(tag)
+  }
+  if (sources.game === 'poe1' && CATARINA.on.some((tag) => tags.has(tag))) add(CATARINA.tag)
+  for (const { tag } of clusterPassives(base, sources)) add(tag)
+  // "Spell Damage while wielding a Staff" makes a jewel one for staves, and so lets "Attack Speed with Staves" roll. An
+  // affix adds its tags only once it can roll without them, and they can let one roll that adds more.
+  const mayOpen = openers.filter(({ mod }) => fitsDomain(sources.game, mod, base))
+  let known
+  do {
+    known = tags.size
+    for (const { mod, added } of mayOpen) if (canSpawn(mod, tags)) added.forEach(add)
+  } while (tags.size > known)
+  return tags
+}
+
+export function clusterPassives(base, { clusterJewels }) {
+  return Object.values(clusterJewels).find(({ name }) => name === base.name)?.passive_skills ?? []
+}
+
+export function augmentClasses(target) {
+  return AUGMENT_CLASSES[target] ?? [target]
+}

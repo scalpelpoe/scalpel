@@ -1,4 +1,6 @@
 import { createStore } from 'zustand/vanilla'
+import type { LearnRequest } from '../background/corrections'
+import type { ItemModsRequest } from '../background/mod-pools'
 import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
 import { createAllEnhancers } from '../enhancers'
@@ -26,14 +28,18 @@ import { askForLiveSocket, connectTap } from '../tap/connect'
 import { askForLookup } from '../tap/lookup'
 import { createCurrentSearch } from './current-search'
 import { explainFailedSearch } from './failed-search'
-import { startFuzzyStats } from './fuzzy-stats'
 import { featureHealth } from './health'
+import { startItemMods } from './item-mods'
+import { createItemModsChip } from './item-mods-chip'
+import { startItemModsLearn } from './item-mods-learn'
+import { takeOverItemMods } from './item-mods-takeover'
 import { type MountController, startMount } from './mount'
 import { startNumberFields } from './number-fields'
 import { createSearchLogger } from './search-log'
 import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
 import { removeDeadSidebar, type SidebarController, startSidebar } from './sidebar-host'
+import { startStatPrefix } from './stat-prefix'
 
 export interface ContentAppDeps {
   win: Window
@@ -45,6 +51,10 @@ export interface ContentAppDeps {
   requestSelectors(): Promise<unknown>
   /** Asks the background for a search that matches a bookmark's title; null when the title names nothing. */
   rebuildQuery(game: Game, title: string): Promise<unknown>
+  /** Asks the background which stats an item can't have. */
+  requestItemMods(m: ItemModsRequest): Promise<unknown>
+  /** Hands the background listings from the results, to learn what the item mod filter wrongly hides. */
+  learnItemMods(m: LearnRequest): Promise<unknown>
   /** Opens the port that tells the background a trade page is here (the link to the Scalpel app). Not on Firefox. */
   connectLink?: () => PagePort
   /** The page URL (default: the window's). */
@@ -211,10 +221,41 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     turnedOn.length > 0 ? mount?.rePrepare(turnedOn) : mount?.refreshEnhancers(),
   )
 
-  const offFuzzyStats = startFuzzyStats(
-    win.document,
-    () => settingsStore.getState().settings.fuzzyStats && isTradePath(getUrl()),
-  )
+  const offTakeover = takeOverItemMods(win.document, () => stopItemMods())
+  const itemModsChip = createItemModsChip(win.document, { onShowAll: () => itemMods.showAll() })
+  const itemMods = startItemMods(win, {
+    on: () => settingsStore.getState().settings.itemMods,
+    game: () => parseTradeLocation(getUrl())?.game ?? null,
+    request: deps.requestItemMods,
+    render: itemModsChip.render,
+  })
+  routeListeners.add(itemMods.routeChanged)
+  const offItemMods = settingsStore.subscribe(itemMods.settingsChanged)
+  const offItemModsLearn = startItemModsLearn(win, {
+    active: () => settingsStore.getState().settings.itemMods || itemMods.used(),
+    where: () => parseTradeLocation(getUrl()),
+    send: deps.learnItemMods,
+    learned: itemMods.refresh,
+  })
+
+  const offStatPrefix = startStatPrefix(win.document, {
+    fuzzy: () => settingsStore.getState().settings.fuzzyStats && isTradePath(getUrl()),
+    backtick: () => isTradePath(getUrl()),
+    onBacktick: itemMods.flip,
+  })
+
+  let itemModsStopped = false
+  /** Once only: a second time, it would take the list of the copy that took over off the box. */
+  const stopItemMods = () => {
+    if (itemModsStopped) return
+    itemModsStopped = true
+    offTakeover()
+    offItemMods()
+    offItemModsLearn()
+    itemMods.stop()
+    itemModsChip.remove()
+    offStatPrefix()
+  }
 
   const pageOption = (key: 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
     settingsStore.getState().settings[key] && isTradePath(getUrl())
@@ -282,7 +323,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       offTap()
       offSettings()
       offTheme()
-      offFuzzyStats()
+      stopItemMods()
       offNumberFields()
       numberFields.stop()
       offHeader()

@@ -1,0 +1,19 @@
+/* The site's stat box while our hosts are in it (item-mods-chip.ts). */
+
+/* What is typed ends before the chip. */
+.multiselect[data-st-item-mods] .multiselect__input {
+  box-sizing: border-box !important;
+  padding-right: var(--st-item-mods-room, 0) !important;
+}
+
+/* The site scrolls the highlighted row to the bottom edge of the list's own max-height. So the rows keep all of that,
+ * and "Show all mods" gets its room below them. The host's half is in item-mods-chip.css. */
+.multiselect .multiselect__content-wrapper:has(> #st-item-mods-all) {
+  --st-item-mods-all-height: 20px;
+  box-sizing: content-box !important;
+  /* The borders are now outside the width. */
+  right: 0 !important;
+  left: 0 !important;
+  width: auto !important;
+  padding-bottom: var(--st-item-mods-all-height) !important;
+}

@@ -1,6 +1,8 @@
 import { defineBackground } from 'wxt/utils/define-background'
 import { createCacheBlobStore } from '../background/blob-store'
+import { createCorrections } from '../background/corrections'
 import { acceptLinkPort, createMessageHandler } from '../background/handler'
+import { createModPools } from '../background/mod-pools'
 import { createIconLoader } from '../background/search-icons'
 import { LEGACY_TIER_DATA_KEYS } from '../background/tiers'
 import { hasLinkConsent } from '../link/consent'
@@ -8,6 +10,7 @@ import { createClientIdReader, createLinkClient, type SocketLike, type TradeLink
 import { openInTradeTab } from '../link/open-tab'
 import { toPagePort } from '../link/page'
 import { createKv, type KeyValueStore } from '../storage/kv'
+import { createMemoryStorage } from '../storage/memory-kv'
 
 export default defineBackground(() => {
   const kv = createKv(chrome.storage.local)
@@ -27,6 +30,18 @@ export default defineBackground(() => {
   // Packaged with the extension (wxt.config), and read only when something needs search icons.
   const icons = { loadIcons: createIconLoader((game) => fetchJson(chrome.runtime.getURL(`item-icons/${game}.json`))) }
   const link = startLink(kv)
+  // Dev builds read the packaged copy (wxt.config), to try a change of the build script. No blob cache there, so a
+  // rebuilt file shows after a reload. Nothing in the storage either: a release build has the same extension id, and its
+  // failed download would block the packaged copy for 30 minutes.
+  const modPools = import.meta.env.DEV
+    ? createModPools(
+        { ...base, kv: createMemoryStorage().kv, blobs: null },
+        {
+          manifest: chrome.runtime.getURL('mod-pools/mod-pools-manifest.json'),
+          base: chrome.runtime.getURL('mod-pools/'),
+        },
+      )
+    : createModPools({ ...base, blobs: createCacheBlobStore('scalpel-trade-mod-pools') })
   chrome.runtime.onMessage.addListener(
     createMessageHandler({
       runtimeId: chrome.runtime.id,
@@ -34,6 +49,8 @@ export default defineBackground(() => {
       scripting: chrome.scripting,
       // The tier file is the one large blob: Cache API (never storage.local, which broadcasts to every tab).
       tiers: { ...base, blobs: createCacheBlobStore('scalpel-trade-tiers') },
+      modPools,
+      corrections: createCorrections({ kv, pools: modPools, now: base.now }),
       prices: base,
       selectors: { ...base, cache: kv },
       icons,

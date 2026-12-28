@@ -13,6 +13,8 @@ const ITEM_ICONS = resolve(__dirname, '../../node_modules/@scalpel/item-data')
 
 const FOLDER_ICONS = resolve(__dirname, 'src/assets/folder-icons')
 
+const DATA = resolve(__dirname, 'data')
+
 /**
  * Our CSS lives in Shadow DOM on someone else's page, where `rem` follows the page's root
  * font size. Pin every rem to the 16px Tailwind assumes.
@@ -34,12 +36,20 @@ export default defineConfig({
   manifest: ({ browser }) => manifestFor(browser, process.env.SCALPEL_STORE_BUILD ? 'store' : 'production'),
   hooks: {
     // Folder icons ship verbatim under their Better Trading keys (`folder-icons/<key>.png`).
-    'build:publicAssets': (_wxt, files) => {
+    'build:publicAssets': (wxt, files) => {
       for (const game of ['poe1', 'poe2'])
         files.push({ absoluteSrc: resolve(ITEM_ICONS, `${game}.json`), relativeDest: `item-icons/${game}.json` })
       for (const name of readdirSync(FOLDER_ICONS)) {
         if (name.endsWith('.png') || name.endsWith('.md'))
           files.push({ absoluteSrc: resolve(FOLDER_ICONS, name), relativeDest: `folder-icons/${name}` })
+      }
+      // Dev builds only (the same test as `import.meta.env.DEV`): a release fetches these from the branch mod-data. They
+      // aren't in git: `npm run build-mod-pools` writes them. Without them the filter does nothing in a dev build.
+      if (wxt.config.mode !== 'production') {
+        for (const name of readdirSync(DATA)) {
+          if (name.startsWith('mod-pools-') && name.endsWith('.json'))
+            files.push({ absoluteSrc: resolve(DATA, name), relativeDest: `mod-pools/${name}` })
+        }
       }
     },
   },

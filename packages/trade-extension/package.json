@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node ../../node_modules/wxt/bin/wxt.mjs",
     "build:chrome": "node ../../node_modules/wxt/bin/wxt.mjs build -b chrome",
+    "build:dev": "node ../../node_modules/wxt/bin/wxt.mjs build -b chrome --mode development",
     "build:firefox": "node ../../node_modules/wxt/bin/wxt.mjs build -b firefox --mv3",
     "zip:chrome": "node --env-file=store.env ../../node_modules/wxt/bin/wxt.mjs zip -b chrome",
     "zip:firefox": "node --env-file=store.env ../../node_modules/wxt/bin/wxt.mjs zip -b firefox --mv3"

@@ -1,0 +1,348 @@
+{
+ "note": "Frozen: nobody has to touch this, also not for a new league. To correct it, edit the mod ids of the unique. They are the ones in RePoE's PoE2 mods.min.json that start with UniqueMutatedVaal. Then run `npm run build-mod-pools`.",
+ "source": "poe2db.tw/us/Vaal_Cultivation_Orb",
+ "read": "2026-12-27",
+ "uniques": {
+  "Apep's Supremacy": [
+   "UniqueMutatedVaalChaosResistance1",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage2",
+   "UniqueMutatedVaalPoisonEffectWhilePoisoned"
+  ],
+  "Atziri's Acuity": [
+   "UniqueMutatedVaalAddedMaximumEnergyShield",
+   "UniqueMutatedVaalChanceToBleed",
+   "UniqueMutatedVaalIncreasedLifePercent",
+   "UniqueMutatedVaalLifeLeechAmount",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent1",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent2"
+  ],
+  "Atziri's Contempt": [
+   "UniqueMutatedVaalIncreasedWeaponElementalDamagePercent",
+   "UniqueMutatedVaalLocalBaseCriticalStrikeChance",
+   "UniqueMutatedVaalProjectileForkChanceIfMeleeRecently",
+   "UniqueMutatedVaalTreatResistsAsInvertedChance"
+  ],
+  "Atziri's Disdain": [
+   "UniqueMutatedVaalDamageRemovedFromManaBeforeLife",
+   "UniqueMutatedVaalIncreasedLifePercent",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent1",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent2",
+   "UniqueMutatedVaalPercentDamageGoesToMana"
+  ],
+  "Atziri's Rule": [
+   "UniqueMutatedVaalLifeCostEfficiency2",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield1",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield2",
+   "UniqueMutatedVaalSpellChanceToFireTwoAdditionalProjectiles1",
+   "UniqueMutatedVaalSpellDamageLifeLeech"
+  ],
+  "Atziri's Splendour": [
+   "UniqueMutatedVaalAtziriSplendourArmour1",
+   "UniqueMutatedVaalAtziriSplendourEnergyShield1",
+   "UniqueMutatedVaalAtziriSplendourEvasion1",
+   "UniqueMutatedVaalLocalSoulCoreAlsoGainBenefitsFromBoots",
+   "UniqueMutatedVaalLocalSoulCoreAlsoGainBenefitsFromGloves",
+   "UniqueMutatedVaalLocalSoulCoreAlsoGainBenefitsFromHelmet",
+   "UniqueMutatedVaalLocalSoulCoreEffect",
+   "UniqueMutatedVaalSkillCostEfficiency2"
+  ],
+  "Atziri's Step": [
+   "UniqueMutatedVaalGlancingBlows",
+   "UniqueMutatedVaalGlobalDeflectionRatingWhileMoving",
+   "UniqueMutatedVaalLocalEvasionRating"
+  ],
+  "Belly of the Beast": [
+   "UniqueMutatedVaalGlobalFlaskLifeRecovery",
+   "UniqueMutatedVaalLifeFlaskChargePercentGeneration",
+   "UniqueMutatedVaalLocalPhysicalDamageReductionRating2"
+  ],
+  "Bloodbarrier": [
+   "UniqueMutatedVaalDamageTakenGainedAsLife",
+   "UniqueMutatedVaalIncreasedLifePercent",
+   "UniqueMutatedVaalIncreasedStunThreshold",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent1",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent2"
+  ],
+  "Collapsing Horizon": [
+   "UniqueMutatedVaalBleedMagnitude",
+   "UniqueMutatedVaalBleedMagnitude1",
+   "UniqueMutatedVaalIncreasedAttackSpeed2"
+  ],
+  "Constricting Command": [
+   "UniqueMutatedVaalAttackDamageWhileSurrounded",
+   "UniqueMutatedVaalLifeRegenerationWhileSurrounded",
+   "UniqueMutatedVaalLocalPhysicalDamageReductionRating1",
+   "UniqueMutatedVaalSurroundedAreaOfEffect1"
+  ],
+  "Cornathaum": [
+   "UniqueMutatedVaalGoldFoundIncrease1",
+   "UniqueMutatedVaalLightRadiusModifiersApplyToAreaOfEffect",
+   "UniqueMutatedVaalLocalArmourAndEnergyShield"
+  ],
+  "Corona of the Red Sun": [
+   "UniqueMutatedVaalGlobalIncreaseMinionSpellSkillGemLevel",
+   "UniqueMutatedVaalLocalPhysicalDamageReductionRating",
+   "UniqueMutatedVaalPresenceRadius2"
+  ],
+  "Coward's Legacy": [
+   "UniqueMutatedVaalBeltIncreasedFlaskChargesGained",
+   "UniqueMutatedVaalEvasionOnLowLife",
+   "UniqueMutatedVaalLifeRegenerationOnLowLife"
+  ],
+  "Demon Stitcher": [
+   "UniqueMutatedVaalArcaneSurgeEffect",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield1",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield2",
+   "UniqueMutatedVaalSkillCostEfficiency",
+   "UniqueMutatedVaalSpellLifeCostPercent"
+  ],
+  "Doryani's Prototype": [
+   "UniqueMutatedVaalElementalPenetrationBelowZero",
+   "UniqueMutatedVaalLightningResistance",
+   "UniqueMutatedVaalLightningResistancePenetration",
+   "UniqueMutatedVaalLocalPhysicalDamageReductionRating3"
+  ],
+  "Dream Fragments": [
+   "UniqueMutatedVaalDamageRemovedFromManaBeforeLife",
+   "UniqueMutatedVaalIceCrystalMaximumLife",
+   "UniqueMutatedVaalMaximumManaOnKillPercent",
+   "UniqueMutatedVaalVolatilityDamageTakenAsColdPercent"
+  ],
+  "Drillneck": [
+   "UniqueMutatedVaalAdditionalArrowPierce",
+   "UniqueMutatedVaalEvasionRatingPercentWhileSprinting",
+   "UniqueMutatedVaalProjectileSpeed"
+  ],
+  "Flesh Crucible": [
+   "UniqueMutatedVaalRandomKeystoneFromTable",
+   "UniqueMutatedVaalVivisectionPriceDamage",
+   "UniqueMutatedVaalVivisectionPriceDefences",
+   "UniqueMutatedVaalVivisectionPriceLife",
+   "UniqueMutatedVaalVivisectionPriceMana",
+   "UniqueMutatedVaalVivisectionPriceMovementSpeed",
+   "UniqueMutatedVaalVivisectionPriceSpirit"
+  ],
+  "Glimpse of Chaos": [
+   "UniqueMutatedVaalChaosDamagePercentage",
+   "UniqueMutatedVaalChaosResistance",
+   "UniqueMutatedVaalColdDamagePercentage",
+   "UniqueMutatedVaalFireDamagePercentage",
+   "UniqueMutatedVaalLightningDamagePercentage",
+   "UniqueMutatedVaalLocalEnegyShield"
+  ],
+  "Greed's Embrace": [
+   "UniqueMutatedVaalAttackDamageWhileSurrounded",
+   "UniqueMutatedVaalPresenceRadius"
+  ],
+  "Hateforge": [
+   "UniqueMutatedVaalIncreasedAttackSpeed",
+   "UniqueMutatedVaalMaxRageFromRageOnHitChance",
+   "UniqueMutatedVaalMaximumRagePerGlorySkillUsed"
+  ],
+  "Idle Hands": [
+   "UniqueMutatedVaalEnergyOnFullMana",
+   "UniqueMutatedVaalManaCostEfficiency",
+   "UniqueMutatedVaalManaLeechPermyriad",
+   "UniqueMutatedVaalMaximumManaIncreasePercent"
+  ],
+  "Mahuxotl's Machination": [
+   "UniqueMutatedVaalArmourAppliesToElementalDamage",
+   "UniqueMutatedVaalEnergyShieldDelay1"
+  ],
+  "Mask of the Stitched Demon": [
+   "UniqueMutatedVaalAllAttributes",
+   "UniqueMutatedVaalIncreasedLife1",
+   "UniqueMutatedVaalLocalEnergyShield2"
+  ],
+  "Plaguefinger": [
+   "UniqueMutatedVaalGlobalChanceToBlindOnHit",
+   "UniqueMutatedVaalGlobalChaosGemLevel",
+   "UniqueMutatedVaalPoisonEffect",
+   "UniqueMutatedVaalPoisonEffectOnNonPoisoned"
+  ],
+  "Powertread": [
+   "UniqueMutatedVaalChanceToGainAdditionalPowerCharge",
+   "UniqueMutatedVaalCriticalStrikeMultiplierIfConsumedPowerChargeRecently",
+   "UniqueMutatedVaalIncreasedPowerChargeDuration"
+  ],
+  "Quatl's Molt": [
+   "UniqueMutatedVaalDeflectDamageTakenRecoupedAsLife",
+   "UniqueMutatedVaalIncreasedChaosDamage",
+   "UniqueMutatedVaalPoisonStackCount"
+  ],
+  "Quecholli": [
+   "UniqueMutatedVaalAftershockChance",
+   "UniqueMutatedVaalAreaOfEffectIfKilledRecently",
+   "UniqueMutatedVaalLocalPhysicalDamage1",
+   "UniqueMutatedVaalPercentageStrength"
+  ],
+  "Rathpith Globe": [
+   "UniqueMutatedVaalDamageOverTimeAndDecayPerLife1",
+   "UniqueMutatedVaalLifeCostEfficiency",
+   "UniqueMutatedVaalMinionDamageAndCritPerLife1",
+   "UniqueMutatedVaalSpellAilmentEffectPerLife",
+   "UniqueMutatedVaalSpellCriticalChancePerMana",
+   "UniqueMutatedVaalSpellDamagePerMana"
+  ],
+  "Rearguard": [
+   "UniqueMutatedVaalGlobalDeflectionRating",
+   "UniqueMutatedVaalIncreasedAttackSpeed",
+   "UniqueMutatedVaalLocalEvasionRating",
+   "UniqueMutatedVaalSurroundedAreaOfEffect"
+  ],
+  "Redflare Conduit": [
+   "UniqueMutatedVaalGainPowerChargesNotLostRecently",
+   "UniqueMutatedVaalLocalIncreasedEvasionAndEnergyShield",
+   "UniqueMutatedVaalManaGainedOnPowerChargeConsumption",
+   "UniqueMutatedVaalReducedShockEffectOnSelf"
+  ],
+  "Rise of the Phoenix": [
+   "UniqueMutatedVaalBurningEnemiesExplodeChance",
+   "UniqueMutatedVaalGlobalFireGemLevel",
+   "UniqueMutatedVaalIgniteChanceIncrease",
+   "UniqueMutatedVaalLifeRegenerationRatePercentageWhileIgnited"
+  ],
+  "Saitha's Spear": [
+   "UniqueMutatedVaalCullingStrikeLocalVsBleeding",
+   "UniqueMutatedVaalFireExposureOnHit",
+   "UniqueMutatedVaalGlobalFireGemLevel",
+   "UniqueMutatedVaalIgniteChanceIncrease1",
+   "UniqueMutatedVaalLocalPhysicalDamagePercent"
+  ],
+  "Seed of Cataclysm": [
+   "UniqueMutatedVaalCastSpeedIfCriticalStrikeDealtRecently",
+   "UniqueMutatedVaalSpellsFire8AdditionalProjectileChance",
+   "UniqueMutatedVaalVolatilityOnCritChance"
+  ],
+  "Serpent's Egg": [
+   "UniqueMutatedVaalChanceToGainAdditionalRandomCharge",
+   "UniqueMutatedVaalChargeChanceToNotConsume",
+   "UniqueMutatedVaalChargeDuration"
+  ],
+  "Serpent's Lesson": [
+   "UniqueMutatedVaalDamageTakenGoesToLifeManaESPercent",
+   "UniqueMutatedVaalLocalEnergyShield1"
+  ],
+  "Shackles of the Wretched": [
+   "UniqueMutatedVaalChillEffect",
+   "UniqueMutatedVaalCurseEffectiveness",
+   "UniqueMutatedVaalDamagePerCurse",
+   "UniqueMutatedVaalFreezeDuration",
+   "UniqueMutatedVaalIgniteEffect1",
+   "UniqueMutatedVaalShockEffect"
+  ],
+  "Snakebite": [
+   "UniqueMutatedVaalPoisonDurationIfConsumedFrenzyChargeRecently",
+   "UniqueMutatedVaalRecoverLifeOnKillingPoisonedEnemyPerPoison",
+   "UniqueMutatedVaalReducedPoisonDuration"
+  ],
+  "Snakepit": [
+   "UniqueMutatedVaalChanceToNotConsumeInfusion",
+   "UniqueMutatedVaalEnergyGeneration",
+   "UniqueMutatedVaalManaCostEfficiency3",
+   "UniqueMutatedVaalSpellChanceToFireTwoAdditionalProjectiles",
+   "UniqueMutatedVaalSpellSkillProjectileSpeed"
+  ],
+  "Soul Mantle": [
+   "UniqueMutatedVaalAttackAndCastSpeedOnPlacingTotem",
+   "UniqueMutatedVaalBaseSpirit1",
+   "UniqueMutatedVaalLocalEnergyShield3",
+   "UniqueMutatedVaalTotemDamagePerCurseOnSelf",
+   "UniqueMutatedVaalTotemDuration"
+  ],
+  "Soul Tether": [
+   "UniqueMutatedVaalEnergyShieldRecoveryRate",
+   "UniqueMutatedVaalIncreasedLifeLeechRate",
+   "UniqueMutatedVaalLifeDegenerationPercentGracePeriod",
+   "UniqueMutatedVaalZealotsOath"
+  ],
+  "Spiteful Floret": [
+   "UniqueMutatedVaalBleedMagnitude",
+   "UniqueMutatedVaalBleedMagnitude1",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage2"
+  ],
+  "Tetzlapokal's Desire": [
+   "UniqueMutatedVaalEnergyShieldRechargeRatePer4Strength",
+   "UniqueMutatedVaalIncreasedLife",
+   "UniqueMutatedVaalIncreasedLife2",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield1",
+   "UniqueMutatedVaalMaximumLifeConvertedToEnergyShield2"
+  ],
+  "The Adorned": [
+   "UniqueMutatedVaalColdDamagePercentage1",
+   "UniqueMutatedVaalCorruptedRareJewelModEffect",
+   "UniqueMutatedVaalFireDamagePercentage1",
+   "UniqueMutatedVaalIncreasedArmourForJewel",
+   "UniqueMutatedVaalIncreasedChaosDamage1",
+   "UniqueMutatedVaalIncreasedEnergyShieldForJewel",
+   "UniqueMutatedVaalIncreasedEvasionForJewel",
+   "UniqueMutatedVaalLightningDamagePercentage1",
+   "UniqueMutatedVaalMinionDamage",
+   "UniqueMutatedVaalPhysicalDamagePercent"
+  ],
+  "The Covenant": [
+   "UniqueMutatedVaalIncreasedLifePercent",
+   "UniqueMutatedVaalLifeCostEfficiency1",
+   "UniqueMutatedVaalLifeCostEfficiency4",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage1",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage3",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent1",
+   "UniqueMutatedVaalMaximumLifeIncreasePercent2"
+  ],
+  "The Flesh Poppet": [
+   "UniqueMutatedVaalDamageAsExtraFire",
+   "UniqueMutatedVaalLocalBaseCriticalStrikeChance",
+   "UniqueMutatedVaalLocalPhysicalDamage"
+  ],
+  "The Vertex": [
+   "UniqueMutatedVaalAilmentChance",
+   "UniqueMutatedVaalCurseGemLevel",
+   "UniqueMutatedVaalManaCostEfficiency2",
+   "UniqueMutatedVaalPercentageAllAttributes"
+  ],
+  "Viper's Pledge": [
+   "UniqueMutatedVaalBleedMagnitude",
+   "UniqueMutatedVaalBleedMagnitude1",
+   "UniqueMutatedVaalGainSoulEaterStackOnHit",
+   "UniqueMutatedVaalGainSoulEaterStackOnHit1",
+   "UniqueMutatedVaalIncreasedAttackSpeed2",
+   "UniqueMutatedVaalIncreasedLife",
+   "UniqueMutatedVaalIncreasedLife2",
+   "UniqueMutatedVaalIncreasedLifePercent2",
+   "UniqueMutatedVaalLifeCostEfficiency3",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage1",
+   "UniqueMutatedVaalLifeRegenerationRatePercentage3",
+   "UniqueMutatedVaalLocalPhysicalDamage2",
+   "UniqueMutatedVaalProjectileSpeed1"
+  ],
+  "Zalatl's Ire": [
+   "UniqueMutatedVaalDamageAsExtraLightning",
+   "UniqueMutatedVaalDamageAsExtraLightningAgainstFrozenEnemies",
+   "UniqueMutatedVaalLightningExposureOnHit",
+   "UniqueMutatedVaalLightningFreezes",
+   "UniqueMutatedVaalPerfectTimingWindow"
+  ],
+  "Zerphi's Genesis": [
+   "UniqueMutatedVaalBeltFlaskLifeRecovery",
+   "UniqueMutatedVaalBeltIncreasedCharmChargesGained",
+   "UniqueMutatedVaalCharmChargeGeneration",
+   "UniqueMutatedVaalRemoveBleedOnLifeFlaskUse"
+  ],
+  "Zerphi's Serape": [
+   "UniqueMutatedVaalGainSoulEaterStackOnHit",
+   "UniqueMutatedVaalGainSoulEaterStackOnHit1",
+   "UniqueMutatedVaalLocalEnergyShield",
+   "UniqueMutatedVaalPresenceRadius1",
+   "UniqueMutatedVaalSkillCostEfficiency1"
+  ]
+ }
+}

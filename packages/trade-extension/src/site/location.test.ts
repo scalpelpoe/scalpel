@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildQueryUrl, buildTradeUrl, parseTradeLocation, sameSearch } from './location'
+import { apiGame, buildQueryUrl, buildTradeUrl, parseTradeLocation, sameSearch, searchLeague } from './location'
 
 describe('parseTradeLocation', () => {
   it('parses a PoE1 search', () => {
@@ -110,5 +110,31 @@ describe('sameSearch', () => {
   it('differs on slug', () => {
     const b = parseTradeLocation('https://www.pathofexile.com/trade/search/Covens/Zz')
     expect(b && sameSearch(a, b)).toBe(false)
+  })
+})
+
+describe('apiGame', () => {
+  it.each<[string, boolean, string]>([
+    ['https://www.pathofexile.com/trade/search/Covens', false, 'poe1'],
+    ['https://www.pathofexile.com/trade2/search/poe2/Standard', true, 'poe2'],
+    ['https://pathofexile2.com/trade/search/poe2/Standard', false, 'poe2'],
+  ])('on %s reads trade2=%s as %s', (page, trade2, game) => {
+    expect(apiGame(trade2, parseTradeLocation(page))).toBe(game)
+  })
+})
+
+describe('searchLeague', () => {
+  it.each([
+    ['/api/trade/search/Covens', 'Covens'],
+    ['/api/trade/search/xbox/Hardcore%20Covens', 'Hardcore Covens'],
+    ['/api/trade/search/poe2/Conquerors%20of%20Wraeclast', 'Conquerors of Wraeclast'],
+    ['/api/trade2/search/poe2/Standard?x=1', 'Standard'],
+    ['/api/trade/search', null],
+    ['/api/trade/search/poe2', null],
+    ['/api/trade/search/Covens/H4sIabc', null],
+    ['/api/trade/fetch/a', null],
+    ['/api/trade/search/%E0%A4%A', null],
+  ])('reads %s as %s', (url, league) => {
+    expect(searchLeague(url)).toBe(league)
   })
 })

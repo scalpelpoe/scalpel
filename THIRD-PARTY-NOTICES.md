@@ -58,6 +58,23 @@ Scalpel includes the following third-party software and data:
 - License: MIT
 - Files: `src/shared/data/economy/div-cards.json`, `div-maps.json`, `div-globals.json`
 
+### Item mod data of Scalpel Trade
+
+- Files: `mod-pools-poe1.json`, `mod-pools-poe2.json`, built every day by `scripts/build-mod-pools.mjs` and
+  published on the branch `mod-data` of this repository, where the extension downloads them. The extension ships the
+  license texts in its own `packages/trade-extension/public/THIRD-PARTY-NOTICES.txt`.
+- RePoE-fork: mods, base items, stat translations and crafting. Source: https://repoe-fork.github.io/. License: MIT
+- Path of Building Community: uniques, and the trade site's id of each stat. Sources:
+  https://github.com/PathOfBuildingCommunity/PathOfBuilding and
+  https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2. License: MIT
+- pathofexile.com: the stat list of the trade site, from its public API (`/api/trade/data/stats`,
+  `/api/trade2/data/stats`). The build saves it on `mod-data` too, for a later build that the site refuses.
+- Sidekick (Sidekick-Poe/Sidekick): the item categories of the trade site, and its stat list when the build can't reach
+  the site. Source: https://github.com/Sidekick-Poe/Sidekick. License: MIT
+- poedb.tw and poe2db.tw: which item classes can have the mods that have no spawn weights
+  (`scripts/mod-pools/slots.json`), and which uniques a Vaal Cultivation Orb can put which mods on
+  (`scripts/mod-pools/cultivated.json`). Both were read once, on 2026-12-27. Only these facts are used, none of the text.
+
 ### Path of Building Community, PoE2 (PathOfBuildingCommunity/PathOfBuilding-PoE2)
 
 - Source: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2
