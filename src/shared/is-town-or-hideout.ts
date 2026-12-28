@@ -1,32 +1,17 @@
-/** Per-version sets of area codes for towns where items can't drop. PoE1
- *  uses numeric act-prefixed codes plus Oriath ("EpilogueTown"). PoE2 uses
- *  `G<act>_town` for the campaign run and `C_G<act>_town` for cruel. These
- *  lists were harvested from Client.txt samples; missing entries safe-fail
- *  to "real zone" (toggle stays visible). Add a code here if a user
- *  reports the toggle appearing in an unlisted town. */
-const POE1_TOWNS: ReadonlySet<string> = new Set([
-  '1_1_town',
-  '1_2_town',
-  '2_1_town',
-  '3_town',
-  '4_town',
-  '5_town',
-  '6_town',
-  '7_town',
-  '8_town',
-  '9_town',
-  '10_town',
+/** Per-version town rules, checked against real Client.txt files. Act towns
+ *  end in `_town`, so a rule covers acts we haven't seen; towns with other
+ *  names are listed. An unlisted one safe-fails to "real zone" (toggle stays
+ *  visible). Casing varies in the log (`G4_town`, `P1_Town`). */
+
+// 1_1_town, 2_6_town, 2_11_endgame_town. `3_town` was never seen in a log.
+const POE1_TOWN_PATTERN = /^\d+_(?:\w+_)?town$/i
+const POE1_NAMED_TOWNS: ReadonlySet<string> = new Set([
   'EpilogueTown',
+  'KalguuranSettlersLeague', // Kingsmarch
 ])
 
-const POE2_TOWNS: ReadonlySet<string> = new Set([
-  'G1_town',
-  'G2_town',
-  'G3_town',
-  'C_G1_town',
-  'C_G2_town',
-  'C_G3_town',
-])
+// G1_town (acts), P1_Town (interludes), G_Endgame_Town, C_G1_town (cruel).
+const POE2_TOWN_PATTERN = /^(?:C_)?[GP]\d*_(?:\w+_)?town$/i
 
 const HIDEOUT_PATTERN = /hideout/i
 
@@ -35,5 +20,6 @@ const HIDEOUT_PATTERN = /hideout/i
  *  zone-related UI. */
 export function isTownOrHideout(areaCode: string, version: 1 | 2): boolean {
   if (HIDEOUT_PATTERN.test(areaCode)) return true
-  return (version === 2 ? POE2_TOWNS : POE1_TOWNS).has(areaCode)
+  if (version === 2) return POE2_TOWN_PATTERN.test(areaCode)
+  return POE1_TOWN_PATTERN.test(areaCode) || POE1_NAMED_TOWNS.has(areaCode)
 }
