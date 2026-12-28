@@ -123,7 +123,6 @@ The trade-site selector table has a remote copy: the background fetches `data/se
 - Merge `data/selectors.json` changes to `main` no later than the extension release that needs them. Merged after the release, installed copies keep running on their bundled table until it lands.
 - Every released build picks up a merged table within 6 hours, so a selector change on `main` must also suit the builds already in the stores.
 - Run `npm run build-trade-selectors` after editing `data/selectors.json`, so the manifest hash matches (a test checks it).
-- Before the first release with the item mod filter, run the workflow "Publish mod data" once by hand on GitHub (Actions, Publish mod data, Run workflow). It makes the branch `mod-data`. Without it, users have no mod data until the first daily run.
 
 ## Permissions
 
