@@ -1,3 +1,5 @@
+import type { OverlayViewport } from '@platform/types'
+
 export interface HyprClient {
   address: string
   pid: number
@@ -59,4 +61,30 @@ export function hyprlandOverlayBounds(
 export function isHyprlandGameContext(active: HyprClient | null, game: HyprClient | null, pid: number): boolean {
   if (!active?.address || !game?.address || active.workspace?.id !== game.workspace.id) return false
   return active.address === game.address || (active.pid === pid && active.title.startsWith('Scalpel Overlay'))
+}
+
+export type { OverlayViewport }
+
+/** Translate a renderer-reported viewport into the compositor pixels
+ *  `hl.dsp.window.resize`/`move` expect, clamped to the game window so a stale
+ *  or oversized report can never park the overlay outside it. */
+export function hyprlandViewportTarget(
+  client: HyprClient,
+  monitor: { scale: number },
+  display: { scaleFactor: number },
+  viewport: OverlayViewport,
+) {
+  // hyprlandOverlayBounds multiplies compositor pixels by this to get DIP, so
+  // the inverse converts the renderer's DIP viewport back to compositor pixels.
+  const ratio = monitor.scale / display.scaleFactor
+  if (!(ratio > 0)) return null
+  const offsetX = Math.round(viewport.x / ratio)
+  const offsetY = Math.round(viewport.y / ratio)
+  // Anchor inside the game, then bound the size by what is left of it, so the
+  // overlay is always a sub-rectangle of the window it decorates.
+  const x = Math.min(Math.max(client.at[0] + offsetX, client.at[0]), client.at[0] + client.size[0] - 1)
+  const y = Math.min(Math.max(client.at[1] + offsetY, client.at[1]), client.at[1] + client.size[1] - 1)
+  const width = Math.max(1, Math.min(Math.round(viewport.width / ratio), client.at[0] + client.size[0] - x))
+  const height = Math.max(1, Math.min(Math.round(viewport.height / ratio), client.at[1] + client.size[1] - y))
+  return { x, y, width, height }
 }

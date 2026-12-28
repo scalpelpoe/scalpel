@@ -56,7 +56,8 @@ const facade: Platform = {
   // controller, so its events and target state never select a backend.
   windowTracker: controllerTracker({
     gameBounds: (win) => backend().windowTracker.gameBounds(win),
-    attach: (win, titles) => backend().windowTracker.attach(win, titles),
+    attach: (win, titles, getViewport) => backend().windowTracker.attach(win, titles, getViewport),
+    refreshOverlayGeometry: () => backend().windowTracker.refreshOverlayGeometry?.(),
     setTargetTitles: (titles) => backend().windowTracker.setTargetTitles(titles),
     focusTarget: () => backend().windowTracker.focusTarget(),
     activateOverlay: () => backend().windowTracker.activateOverlay(),

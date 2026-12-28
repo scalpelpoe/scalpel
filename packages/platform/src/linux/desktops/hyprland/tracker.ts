@@ -5,7 +5,13 @@ import { createConnection } from 'node:net'
 import { join } from 'node:path'
 import { app, type BrowserWindow, screen } from 'electron'
 import { OverlayController } from 'electron-overlay-window'
-import { type HyprClient, hyprlandOverlayBounds, isHyprlandGameContext } from './policy'
+import {
+  type HyprClient,
+  type OverlayViewport,
+  hyprlandOverlayBounds,
+  hyprlandViewportTarget,
+  isHyprlandGameContext,
+} from './policy'
 import { hyprlandFocusScript } from './focus'
 import { hyprlandGeometryScript } from './geometry'
 
@@ -39,6 +45,9 @@ export function getHyprlandPointerPhysical(): Electron.Point | null {
 
 let tracking = false
 let requestWindowFocus: ((win: BrowserWindow) => void) | null = null
+// Set while attached, so a renderer viewport report can reconfigure the window
+// without waiting out the 2 s idle poll.
+let requestGeometryRecheck: (() => void) | null = null
 
 // Native X11 focus can remain stale when focus moves to a Wayland client.
 // Recheck with the compositor at the point of input/focus dispatch; fail closed.
@@ -67,6 +76,12 @@ export function nameHyprlandOverlay(win: BrowserWindow): void {
 /** All interactive overlays share the mapping-aware focus retry loop. */
 export function focusHyprlandPanel(win: BrowserWindow): void {
   requestWindowFocus?.(win)
+}
+
+/** Ask the poll loop to reconcile overlay geometry now. Called when the
+ *  renderer reports a viewport that differs from the one in force. */
+export function refreshHyprlandGeometry(): void {
+  requestGeometryRecheck?.()
 }
 
 /** The cursor and game bounds use the same Electron-DIP coordinate space. */
@@ -108,7 +123,13 @@ hl.dispatch(hl.dsp.cursor.move({ x = ${Math.round(target.x)}, y = ${Math.round(t
 
 /** Hyprland owns workspace, focus and logical geometry. Avoid the native X11
  * override-redirect window and direct xcb_set_input_focus entirely here. */
-export function attachHyprlandOverlay(win: BrowserWindow, initialTitles: string[]): void {
+export function attachHyprlandOverlay(
+  win: BrowserWindow,
+  initialTitles: string[],
+  // Returns the sub-rectangle of the game the overlay currently draws into, or
+  // null to cover the game entirely (the behaviour before viewports existed).
+  getViewport: () => OverlayViewport | null = () => null,
+): void {
   tracking = true
   let titles = initialTitles
   let lastAddress = ''
@@ -117,6 +138,7 @@ export function attachHyprlandOverlay(win: BrowserWindow, initialTitles: string[
   let focusRequestedUntil = 0
   let focusConfirmedSince = 0
   let lastGeometry = ''
+  let lastSeed = ''
   let compositorGeometry = ''
   let geometryAttempts = 0
   let lastFocused = false
@@ -140,6 +162,14 @@ export function attachHyprlandOverlay(win: BrowserWindow, initialTitles: string[
     if (timer) clearTimeout(timer)
     if (busy) dirty = true
     else timer = setTimeout(poll, 0)
+  }
+  requestGeometryRecheck = () => {
+    if (stopped) return
+    if (busy) dirty = true
+    else {
+      if (timer) clearTimeout(timer)
+      timer = setTimeout(poll, 0)
+    }
   }
   OverlayController.activateOverlay = () => requestWindowFocus?.(win)
   OverlayController.focusTarget = () => {
@@ -188,6 +218,7 @@ export function attachHyprlandOverlay(win: BrowserWindow, initialTitles: string[
         if (lastAddress) OverlayController.events.emit('detach')
         lastAddress = ''
         lastGeometry = ''
+        lastSeed = ''
         compositorGeometry = ''
         geometryAttempts = 0
       } else {
@@ -222,31 +253,58 @@ export function attachHyprlandOverlay(win: BrowserWindow, initialTitles: string[
             )
           }
         }
+        // The renderer only draws a panel column; cover that instead of the whole
+        // game so PoE keeps every pixel the overlay has nothing to put on.
+        // A viewport that cannot be resolved falls back to covering the game.
+        const viewport = getViewport()
+        const target = viewport ? hyprlandViewportTarget(game, monitor, display, viewport) : null
+        const targetAt = target ? [target.x, target.y] : game.at
+        const targetSize = target ? [target.width, target.height] : game.size
+        const seedBounds =
+          target && viewport
+            ? { x: bounds.x + viewport.x, y: bounds.y + viewport.y, width: viewport.width, height: viewport.height }
+            : bounds
         const mainOverlay = clients.find((c) => c.pid === process.pid && c.title === win.getTitle())
         if (!mainOverlay) {
           // Seed the hidden window before its first map. Once mapped, Chromium
           // would shrink an exact monitor-sized SetBounds request by one pixel.
-          if (!win.isDestroyed() && geometry !== lastGeometry) win.setBounds(bounds)
+          // Keyed on the seed itself, not the game rect: the viewport can change
+          // while the window is still unmapped.
+          const seed = JSON.stringify(seedBounds)
+          if (!win.isDestroyed() && seed !== lastSeed) {
+            win.setBounds(seedBounds)
+            lastSeed = seed
+          }
           compositorGeometry = ''
           geometryAttempts = 0
         } else if (mainOverlay.floating && mainOverlay.workspace.id === game.workspace.id) {
-          const desired = JSON.stringify([mainOverlay.address, game.address, game.at, game.size, game.workspace.id])
+          const desired = JSON.stringify([mainOverlay.address, game.address, targetAt, targetSize, game.workspace.id])
           if (desired !== compositorGeometry) {
             compositorGeometry = desired
             geometryAttempts = 0
           }
           const matches =
-            mainOverlay.at.every((value, i) => value === game!.at[i]) &&
-            mainOverlay.size.every((value, i) => value === game!.size[i])
+            mainOverlay.at.every((value, i) => value === targetAt[i]) &&
+            mainOverlay.size.every((value, i) => value === targetSize[i])
           if (matches) geometryAttempts = 0
-          else if (geometryAttempts < 4) {
+          else if (geometryAttempts === 4) {
+            geometryAttempts++
+            // The platform package has no access to the app's breadcrumbs;
+            // it reports like its other Hyprland warnings.
+            console.warn(
+              `[hyprland] overlay geometry gave up after 4 tries: want ${targetSize[0]}x${targetSize[1]}+${targetAt[0]}+${targetAt[1]}, ` +
+                `have ${mainOverlay.size[0]}x${mainOverlay.size[1]}+${mainOverlay.at[0]}+${mainOverlay.at[1]}`,
+            )
+          } else if (geometryAttempts < 4) {
             // Fractional XWayland scaling can require more than one configure.
             // Recheck actual compositor bounds, but cap retries if user rules
-            // or size constraints prevent this window from matching the game.
+            // or size constraints prevent this window from matching the target.
             geometryAttempts++
-            await exec('hyprctl', ['eval', hyprlandGeometryScript(mainOverlay.address, game.address, process.pid)], {
-              timeout: 1000,
-            })
+            await exec(
+              'hyprctl',
+              ['eval', hyprlandGeometryScript(mainOverlay.address, game.address, process.pid, target)],
+              { timeout: 1000 },
+            )
             dirty = true
           }
         }
@@ -298,6 +356,7 @@ export function attachHyprlandOverlay(win: BrowserWindow, initialTitles: string[
   const stop = () => {
     stopped = true
     requestWindowFocus = null
+    requestGeometryRecheck = null
     if (timer) clearTimeout(timer)
     socket.destroy()
     game = null

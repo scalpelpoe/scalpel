@@ -7,6 +7,7 @@
  */
 
 import type { ItemView, OverlayData, Zone } from '@shared/contracts/items'
+import type { OverlayGameBounds, OverlayViewportRequest } from '@shared/contracts/overlay'
 
 export function closeOverlay(): void {
   window.api.closeOverlay()
@@ -14,7 +15,7 @@ export function closeOverlay(): void {
 
 export function getOverlayState(): Promise<{
   poeVersion: 1 | 2
-  gameBounds: { gameWidth: number; gameHeight: number; sidebarWidth: number } | null
+  gameBounds: OverlayGameBounds | null
 }> {
   return window.api.getOverlayState()
 }
@@ -33,6 +34,11 @@ export function reportPanelRect(
     | Array<{ left: number; top: number; width: number; height: number }>,
 ): void {
   window.api.reportPanelRect(rects)
+}
+
+/** Ask for the overlay window to be sized to `viewport`; null means idle. */
+export function reportOverlayViewport(viewport: OverlayViewportRequest | null): void {
+  window.api.reportOverlayViewport(viewport)
 }
 
 export function lockInteractive(): void {
@@ -113,9 +119,7 @@ export function onZoneChanged(cb: (zone: Zone | null) => void): () => void {
   return window.api.onZoneChanged(cb)
 }
 
-export function onGameBounds(
-  cb: (bounds: { gameWidth: number; gameHeight: number; sidebarWidth: number }) => void,
-): () => void {
+export function onGameBounds(cb: (bounds: OverlayGameBounds) => void): () => void {
   return window.api.onGameBounds(cb)
 }
 

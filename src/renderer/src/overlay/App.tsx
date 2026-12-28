@@ -8,6 +8,7 @@ import { m } from '@shared/paraglide/messages.js'
 import type { ExternalLinkTarget } from '@shared/external-link'
 import { externalLinkUrl, ninjaLinkUrl } from '@shared/external-link'
 import { getGameFeatures } from '@shared/game-features'
+import type { OverlayGameBounds } from '@shared/contracts/overlay'
 import { PoeVersionProvider } from '../shared/poe-version-context'
 import { useCurrentLocale } from '../shared/locale'
 import { CurrencyLabelsProvider } from '../shared/currency-labels-context'
@@ -27,7 +28,8 @@ import { SnapGhosts } from './SnapGhosts'
 import { PanelResize } from './PanelResize'
 import { usePanelZoom } from './usePanelZoom'
 import { useReadingAnchor } from './useReadingAnchor'
-import { panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
+import { panelLayout, PANEL_TOP, SISTER_WIDTH, type PanelSize } from './size'
+import { portalRects, type Rect, viewportFor } from './portal-rects'
 import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { UpdateBanner } from './UpdateBanner'
@@ -65,6 +67,12 @@ interface ScalpelGlobal {
   divCardArtMap: Map<string, string>
 }
 
+/** Slack added around the measured rects when sizing the overlay window, set by
+ *  the two things a bounding rect does not account for: the panel's drop shadow
+ *  (0 8px 32px, so 40px), and the slide-in animation, measured at its 30px start
+ *  offset and travelling to 0 -- 45px once overlayScale 1.5 is applied. */
+const VIEWPORT_MARGIN = 48
+
 export default function App(): JSX.Element {
   const { view, setView, openView, closeView, closing } = usePanelView()
   // External requests to focus a specific settings tab (e.g. cheat-sheets
@@ -82,7 +90,11 @@ export default function App(): JSX.Element {
   const [overlayData, setOverlayData] = useState<OverlayData | null>(null)
   const [searchId, setSearchId] = useState(0)
   const [settings, setSettings] = useState<RuntimeSettings | null>(null)
-  const [gameBounds, setGameBounds] = useState<GameBounds | null>(null)
+  const [gameBounds, setGameBounds] = useState<OverlayGameBounds | null>(null)
+  // Read from inside the 100 ms reporting tick, whose effect must not be torn
+  // down and rebuilt every time the game is resized.
+  const gameBoundsRef = useRef<OverlayGameBounds | null>(null)
+  gameBoundsRef.current = gameBounds
   const [resizePreview, setResizePreview] = useState<PanelSize | null>(null)
   const [cursorSide, setCursorSide] = useState<'left' | 'right'>('right')
   const [savedOffset, setDragOffset] = useState({ x: 0, y: 0 })
@@ -479,6 +491,48 @@ export default function App(): JSX.Element {
 
   const panelRef = useRef<HTMLDivElement>(null)
 
+  // The overlay window is only as large as what it draws, so shift the document
+  // root back by that offset and give it the game's size. Everything below keeps
+  // positioning in game coordinates and the window simply crops. Without an
+  // origin the window matches the game, and the page keeps its normal layout.
+  useLayoutEffect(() => {
+    const root = document.getElementById('root')
+    if (!root || gameBounds?.originX === undefined || gameBounds.originY === undefined) return
+    root.style.position = 'fixed'
+    root.style.left = `${-gameBounds.originX}px`
+    root.style.top = `${-gameBounds.originY}px`
+    root.style.width = `${gameBounds.gameWidth}px`
+    root.style.height = `${gameBounds.gameHeight}px`
+  }, [gameBounds])
+
+  // Both drags, panel and resize handles, work in game coordinates while the
+  // window under them changes.
+  const resizingRef = useRef(false)
+  resizingRef.current = resizePreview !== null
+  const windowOrigin = useCallback(
+    () => ({ x: gameBoundsRef.current?.originX ?? 0, y: gameBoundsRef.current?.originY ?? 0 }),
+    [],
+  )
+
+  // Ask the main process to size the window to the union of what was just
+  // measured. Reported in game coordinates, not window coordinates, so the
+  // answer is a fixed point rather than drifting with each resize.
+  const reportViewport = useCallback((panels: Rect[], floating: Rect[]): void => {
+    const gb = gameBoundsRef.current
+    if (gb?.originX === undefined || gb.originY === undefined) return
+    if (dragging.current || snapTargetRef.current || resizingRef.current) {
+      // The panel can be dragged anywhere and the snap ghosts sit at both
+      // mount points: cover the game for the length of the drag, and shrink
+      // back on drop. Two resizes instead of one per frame.
+      window.api.reportOverlayViewport({ x: 0, y: 0, width: gb.gameWidth, height: gb.gameHeight })
+      return
+    }
+    const { gameWidth, gameHeight, originX, originY } = gb
+    window.api.reportOverlayViewport(
+      viewportFor({ gameWidth, gameHeight, originX, originY }, panels, floating, VIEWPORT_MARGIN),
+    )
+  }, [])
+
   // Report the panel's actual visual bounding rect to the main process for click-through
   // hit testing. Using getBoundingClientRect on the wrapper (which has the CSS transform)
   // gives us the true visual position, accounting for scale, drag offset, and side.
@@ -490,6 +544,9 @@ export default function App(): JSX.Element {
   useEffect(() => {
     if (isHidden) {
       window.api.reportPanelRect([])
+      // Nothing is drawn, so the window has nothing to cover: hand every pixel
+      // back to the game until a panel opens again.
+      window.api.reportOverlayViewport(null)
       // Dock ghost is a sibling of the panel, so it survives panel hide. Clear it
       // so a stuck snapTarget can't leave a faded dashed box over the game.
       setSnapTarget(null)
@@ -506,6 +563,7 @@ export default function App(): JSX.Element {
       if (sister && sister.width > 0 && sister.height > 0) {
         rects.push({ left: sister.left, top: sister.top, width: sister.width, height: sister.height })
       }
+      const panels = [...rects]
       // Context menus portal to document.body to escape the wrapper's transform,
       // which also removes them from the rects above - collect them so an open
       // menu stays clickable even where it juts past the panel edge.
@@ -516,16 +574,24 @@ export default function App(): JSX.Element {
         }
       }
       window.api.reportPanelRect(rects)
+      // Dropdowns and pickers portal to the body too, and can hang well below a
+      // short panel: the window has to be big enough to show them.
+      reportViewport(panels, portalRects(document.getElementById('root')))
     }
     tick()
     const observer = new ResizeObserver(tick)
     if (wrapperRef.current) observer.observe(wrapperRef.current)
+    // Portalled menus are added to the body: measure them as they appear, or the
+    // window clips them until the next interval.
+    const portals = new MutationObserver(tick)
+    portals.observe(document.body, { childList: true })
     const interval = setInterval(tick, 100)
     return () => {
       observer.disconnect()
+      portals.disconnect()
       clearInterval(interval)
     }
-  }, [isHidden])
+  }, [isHidden, reportViewport])
 
   // Suppress slide-in animation when cursorSide changes due to a snap
   useLayoutEffect(() => {
@@ -538,8 +604,13 @@ export default function App(): JSX.Element {
   const handleTitleBarMouseDown = (e: React.MouseEvent): void => {
     if ((e.target as HTMLElement).closest('button')) return
     dragging.current = {
-      startX: e.clientX,
-      startY: e.clientY,
+      // Stored in game coordinates, not client coordinates. The overlay window
+      // is resized to cover the game as soon as the drag starts, and clientX/Y
+      // are relative to that window: without folding the origin in, the pointer
+      // frame shifts by the old origin on the first move and the panel jumps by
+      // that much -- 3066 px on a 5120-wide game, straight off the right edge.
+      startX: e.clientX + (gameBoundsRef.current?.originX ?? 0),
+      startY: e.clientY + (gameBoundsRef.current?.originY ?? 0),
       origOffsetX: dragOffset.x,
       origOffsetY: dragOffset.y,
     }
@@ -563,13 +634,17 @@ export default function App(): JSX.Element {
         panelRef.current?.classList.add('panel-unmounted')
       }
       if (!dragging.current || !gameBounds) return
+      // Read the origin live: it changes the instant the drag widens the window,
+      // and the closed-over gameBounds is the one captured at mousedown.
+      const originX = gameBoundsRef.current?.originX ?? 0
+      const originY = gameBoundsRef.current?.originY ?? 0
       const nx = Math.min(
         layout.maxOffsetX,
-        Math.max(layout.minOffsetX, dragging.current.origOffsetX + ev.clientX - dragging.current.startX),
+        Math.max(layout.minOffsetX, dragging.current.origOffsetX + ev.clientX + originX - dragging.current.startX),
       )
       const ny = Math.max(
         0,
-        Math.min(layout.maxOffsetY, dragging.current.origOffsetY + ev.clientY - dragging.current.startY),
+        Math.min(layout.maxOffsetY, dragging.current.origOffsetY + ev.clientY + originY - dragging.current.startY),
       )
       dragOffsetRef.current = { x: nx, y: ny }
       setTranslate(wrapperRef.current, nx, ny)
@@ -1114,6 +1189,7 @@ export default function App(): JSX.Element {
               beforeResize={rememberRow}
               preview={setResizePreview}
               commit={(size) => updateSetting('overlaySize', size)}
+              origin={windowOrigin}
             />
           )}
         </div>

@@ -11,11 +11,24 @@ interface Props {
   beforeResize: () => void
   preview: (size: PanelSize | null) => void
   commit: (size: PanelSize) => void
+  /** Where the overlay window starts inside the game. Read live: it moves as
+   *  soon as the first drag step widens the window. */
+  origin?: () => { x: number; y: number }
 }
+
+const NO_ORIGIN = (): { x: number; y: number } => ({ x: 0, y: 0 })
 
 /** These handles live outside CSS zoom, inside the reported hit rectangle.
  * Capture keeps a fast drag alive when it outruns the click-through region. */
-export function PanelResize({ side, layout, size, beforeResize, preview, commit }: Props): JSX.Element {
+export function PanelResize({
+  side,
+  layout,
+  size,
+  beforeResize,
+  preview,
+  commit,
+  origin = NO_ORIGIN,
+}: Props): JSX.Element {
   const active = useRef<{ pointer: number; move: (x: number, y: number, done: boolean) => void } | null>(null)
 
   const finish = useCallback(() => {
@@ -36,7 +49,10 @@ export function PanelResize({ side, layout, size, beforeResize, preview, commit 
   function start(e: PointerEvent<HTMLButtonElement>, axis: Axis) {
     if (active.current || e.button !== 0 || !e.isPrimary) return
     e.preventDefault()
-    const { clientX, clientY, pointerId, currentTarget } = e
+    const { pointerId, currentTarget } = e
+    // Game coordinates: client ones are relative to a window that moves mid-drag.
+    const startX = e.clientX + origin().x
+    const startY = e.clientY + origin().y
     const height = currentTarget.parentElement!.getBoundingClientRect().height
     beforeResize()
     currentTarget.setPointerCapture(pointerId)
@@ -44,8 +60,8 @@ export function PanelResize({ side, layout, size, beforeResize, preview, commit 
     active.current = {
       pointer: pointerId,
       move(x, y, done) {
-        const dx = axis === 'height' ? 0 : x - clientX
-        const dy = axis === 'width' ? 0 : y - clientY
+        const dx = axis === 'height' ? 0 : x + origin().x - startX
+        const dy = axis === 'width' ? 0 : y + origin().y - startY
         const next = resizePanel(size, layout, side, height, dx, dy)
         if (!done) {
           preview(next)
