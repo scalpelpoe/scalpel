@@ -38,7 +38,9 @@ test('Ctrl+wheel zooms the content under the pointer without resizing or changin
     const save = panel.getByRole('button', { name: 'Save & Bind' })
     if ((await save.getAttribute('aria-pressed')) === 'false') await save.click()
     const input = panel.getByLabel('Saved regex name')
-    await input.focus()
+    // The field stays hidden while its panel opens, and focusing a hidden field does nothing. Clicking waits for it.
+    await input.click()
+    await expect(input).toBeFocused()
     await page.keyboard.press('Control+=')
     expect(await zoom()).toBe(1)
     await label.focus()
