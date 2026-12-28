@@ -84,7 +84,12 @@ export function getProfileBackedSetting<K extends ProfileSettingKey>(
 
 export function getEffectiveSettings(store: Store<AppSettings>): RuntimeSettings {
   const settings = { ...store.store } as AppSettings
-  return { ...settings, activeProfile: getActiveProfile(store), platform: process.platform }
+  return {
+    ...settings,
+    activeProfile: getActiveProfile(store),
+    platform: process.platform,
+    wayland: process.platform === 'linux' && process.argv.includes('--ozone-platform=wayland'),
+  }
 }
 
 export function listProfilesByGameVariant(variant: GameVariant): PoeProfile[] {

@@ -46,13 +46,28 @@ describe('selectBackend', () => {
       }),
     ).toBe('x11')
   })
+  it('selects wayland when launched with --ozone-platform=wayland', () => {
+    expect(selectBackend({ platform: 'linux', env: {}, argv: ['scalpel', '--ozone-platform=wayland'] }, () => '')).toBe(
+      'wayland',
+    )
+  })
 })
 
 describe('relaunchArgs', () => {
   const wayland = (argv: string[]): PlatformEnv => ({ platform: 'linux', env: { WAYLAND_DISPLAY: 'wayland-1' }, argv })
 
   it('relaunches a Wayland session under XWayland, keeping the original arguments', () => {
-    expect(relaunchArgs(wayland(['/opt/scalpel', '--no-sandbox']))).toEqual(['--no-sandbox', '--ozone-platform=x11'])
+    expect(relaunchArgs(wayland(['/opt/scalpel', '--no-sandbox']), () => false)).toEqual([
+      '--no-sandbox',
+      '--ozone-platform=x11',
+    ])
+  })
+
+  it('relaunches a supported Wayland session natively', () => {
+    expect(relaunchArgs(wayland(['/opt/scalpel', '--no-sandbox']), () => true)).toEqual([
+      '--no-sandbox',
+      '--ozone-platform=wayland',
+    ])
   })
 
   it('respects an explicitly chosen Ozone platform', () => {

@@ -2,6 +2,7 @@ import { desktop } from '../desktop'
 import { onOverlayFailure } from './overlay-failure'
 import { join } from 'node:path'
 import { BrowserWindow, screen } from 'electron'
+import { platform } from '@scalpel/platform'
 import { createPassiveOverlayWindow } from './window'
 
 /** Shared transparent click-through window used by the secondary-overlay system
@@ -64,12 +65,17 @@ function ensureCanvasWindow(): BrowserWindow {
   lastCanvasDisplayId = null
   canvasWin = createPassiveOverlayWindow({
     focusable: false,
-    webPreferences: {
+    webPreferences: platform().windowTracker.overlayWebPreferences?.({
+      preload: join(__dirname, '../preload/index.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    }) ?? {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
     },
   })
+  platform().windowTracker.adoptOverlay(canvasWin)
   // 'screen-saver' lifts the canvas above PoE + taskbar + other floating
   // windows. Same level the main overlay runs at after attach.
   canvasWin.setAlwaysOnTop(true, 'screen-saver')
