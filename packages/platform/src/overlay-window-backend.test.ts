@@ -15,6 +15,9 @@ const mock = vi.hoisted(() => ({
   activateOverlay: vi.fn(),
   focusTarget: vi.fn(),
   setTargetTitles: vi.fn(),
+  niriSession: vi.fn(() => false),
+  niriCapture: vi.fn(),
+  setNiriTargetTitles: vi.fn(),
   targetHasFocus: true,
   detachListeners: [] as Array<() => void>,
   captureKeyboard: vi.fn(),
@@ -62,6 +65,11 @@ vi.mock('./linux/common/x11-xwayland/overlay-keyboard', () => ({
   }),
 }))
 vi.mock('./common/electron-capture', () => ({ captureElectronGame: mock.capture }))
+vi.mock('./linux/desktops/niri/session', () => ({ niriSession: mock.niriSession }))
+vi.mock('./linux/desktops/niri/capture', () => ({
+  captureNiriGame: mock.niriCapture,
+  setNiriTargetTitles: mock.setNiriTargetTitles,
+}))
 import { createOverlayWindowBackend } from './overlay-window-backend'
 
 const handle = Buffer.from([1, 0, 0, 0])
@@ -83,6 +91,7 @@ beforeEach(() => {
   mock.isWlroots.mockReturnValue(false)
   mock.toOverlay.mockReturnValue(true)
   mock.ownsActiveWindow.mockReturnValue(true)
+  mock.niriSession.mockReturnValue(false)
   mock.targetHasFocus = true
 })
 afterEach(() => vi.useRealTimers())
@@ -207,6 +216,19 @@ it('converts X11 capture points by the display scale, not through the Windows-on
   const [, dip] = mock.capture.mock.lastCall!
   expect(dip.point({ x: 3840, y: 100 })).toEqual({ x: 1920, y: 50 })
   expect(mock.point).not.toHaveBeenCalled()
+})
+
+it('uses grim inside a niri session and keeps the target titles for it', async () => {
+  mock.niriSession.mockReturnValue(true)
+  const { capture, windowTracker } = createOverlayWindowBackend('x11')
+  await capture.captureGame({ skipFocusGate: true })
+  expect(mock.niriCapture).toHaveBeenCalledWith({ skipFocusGate: true })
+  expect(mock.capture).not.toHaveBeenCalled()
+
+  windowTracker.attach(win, ['Path of Exile'])
+  expect(mock.setNiriTargetTitles).toHaveBeenLastCalledWith(['Path of Exile'])
+  windowTracker.setTargetTitles(['Path of Exile 2'])
+  expect(mock.setNiriTargetTitles).toHaveBeenLastCalledWith(['Path of Exile 2'])
 })
 
 it('skips native X input focus on wlroots, keeps overlayActive while owned, and restores on focusTarget', () => {
