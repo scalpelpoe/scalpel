@@ -24,6 +24,11 @@ import { execSync } from 'child_process'
 const here = dirname(fileURLToPath(import.meta.url))
 const dist = join(here, 'dist')
 
+// The declarations walk into UI components that import the generated translation
+// messages. Those are gitignored, so a fresh clone (the release workflow) has
+// none and a long-lived checkout can hold stale ones: generate them first.
+execSync('npm run build:i18n', { cwd: join(here, '../..'), stdio: 'inherit' })
+
 if (existsSync(dist)) rmSync(dist, { recursive: true })
 mkdirSync(dist, { recursive: true })
 
