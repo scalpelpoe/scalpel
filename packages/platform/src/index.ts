@@ -1,7 +1,18 @@
+import { relaunchArgs as selectRelaunchArgs } from './select'
+import type { PlatformEnv } from './types'
+import { waylandLayerShellSupported } from './wayland/backend'
+
 export { OVERLAY_WINDOW_OPTS } from 'electron-overlay-window'
 export { Key } from './input'
 export { platform } from './platform'
-export { currentEnv, relaunchArgs, selectBackend } from './select'
+export { currentEnv, selectBackend } from './select'
+
+export function relaunchArgs(
+  env: PlatformEnv,
+  waylandSupported: () => boolean = () => waylandLayerShellSupported(env),
+): string[] | null {
+  return selectRelaunchArgs(env, waylandSupported)
+}
 export type {
   AttachEvent,
   BackendId,
