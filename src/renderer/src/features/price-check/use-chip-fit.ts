@@ -25,6 +25,10 @@ export function useChipFit(
       if (!label.current || !text.current || !chip.current) return
       const { style } = text.current
       const width = chip.current.offsetWidth
+      if (!width) {
+        setFit(INLINE)
+        return
+      }
       // The text's width on a single line, whatever it is wrapped to now.
       const before = [style.whiteSpace, style.flex]
       style.whiteSpace = 'nowrap'
@@ -51,6 +55,8 @@ export function useChipFit(
     if (typeof ResizeObserver === 'undefined' || !label.current) return
     const observer = new ResizeObserver(measure)
     observer.observe(label.current)
+    // Non-scrubbable chips become measurable when CSS reveals them on row hover.
+    if (chip.current) observer.observe(chip.current)
     return () => observer.disconnect()
     // `fit.over` moves the chip, which decides `covers`.
   }, [content, fit.over])

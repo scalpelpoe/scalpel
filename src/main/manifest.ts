@@ -2,9 +2,7 @@ import bundled from '../../manifest.json'
 import { MANIFEST_URL } from '@shared/endpoints'
 import type { Manifest } from '@shared/types'
 
-// Imported directly so the manifest is baked into app.asar. The auto-updater
-// only ships app.asar; using extraResources broke updates from older builds
-// that never had the file on disk.
+// Bundle an offline fallback, including for older clients receiving the Electron 32 bridge.
 let cached: Manifest = bundled as Manifest
 
 export function getManifest(): Manifest {

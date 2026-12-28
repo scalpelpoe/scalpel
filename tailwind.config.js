@@ -41,6 +41,7 @@ module.exports = {
       },
       borderRadius: {
         DEFAULT: 'var(--radius)',
+        sm: '0.125rem',
       },
       fontFamily: {
         mono: ['Consolas', 'Cascadia Code', 'monospace'],

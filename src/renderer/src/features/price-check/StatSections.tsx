@@ -45,13 +45,7 @@ export function statSection(type: string): StatSection {
 /** Keep each section together, in order of first appearance, so no label repeats.
  *  Row order within a section is unchanged. */
 export function groupBySection<T extends { f: StatFilter }>(rows: T[]): T[] {
-  const sections = new Map<StatSection, T[]>()
-  for (const row of rows) {
-    const section = statSection(row.f.type)
-    const group = sections.get(section)
-    if (group) group.push(row)
-    else sections.set(section, [row])
-  }
+  const sections = Map.groupBy(rows, (row) => statSection(row.f.type))
   return [...sections.values()].flat()
 }
 

@@ -328,19 +328,18 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
       return next
     })
   }
-  const toggle = (id: string | number): void => {
-    const numId = typeof id === 'string' ? Number(id) : id
+  const toggle = (id: number): void => {
     const opposite = tab === 'avoid' ? want : avoid
-    if (!selected.has(numId) && opposite.has(numId)) {
+    if (!selected.has(id) && opposite.has(id)) {
       const next = new Set(opposite)
-      next.delete(numId)
+      next.delete(id)
       const setOpposite = tab === 'avoid' ? setWant : setAvoid
       setOpposite(next)
     }
     setSelected((prev) => {
       const next = new Set(prev)
-      if (next.has(numId)) next.delete(numId)
-      else next.add(numId)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
@@ -529,7 +528,7 @@ interface MapsGeneratorBodyProps {
   grouped: MapModGroup[]
   selected: Set<number>
   collapsed: Set<string>
-  toggle: (id: string | number) => void
+  toggle: (id: number) => void
   toggleCollapse: (key: string) => void
   tradeProps: React.ComponentProps<typeof TradeResults>
 }
@@ -788,7 +787,7 @@ function MapsGeneratorBody({
               ],
             })),
           }))}
-          selected={selected as Set<string | number>}
+          selected={selected}
           collapsed={collapsed}
           tabColor={tab === 'avoid' ? TAB_COLORS.avoid : TAB_COLORS.want}
           selectedTint={tab === 'avoid' ? 'rgba(239,83,80,0.08)' : 'rgba(129,199,132,0.08)'}

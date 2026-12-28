@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
+import type { UpdateOverlayState, UpdateState } from '@shared/contracts/updates'
 import type { RegexTradeMod } from '@shared/contracts/regex'
 import type { FilterSyncStatus } from '@shared/filter-sync'
 import type { BugReportResult, RendererDiagnosticPayload } from '@shared/diagnostics'
@@ -28,7 +29,7 @@ import type {
 } from '@shared/types'
 import type { BoardLibrary, BoardSnapshot, BoardState } from '@shared/whiteboard-types'
 
-export const api = {
+const api = {
   // Manifest
   getManifest: (): Promise<Manifest> => ipcRenderer.invoke('get-manifest'),
 
@@ -850,54 +851,27 @@ export const api = {
   },
 
   // Auto-update
-  downloadUpdate: (): Promise<void> => ipcRenderer.invoke('download-update'),
-  installUpdate: (): Promise<void> => ipcRenderer.invoke('install-update'),
-  getUpdateState: (): Promise<{
-    updateVersion: string | null
-    updateReady: boolean
-    brickedRelease: { version: string; message: string | null } | null
-  }> => ipcRenderer.invoke('get-update-state'),
-  saveOverlayState: (state: Record<string, unknown>): void => ipcRenderer.send('save-overlay-state', state),
-  onUpdateAvailable: (cb: (version: string) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, version: string): void => cb(version)
-    ipcRenderer.on('update-available', handler)
-    return () => ipcRenderer.removeListener('update-available', handler)
+  downloadUpdate: (): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.UPDATES.DOWNLOAD),
+  installUpdate: (state?: UpdateOverlayState): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.UPDATES.INSTALL, state),
+  getUpdateState: (): Promise<UpdateState> => ipcRenderer.invoke(IPC_CHANNELS.UPDATES.GET_STATE),
+  onUpdateState: (cb: (state: UpdateState) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, state: UpdateState): void => cb(state)
+    ipcRenderer.on(IPC_CHANNELS.UPDATES.STATE_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.UPDATES.STATE_EVENT, handler)
   },
-  onUpdateDownloadProgress: (cb: (percent: number) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, percent: number): void => cb(percent)
-    ipcRenderer.on('update-download-progress', handler)
-    return () => ipcRenderer.removeListener('update-download-progress', handler)
-  },
-  onUpdateDownloaded: (cb: () => void): (() => void) => {
-    const handler = (): void => cb()
-    ipcRenderer.on('update-downloaded', handler)
-    return () => ipcRenderer.removeListener('update-downloaded', handler)
-  },
-  /** Dev-only: inject a fake "update available" banner so you can test the
-   *  channel-switch rescind flow without a real GitHub release. No-op in production.
-   *  Pass a version to override the default sentinel from the main-process handler. */
-  devFakeUpdate: (version?: string): Promise<void> => ipcRenderer.invoke('dev-fake-update', version),
-  onUpdateRescinded: (cb: () => void): (() => void) => {
-    const handler = (): void => cb()
-    ipcRenderer.on('update-rescinded', handler)
-    return () => ipcRenderer.removeListener('update-rescinded', handler)
-  },
-  onUpdateApplied: (cb: (version: string, state: Record<string, unknown> | null) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, version: string, state: Record<string, unknown> | null): void =>
+  devFakeUpdate: (version?: string): Promise<void> => ipcRenderer.invoke(IPC_CHANNELS.UPDATES.DEV_FAKE_UPDATE, version),
+  onUpdateApplied: (cb: (version: string, state: UpdateOverlayState | null) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, version: string, state: UpdateOverlayState | null): void =>
       cb(version, state)
-    ipcRenderer.on('update-applied', handler)
-    return () => ipcRenderer.removeListener('update-applied', handler)
-  },
-  onBrickedRelease: (cb: (info: { version: string; message: string | null }) => void): (() => void) => {
-    const handler = (_: Electron.IpcRendererEvent, info: { version: string; message: string | null }): void => cb(info)
-    ipcRenderer.on('bricked-release', handler)
-    return () => ipcRenderer.removeListener('bricked-release', handler)
+    ipcRenderer.on(IPC_CHANNELS.UPDATES.APPLIED_EVENT, handler)
+    return () => ipcRenderer.removeListener(IPC_CHANNELS.UPDATES.APPLIED_EVENT, handler)
   },
 
   // Clipboard (system, not whiteboard-specific). Image reads go through main
   // because `navigator.clipboard.read()` in the renderer needs a permission
   // grant Scalpel doesn't issue.
-  clipboardReadImage: (): Promise<{ src: string } | null> => ipcRenderer.invoke('clipboard:read-image'),
+  clipboardReadImage: (lastWrittenText: string | null): Promise<{ src: string } | null> =>
+    ipcRenderer.invoke('clipboard:read-image', lastWrittenText),
 
   // Whiteboard
   whiteboard: {

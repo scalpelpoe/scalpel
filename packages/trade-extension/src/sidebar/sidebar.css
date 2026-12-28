@@ -2,6 +2,7 @@
  * this panel needs. The build's shadow-scope plugin (postcss-shadow.ts) maps its :root/html/body onto
  * the shadow root. Ships in sidebar.js and is adopted by the sidebar root only, ahead of shell.css. */
 @import '../../../../src/renderer/src/styles.css';
+@config '../../tailwind.config.cjs';
 
 .st-sidebar-root {
   height: 100%;

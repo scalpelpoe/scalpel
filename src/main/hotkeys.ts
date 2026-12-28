@@ -767,8 +767,12 @@ async function writeChatText(text: string): Promise<void> {
   // macro must not read back as a failed write.
   const normalize = (s: string): string => s.replace(/\r\n/g, '\n')
   for (let attempt = 0; attempt < CLIPBOARD_WRITE_TRIES; attempt++) {
-    clipboard.writeText(text)
-    if (normalize(clipboard.readText()) === normalize(text)) return
+    await clipboard.writeText(text)
+    if (normalize(await clipboard.readText()) === normalize(text)) {
+      // The game can lose focus while Electron completes the async clipboard operations.
+      if (!windowTracker.inputAllowed() || !windowTracker.targetHasFocus) throw new Error('PoE lost focus before paste')
+      return
+    }
     await wait(CLIPBOARD_WRITE_RETRY_MS)
   }
   throw new Error('clipboard write did not land - chat command not sent')
@@ -811,13 +815,14 @@ async function pasteToPoEChat(text: string, submit: boolean): Promise<void> {
   if (chatLocked) return
   chatLocked = true
 
-  const restoreClip = snapshotClipboard()
+  let restoreClip: (() => Promise<void>) | undefined
 
   // Injection is native (uiohook SendInput) and focusing the game reaches into
   // a window that may already be gone, so both can throw. Without this, a throw
   // would strand `chatLocked` true and silently kill every later chat command,
   // filter reload and filter switch for the rest of the session (#562).
   try {
+    restoreClip = await snapshotClipboard()
     await awaitGameFocus()
 
     // Resolve the body and the chat-opening keys first so the clipboard write
@@ -867,7 +872,7 @@ async function pasteToPoEChat(text: string, submit: boolean): Promise<void> {
       input.keyTap(Key.Enter)
     }
   } catch (e) {
-    restoreClip()
+    await restoreClip?.()
     chatLocked = false
     injecting = false
     recordMainDiagnostic('chat-paste', e)
@@ -920,8 +925,9 @@ export async function pasteRegexToPoESearch(regex: string): Promise<void> {
   if (held.alt) input.keyToggle(held.alt, 'up')
   injecting = prevInjecting
 
-  const restoreClip = snapshotClipboard()
+  let restoreClip: (() => Promise<void>) | undefined
   try {
+    restoreClip = await snapshotClipboard()
     // Let the triggering hotkey keyup (and any flask F1–F5 collision) settle.
     await wait(50)
     await awaitGameFocus()
@@ -933,7 +939,7 @@ export async function pasteRegexToPoESearch(regex: string): Promise<void> {
     input.keyToggle(Key.Ctrl, 'up')
     pressPaste()
   } catch (e) {
-    restoreClip()
+    await restoreClip?.()
     regexPasteLocked = false
     injecting = false
     restoreModifiers(held)

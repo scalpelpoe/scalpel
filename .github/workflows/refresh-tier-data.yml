@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       - name: Regenerate tier data (ETag-gated)
         run: node scripts/build-tier-data.js

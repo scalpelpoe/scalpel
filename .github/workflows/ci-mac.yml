@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
 
       # node-gyp needs distutils, which Python 3.12 removed.
       - uses: actions/setup-python@v5

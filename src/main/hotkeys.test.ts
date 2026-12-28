@@ -92,7 +92,7 @@ vi.mock('@scalpel/platform', () => ({
   platform: () => ({
     clipboard: {
       readText: vi.fn(() => ''),
-      readHTML: vi.fn(() => ''),
+      readTextAndHTML: vi.fn(async () => ({ text: '', html: '' })),
       writeText: vi.fn(),
       write: vi.fn(),
       clear: vi.fn(),

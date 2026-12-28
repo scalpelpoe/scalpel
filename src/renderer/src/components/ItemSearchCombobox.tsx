@@ -103,7 +103,7 @@ export function ItemSearchCombobox({ onPicked }: { onPicked?: () => void }): JSX
         if (!nameMatch && !rewardMatch) return null
         return { item: it, rewardMatch }
       })
-      .filter((r): r is { item: SearchItem; rewardMatch: boolean } => r !== null)
+      .filter((r) => r !== null)
       .sort((a, b) => {
         const pa = priority(a.item)
         const pb = priority(b.item)

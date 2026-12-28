@@ -22,25 +22,65 @@ interface SecretFile {
 
 function secretFile(name: string): SecretFile {
   const file = (): string => path.join(app.getPath('userData'), name)
-  return {
-    async save(secret) {
-      const encrypted = safeStorage.isEncryptionAvailable()
-      const data = encrypted ? safeStorage.encryptString(secret).toString('base64') : secret
-      const body: TokenFile = { v: 1, encrypted, data }
-      await fs.writeFile(file(), JSON.stringify(body), { encoding: 'utf8', mode: 0o600 })
-    },
-    async load() {
+  // Loading can also write (key rotation). Order all three operations per file
+  // so a migration can never write an older credential over a save or sign-out.
+  let tail = Promise.resolve()
+  function serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = tail.then(task)
+    tail = run.then(
+      () => undefined,
+      () => undefined,
+    )
+    return run
+  }
+
+  async function write(secret: string, migrating: boolean): Promise<void> {
+    const encrypted = await safeStorage.isAsyncEncryptionAvailable()
+    // Never downgrade an encrypted file when the keyring is unavailable.
+    if (migrating && !encrypted) return
+    const data = encrypted ? (await safeStorage.encryptStringAsync(secret)).toString('base64') : secret
+    const body: TokenFile = { v: 1, encrypted, data }
+    const tmp = `${file()}.${crypto.randomUUID()}.tmp`
+    try {
+      await fs.writeFile(tmp, JSON.stringify(body), { mode: 0o600 })
+      await fs.rename(tmp, file())
+    } finally {
+      await fs.rm(tmp, { force: true })
+    }
+  }
+
+  async function read(): Promise<string | null> {
+    // Only a missing file means it's safe for enable() to create a profile.
+    let body: TokenFile
+    try {
+      body = JSON.parse(await fs.readFile(file(), 'utf8'))
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+      throw new Error('Could not read the saved Scalpel Stream credential.')
+    }
+    if (body?.v !== 1 || typeof body.encrypted !== 'boolean' || typeof body.data !== 'string' || !body.data) {
+      throw new Error('Invalid Scalpel Stream credential file.')
+    }
+    if (!body.encrypted) return body.data
+    const ciphertext = Buffer.from(body.data, 'base64')
+    // Electron 32 could use a different key provider (notably KWallet).
+    const decrypted = await safeStorage.decryptStringAsync(ciphertext).catch(() => {
       try {
-        const body = JSON.parse(await fs.readFile(file(), 'utf8')) as TokenFile
-        if (body.v !== 1 || typeof body.data !== 'string') return null
-        return body.encrypted ? safeStorage.decryptString(Buffer.from(body.data, 'base64')) : body.data
+        return { result: safeStorage.decryptString(ciphertext), shouldReEncrypt: true }
       } catch {
         return null
       }
-    },
-    async clear() {
-      await fs.rm(file(), { force: true })
-    },
+    })
+    if (!decrypted?.result) throw new Error('Unlock your system keyring and try Scalpel Stream again.')
+    // The recovered credential is valid even if migration has to wait until the next read.
+    if (decrypted.shouldReEncrypt) await write(decrypted.result, true).catch(() => {})
+    return decrypted.result
+  }
+
+  return {
+    save: (secret) => serial(() => write(secret, false)),
+    load: () => serial(read),
+    clear: () => serial(() => fs.rm(file(), { force: true })),
   }
 }
 

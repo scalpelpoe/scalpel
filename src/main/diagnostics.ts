@@ -40,6 +40,7 @@ export function runtimeDiagnosticsSummary(): Record<string, unknown> {
 }
 
 let initialized = false
+let gpuInfoReady = false
 let storeRef: Store<AppSettings> | null = null
 let getAppWindowRef: (() => BrowserWindow | null) | null = null
 let showAppWindowRef: (() => void) | null = null
@@ -255,10 +256,11 @@ function collectPlatformDiagnostics(): Record<string, unknown> {
   }
 
   try {
+    if (gpuInfoReady) result.hardwareAccelerationEnabled = app.isHardwareAccelerationEnabled()
     const gpuStatus = app.getGPUFeatureStatus?.()
     if (gpuStatus) result.gpuFeatureStatus = gpuStatus
   } catch {
-    /* app.getGPUFeatureStatus unavailable */
+    /* GPU status unavailable during startup */
   }
 
   return result
@@ -429,6 +431,10 @@ export async function createAndOpenBugReport(): Promise<BugReportResult> {
 }
 
 export function installEarlyDiagnostics(): void {
+  // Electron only reports the effective acceleration state after this event.
+  app.once('gpu-info-update', () => {
+    gpuInfoReady = true
+  })
   process.on('uncaughtException', (err) => {
     console.error('[UNCAUGHT]', err)
     recordMainDiagnostic('uncaughtException', err)

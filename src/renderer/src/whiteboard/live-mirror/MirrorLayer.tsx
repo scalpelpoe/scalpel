@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type Konva from 'konva'
-import type { LiveMirrorElement } from '@shared/whiteboard-types'
 import { useWhiteboardStore } from '../state/store'
 import { acquireStream, releaseStream, revalidateStream } from './stream'
 import { mirrorCss } from './crop'
@@ -13,7 +12,7 @@ import { cssEscape } from '../canvas/css-escape'
  *  window resize without going through the store mid-gesture. */
 export function MirrorLayer({ stageRef }: { stageRef: RefObject<Konva.Stage> }): JSX.Element {
   const elements = useWhiteboardStore((s) => s.elements)
-  const mirrors = elements.filter((e): e is LiveMirrorElement => e.type === 'liveMirror')
+  const mirrors = elements.filter((e) => e.type === 'liveMirror')
   const [stream, setStream] = useState<MediaStream | null>(null)
   // The whiteboard window is created lazily on first show (see whiteboard.ts),
   // so this component only ever mounts while the board is already visible -

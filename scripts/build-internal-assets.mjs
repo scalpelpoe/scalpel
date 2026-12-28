@@ -21,7 +21,7 @@ const common = {
   bundle: true,
   format: 'esm',
   platform: 'browser',
-  target: 'es2022',
+  target: 'chrome156',
   minify: true,
   outdir: outDir,
   define: { 'process.env.NODE_ENV': '"production"' },

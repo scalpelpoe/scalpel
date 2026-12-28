@@ -30,7 +30,8 @@ import { useReadingAnchor } from './useReadingAnchor'
 import { panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
 import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
-import { UpdateBanner } from './UpdateBanner'
+import { UpdateBanner } from '../shared/UpdateBanner'
+import { useUpdateState, useUpdateSubscription } from '../shared/use-update-state'
 import { FilterInfoBanner } from './FilterInfoBanner'
 import { useFilterSync } from './useFilterSync'
 import { AuditView } from './AuditView'
@@ -157,12 +158,8 @@ export default function App(): JSX.Element {
 
   useReportInputFocus()
 
-  // Auto-update state
-  const [updateVersion, setUpdateVersion] = useState<string | null>(null)
-  const [updateProgress, setUpdateProgress] = useState<number | null>(null)
-  const [updateReady, setUpdateReady] = useState(false)
-  const [justUpdated, setJustUpdated] = useState<string | null>(null)
-  const [brickedRelease, setBrickedRelease] = useState<{ version: string; message: string | null } | null>(null)
+  useUpdateSubscription()
+  const justUpdated = useUpdateState((s) => s.justUpdated)
 
   // Price check state
   const [priceCheckData, setPriceCheckData] = useState<{
@@ -269,31 +266,11 @@ export default function App(): JSX.Element {
       if (state.poeVersion) setPoeVersion(state.poeVersion)
       if (state.gameBounds) setGameBounds(state.gameBounds)
     })
-    // Pull cached updater state so a late-mount overlay sees anything that already fired.
-    window.api.getUpdateState().then((s) => {
-      if (s.updateVersion) setUpdateVersion(s.updateVersion)
-      if (s.updateReady) setUpdateReady(true)
-      if (s.brickedRelease) setBrickedRelease(s.brickedRelease)
-    })
     const unsubElevation = window.api.onElevationHint(() => setNeedsElevation(true))
 
     const unsubs = [
       window.api.onPoeVersion((v) => setPoeVersion(v)),
-      window.api.onUpdateAvailable((version) => setUpdateVersion(version)),
-      window.api.onBrickedRelease((info) => setBrickedRelease(info)),
-      window.api.onUpdateDownloadProgress((percent) => setUpdateProgress(percent)),
-      window.api.onUpdateDownloaded(() => {
-        setUpdateProgress(null)
-        setUpdateReady(true)
-      }),
-      window.api.onUpdateRescinded(() => {
-        setUpdateVersion(null)
-        setUpdateProgress(null)
-        setUpdateReady(false)
-      }),
-      window.api.onUpdateApplied((version, savedState) => {
-        setJustUpdated(version)
-        setTimeout(() => setJustUpdated(null), 4000)
+      window.api.onUpdateApplied((_version, savedState) => {
         if (savedState) {
           // Restore overlay data and price check data
           if (savedState.overlayData) setOverlayData(savedState.overlayData as OverlayData)
@@ -887,26 +864,12 @@ export default function App(): JSX.Element {
                 onMouseDown={handleTitleBarMouseDown}
               />
 
-              <UpdateBanner
-                platform={settings?.platform}
-                updateVersion={updateVersion}
-                updateProgress={updateProgress}
-                updateReady={updateReady}
-                justUpdated={justUpdated}
-                needsElevation={needsElevation}
-                brickedRelease={brickedRelease}
-                view={view}
-                overlayData={overlayData}
-                priceCheckData={priceCheckData}
-                onSaveAndInstall={(state) => {
-                  window.api.saveOverlayState(state)
-                  window.api.installUpdate()
-                }}
-                onDownloadUpdate={() => {
-                  setUpdateProgress(0)
-                  window.api.downloadUpdate()
-                }}
-              />
+              <UpdateBanner platform={settings?.platform} overlay={{ view, overlayData, priceCheckData }} />
+              {needsElevation && (
+                <div className="flex items-center justify-between px-3.5 py-1.5 text-[11px] shrink-0 gap-2 bg-[color:color-mix(in_srgb,var(--danger)_15%,transparent)]">
+                  <span className="font-semibold text-danger">{m.overlay_needs_elevation()}</span>
+                </div>
+              )}
 
               {view === 'item' && settings?.activeProfile?.filterPath && (
                 <FilterInfoBanner filterPath={settings.activeProfile.filterPath} filterSync={filterSync} />

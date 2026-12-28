@@ -30,7 +30,7 @@ vi.mock('electron-overlay-window', () => ({
     focusTarget: mock.focusTarget,
   },
 }))
-// Electron 32 exposes neither point nor rectangle DIP conversion on Linux.
+// The X11 tracker uses the display scale for rectangle conversion.
 vi.mock('electron', () => ({ screen: { getDisplayNearestPoint: mock.display } }))
 vi.mock('./x11-transient', () => ({ linkX11Transient: mock.link }))
 vi.mock('./x11-active-window', () => ({
@@ -122,7 +122,10 @@ it('keeps native focus requests when the X11 binding fails', () => {
 })
 
 it('leaves overlay window options to the native tracker', () => {
-  expect(createNativeBackend('x11').windowTracker.overlayWindowOptions()).toEqual({ transparent: true })
+  expect(createNativeBackend('x11').windowTracker.overlayWindowOptions()).toEqual({
+    transparent: true,
+    roundedCorners: false,
+  })
 })
 
 it('captures through Electron, keeping the caller options', async () => {

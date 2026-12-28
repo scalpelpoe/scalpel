@@ -26,7 +26,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           registry-url: 'https://registry.npmjs.org'
 
       - name: Verify tag matches package.json version

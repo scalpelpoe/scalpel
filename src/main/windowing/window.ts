@@ -16,7 +16,8 @@ interface CreateOptions {
  *  macOS shows a window over a fullscreen game only if it is set up like the
  *  interactive overlays. */
 export function createPassiveOverlayWindow(options: BrowserWindowConstructorOptions): BrowserWindow {
-  if (process.platform !== 'darwin') return new BrowserWindow({ ...OVERLAY_WINDOW_OPTS, ...options })
+  if (process.platform !== 'darwin')
+    return new BrowserWindow({ ...OVERLAY_WINDOW_OPTS, roundedCorners: false, ...options })
   const { windowTracker } = platform()
   const win = new BrowserWindow({ ...windowTracker.overlayWindowOptions(), ...options })
   windowTracker.adoptOverlay(win)

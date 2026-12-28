@@ -63,10 +63,6 @@ export function setOverlayInputFocused(focused: boolean): void {
   window.api.setOverlayInputFocused(focused)
 }
 
-export function saveOverlayState(state: Record<string, unknown>): void {
-  window.api.saveOverlayState(state)
-}
-
 // ── Events ────────────────────────────────────────────────────────────────────
 
 export function onOverlayData(cb: (data: OverlayData, view?: ItemView) => void): () => void {

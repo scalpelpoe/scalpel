@@ -9,7 +9,7 @@ const clip = { text: '', html: '' }
 const clipboardState = { locked: false }
 const clipboardMock = {
   readText: vi.fn(() => clip.text),
-  readHTML: vi.fn(() => clip.html),
+  readTextAndHTML: vi.fn(async () => ({ ...clip })),
   // A clipboard manager (Win+V history, Ditto) holding the clipboard open makes
   // Electron's write a silent no-op. `locked` models exactly that.
   writeText: vi.fn((t: string) => {

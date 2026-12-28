@@ -14,7 +14,7 @@ import { installProcessHealthLogging } from './process-health'
 // inside a uiohook/overlay-window event listener is dispatched from native code
 // and does NOT reach here -- those listeners are wrapped with guardNativeListener.
 installEarlyDiagnostics()
-installProcessHealthLogging(app, recordMainBreadcrumb)
+installProcessHealthLogging(app, recordMainBreadcrumb, process.env.SCALPEL_DEBUG_LOG === '1')
 
 // Capture native aborts (the tsfn proxy calling napi_fatal_error, etc.) as local
 // minidumps under userData/Crashpad. A C-level abort never reaches the JS
@@ -51,7 +51,6 @@ import { resolvePresetRegex } from './trade/beast-preset'
 import { getBeastPrices, peekBeastPrices } from './trade/beast-prices'
 import { fetchJson } from './trade/prices'
 import { stopOnlineSync } from './online-sync'
-import { applyPendingUpdate } from './update/update-swap'
 import { getCurrentFilter, loadFilter, onFilterLoaded } from './filter-state'
 import {
   createHotkeyHandler,
@@ -351,15 +350,15 @@ registerScalpelPluginSchemePrivileges()
 
 app.on('second-instance', showAppWindow)
 
-const installDir = IS_E2E ? process.cwd() : applyPendingUpdate()
-
 app.whenReady().then(() => {
   recordMainBreadcrumb('session-start')
   if (!IS_E2E)
     getOverlayAttachStrategy(store).createInitialOverlay((store.get(PROFILE_VERSION_KEY) as GameVariant) ?? 1)
   setMainOverlayGetter(getOverlayWindow)
   if (!IS_E2E) setOnLeaveScalpel(() => suspendHotkeysForFocusAway())
-  createAppWindow(store)
+  // Windows skips before-quit during shutdown or logout. Use the persistent
+  // settings window so each overlay doesn't flush the same pending writes.
+  createAppWindow(store).on('query-session-end', flushPendingPluginStorage)
   if (!IS_E2E) createTray({ store, showAppWindow })
 
   registerScalpelInternalProtocol()
@@ -714,12 +713,20 @@ app.whenReady().then(() => {
 
   setCloseOnClickOutside(store.get('closeOnClickOutside'))
 
-  if (!IS_E2E) startLiveServices({ store, installDir })
+  if (!IS_E2E) startLiveServices({ store })
 
   if (IS_E2E || !store.get('onboardingCompleted') || !store.get('startInTray')) {
     showAppWindow()
   }
 })
+
+function flushPendingPluginStorage(): void {
+  try {
+    flushPluginStorage()
+  } catch (err) {
+    recordMainDiagnostic('plugin-storage-flush', err)
+  }
+}
 
 app.on('before-quit', () => {
   recordMainBreadcrumb('before-quit')
@@ -728,11 +735,7 @@ app.on('before-quit', () => {
   } catch (err) {
     recordMainDiagnostic('release-lock', err)
   }
-  try {
-    flushPluginStorage()
-  } catch {
-    // best-effort
-  }
+  flushPendingPluginStorage()
 })
 
 app.on('will-quit', () => {

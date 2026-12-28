@@ -7,7 +7,7 @@ function renderList(badges?: Array<{ label: string; color: string; title?: strin
   const { container } = render(
     <ModList
       grouped={[{ key: 'g', label: 'Group', color: '#fff', mods: [{ id: 1, text: 'Some mod', badges }] }]}
-      selected={new Set()}
+      selected={new Set<number>()}
       collapsed={new Set()}
       tabColor="#fff"
       selectedTint="transparent"
@@ -48,7 +48,7 @@ describe('ModList group headers', () => {
     const { rerender } = render(
       <ModList
         grouped={[{ key: 'g', label: 'Group', color: '#fff', mods: [{ id: 1, text: 'Some mod' }] }]}
-        selected={new Set()}
+        selected={new Set<number>()}
         collapsed={new Set()}
         tabColor="#fff"
         selectedTint="transparent"
@@ -68,7 +68,7 @@ describe('ModList group headers', () => {
     rerender(
       <ModList
         grouped={[{ key: 'g', label: 'Group', color: '#fff', mods: [{ id: 1, text: 'Some mod' }] }]}
-        selected={new Set()}
+        selected={new Set<number>()}
         collapsed={new Set(['g'])}
         tabColor="#fff"
         selectedTint="transparent"

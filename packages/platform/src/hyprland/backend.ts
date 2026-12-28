@@ -43,7 +43,12 @@ export function createHyprlandBackend(): Backend {
       // window later is too late to prevent Hyprland disrupting game fullscreen.
       // The title is advertised before the renderer loads the one used by the
       // user's overlay window rule.
-      overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS, type: 'utility', title: 'Scalpel Overlay' }),
+      overlayWindowOptions: () => ({
+        ...OVERLAY_WINDOW_OPTS,
+        roundedCorners: false,
+        type: 'utility',
+        title: 'Scalpel Overlay',
+      }),
       adoptOverlay: nameHyprlandOverlay,
       beforeOverlayShow: () => {},
     }),

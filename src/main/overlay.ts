@@ -475,7 +475,6 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
     show: false,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
       contextIsolation: true,
     },
   })

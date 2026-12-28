@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ipcMain } from 'electron'
+import { type ClipboardItem, ipcMain } from 'electron'
 import { platform } from '@scalpel/platform'
 
 /** Cap on the size of a file we'll inline as a data URL on paste. Larger
@@ -21,10 +21,8 @@ const IMAGE_EXTENSIONS_TO_MIME: Record<string, string> = {
   '.bmp': 'image/bmp',
 }
 
-/** Text-based clipboard formats that carry URLs. macOS uses the UTI
- *  `public.file-url` (file:// only); Linux and most browsers use the W3C
- *  `text/uri-list` which can hold file or http(s) URLs. */
-const URL_FORMATS = ['public.file-url', 'text/uri-list']
+/** Electron 45 exposes file references via text/uri-list and macOS's public.file-url. */
+const URL_FORMATS = ['text/uri-list', 'electron application/osclipboard;format="public.file-url"'] as const
 
 /** Image MIME types we accept from a fetched HTTP(S) image. SVG is excluded
  *  intentionally - it can carry script and external references. */
@@ -62,15 +60,14 @@ export function __parseCfHdrop(buf: Buffer): string[] {
   return paths
 }
 
-/** Read every URL-shaped string currently on the clipboard via the text-based
- *  URL formats. Doesn't try to interpret them - just splits per the
- *  text/uri-list spec. Lets downstream callers pick file:// vs http(s):/
- *  paths. */
-function readClipboardUrls(): string[] {
+/** Split the file URI list, ignoring empty lines and comments. */
+async function readClipboardUrls(items: ClipboardItem[]): Promise<string[]> {
   for (const fmt of URL_FORMATS) {
+    const item = items.find((entry) => entry.types.includes(fmt))
+    if (!item) continue
     let raw = ''
     try {
-      raw = platform().clipboard.read(fmt)
+      raw = await (await item.getType(fmt)).text()
     } catch {
       /* unsupported format on this platform; skip */
     }
@@ -84,36 +81,35 @@ function readClipboardUrls(): string[] {
   return []
 }
 
-/** Try several Windows clipboard format names that carry file paths.
- *  Electron's `availableFormats()` translates these into a single
- *  `text/uri-list` entry, but `clipboard.read('text/uri-list')` doesn't
- *  always perform the reverse translation - so we read the native format
- *  buffer directly and decode. */
-function readWindowsFilePathBuffers(): string[] {
+/** Fall back to raw Windows formats for applications that don't expose a URI list. */
+async function readWindowsFilePathBuffers(items: ClipboardItem[]): Promise<string[]> {
   if (process.platform !== 'win32') return []
   const paths: string[] = []
-  const readBuf = (fmt: string): Buffer => {
+  const readBuf = async (fmt: string): Promise<Buffer> => {
+    const type = `electron application/osclipboard;format="${fmt}"` as const
+    const item = items.find((entry) => entry.types.includes(type))
+    if (!item) return Buffer.alloc(0)
     try {
-      return platform().clipboard.readBuffer(fmt)
+      return Buffer.from(await (await item.getType(type)).arrayBuffer())
     } catch {
       return Buffer.alloc(0)
     }
   }
   // CF_HDROP: DROPFILES header + list of strings, used by Explorer for
   // multi-file selection copies.
-  const hdrop = readBuf('CF_HDROP')
+  const hdrop = await readBuf('CF_HDROP')
   if (hdrop.length > 0) paths.push(...__parseCfHdrop(hdrop))
   if (paths.length > 0) return paths
   // FileNameW: UTF-16LE single-path format. Some apps and shell extensions
   // set this instead of (or alongside) CF_HDROP.
-  const wide = readBuf('FileNameW')
+  const wide = await readBuf('FileNameW')
   if (wide.length > 0) {
     const p = wide.toString('utf16le').replace(/\0+$/, '')
     if (p) paths.push(p)
   }
   if (paths.length > 0) return paths
   // FileName: legacy ANSI single-path format.
-  const ansi = readBuf('FileName')
+  const ansi = await readBuf('FileName')
   if (ansi.length > 0) {
     const p = ansi.toString('utf8').replace(/\0+$/, '')
     if (p) paths.push(p)
@@ -123,17 +119,16 @@ function readWindowsFilePathBuffers(): string[] {
 
 /** Extract local file paths from the clipboard. Combines `file://` URLs
  *  (text/uri-list, public.file-url) with Windows-native binary formats. */
-function readClipboardFilePaths(): string[] {
+async function readClipboardFilePaths(items: ClipboardItem[], urls: string[]): Promise<string[]> {
   const paths: string[] = []
-  for (const url of readClipboardUrls()) {
+  for (const url of urls) {
     try {
       paths.push(fileURLToPath(url))
     } catch {
       /* not a file:// URL; skip */
     }
   }
-  paths.push(...readWindowsFilePathBuffers())
-  return paths
+  return paths.length ? paths : readWindowsFilePathBuffers(items)
 }
 
 /** Exposed for tests; the main path uses it via `readClipboardFilePaths`. */
@@ -164,29 +159,40 @@ function readImageFromFilePath(path: string): { src: string } | null {
 
 /** Fetch an http(s) image URL and inline it as a data URL. Used when the
  *  user pastes a "Copy image address" / "Copy image link" payload from a
- *  browser. Restricts to known raster MIME types and the same size cap as
- *  local file reads. */
+ *  browser. Plain text also includes ordinary links, so only try direct
+ *  raster image addresses and fall back to text on failure. */
 export async function __fetchHttpImage(url: string): Promise<{ src: string } | null> {
-  if (!/^https?:\/\//i.test(url)) return null
-  let res: Response
+  if (!/^https?:\/\/\S+$/i.test(url)) return null
+  const parsed = URL.parse(url)
+  if (!parsed || parsed.username || parsed.password) return null
+  if (!Object.hasOwn(IMAGE_EXTENSIONS_TO_MIME, extname(parsed.pathname).toLowerCase())) return null
+
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   try {
-    res = await fetch(url, { redirect: 'follow' })
+    const res = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(10_000) })
+    if (!res.body) return null
+    reader = res.body.getReader()
+    const mime = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+    if (!res.ok || !HTTP_IMAGE_MIMES.has(mime)) return null
+    if (Number(res.headers.get('content-length')) > MAX_IMAGE_FILE_BYTES) return null
+
+    // The header can be missing or describe the compressed response.
+    const chunks: Uint8Array[] = []
+    let size = 0
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      size += value.byteLength
+      if (size > MAX_IMAGE_FILE_BYTES) return null
+      chunks.push(value)
+    }
+    if (!size) return null
+    return { src: `data:${mime};base64,${Buffer.concat(chunks).toString('base64')}` }
   } catch {
     return null
+  } finally {
+    await reader?.cancel().catch(() => {})
   }
-  if (!res.ok) return null
-  const ct = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
-  if (!HTTP_IMAGE_MIMES.has(ct)) return null
-  const declared = res.headers.get('content-length')
-  if (declared && Number(declared) > MAX_IMAGE_FILE_BYTES) return null
-  let buf: Buffer
-  try {
-    buf = Buffer.from(await res.arrayBuffer())
-  } catch {
-    return null
-  }
-  if (buf.length > MAX_IMAGE_FILE_BYTES) return null
-  return { src: `data:${ct};base64,${buf.toString('base64')}` }
 }
 
 /** Read the system clipboard's image content via Electron's main-process API,
@@ -196,31 +202,39 @@ export async function __fetchHttpImage(url: string): Promise<{ src: string } | n
  *
  *  Three sources are checked in order:
  *    1. In-memory image bitmap (Snipping Tool, "Copy image" from a browser,
- *       Preview, screenshots). Normalized to a PNG data URL.
+ *       Preview, screenshots). Returned as a raster data URL.
  *    2. File reference on the clipboard (Explorer / Finder copy of an image
  *       file). The file is read from disk and inlined as a data URL.
  *    3. HTTP(S) URL on the clipboard ("Copy image address" / "Copy image
  *       link" from a browser). The URL is fetched and inlined.
  *
  *  Returns null when no source yields an image. */
-export async function __readClipboardImage(): Promise<{ src: string } | null> {
-  const native = platform().clipboard.readImage()
-  if (!native.isEmpty()) {
-    return { src: native.toDataURL() }
+export async function __readClipboardImage(lastWrittenText?: string | null): Promise<{ src: string } | null> {
+  const items = await platform().clipboard.read()
+  for (const mime of HTTP_IMAGE_MIMES) {
+    const item = items.find((entry) => entry.types.includes(mime))
+    if (!item) continue
+    const blob = await item.getType(mime)
+    if (blob instanceof Blob && blob.size > 0 && blob.size <= MAX_IMAGE_FILE_BYTES) {
+      return { src: `data:${mime};base64,${Buffer.from(await blob.arrayBuffer()).toString('base64')}` }
+    }
   }
-  const urls = readClipboardUrls()
-  const filePaths = readClipboardFilePaths()
+  const urls = await readClipboardUrls(items)
+  const filePaths = await readClipboardFilePaths(items, urls)
   for (const path of filePaths) {
     const fromFile = readImageFromFilePath(path)
     if (fromFile) return fromFile
   }
-  for (const url of urls) {
-    const fromHttp = await __fetchHttpImage(url)
-    if (fromHttp) return fromHttp
-  }
-  return null
+  // A copied whiteboard selection may contain shapes alongside a single
+  // URL. Let the renderer restore it from memory without a network request.
+  const plain = items.find((item) => item.types.includes('text/plain'))
+  if (!plain) return null
+  const text = await (await plain.getType('text/plain')).text()
+  return text === lastWrittenText ? null : __fetchHttpImage(text.trim())
 }
 
 export function register(): void {
-  ipcMain.handle('clipboard:read-image', () => __readClipboardImage())
+  ipcMain.handle('clipboard:read-image', (_event, lastWrittenText: string | null) =>
+    __readClipboardImage(lastWrittenText),
+  )
 }

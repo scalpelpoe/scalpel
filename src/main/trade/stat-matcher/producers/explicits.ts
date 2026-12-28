@@ -72,15 +72,7 @@ export function resolveTierDefault(args: {
  *  price-check results. Single-id groups pass through unchanged.
  *  Merged rows occupy the position of the first occurrence in the output. */
 function mergeDuplicateStats(rows: StatFilter[], pct: number): StatFilter[] {
-  // Map preserves insertion order, so grouping and then emitting map.values()
-  // keeps each merged row at its group's first-seen position.
-  const groups = new Map<string, StatFilter[]>()
-  for (const row of rows) {
-    const existing = groups.get(row.id)
-    if (existing) existing.push(row)
-    else groups.set(row.id, [row])
-  }
-
+  const groups = Map.groupBy(rows, (row) => row.id)
   const result: StatFilter[] = []
   for (const group of groups.values()) {
     const first = group[0]
@@ -117,7 +109,7 @@ function mergeDuplicateStats(rows: StatFilter[], pct: number): StatFilter[] {
     if (sum != null && group.every((r) => r.value != null && r.min === r.value && r.max === r.value)) {
       mergedMin = sum
     }
-    const nonNullMaxes = group.map((r) => r.max).filter((m): m is number => m != null)
+    const nonNullMaxes = group.map((r) => r.max).filter((m) => m != null)
     const mergedMax = nonNullMaxes.length > 0 ? nonNullMaxes.reduce((a, b) => a + b, 0) : null
     // text is display-only (the query uses value/min/max). The matcher parses the
     // value from the first number in the text, so replacing the first occurrence of

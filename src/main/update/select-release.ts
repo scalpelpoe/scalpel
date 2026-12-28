@@ -2,13 +2,14 @@
  *  GitHub releases list (newest-first). Experimental takes the newest installable
  *  release of any kind; beta excludes `-exp`-tagged builds so experimental-only
  *  releases never reach beta users. */
-const hasManifest = (r: { assets: Array<{ name: string }> }): boolean =>
-  r.assets.some((a) => a.name === 'manifest.json')
-
 export function selectListRelease<T extends { tag_name: string; assets: Array<{ name: string }> }>(
   channel: 'beta' | 'experimental',
   releases: T[],
+  requiredAsset = 'latest.yml',
 ): T | undefined {
-  if (channel === 'experimental') return releases.find(hasManifest)
-  return releases.find((r) => hasManifest(r) && !/-exp/i.test(r.tag_name))
+  return releases.find(
+    (r) =>
+      r.assets.some((asset) => asset.name === requiredAsset) &&
+      (channel === 'experimental' || !/-exp/i.test(r.tag_name)),
+  )
 }

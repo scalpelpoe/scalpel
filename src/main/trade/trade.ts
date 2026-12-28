@@ -1630,7 +1630,7 @@ export async function searchTrade(
   // The trade fetch endpoint occasionally returns `null` for entries whose
   // listing was deleted between our search call and our fetch call -- guard
   // both consumers below so we don't NPE inside the map callback.
-  const fetchedEntries = (fetchResult.result ?? []).filter((r): r is FetchEntry => r != null)
+  const fetchedEntries = (fetchResult.result ?? []).filter((r) => r != null)
   rememberActionTokens(fetchedEntries)
 
   broadcastNewIcons(
@@ -2343,7 +2343,7 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
 
   // Same null-entry guard as searchTrade: the fetch endpoint occasionally
   // returns null for listings deleted mid-flight.
-  const fetchedEntries = (fetchResult.result ?? []).filter((r): r is NonNullable<typeof r> => r != null)
+  const fetchedEntries = (fetchResult.result ?? []).filter((r) => r != null)
   rememberActionTokens(fetchedEntries)
 
   broadcastNewIcons(

@@ -129,7 +129,7 @@ export function pickLine(lines: OverviewLine[], q: UniqueTrackerQuery, links = 0
   // copy: show the variant people actually trade -- the most-listed line
   // (4-flask Mageblood, not the cheaper 2-flask one), cheapest on a tie.
   if (q.modText.length === 0) {
-    return [...pool].sort(
+    return pool.toSorted(
       (a, b) => (b.listingCount ?? 0) - (a.listingCount ?? 0) || (a.chaosValue ?? 0) - (b.chaosValue ?? 0),
     )[0]
   }
@@ -159,7 +159,7 @@ export function pickLine(lines: OverviewLine[], q: UniqueTrackerQuery, links = 0
       l.chaosValue ?? 0,
     ]
   }
-  return [...pool].sort((a, b) => {
+  return pool.toSorted((a, b) => {
     const ra = rank(a)
     const rb = rank(b)
     for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i]

@@ -5,7 +5,7 @@ import { generateFlaskOutput, minItemLevel } from './flask-engine'
 import { getFlaskModTag, getFlaskTagColor } from './flask-preset-tags'
 import { loadSet, loadStorage, useRegexKey } from './mapmods-helpers'
 import { FilterChip } from '../../components/primitives/FilterChip'
-import { ModList } from './ModList'
+import { ModList, type ModGroup } from './ModList'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { Toggle } from '../../components/Toggle'
 import { ErrorBanner } from '../../components/ErrorBanner'
@@ -13,7 +13,6 @@ import { InfoChip } from '../../shared/InfoChip'
 import { m } from '@shared/paraglide/messages.js'
 import type { RegexPreset, RegexPresetTag } from '@shared/types'
 import type { GeneratorHandle, GeneratorProps } from './generator-types'
-import type { ModGroup } from './ModList'
 
 // Saved with each preset and rendered with an alpha suffix, so it has to stay a hex.
 const FLASK_TAG_COLOR = '#c8a96e'
@@ -26,21 +25,14 @@ function buildFlaskGroups(
   search: string,
   flaskHighestOnly: boolean,
   resolvedIlevel: number,
-): ModGroup[] {
-  const tagMap = new Map<string, { sort: number; color: string; groups: typeof mods }>()
-  for (const group of mods) {
-    const tagName = group.tag.name
-    if (!tagMap.has(tagName)) {
-      tagMap.set(tagName, { sort: group.tag.sort, color: group.tag.color, groups: [] })
-    }
-    tagMap.get(tagName)!.groups.push(group)
-  }
+): ModGroup<string>[] {
+  const byTag = Map.groupBy(mods, (group) => group.tag.name)
+  const sortedTags = [...byTag.values()].sort((a, b) => a[0].tag.sort - b[0].tag.sort)
+  const result: ModGroup<string>[] = []
 
-  const result: ModGroup[] = []
-  const sortedTags = [...tagMap.entries()].sort((a, b) => a[1].sort - b[1].sort)
-
-  for (const [tagName, { color, groups }] of sortedTags) {
-    const sortedGroups = [...groups].sort((a, b) => b.minLevel - a.minLevel)
+  for (const groups of sortedTags) {
+    const { name: tagName, color } = groups[0].tag
+    const sortedGroups = groups.sort((a, b) => b.minLevel - a.minLevel)
 
     const filteredGroups = search
       ? sortedGroups.filter(
@@ -64,7 +56,7 @@ function buildFlaskGroups(
           return { id: g.description, text: g.description }
         }
       })
-      .filter((m): m is { id: string; text: string } => m !== null)
+      .filter((m) => m !== null)
 
     if (modListMods.length === 0) continue
 
@@ -233,9 +225,8 @@ export const FlaskGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
   }, [selectedPrefix, selectedSuffix, flaskHighestOnly, matchBoth, matchOpen, ignoreEffectTiers])
 
   // ---- Toggle helpers --------------------------------------------------------
-  // ModList passes `id: string | number` for generality; flask ids are strings.
-  const togglePrefix = (id: string | number): void => toggleInSet(setSelectedPrefix, String(id))
-  const toggleSuffix = (id: string | number): void => toggleInSet(setSelectedSuffix, String(id))
+  const togglePrefix = (id: string): void => toggleInSet(setSelectedPrefix, id)
+  const toggleSuffix = (id: string): void => toggleInSet(setSelectedSuffix, id)
 
   // ---- Imperative handle -----------------------------------------------------
   useImperativeHandle(
@@ -465,7 +456,7 @@ export const FlaskGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
       {tab === 'prefix' && (
         <ModList
           grouped={prefixGroups}
-          selected={selectedPrefix as Set<string | number>}
+          selected={selectedPrefix}
           collapsed={prefixCollapsed}
           tabColor={FLASK_ACCENT}
           selectedTint={FLASK_SELECTED_TINT}
@@ -478,7 +469,7 @@ export const FlaskGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
       {tab === 'suffix' && (
         <ModList
           grouped={suffixGroups}
-          selected={selectedSuffix as Set<string | number>}
+          selected={selectedSuffix}
           collapsed={suffixCollapsed}
           tabColor={FLASK_ACCENT}
           selectedTint={FLASK_SELECTED_TINT}

@@ -29,13 +29,19 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 
 ## Requirements
 
-- Windows 10+, Linux, macOS on Apple Silicon (Alpha)
+- Windows 10+ (x64), Linux (x64), macOS 13+ on Apple Silicon (Alpha)
 
 ## Official Releases
 
 Pre-built releases are available on the [Releases](https://github.com/scalpelpoe/scalpel/releases) page.
 
+Scalpel checks for updates at startup and every 15 minutes while running. Switching update channels triggers an immediate check.
+
 ### Windows
+
+Use **Update** and **Restart** when prompted. A runtime upgrade can restart Scalpel a second time. Setup installations use the full installer. Portable builds switch to a fresh folder at the same path and keep the previous folder alongside it as a backup. The next update moves that backup to the Recycle Bin.
+
+If Scalpel offers **View release**, close the app and use the matching download below. Settings and plugins stay in AppData.
 
 - **Installer (recommended):** download and run `Scalpel-Setup.exe`.
 - **Portable:** download `Scalpel-Portable.zip`, extract it into its own folder (not Program Files), then run `Scalpel.exe`. Your settings are still kept in AppData.
@@ -47,6 +53,10 @@ Download `Scalpel-arm64.dmg` from the Releases page and drag Scalpel into your A
 - On first launch, macOS blocks the app. Allow it in System Settings → Privacy & Security.
 - Grant Accessibility when asked. You need to grant it again after each update.
 - PoE2 on macOS is untested. Let us know how it goes.
+
+### Linux AppImage
+
+A writable standalone AppImage supports **Update** and **Restart**. The update keeps its filename and launch options. For a read-only or package-managed installation, use **View release** or your package manager.
 
 ### Arch Linux (AUR)
 
@@ -102,12 +112,16 @@ There are two ways to contribute to Scalpel - fork this repo and make a PR (duh)
 
 ## Building from Source
 
-Running it is easy:
+Use Node.js 24.24.0 (see `.nvmrc`). The first dev run downloads Electron 45.
 
 ```
-npm install
+npm ci
 npm run dev
 ```
+
+`npm run typecheck` uses tsrs with TypeScript 7. Run the unit suite with `npm test`.
+
+To diagnose a frozen overlay, set `SCALPEL_DEBUG_LOG=1` before starting Scalpel. When one of its pages hangs, Scalpel tries to save a JavaScript stack in the local `scalpel.log`. Electron may have no stack to report if the page is waiting outside JavaScript.
 
 ## License
 

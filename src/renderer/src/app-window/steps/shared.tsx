@@ -1,5 +1,4 @@
 import { Info } from '@icon-park/react'
-import { useState } from 'react'
 
 export function GameCard({
   alt,
@@ -12,28 +11,18 @@ export function GameCard({
   selected: boolean
   onClick: () => void
 }): JSX.Element {
-  const [hovered, setHovered] = useState(false)
-  // selected = full color; hovered (but not selected) = 25% greyscale; otherwise = full greyscale
-  const filter = selected ? 'none' : hovered ? 'grayscale(25%) brightness(0.85)' : 'grayscale(100%) brightness(0.65)'
-  const opacity = selected ? 1 : hovered ? 0.95 : 0.85
   return (
     <button
       type="button"
       onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="relative flex-1 rounded-lg p-0 cursor-pointer transition-all duration-150 bg-transparent overflow-hidden"
+      aria-pressed={selected}
+      className="game-card relative flex-1 rounded-lg p-0 cursor-pointer transition-all duration-150 bg-transparent overflow-hidden"
       style={{
         border: selected ? '3px solid var(--accent)' : '3px solid transparent',
         maxWidth: 150,
       }}
     >
-      <img
-        src={image}
-        alt={alt}
-        className="block w-full h-auto rounded-md transition-all duration-150"
-        style={{ filter, opacity }}
-      />
+      <img src={image} alt={alt} className="block w-full h-auto rounded-md transition-all duration-150" />
     </button>
   )
 }

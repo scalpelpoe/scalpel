@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
-import { defineConfig, externalizeDepsPlugin } from 'electron-vite'
+import { defineConfig } from 'electron-vite'
 import pkg from './package.json'
 import { paraglideReload } from './scripts/paraglide-reload'
 
@@ -12,9 +12,10 @@ const resolveAlias = {
 
 export default defineConfig({
   main: {
-    plugins: [externalizeDepsPlugin({ exclude: ['@scalpel/item-data'] })],
     resolve: { alias: resolveAlias },
     build: {
+      target: 'node24.24',
+      externalizeDeps: { exclude: ['@scalpel/item-data'] },
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/main/index.ts'),
@@ -30,8 +31,9 @@ export default defineConfig({
     },
   },
   preload: {
-    plugins: [externalizeDepsPlugin()],
     resolve: { alias: resolveAlias },
+    // Sandboxed preloads can only require Electron's own modules.
+    build: { target: 'node24.24', externalizeDeps: false },
   },
   renderer: {
     resolve: { alias: resolveAlias },
@@ -43,6 +45,7 @@ export default defineConfig({
       __APP_VERSION__: JSON.stringify(pkg.version),
     },
     build: {
+      target: 'chrome156',
       rollupOptions: {
         input: {
           overlay: resolve(__dirname, 'src/renderer/index.html'),

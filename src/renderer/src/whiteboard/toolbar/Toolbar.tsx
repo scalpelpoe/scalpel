@@ -12,7 +12,6 @@ import { FontSizePicker } from './FontSizePicker'
 import { SaveCurrentDialog } from '../snapshots/SaveCurrentDialog'
 import { SnapshotLibrary } from '../snapshots/SnapshotLibrary'
 import { useDismissOnOutside } from '../../shared/use-dismiss-on-outside'
-import { UnifiedPillArrow } from './pill-arrow'
 import { ToolMarker, ToolHighlighter, ToolEraser } from './tool-icons'
 import {
   IconCursor,
@@ -106,18 +105,12 @@ const SPRING = 'cubic-bezier(0.2, 1.4, 0.4, 1)'
 /** Milliseconds of passthrough idle before the bar collapses to the toggle. */
 const MINIMIZE_DELAY_MS = 2000
 
-/** Gap between the collapsed passthrough pill's right edge and the screen's
- *  right edge when minimized, as a fraction of screen HEIGHT (so it tracks the
- *  height-scaled PoE HUD across aspect ratios). Tuned in-app, then baked in. */
-const MINIMIZED_RIGHT_GAP_FRAC = 0.515
-
 export function Toolbar({ version }: ToolbarProps): JSX.Element {
   const tool = useWhiteboardStore((s) => s.tool)
   const setTool = useWhiteboardStore((s) => s.setTool)
   const color = useWhiteboardStore((s) => s.color)
   const shapeVariant = useWhiteboardStore((s) => s.shapeVariant)
   const mode = useWhiteboardStore((s) => s.mode)
-  const [pos] = useState({ left: '50%', bottom: 24 })
   const containerRef = useRef<HTMLDivElement>(null)
   const distanceSupported = CAMERA_CONSTANTS[version] !== null
 
@@ -126,10 +119,6 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
   // gap (the PoE HUD scales with vertical resolution, so this stays aligned with
   // the right HUD cluster across aspect ratios; a width-relative gap drifts).
   const [minimized, setMinimized] = useState(false)
-  const [screenW, setScreenW] = useState(() => window.innerWidth)
-  const [screenH, setScreenH] = useState(() => window.innerHeight)
-  const [playToggleW, setPlayToggleW] = useState(0)
-  const playToggleRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (mode !== 'play') {
@@ -139,30 +128,6 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
     const t = setTimeout(() => setMinimized(true), MINIMIZE_DELAY_MS)
     return () => clearTimeout(t)
   }, [mode])
-
-  // Track screen width and the passthrough button's width (its label, hence
-  // width, differs between edit and play) so the slide lands the pill the same
-  // gap from the right edge regardless of resolution.
-  useLayoutEffect(() => {
-    function measure(): void {
-      setScreenW(window.innerWidth)
-      setScreenH(window.innerHeight)
-      const el = playToggleRef.current
-      if (el) setPlayToggleW(el.getBoundingClientRect().width)
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [mode, minimized, version])
-
-  // Collapsed pill ~= the toggle plus the pill's left+right padding (p-2). The
-  // container is self-centered (translateX(-50%)), so its center sits at
-  // screenW/2 for any width; shifting the inner wrapper by this much puts the
-  // collapsed pill's right edge MINIMIZED_RIGHT_GAP_FRAC of the height from edge.
-  const COLLAPSED_PAD = 16
-  const rightGapPx = MINIMIZED_RIGHT_GAP_FRAC * screenH
-  const shiftPx =
-    minimized && playToggleW > 0 ? Math.round(screenW / 2 - rightGapPx - (playToggleW + COLLAPSED_PAD) / 2) : 0
 
   // Only report toolbar rects in Play mode. (See longer note on the panel
   // hit-testing contract previously in this file.)
@@ -237,21 +202,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
   const [opacityOpen, setOpacityOpen] = useState(false)
   const [confirmingClear, setConfirmingClear] = useState(false)
   const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Anchor refs are forwarded to each trigger button on the main toolbar so
-  // contextual pills / popovers can render an arrow pointing at the button
-  // they "come out of."
   const mainPillRef = useRef<HTMLDivElement | null>(null)
-  const penAnchorRef = useRef<HTMLButtonElement | null>(null)
-  const shapeAnchorRef = useRef<HTMLButtonElement | null>(null)
-  const textAnchorRef = useRef<HTMLButtonElement | null>(null)
-  const distanceAnchorRef = useRef<HTMLButtonElement | null>(null)
-  const snapshotsAnchorRef = useRef<HTMLButtonElement | null>(null)
-  const opacityAnchorRef = useRef<HTMLButtonElement | null>(null)
-
-  // Opacity is the only contextual surface that needs its own pill ref
-  // for dismiss-on-outside. The arrow doesn't measure pill positions
-  // anymore (it uses the wrapper + target), so the other pills don't need
-  // refs.
   const opacityPillRef = useRef<HTMLDivElement | null>(null)
   useDismissOnOutside(opacityPillRef, () => setOpacityOpen(false), opacityOpen)
 
@@ -365,48 +316,6 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
       )
     return null
   })()
-
-  // The unified arrow points at whichever trigger button owns the currently-
-  // visible pill or popover. Changing this ref slides the arrow to the new
-  // target via the CSS `left` transition inside UnifiedPillArrow.
-  const arrowTargetRef = (() => {
-    if (libOpen || pending !== null) return snapshotsAnchorRef
-    if (opacityOpen) return opacityAnchorRef
-    if (showInkRow) return penAnchorRef
-    if (showShapeRow) return shapeAnchorRef
-    if (showTextRow) return textAnchorRef
-    if (showDistanceRow) return distanceAnchorRef
-    return null
-  })()
-
-  // Opacity popover positions itself absolutely at the opacity button's x
-  // (rather than being a flex child centered in the wrapper) so that its
-  // bar sits directly above the trigger and the connecting arrow stays
-  // inside it.
-  const [opacityX, setOpacityX] = useState<number | null>(null)
-  useLayoutEffect(() => {
-    if (!opacityOpen) {
-      setOpacityX(null)
-      return
-    }
-    function update(): void {
-      const a = opacityAnchorRef.current
-      const w = containerRef.current
-      if (!a || !w) return
-      const ar = a.getBoundingClientRect()
-      const wr = w.getBoundingClientRect()
-      setOpacityX(ar.left + ar.width / 2 - wr.left)
-    }
-    update()
-    const ro = new ResizeObserver(update)
-    if (containerRef.current) ro.observe(containerRef.current)
-    if (opacityAnchorRef.current) ro.observe(opacityAnchorRef.current)
-    window.addEventListener('resize', update)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', update)
-    }
-  }, [opacityOpen])
 
   function buildBoardState(): BoardState {
     return {
@@ -529,36 +438,17 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
       // z-20 keeps the toolbar above the Stage canvas layer (z-10 in index.tsx)
       // so it stays clickable; it is bounded to its own footprint, so canvas
       // clicks elsewhere still reach the Stage.
-      className="absolute z-20 -translate-x-1/2 flex flex-col items-center gap-2 select-none"
-      style={{ left: pos.left, bottom: pos.bottom }}
+      className="wb-toolbar absolute left-1/2 bottom-[24px] z-20 -translate-x-1/2 flex flex-col items-center gap-2 select-none"
     >
       {contextualRowBody && (
         <div className={`${PANEL_CHROME} p-2 flex gap-2 items-center wb-pop-in`}>{contextualRowBody}</div>
-      )}
-      {opacityOpen && opacityX !== null && (
-        <div
-          ref={opacityPillRef}
-          className="absolute bottom-[calc(100%+8px)] -translate-x-1/2"
-          style={{ left: opacityX }}
-        >
-          {/* py-4 (16px) keeps the 18px-tall slider thumb fully inside the
-           * popover even at the value where its x aligns with the arrow's x.
-           * Otherwise the thumb's bottom dips down past the popover's bottom
-           * edge and disappears behind the arrow's diamond. */}
-          <div className={`${PANEL_CHROME} px-3 py-4 flex items-center wb-pop-in`}>
-            <OpacitySlider />
-          </div>
-        </div>
       )}
       {/* clipPath lets the marker tip (and other content) extend ABOVE the
        * toolbar freely but clips anything below at the pill's outer bottom
        * edge. Needed because the global `button:active { scale(1.18) }`
        * bounce briefly enlarges the marker's clip-path region and would
        * otherwise show the icon's body dipping past the toolbar's bottom. */}
-      <div
-        className="flex flex-col items-center gap-2"
-        style={{ transform: `translateX(${shiftPx}px)`, transition: `transform 420ms ${SPRING}` }}
-      >
+      <div className="wb-toolbar-slide flex flex-col items-center gap-2" data-minimized={minimized || undefined}>
         <div
           ref={mainPillRef}
           className={`${PANEL_CHROME} relative z-10 p-2 flex gap-1 items-center`}
@@ -581,7 +471,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
               dismissAnchor
             />
             <ToolButton
-              ref={penAnchorRef}
+              pillAnchor={showInkRow}
               icon={PenSlotIcon}
               title={
                 tool === 'highlighter'
@@ -593,13 +483,13 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
               /* Drop to the inactive (lower) position when a popover is open.
                * The contextual ink pill is hidden in that state, so visually the
                * marker should match. It re-mounts up when the popover closes. */
-              active={isPenFamily(tool) && !popoverOpen}
+              active={showInkRow}
               onClick={onPenSlotClick}
               dismissAnchor
               big
             />
             <ToolButton
-              ref={shapeAnchorRef}
+              pillAnchor={showShapeRow}
               icon={<IconShape variant={tool === 'shape' ? shapeVariant : 'rect'} />}
               title={m.wb_tool_shape()}
               active={tool === 'shape'}
@@ -607,7 +497,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
               dismissAnchor
             />
             <ToolButton
-              ref={textAnchorRef}
+              pillAnchor={showTextRow}
               icon={<IconText />}
               title={m.wb_tool_text()}
               active={tool === 'text'}
@@ -615,7 +505,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
               dismissAnchor
             />
             <ToolButton
-              ref={distanceAnchorRef}
+              pillAnchor={showDistanceRow}
               icon={<IconRuler />}
               title={distanceSupported ? m.wb_tool_distance() : m.wb_tool_distance_poe2()}
               active={tool === 'ruler' || tool === 'radiusRing'}
@@ -652,7 +542,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             </button>
             <div className="w-px bg-border mx-1 self-stretch" />
             <ToolButton
-              ref={snapshotsAnchorRef}
+              pillAnchor={libOpen || pending !== null}
               icon={<IconLayers />}
               title={m.wb_tool_snapshots()}
               active={libOpen || pending !== null}
@@ -660,7 +550,7 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
               dismissAnchor
             />
             <ToolButton
-              ref={opacityAnchorRef}
+              pillAnchor={opacityOpen}
               icon={<IconOpacity />}
               title={m.wb_tool_opacity()}
               active={opacityOpen}
@@ -669,11 +559,22 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
             />
             <div className="w-px bg-border mx-1 self-stretch" />
           </div>
-          <div ref={playToggleRef} className="flex items-center">
+          <div className="flex items-center">
             <PlayToggle />
           </div>
         </div>
       </div>
+      {opacityOpen && (
+        <div ref={opacityPillRef} className="wb-opacity-popover absolute bottom-[calc(100%+8px)] -translate-x-1/2">
+          {/* py-4 (16px) keeps the 18px-tall slider thumb fully inside the
+           * popover even at the value where its x aligns with the arrow's x.
+           * Otherwise the thumb's bottom dips down past the popover's bottom
+           * edge and disappears behind the arrow's diamond. */}
+          <div className={`${PANEL_CHROME} px-3 py-4 flex items-center wb-pop-in`}>
+            <OpacitySlider />
+          </div>
+        </div>
+      )}
       <SaveCurrentDialog
         open={pending !== null}
         warnLoseWork={pending?.kind === 'open'}
@@ -692,13 +593,6 @@ export function Toolbar({ version }: ToolbarProps): JSX.Element {
         }}
         onSaveCurrent={onSaveCurrent}
       />
-      {/* Render arrow LAST so it sits on TOP of every bar/popover. The
-       * arrow's bg matches `--bg-card-translucent`, so the upper half that
-       * overlaps the bar reads as part of it (a "speech bubble" body),
-       * while the lower half extends below as the tail. Rendering on top
-       * also avoids being clipped behind the wider snapshot library /
-       * save-dialog panels which span across the trigger button's x. */}
-      <UnifiedPillArrow wrapperRef={containerRef} targetRef={arrowTargetRef} />
     </div>
   )
 }

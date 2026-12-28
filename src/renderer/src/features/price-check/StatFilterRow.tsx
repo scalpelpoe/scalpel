@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { SortFour, Star } from '@icon-park/react'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { scrubAccumulate, snapToStep } from '../../components/primitives/scrub-math'
@@ -116,7 +116,6 @@ export function StatFilterRow({
   const maxTint = getSearchTint(null, f.max, f.modRange, itemRarity, f.type)
   const decimals = statDecimals(f)
   const MAX_VALUE = statLimit(f)
-  const [hovered, setHovered] = useState(false)
   const hasTier = f.modTier != null && f.modTier > 0
   const hasRange = !!f.modRange
   const ladder = f.tierLadder && f.tierLadder.length > 0 ? f.tierLadder : null
@@ -143,17 +142,14 @@ export function StatFilterRow({
   const worstNum = tierNums.length ? Math.max(...tierNums) : 0
   const tierOpacity =
     ladder && liveTier && worstNum > bestNum ? 0.5 + (0.5 * (worstNum - liveTier.tier)) / (worstNum - bestNum) : 1
-  const showChip = (hovered || !!ladder) && (hasTier || hasRange || !!ladder)
+  const showChip = hasTier || hasRange || !!ladder
   // A chip that doesn't fit beside the text sits over the end of it, and the text fades out before it. Pointing
   // at the text swaps them. The chip keeps its place while hidden, so moving onto it brings it back.
   const labelRef = useRef<HTMLSpanElement>(null)
   const textRef = useRef<HTMLSpanElement>(null)
   const chipRef = useRef<HTMLSpanElement>(null)
   const chipFit = useChipFit(labelRef, textRef, chipRef, showChip ? `${f.text} ${tierLabel} ${rangeLabel}` : '')
-  const [textHovered, setTextHovered] = useState(false)
-  const [scrubbing, setScrubbing] = useState(false)
   const chipOver = showChip && chipFit.over
-  const readingText = chipOver && chipFit.covers && textHovered && !scrubbing
   // Mercenary Warrant skills and supports are presence-only on trade -- a
   // support's tier is baked into its stat id, so there is nothing to dial. The
   // row is a pure toggle; min/max boxes would only invite input trade ignores.
@@ -165,7 +161,6 @@ export function StatFilterRow({
     e.stopPropagation()
     // Scrubbing a disabled row implies the user wants it - turn it on.
     if (!f.enabled) toggleFilter(i)
-    setScrubbing(true)
     document.body.style.cursor = 'ew-resize'
     document.body.classList.add('scrubbing')
     let lastX = e.clientX
@@ -179,7 +174,6 @@ export function StatFilterRow({
       updateFilterMax(i, '')
     }
     const onUp = (): void => {
-      setScrubbing(false)
       document.body.style.cursor = ''
       document.body.classList.remove('scrubbing')
       window.removeEventListener('mousemove', onMove)
@@ -205,10 +199,8 @@ export function StatFilterRow({
   return (
     <div
       data-reading-row
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-[2px] text-xs"
+      className="group/stat flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-[2px] text-xs"
       style={{ background: zebraRowBg(rowIdx) }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       onContextMenu={(e) => {
         if (!isLearnable(f)) return
         e.preventDefault()
@@ -250,15 +242,8 @@ export function StatFilterRow({
       >
         <span
           ref={textRef}
-          onMouseEnter={() => setTextHovered(true)}
-          onMouseLeave={() => setTextHovered(false)}
           className={`min-w-0 ${chipOver && chipFit.covers ? 'stat-text-under-chip' : ''}`}
-          style={
-            {
-              '--chip-width': `${chipFit.width}px`,
-              '--under-chip': readingText ? 1 : 0,
-            } as React.CSSProperties
-          }
+          style={{ '--chip-width': `${chipFit.width}px` } as React.CSSProperties}
         >
           {f.type === 'temple-key' && (
             <Star size={12} theme="filled" fill="#ffd700" className="inline-block align-[-1px] mr-1" />
@@ -286,15 +271,17 @@ export function StatFilterRow({
         </span>
         {showChip && (
           // One line of text tall, so the chip centres on the last line when it sits over it.
-          <span className={`flex h-[1lh] items-center shrink-0 ${chipOver ? 'absolute right-0 bottom-0' : ''}`}>
+          <span
+            className={`stat-tier-chip transition-opacity duration-150 ${ladder ? 'flex' : 'hidden group-hover/stat:flex'} h-[1lh] items-center shrink-0 ${chipOver ? 'absolute right-0 bottom-0' : ''}`}
+          >
             <span
               ref={chipRef}
               onMouseDown={ladder ? startTierScrub : undefined}
               title={ladder ? m.price_check_scrub_tier_title() : undefined}
               className={`inline-flex items-center gap-[4px] px-[5px] py-[2px] rounded text-[11px] leading-none bg-black/35 text-text-dim whitespace-nowrap shrink-0 ${
                 chipOver ? '' : 'ml-[3px]'
-              } transition-opacity duration-150`}
-              style={{ cursor: ladder ? 'ew-resize' : 'default', opacity: readingText ? 0 : 1 }}
+              }`}
+              style={{ cursor: ladder ? 'ew-resize' : 'default' }}
             >
               {/* Tier + range share one inline run so they sit on the same text
                 baseline regardless of badge box height or font metrics. */}
@@ -307,9 +294,7 @@ export function StatFilterRow({
                     {tierLabel}
                   </span>
                 )}
-                {rangeLabel && (
-                  <span className={`relative -top-[1px]${tierLabel ? ' ml-[4px]' : ''}`}>{rangeLabel}</span>
-                )}
+                {rangeLabel && <span className={`relative -top-px ${tierLabel ? 'ml-[4px]' : ''}`}>{rangeLabel}</span>}
               </span>
               {ladder && (
                 <SortFour

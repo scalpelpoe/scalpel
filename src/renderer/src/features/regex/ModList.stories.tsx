@@ -62,8 +62,8 @@ const SAMPLE_GROUPS = [
 
 const Host = (args: { tab?: 'avoid' | 'want' }): JSX.Element => {
   const tab = args.tab ?? 'avoid'
-  const [selected, setSelected] = useState<Set<string | number>>(new Set([2, 6]))
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set(['annoying']))
+  const [selected, setSelected] = useState(new Set([2, 6]))
+  const [collapsed, setCollapsed] = useState(new Set(['annoying']))
   const tabColor = tab === 'avoid' ? TAB_COLORS.avoid : TAB_COLORS.want
   const selectedTint = tab === 'avoid' ? 'rgba(239,83,80,0.08)' : 'rgba(129,199,132,0.08)'
   return (
