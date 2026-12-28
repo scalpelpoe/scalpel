@@ -18,7 +18,7 @@ export function SearchSettingDropdown<T extends string>({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className="text-[11px] rounded bg-black/30 border border-border text-text outline-none px-[6px] py-[5px] cursor-pointer min-w-0"
+      className="text-[11px] rounded bg-black/30 border border-border text-text outline-none pl-[10px] pr-[22px] py-[5px] cursor-pointer min-w-0 text-ellipsis"
     >
       {renderSelectOptions(options)}
     </select>
