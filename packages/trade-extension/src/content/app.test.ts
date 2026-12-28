@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createRegroupSimilars } from '../enhancers/regroup-similars'
 import type { PagePort } from '../link/client'
 import type { MountSidebar } from '../sidebar/contract'
 import { RAIL_WIDTH } from '../sidebar/layout'
@@ -12,7 +13,7 @@ import { type ContentApp, startContentApp } from './app'
 import { type Enhancer, isEnabled } from './enhancers'
 import { featureHealth } from './health'
 import { SIDEBAR_HOST_ID } from './sidebar-host'
-import { buildResults } from './test-helpers'
+import { buildResults, listing, makeCtx } from './test-helpers'
 
 /** jsdom serves localhost; the app sees the same path on pathofexile2.com. */
 const asPoe2 = () => window.location.href.replace(window.location.origin, 'https://pathofexile2.com')
@@ -402,6 +403,23 @@ describe('content app lifecycle (R31)', () => {
         expect(posted()).toHaveLength(1)
         expect(posted()[0].listings).toMatchObject([{ id: 'd' }])
       })
+
+      it('a live search goes on when Firefox updates the extension', async () => {
+        const old = start(fakeBundle().load)
+        await flush()
+        await siteSearches()
+        siteOpensSocket()
+        old.stop()
+        const uninstall = installTap(window, (m) => window.postMessage(m, window.location.origin))
+        start(fakeBundle().load)
+        await flush()
+        fetched('a', 'c')
+        await flush()
+        expect(posted()).toHaveLength(1)
+        expect(posted()[0].listings).toMatchObject([{ id: 'c' }])
+        expect(matched()).toEqual([['+41 to Life']])
+        uninstall()
+      })
     })
   })
 
@@ -434,6 +452,66 @@ describe('content app lifecycle (R31)', () => {
     app?.stop()
     expect(compact()).toBe(false)
     settings.dispose()
+  })
+
+  describe('after Firefox updated the extension in an open tab', () => {
+    /** Firefox kills the old copy without running any of its code, so what it added stays. */
+    async function leaveDeadSidebar() {
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
+      const old = start(fakeBundle().load)
+      await flush()
+      bookmarksButton().click()
+      await flush()
+      const dead = host() as HTMLElement
+      const style = document.body.getAttribute('style') as string
+      old.stop()
+      document.body.append(dead)
+      document.body.setAttribute('style', style)
+      return dead
+    }
+
+    it('one sidebar is left, the new one, and it closes to its rail', async () => {
+      const dead = await leaveDeadSidebar()
+      start(fakeBundle().load)
+      await flush()
+      expect(document.querySelectorAll(`#${SIDEBAR_HOST_ID}`)).toHaveLength(1)
+      expect(host()).not.toBe(dead)
+      bookmarksButton().click()
+      await flush()
+      expect(document.body.style.marginRight).toBe(`${RAIL_WIDTH}px`)
+      history.pushState({}, '', '/home')
+      await flush()
+      expect(host()).toBeNull()
+      expect(document.body.hasAttribute('style')).toBe(false)
+    })
+
+    it('rows the old copy collapsed show again, without its dead button', async () => {
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
+      const { root, set } = buildResults(['a', 'b', 'c', 'site'])
+      document.body.append(root)
+      const rows = [...set.children] as HTMLElement[]
+      rows[2].style.color = 'red'
+      rows[3].style.display = 'none'
+      const old = createRegroupSimilars()
+      const same = { ...listing('a'), seller: { account: 'x', character: null } }
+      for (const r of rows.slice(0, 3)) old.apply(r, same, makeCtx()())
+      expect(rows.map((r) => r.style.display)).toEqual(['', 'none', 'none', 'none'])
+      expect(set.querySelectorAll('[data-st-regroup]')).toHaveLength(1)
+
+      start(fakeBundle().load)
+      // The site hid the last row itself.
+      expect(rows.map((r) => r.getAttribute('style'))).toEqual([null, null, 'color: red;', 'display: none;'])
+      expect(set.querySelector('[data-st-regroup]')).toBeNull()
+    })
+
+    it('the old sidebar goes on a page without one too', async () => {
+      await leaveDeadSidebar()
+      history.replaceState({}, '', '/home')
+      start(fakeBundle().load)
+      await flush()
+      expect(host()).toBeNull()
+      expect(document.body.hasAttribute('style')).toBe(false)
+    })
   })
 
   it('stop() removes the sidebar and the page offset', async () => {

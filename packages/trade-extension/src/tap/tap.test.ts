@@ -3,7 +3,7 @@ import fetchFixture from '../../test/fixtures/poe2/fetch-response.json'
 import searchRequest from '../../test/fixtures/poe2/search-request.json'
 import searchResponse from '../../test/fixtures/poe2/search-response.json'
 import type { TapMessage } from './messages'
-import { installTap } from './tap'
+import { installTap, TAP_KEY } from './tap'
 
 const ORIGIN = 'https://www.pathofexile.com'
 
@@ -293,6 +293,83 @@ describe('installTap', () => {
     off()
     expect(w.history.pushState).toBe(origPush)
     expect(w.popListeners).toHaveLength(0)
+  })
+})
+
+/** Firefox does this to an open tab when it updates the extension. */
+describe('a second tap in the same page', () => {
+  const LIVE = '/api/trade2/live/poe2/Standard/Ab12'
+  const REQUEST = { query: { stats: [] } }
+  const setup = () => {
+    const { win, Socket } = makeWin(async (url) =>
+      String(url).includes('/fetch/')
+        ? jsonResponse(fetchFixture)
+        : jsonResponse({ id: 'Ab12', total: 2, result: ['a', 'b'] }),
+    )
+    const post = vi.fn()
+    const page = win as Window & typeof globalThis
+    const { messageListeners } = win as unknown as { messageListeners: Array<(e: unknown) => void> }
+    const ask = async (kind: string) => {
+      for (const cb of [...messageListeners])
+        cb({ source: win, origin: ORIGIN, data: { source: 'scalpel-trade-tap', kind } })
+      await flush()
+    }
+    const search = async () => {
+      await win.fetch(`${ORIGIN}/api/trade2/search/poe2/Standard`, { method: 'POST', body: JSON.stringify(REQUEST) })
+      await flush()
+    }
+    const openLive = () => {
+      const s = new page.WebSocket(LIVE) as unknown as InstanceType<typeof Socket>
+      s.opens()
+    }
+    return { win: page, post, ask, search, openLive, kinds: () => post.mock.calls.map(([m]) => m.kind) }
+  }
+
+  it('sends everything once', async () => {
+    const { win, post, search, openLive, kinds } = setup()
+    installTap(win, post)
+    installTap(win, post)
+    await search()
+    await win.fetch(`${ORIGIN}/api/trade2/fetch/a`)
+    await flush()
+    openLive()
+    win.history.pushState(null, '', '/trade2/search/poe2/Standard/Ab12')
+    expect(kinds()).toEqual(['search', 'fetch', 'live', 'route'])
+  })
+
+  it('still knows the lookup, the last search and the live socket from before', async () => {
+    const { win, post, ask, search, openLive } = setup()
+    installTap(win, post)
+    await win.fetch(`${ORIGIN}/api/trade2/search/poe2/Standard/Ab12`)
+    await search()
+    openLive()
+    post.mockClear()
+    installTap(win, post)
+    await ask('lookup?')
+    await ask('sync')
+    expect(post.mock.calls.map(([m]) => m)).toEqual([
+      { source: 'scalpel-trade-tap', kind: 'lookup', lookup: { status: 200, retryAfter: null, message: '' } },
+      { source: 'scalpel-trade-tap', kind: 'live', url: LIVE, results: ['a', 'b'], request: REQUEST },
+    ])
+  })
+
+  it('starts again after an uninstall', async () => {
+    const { win, post, search, kinds } = setup()
+    installTap(win, post)()
+    installTap(win, post)
+    await search()
+    expect(kinds()).toEqual(['search'])
+  })
+
+  it('still taps when the page has something else under the key, or has locked it', async () => {
+    for (const spot of [{ value: 'theirs', writable: true }, { value: undefined }]) {
+      const { win, post, search, kinds } = setup()
+      Object.defineProperty(win, TAP_KEY, spot)
+      const off = installTap(win, post)
+      await search()
+      expect(kinds()).toEqual(['search'])
+      expect(off).not.toThrow()
+    }
   })
 })
 

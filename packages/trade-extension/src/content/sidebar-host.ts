@@ -1,5 +1,5 @@
 import type { MountSidebar, SidebarHost } from '../sidebar/contract'
-import { applyPageOffset, offsetFor } from '../sidebar/layout'
+import { applyPageOffset, clearPageOffset, offsetFor } from '../sidebar/layout'
 import { featureHealth } from './health'
 import { createShadowHost } from './shadow'
 import { buildSidebarShell } from './sidebar-shell'
@@ -15,6 +15,17 @@ export interface SidebarControllerDeps extends Omit<SidebarHost, 'root' | 'conta
 
 export interface SidebarController {
   stop(): void
+}
+
+/**
+ * When Firefox updates the extension, it kills the content script in an open tab and starts the new one there. Nothing
+ * of the old one runs any more, so its sidebar stays on the page, dead. Call this before the new one adds its own.
+ */
+export function removeDeadSidebar(doc: Document): void {
+  const dead = doc.querySelectorAll(`#${SIDEBAR_HOST_ID}`)
+  if (dead.length === 0) return
+  for (const host of dead) host.remove()
+  clearPageOffset(doc)
 }
 
 /**

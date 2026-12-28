@@ -36,6 +36,13 @@ export function scrollbarRoom(doc: Document): number {
 
 const PROP: Record<SidebarSide, 'margin-left' | 'margin-right'> = { left: 'margin-left', right: 'margin-right' }
 
+/** Takes off a margin whose undo is gone. The page's own value isn't known then, so its stylesheet decides. */
+export function clearPageOffset(doc: Document): void {
+  const { style } = doc.body
+  for (const prop of Object.values(PROP)) if (style.getPropertyPriority(prop)) style.removeProperty(prop)
+  if (style.length === 0) doc.body.removeAttribute('style')
+}
+
 /**
  * Docks the sidebar by giving the page a margin on that side (the page reflows narrower,
  * the panel never covers it). The margin goes on <body>, the one container all three

@@ -25,6 +25,20 @@ export function groupKey(l: Listing): string {
   ].join('\u0000')
 }
 
+/**
+ * For the rows a dead copy of the content script left collapsed (see `removeDeadSidebar`). Its button does nothing any
+ * more, and the new copy can't group them again: it doesn't have their listings. The site never hides a row with
+ * `!important`, so that one is ours.
+ */
+export function showDeadGroups(doc: Document, resultRow: string): void {
+  for (const toggle of doc.querySelectorAll(`[${ATTR}]`)) toggle.remove()
+  for (const row of doc.querySelectorAll<HTMLElement>(resultRow)) {
+    if (row.style.display !== 'none' || !row.style.getPropertyPriority('display')) continue
+    row.style.removeProperty('display')
+    if (row.style.length === 0) row.removeAttribute('style')
+  }
+}
+
 interface Group {
   leader: HTMLElement
   members: HTMLElement[]

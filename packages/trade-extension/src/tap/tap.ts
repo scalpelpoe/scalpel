@@ -57,8 +57,20 @@ function emit(post: (m: TapMessage) => void, kind: 'search' | 'fetch', url: stri
   }
 }
 
-/** Read-only observer of the trade site's own search, fetch and live socket traffic. Returns an uninstall function. */
+/** On `window`: the uninstall function of the tap that runs. */
+export const TAP_KEY = '__scalpelTradeUninstallTap'
+
+/**
+ * Read-only observer of the trade site's own search, fetch and live socket traffic. Returns an uninstall function.
+ *
+ * When Firefox updates the extension it runs the scripts again in open tabs. The old tap still works then: it is part
+ * of the page. It also has what a new one can't get any more (the last search, its lookup, the live socket), so it
+ * stays and no second one starts.
+ */
 export function installTap(win: Window, rawPost: (m: TapMessage | LookupAnswer) => void): () => void {
+  const slot = win as unknown as Record<string, unknown>
+  const running = slot[TAP_KEY]
+  if (typeof running === 'function') return running as () => void
   let active = true
   let lastSearch: { id: string; result: string[]; request: unknown } | null = null
   const post = (m: TapMessage) => {
@@ -245,7 +257,7 @@ export function installTap(win: Window, rawPost: (m: TapMessage | LookupAnswer) 
   }
   win.addEventListener?.('popstate', postRoute)
 
-  return () => {
+  const uninstall = () => {
     active = false
     win.removeEventListener?.('popstate', postRoute)
     win.removeEventListener?.('message', onMessage)
@@ -259,5 +271,12 @@ export function installTap(win: Window, rawPost: (m: TapMessage | LookupAnswer) 
       if (proto.open === wrappers.open) proto.open = origOpen
       if (proto.send === wrappers.send) proto.send = origSend
     }
+    if (slot[TAP_KEY] === uninstall) slot[TAP_KEY] = undefined
   }
+  try {
+    slot[TAP_KEY] = uninstall
+  } catch {
+    // the page has locked the key: only a later tap would miss it
+  }
+  return uninstall
 }

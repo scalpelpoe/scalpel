@@ -3,6 +3,7 @@ import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
 import { createAllEnhancers } from '../enhancers'
 import { filterLabelPatterns } from '../enhancers/highlight-stats'
+import { showDeadGroups } from '../enhancers/regroup-similars'
 import { createHistoryStore } from '../history/store'
 import type { PagePort } from '../link/client'
 import { createLiveReporter } from '../link/live'
@@ -32,7 +33,7 @@ import { startNumberFields } from './number-fields'
 import { createSearchLogger } from './search-log'
 import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
-import { type SidebarController, startSidebar } from './sidebar-host'
+import { removeDeadSidebar, type SidebarController, startSidebar } from './sidebar-host'
 
 export interface ContentAppDeps {
   win: Window
@@ -64,6 +65,7 @@ export interface ContentApp {
  */
 export function startContentApp(deps: ContentAppDeps): ContentApp {
   const { win, kv, hub } = deps
+  removeDeadSidebar(win.document)
   const getUrl = deps.getUrl ?? (() => win.location.href)
   const store = new ListingStore()
   const search = createCurrentSearch()
@@ -91,6 +93,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   const here = parseTradeLocation(openedAt)
   if (here) {
     const sel = table.games[here.game]
+    showDeadGroups(win.document, sel.resultRow)
     void recoverDeadSlug(win, sel, { findQuery: (loc) => queryForDeadSearch(kv, loc, deps.rebuildQuery) })
       .then((r) => (r === 'none' ? explainFailedSearch(win, sel, openedAt, () => askForLookup(win)) : undefined))
       .catch(() => {})
