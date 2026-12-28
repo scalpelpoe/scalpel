@@ -115,6 +115,7 @@ vi.mock('./whiteboard', () => ({ getWhiteboardOverlay: () => null }))
 import {
   createOverlayWindow,
   hideOverlay,
+  installOverlayInputListeners,
   isGameActive,
   isOverOverlayPanel,
   showOverlay,
@@ -125,6 +126,14 @@ import {
 } from './overlay'
 import { desktop } from './desktop'
 let window: ReturnType<typeof createOverlayWindow>
+
+const listenersOnImport = Object.keys(mock.mouse)
+installOverlayInputListeners()
+
+it('adds its mouse listeners during startup, not on import', () => {
+  expect(listenersOnImport).toEqual([])
+  expect(Object.keys(mock.mouse)).toEqual(['mousemove', 'mousedown'])
+})
 
 describe('failed game overlay', () => {
   beforeEach(() => {

@@ -27,6 +27,7 @@ import {
   hideOverlay,
   showOverlay,
   getOverlayWindow,
+  installOverlayInputListeners,
   setCloseOnClickOutside,
   setWindowInputFocused,
   setWindowRecordingHotkey,
@@ -90,7 +91,13 @@ import { registerWhiteboardOverlay, toggleWhiteboard } from './whiteboard'
 import { togglePluginOverlay } from './plugin-overlay'
 import { registerPinnedZoneOverlay, applyPinnedZoneEnabled } from './pinned-zone'
 import { registerLiveNotifyOverlay } from './live-notify'
-import { getOverlayAnchor, setMainOverlayGetter, setOnLeaveScalpel, subscribeToPoeMoves } from './windowing'
+import {
+  getOverlayAnchor,
+  installWindowingInputListeners,
+  setMainOverlayGetter,
+  setOnLeaveScalpel,
+  subscribeToPoeMoves,
+} from './windowing'
 import { initAppMacrosRefresh, withPluginHotkeys } from './app-macros'
 import { runRadialPluginIconMigration, runRadialScaleMigration } from './radial-scale-migration'
 import { runRegexMacroMigration } from './regex-macro-migration'
@@ -157,6 +164,10 @@ if (displayServerArgs) {
 if (process.platform === 'linux') {
   app.disableHardwareAcceleration()
 }
+
+// Listening selects the platform backend, so it waits for the relaunch check.
+installWindowingInputListeners()
+installOverlayInputListeners()
 
 // ---- Elevation detection ---------------------------------------------------
 

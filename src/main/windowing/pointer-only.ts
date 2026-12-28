@@ -38,18 +38,21 @@ export function trackPointerOnly(win: BrowserWindow): void {
   })
 }
 
-input.on(
-  'mousemove',
-  guardNativeListener('mousemove-pointer-only', (e) => {
-    if (windows.size === 0) return
-    let under: BrowserWindow | null = null
-    for (const win of windows) if (isInsideWindow(win, e.x, e.y)) under = win
-    if (under === hovered) return
-    if (hovered) release()
-    hovered = under
-    if (under) windowTracker.takePointer(under)
-  }),
-)
+/** Called once during startup by `installWindowingInputListeners`. */
+export function installPointerOnlyListener(): void {
+  input.on(
+    'mousemove',
+    guardNativeListener('mousemove-pointer-only', (e) => {
+      if (windows.size === 0) return
+      let under: BrowserWindow | null = null
+      for (const win of windows) if (isInsideWindow(win, e.x, e.y)) under = win
+      if (under === hovered) return
+      if (hovered) release()
+      hovered = under
+      if (under) windowTracker.takePointer(under)
+    }),
+  )
+}
 
 // Clicking a preset or pressing a macro hands the game back while the cursor is
 // still over the pad. Take the pointer again, or the next click hits the game.
