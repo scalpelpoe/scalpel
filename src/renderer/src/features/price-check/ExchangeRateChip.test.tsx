@@ -42,13 +42,14 @@ describe('ExchangeRateChip', () => {
     expect(shown()).toBe('93=1')
   })
 
-  it('holds the current rate while hovered, with a matching table', () => {
+  it('holds the current rate while hovered, with every rate in the table', () => {
     const { chip, shown, tooltip } = renderChip([EXALTED, CHAOS])
     advance(3000)
     fireEvent.mouseEnter(chip)
     advance(9000)
     expect(shown()).toBe('21=1')
-    expect(tooltip()).toContain('0.1=2.1')
+    expect(tooltip()).toContain('0.1=9.3=2.1')
+    expect(tooltip()).toContain('1.0=93=21')
     fireEvent.mouseLeave(chip)
     advance(3000)
     expect(shown()).toBe('93=1')

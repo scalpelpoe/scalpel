@@ -114,6 +114,7 @@ function Panel({ filters, results, labels, short, height }: Args): JSX.Element {
         showSearchLabels={labels}
         league="Standard"
         poeVersion={1}
+        chaosPerDivine={220}
         sessionId={1}
         learnedDecisions={{}}
         onClose={() => {}}

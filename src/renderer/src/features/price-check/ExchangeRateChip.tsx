@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { Fragment, useEffect, useId, useState } from 'react'
 import { scaledPx } from '@renderer/shared/font-scale'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { formatPrice } from '../../shared/utils'
@@ -17,9 +17,9 @@ function formatRate(value: number): string {
   return value >= 10 ? String(Math.round(value)) : formatPrice(value)
 }
 
-/** "N currency = 1 divine" pill with a hover table of divine tenths. Given more
- *  than one rate it crossfades between them, holding still while hovered so the
- *  table doesn't change under the reader. */
+/** "N currency = 1 divine" pill with a hover table of divine tenths in every
+ *  rate's currency. Given more than one rate the pill crossfades between them,
+ *  holding still while the table is open. */
 export function ExchangeRateChip({ rates }: { rates: ExchangeRate[] }): JSX.Element | null {
   const [tick, setTick] = useState(0)
   const [open, setOpen] = useState(false)
@@ -44,7 +44,6 @@ export function ExchangeRateChip({ rates }: { rates: ExchangeRate[] }): JSX.Elem
 
   if (count === 0) return null
   const activeIndex = tick % count
-  const active = rates[activeIndex]
 
   return (
     <div
@@ -95,24 +94,35 @@ export function ExchangeRateChip({ rates }: { rates: ExchangeRate[] }): JSX.Elem
             borderRadius: 4,
             fontSize: scaledPx(12),
             whiteSpace: 'nowrap',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 2,
+            display: 'grid',
+            // One grid for the whole table, so every row's columns line up.
+            // Icons sit in a plain span, so their size doesn't squash the text labels.
+            gridTemplateColumns: `repeat(${2 + count * 3}, auto)`,
+            alignItems: 'center',
+            gap: '2px 4px',
             zIndex: 10,
           }}
         >
           {Array.from({ length: 10 }, (_, i) => {
             const div = (i + 1) / 10
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'space-between' }}>
-                <span style={{ color: 'var(--text-dim)', minWidth: 28, textAlign: 'right' }}>{div.toFixed(1)}</span>
-                <CurrencyIcon name="divine" className="w-[10px] h-[10px]" />
-                <span style={{ color: 'var(--text-dim)', margin: '0 2px' }}>=</span>
-                <span style={{ color: 'var(--text)', fontWeight: 600, minWidth: 24, textAlign: 'right' }}>
-                  {formatRate(active.perDivine * div)}
+              <Fragment key={i}>
+                <span style={{ color: 'var(--text-dim)', textAlign: 'right' }}>{div.toFixed(1)}</span>
+                <span>
+                  <CurrencyIcon name="divine" className="w-[10px] h-[10px]" />
                 </span>
-                <CurrencyIcon name={active.currency} className="w-[10px] h-[10px]" />
-              </div>
+                {rates.map((rate) => (
+                  <Fragment key={rate.currency}>
+                    <span style={{ color: 'var(--text-dim)', margin: '0 2px' }}>=</span>
+                    <span style={{ color: 'var(--text)', fontWeight: 600, minWidth: 24, textAlign: 'right' }}>
+                      {formatRate(rate.perDivine * div)}
+                    </span>
+                    <span>
+                      <CurrencyIcon name={rate.currency} className="w-[10px] h-[10px]" />
+                    </span>
+                  </Fragment>
+                ))}
+              </Fragment>
             )
           })}
         </div>

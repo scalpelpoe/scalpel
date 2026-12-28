@@ -786,10 +786,10 @@ export function PriceCheck({
       />
 
       {/* The empty first item gives the top its gap. As padding, it would also hold the pinned rows
-          that far from the edge. */}
+          that far from the edge. Isolated so the pinned rows' z-indexes stay below the header's rate table. */}
       <div
         data-dock-list
-        className="price-list flex-1 overflow-y-auto px-[14px] pb-[10px] flex flex-col gap-[10px] before:content-[''] before:shrink-0"
+        className="price-list isolate flex-1 overflow-y-auto px-[14px] pb-[10px] flex flex-col gap-[10px] before:content-[''] before:shrink-0"
       >
         {/* Unidentified unique: show candidate selection */}
         {unidCandidates && (
