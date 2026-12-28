@@ -371,7 +371,7 @@ export function register(store: Store<AppSettings>): void {
             value: baseType,
             ...(namesBase(currentFilter.blocks[blockIndex], baseType) && { alreadyNamed: true as const }),
           }
-          record({ type: 'add-basetype', target, payload, timestamp: now + 1 })
+          record({ type: 'add-basetype', target, payload, timestamp: now })
         }
 
         applyHideEdits(currentFilter, baseType, {
@@ -449,7 +449,7 @@ export function register(store: Store<AppSettings>): void {
             value: baseType,
             ...(namesBase(currentFilter.blocks[destination.blockIndex], baseType) && { alreadyNamed: true as const }),
           },
-          timestamp: now + 1,
+          timestamp: now,
         })
       }
 

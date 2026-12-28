@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const MOCK_USER_DATA = vi.hoisted(() =>
   require('node:path').join(require('node:os').tmpdir(), `scalpel-move-${Date.now()}`),
@@ -232,6 +232,10 @@ describe('moving a base on from a Hide tier that already named it', () => {
     '',
   ]
   const chaos = itemJson({ itemClass: 'Stackable Currency', baseType: 'Chaos Orb', rarity: 'Normal', stackSize: 1 })
+
+  // Both edits land in the same millisecond, so only the order they were recorded in tells them apart.
+  beforeEach(() => void vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000))
+  afterEach(() => void vi.mocked(Date.now).mockRestore())
 
   for (const [label, maxStack] of [
     ['hidden outright', undefined],
