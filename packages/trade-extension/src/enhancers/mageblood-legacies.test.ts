@@ -3,7 +3,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { listing, location1, makeCtx } from '../content/test-helpers'
 import type { Listing, ListingMod } from '../listings/types'
 import { bundledSelectors } from '../site/selectors'
-import { legacyEffect, MAGEBLOOD_LEGACIES, magebloodLegacies } from './mageblood-legacies'
+import {
+  legacyEffect,
+  MAGEBLOOD_LEGACIES,
+  magebloodLegacies,
+  parsePerDuplicateEffect,
+  scaleValue,
+} from './mageblood-legacies'
 
 const poe2Ctx = makeCtx({ location: { ...location1, game: 'poe2' }, selectors: bundledSelectors.games.poe2 })
 const poe1Ctx = makeCtx({ location: { ...location1, game: 'poe1' }, selectors: bundledSelectors.games.poe1 })
@@ -57,13 +63,66 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+describe('scaleValue and parsePerDuplicateEffect', () => {
+  it('scales integer values without floating-point drift and floors fractions', () => {
+    expect(scaleValue(45, 40)).toBe(63)
+    expect(scaleValue(60, 41)).toBe(84)
+    expect(scaleValue(5, 41)).toBe(7)
+    expect(scaleValue(30, 50)).toBe(45)
+    expect(scaleValue(30, 100)).toBe(60)
+    expect(scaleValue(30, 150)).toBe(75)
+  })
+
+  it('parses straight and curly apostrophes', () => {
+    expect(
+      parsePerDuplicateEffect(["All Mage's Legacies have 41% increased effect per duplicate Mage's Legacy you have"]),
+    ).toBe(41)
+    expect(
+      parsePerDuplicateEffect(['All Mage’s Legacies have 50% increased effect per duplicate Mage’s Legacy you have']),
+    ).toBe(50)
+    expect(parsePerDuplicateEffect(['20% increased Armour'])).toBe(0)
+  })
+})
+
 describe('legacyEffect', () => {
   it('resolves all 14 PoE 2 Mageblood legacies case-insensitively', () => {
     expect(Object.keys(MAGEBLOOD_LEGACIES)).toHaveLength(14)
-    for (const [name, expected] of Object.entries(MAGEBLOOD_LEGACIES)) {
-      expect(legacyEffect(`Legacy of ${name}`)).toEqual(expected)
-      expect(legacyEffect(`  LEGACY   OF   ${name.toUpperCase()}  `)).toEqual(expected)
+    for (const name of Object.keys(MAGEBLOOD_LEGACIES)) {
+      const base = legacyEffect(`Legacy of ${name}`)
+      expect(base).not.toBeNull()
+      expect(legacyEffect(`  LEGACY   OF   ${name.toUpperCase()}  `)).toEqual(base)
     }
+  })
+
+  it('scales numeric values when increasedEffect is provided', () => {
+    expect(legacyEffect('Legacy of Quicksilver', 0)).toEqual({
+      short: '30% inc. Move Speed',
+      full: '30% increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Quicksilver', 50)).toEqual({
+      short: '45% inc. Move Speed',
+      full: '45% increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Quicksilver', 100)).toEqual({
+      short: '60% inc. Move Speed',
+      full: '60% increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Quicksilver', 150)).toEqual({
+      short: '75% inc. Move Speed',
+      full: '75% increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Ruby', 41)).toEqual({
+      short: '+84% Fire Res, +7% Max',
+      full: '+84% to Fire Resistance, +7% to Maximum Fire Resistance',
+    })
+    expect(legacyEffect('Legacy of Amethyst', 40)).toEqual({
+      short: '+63% Chaos Res',
+      full: '+63% to Chaos Resistance',
+    })
+    expect(legacyEffect('Legacy of Sulphur', 50)).toEqual({
+      short: '90% inc. Damage, Consecrated Ground',
+      full: '90% increased Damage, creates Consecrated Ground within 2.5 metres while stationary',
+    })
   })
 
   it('rejects unknown names and prototype keys', () => {
@@ -75,13 +134,14 @@ describe('legacyEffect', () => {
 })
 
 describe('magebloodLegacies enhancer', () => {
-  it('annotates Legacy of <Flask> lines on PoE 2 listings with nested keyword spans', () => {
+  it('annotates distinct Legacy of <Flask> lines unscaled when there are no duplicates', () => {
     const { row, listing: item } = magebloodRow([
       '20% of Flask Recovery applied Instantly',
       'Legacy of Basalt',
       'Legacy of Sapphire',
       'Legacy of Topaz',
       'Legacy of Granite',
+      "All Mage's Legacies have 41% increased effect per duplicate Mage's Legacy you have",
     ])
     magebloodLegacies.apply(row, item, poe2Ctx())
     for (const host of row.querySelectorAll<HTMLElement>('[data-st-mageblood-legacy]')) {
@@ -99,12 +159,72 @@ describe('magebloodLegacies enhancer', () => {
     ])
   })
 
-  it('annotates duplicate legacy lines', () => {
-    const { row, listing: item } = magebloodRow(['Legacy of Quicksilver', 'Legacy of Quicksilver'])
+  it('scales all active legacies and marks the extra copy for 1 duplicate', () => {
+    const { row, listing: item } = magebloodRow([
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Silver',
+      'Legacy of Jade',
+      "All Mage's Legacies have 50% increased effect per duplicate Mage's Legacy you have",
+    ])
     magebloodLegacies.apply(row, item, poe2Ctx())
     expect(notes(row)).toEqual([
-      { text: '30% inc. Move Speed', title: '30% increased Movement Speed' },
-      { text: '30% inc. Move Speed', title: '30% increased Movement Speed' },
+      { text: '45% inc. Move Speed', title: '45% increased Movement Speed (+50% from 1 duplicate)' },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      { text: '45% inc. Skill Speed', title: '45% increased Skill Speed (+50% from 1 duplicate)' },
+      { text: '+3000 Evasion', title: '+3000 to Evasion Rating (+50% from 1 duplicate)' },
+    ])
+  })
+
+  it('adds increased effect across 2 mixed duplicates', () => {
+    const { row, listing: item } = magebloodRow([
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Gold',
+      'Legacy of Gold',
+      "All Mage's Legacies have 50% increased effect per duplicate Mage's Legacy you have",
+    ])
+    magebloodLegacies.apply(row, item, poe2Ctx())
+    expect(notes(row)).toEqual([
+      { text: '60% inc. Move Speed', title: '60% increased Movement Speed (+100% from 2 duplicates)' },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      { text: '90% inc. Item Rarity', title: '90% increased Rarity of Items found (+100% from 2 duplicates)' },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+    ])
+  })
+
+  it('scales 3 duplicates (4 identical legacies)', () => {
+    const { row, listing: item } = magebloodRow([
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'All Mage’s Legacies have 50% increased effect per duplicate Mage’s Legacy you have',
+    ])
+    magebloodLegacies.apply(row, item, poe2Ctx())
+    expect(notes(row)).toEqual([
+      { text: '75% inc. Move Speed', title: '75% increased Movement Speed (+150% from 3 duplicates)' },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
     ])
   })
 
