@@ -67,6 +67,13 @@
 .st-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.12);
 }
+/* In the line under the site's own buttons, as tall as those. */
+.st-btn.st-action {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+}
 .st-btn:focus-visible {
   outline: 1px solid var(--accent);
 }

@@ -42,6 +42,14 @@ describe('externalLinkUrl', () => {
     expect(poedb1Tr).toBe('https://poedb.tw/us/Bar')
   })
 
+  it('drops the tier or level for poedb only', () => {
+    const waystone = { name: 'Waystone (Tier 15)', baseType: 'Waystone (Tier 15)', rarity: 'Rare' }
+    const gem = { name: 'Uncut Skill Gem (Level 19)', baseType: 'Uncut Skill Gem (Level 19)', rarity: 'Currency' }
+    expect(externalLinkUrl('poedb', waystone, 2)).toBe('https://poe2db.tw/us/Waystone')
+    expect(externalLinkUrl('poedb', gem, 2)).toBe('https://poe2db.tw/us/Uncut_Skill_Gem')
+    expect(externalLinkUrl('wiki', waystone, 2)).toBe('https://www.poe2wiki.net/wiki/Waystone%20(Tier%2015)')
+  })
+
   it('strips apostrophes for poedb slugs', () => {
     const url = externalLinkUrl('poedb', { name: "Jeweller's Orb", baseType: "Jeweller's Orb", rarity: 'Currency' }, 1)
     expect(url).toBe('https://poedb.tw/us/Jewellers_Orb')

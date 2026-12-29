@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import poe2Fetch from '../../test/fixtures/poe2/fetch-response.json'
+import { createBookmarksStore } from '../bookmarks/store'
 import { createRegroupSimilars } from '../enhancers/regroup-similars'
 import type { PagePort } from '../link/client'
 import type { MountSidebar } from '../sidebar/contract'
@@ -13,7 +15,7 @@ import { type ContentApp, type ContentAppDeps, startContentApp } from './app'
 import { type Enhancer, isEnabled } from './enhancers'
 import { featureHealth } from './health'
 import { SIDEBAR_HOST_ID } from './sidebar-host'
-import { buildResults, listing, makeCtx } from './test-helpers'
+import { buildResults, fixtureRows, listing, makeCtx } from './test-helpers'
 
 /** jsdom serves localhost; the app sees the same path on pathofexile2.com. */
 const asPoe2 = () => window.location.href.replace(window.location.origin, 'https://pathofexile2.com')
@@ -50,6 +52,7 @@ const requestItemMods = vi.fn(
   async (): Promise<unknown> => ({ status: 'filtered', label: 'Jewel', hide: ['a'], keep: [], spare: 300 }),
 )
 
+const requestCopyText = vi.fn(async (): Promise<unknown> => 'Item Class: Bows')
 const learnItemMods = vi.fn(async (): Promise<unknown> => ({ learned: 0, mods: 0, hidden: [] }))
 
 let app: ContentApp | null = null
@@ -63,6 +66,7 @@ function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(
     rebuildQuery: async () => null,
     requestItemMods,
     learnItemMods,
+    requestCopyText,
     connectLink,
     getUrl: asPoe2,
     enhancers: () => [],
@@ -462,6 +466,117 @@ describe('content app lifecycle (R31)', () => {
     settings.dispose()
   })
 
+  describe('the tab title', () => {
+    const SITE = 'Trade - Path of Exile'
+    const panel = () => {
+      const el = document.createElement('div')
+      el.className = 'search-panel'
+      const left = el.appendChild(document.createElement('div'))
+      left.className = 'search-left'
+      const input = left.appendChild(document.createElement('input'))
+      input.value = 'Headhunter'
+      document.body.append(el)
+    }
+    const searched = (query: object = {}) =>
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          source: window,
+          data: {
+            source: TAP_SOURCE,
+            kind: 'search',
+            url: '/api/trade2/search/poe2/Standard',
+            request: { query },
+            response: { id: 'x', total: 1, result: ['a'] },
+          },
+        }),
+      )
+    beforeEach(() => {
+      document.title = SITE
+    })
+
+    it('names the tab after a search, until the setting is off', async () => {
+      const storage = createMemoryStorage()
+      const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
+      await settings.hydrate()
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
+      panel()
+      start(fakeBundle().load, storage)
+      await flush()
+      searched()
+      await flush()
+      expect(document.title).toBe('Headhunter')
+      settings.getState().update({ tabTitle: false })
+      await flush()
+      expect(document.title).toBe(SITE)
+      settings.dispose()
+    })
+
+    it('leaves out the mods a new search excludes', async () => {
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
+      panel()
+      const filter = document.querySelector('.search-panel')?.appendChild(document.createElement('div')) as HTMLElement
+      filter.className = 'filter'
+      const label = filter.appendChild(document.createElement('div'))
+      label.className = 'filter-title'
+      const kind = label.appendChild(document.createElement('span'))
+      kind.className = 'mutate-type'
+      kind.textContent = 'explicit'
+      label.append('maximum Life')
+      start(fakeBundle().load)
+      await flush()
+      searched({ stats: [{ type: 'and', filters: [{ id: 'explicit.stat_1' }] }] })
+      await flush()
+      expect(document.title).toBe('Headhunter: Life')
+      searched({ stats: [{ type: 'not', filters: [{ id: 'explicit.stat_1' }] }] })
+      await flush()
+      expect(document.title).toBe('Headhunter')
+    })
+
+    it('uses the name of the bookmark, but not before the site has started', async () => {
+      const storage = createMemoryStorage()
+      const bookmarks = createBookmarksStore({ kv: storage.kv, hub: storage.hub })
+      await bookmarks.hydrate()
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc/live')
+      start(fakeBundle().load, storage)
+      const folder = bookmarks.getState().addFolder('poe2', 'F', null)
+      const location = { game: 'poe2', type: 'search', league: 'Standard', slug: 'abc', query: null } as const
+      bookmarks.getState().addTrade(folder, { title: 'My belt', ...location })
+      await flush()
+      expect(document.title).toBe(SITE)
+      panel()
+      searched()
+      await flush()
+      expect(document.title).toBe('⚡ My belt')
+      app?.stop()
+      expect(document.title).toBe(SITE)
+      bookmarks.dispose()
+    })
+  })
+
+  it('copies a PoE2 listing through the background', async () => {
+    const written = vi.fn(async (_text: string) => {})
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: written } }))
+    history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
+    const { rows } = fixtureRows('poe2', 1)
+    const [raw] = poe2Fetch.result
+    rows[0].setAttribute('data-id', raw.id)
+    const { root, set } = buildResults([])
+    set.append(rows[0])
+    document.body.append(root)
+    start(fakeBundle().load, undefined, { enhancers: undefined })
+    await flush()
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        source: window,
+        data: { source: TAP_SOURCE, kind: 'fetch', url: '/api/trade2/fetch/x', response: { result: [raw] } },
+      }),
+    )
+    await vi.waitFor(() => expect(rows[0].querySelector('[data-st-copy]')).not.toBeNull())
+    rows[0].querySelector<HTMLElement>('[data-st-copy]')?.click()
+    await vi.waitFor(() => expect(written).toHaveBeenCalledWith('Item Class: Bows'))
+    expect(requestCopyText).toHaveBeenCalledWith({ type: 'copyText', item: raw.item })
+  })
+
   describe('the item mod filter', () => {
     const item = { name: null, type: null, category: 'jewel', rarity: null }
     const fromPage = (message: Record<string, unknown>) =>
@@ -812,6 +927,7 @@ describe('content app lifecycle (R31)', () => {
       rebuildQuery: async () => null,
       requestItemMods,
       learnItemMods,
+      requestCopyText,
       connectLink: () => linkPort,
       getUrl: () => 'https://www.pathofexile.com/trade/search/Standard/abc',
       enhancers: () => [spy],

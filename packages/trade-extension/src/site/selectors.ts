@@ -22,6 +22,8 @@ export interface SiteSelectors {
   /** The site's own tier label on a mod line (`S3`/`P5` plus a `[lo—hi]` range child); inside `modLine`. */
   nativeTier: string
   detailsButtons: string
+  /** The site's Copy Item button. It has the class `hidden` when the site can't copy the item. */
+  copyButton: string
   filterLabel: string
   sellerLink: string
   itemHeader: string
@@ -74,6 +76,7 @@ const KEYS: Array<keyof SiteSelectors> = [
   'modStatAttr',
   'nativeTier',
   'detailsButtons',
+  'copyButton',
   'filterLabel',
   'sellerLink',
   'itemHeader',

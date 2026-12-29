@@ -21,4 +21,14 @@ describe('ListingStore', () => {
     expect(s.get('id5')).toBeDefined()
     expect(s.get(`id${MAX_LISTINGS + 4}`)).toBeDefined()
   })
+
+  it('drops an item together with its listing', () => {
+    const s = new ListingStore()
+    const item = { typeLine: 'Bow' }
+    s.put([mk('a'), mk('b')], new Map([['a', item]]))
+    expect(s.item('a')).toBe(item)
+    expect(s.item('b')).toBeUndefined()
+    s.put(Array.from({ length: MAX_LISTINGS }, (_, i) => mk(`id${i}`)))
+    expect(s.item('a')).toBeUndefined()
+  })
 })

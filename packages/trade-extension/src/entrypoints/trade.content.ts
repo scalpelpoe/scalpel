@@ -26,6 +26,7 @@ export default defineContentScript({
       rebuildQuery: (game, title) => requestRebuild(send, game, title),
       requestItemMods: send,
       learnItemMods: send,
+      requestCopyText: send,
       connectLink: () => toPagePort(chrome.runtime.connect({ name: LINK_PORT_NAME })),
     })
   },

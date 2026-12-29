@@ -42,6 +42,11 @@
   display: none !important;
 }
 
+/* The links wait in the open listing. */
+.row[data-st-one-line='closed'][data-st-one-line] [data-st-links] {
+  display: none !important;
+}
+
 /* The item's art. */
 .row[data-st-one-line='closed'] > .left {
   display: flex !important;

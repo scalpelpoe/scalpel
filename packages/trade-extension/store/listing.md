@@ -32,14 +32,17 @@ SAVE YOUR SEARCHES
 • Go back to earlier searches in your search history.
 • Pin listings to keep them in one place, even from different searches.
 • Export a backup of your bookmarks.
+• Tabs are named after their search, so you can tell them apart.
 
 SEE MORE ON EACH LISTING
 • Price conversion: see what a price is worth in divines, chaos or exalts. Rates come from poe.ninja.
 • Searched mods: the mods you searched for are marked on each listing.
 • Mod tiers: weaker tiers are faded. Hover a tier to see the roll range.
 • Sockets: see how many sockets an item has, and how many it can have.
+• Links: open an item on the wiki or PoEDB.
+• Copy button on PoE2 gear, to paste an item into other tools.
 • Similar listings: copies of the same item from one seller show as one listing.
-You can turn each of these off.
+You can turn off everything here but the copy button.
 
 FIND THE MOD YOU NEED
 • Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search. With it on, ` switches back to the full list.

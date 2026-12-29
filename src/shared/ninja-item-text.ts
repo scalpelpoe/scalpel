@@ -1,7 +1,36 @@
-import { getItemClasses } from '@shared/data/items/item-classes'
-import { stripTradeTokens } from '@shared/game-text'
-import { splitRuneTier } from '@shared/poe-item'
-import type { NinjaItemData, NinjaProperty } from './sources/ninja-types'
+import { getItemClasses } from './data/items/item-classes'
+import { stripTradeTokens } from './game-text'
+import { splitRuneTier } from './poe-item'
+
+/** GGG property/requirement line: `values` are [text, colour] pairs. */
+export interface GearProperty {
+  name: string
+  values: Array<[string | number, number]>
+  displayMode?: number
+}
+
+/** The part of GGG's item JSON this renderer reads. */
+export interface GearItemData {
+  name: string
+  typeLine: string
+  baseType?: string
+  frameType?: number
+  ilvl?: number
+  identified?: boolean
+  corrupted?: boolean
+  doubleCorrupted?: boolean
+  sanctified?: boolean
+  properties: GearProperty[]
+  requirements: GearProperty[]
+  sockets: Array<{ type?: string }>
+  implicitMods: string[]
+  explicitMods: string[]
+  desecratedMods: string[]
+  fracturedMods: string[]
+  craftedMods: string[]
+  enchantMods: string[]
+  runeMods: string[]
+}
 
 /** Rebuilds the PoE2 Ctrl+C text for an item poe.ninja serves as GGG item JSON, so
  *  Scalpel's own parseItemText (and everything downstream of it) sees the same
@@ -37,11 +66,11 @@ function classForBase(base: string): string | null {
 }
 
 /** Colour 0 is plain; any other colour marks a modified (augmented) value. */
-function valueText(v: NinjaProperty['values'][number]): string {
+function valueText(v: GearProperty['values'][number]): string {
   return v[1] !== 0 ? `${v[0]} (augmented)` : String(v[0])
 }
 
-function propertyLine(p: NinjaProperty): string | null {
+function propertyLine(p: GearProperty): string | null {
   // Header entries ("Helmet", "[Mace|One Hand Mace]") carry no values.
   if (p.values.length === 0) return null
   // displayMode 3 is a template: "Lasts {0} Seconds" filled from the values.
@@ -54,7 +83,7 @@ function propertyLine(p: NinjaProperty): string | null {
   return `${stripTradeTokens(p.name)}: ${p.values.map(valueText).join(', ')}`
 }
 
-function requirementsLine(raw: NinjaItemData): string | null {
+function requirementsLine(raw: GearItemData): string | null {
   const parts = raw.requirements
     .filter((r) => r.values.length > 0)
     .map((r) => {
@@ -77,7 +106,7 @@ function tagged(mods: string[], tag: string | null): string[] {
 }
 
 /** Returns null when the item class can't be resolved or the frame isn't gear. */
-export function ninjaItemText(raw: NinjaItemData): string | null {
+export function ninjaItemText(raw: GearItemData): string | null {
   const rarity = raw.frameType != null ? RARITY[raw.frameType] : undefined
   if (!rarity) return null
   // The base type: magic items carry the generated title in typeLine, so the

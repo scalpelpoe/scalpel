@@ -9,7 +9,7 @@ vi.mock('electron', () => ({
 
 import { getPoeVersion, setPoeVersion } from '../game-state'
 import { parseItemText } from './clipboard'
-import { listingCopyText } from './listing-copy-text'
+import { type CopyTextItem, listingCopyText } from '@shared/listing-copy-text'
 import { parseFetchedListings, type FetchEntry } from './trade'
 
 type FetchItem = NonNullable<FetchEntry['item']>
@@ -140,6 +140,27 @@ describe('listingCopyText (#697)', () => {
     expect(item?.implicits).toEqual(['50% reduced Projectile Range (implicit)'])
     expect(item?.runes).toEqual(['20% increased Physical Damage'])
     expect(item?.explicits).toHaveLength(6)
+  })
+
+  it('decodes non-ASCII extended.text as UTF-8', () => {
+    const text = 'Item Class: Staves\nRarity: Rare\nMaelstr\u00f6m Staff'
+    const out = listingCopyText({ extended: { text: Buffer.from(text, 'utf8').toString('base64') } })
+    expect(out).toBe(text)
+  })
+
+  it('skips malformed fields without throwing', () => {
+    const item = {
+      typeLine: 'Gold Ring',
+      frameType: 0,
+      properties: 'x',
+      explicitMods: [null, 5, { description: 3 }, 'ok mod'],
+      ilvl: 'a',
+    } as unknown as CopyTextItem
+    expect(listingCopyText(item)).toBe('Item Class: Rings\nRarity: Normal\nGold Ring\n--------\nok mod')
+  })
+
+  it('rebuilds a PoE2 listing when extended.text is not valid base64', () => {
+    expect(listingCopyText({ ...poe2Bow, extended: { text: '!!not base64' } })).toBe(listingCopyText(poe2Bow))
   })
 
   it('returns undefined when the base is not a PoE2 gear base and there is no GGG text', () => {

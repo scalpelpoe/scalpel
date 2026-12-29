@@ -23,7 +23,8 @@ function externalLookupName(item: { name: string; baseType: string; rarity: stri
 /** One config entry per target: hosts split by game version, the path prefix,
  *  and the per-target slug rule. wiki accepts URI-encoded names directly
  *  (MediaWiki 301s %20 to underscore, %27 round-trips). poedb is stricter --
- *  apostrophes get stripped and spaces become underscores before encoding. */
+ *  apostrophes get stripped and spaces become underscores before encoding, and
+ *  it has one page for all tiers or levels ("Waystone (Tier 15)" is a 404). */
 const TARGETS: Record<
   ExternalLinkTarget,
   {
@@ -40,7 +41,13 @@ const TARGETS: Record<
   poedb: {
     hostByVersion: { 1: 'poedb.tw', 2: 'poe2db.tw' },
     path: '/us/',
-    slug: (raw) => encodeURIComponent(raw.replace(/'/g, '').replace(/\s+/g, '_')),
+    slug: (raw) =>
+      encodeURIComponent(
+        raw
+          .replace(/ \((?:Tier|Level) \d+\)$/, '')
+          .replace(/'/g, '')
+          .replace(/\s+/g, '_'),
+      ),
   },
 }
 

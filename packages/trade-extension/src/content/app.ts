@@ -1,8 +1,10 @@
 import { createStore } from 'zustand/vanilla'
 import type { LearnRequest } from '../background/corrections'
+import type { CopyTextRequest } from '../background/handler'
 import type { ItemModsRequest } from '../background/mod-pools'
 import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
+import { createBookmarksStore } from '../bookmarks/store'
 import { createAllEnhancers } from '../enhancers'
 import { filterLabelPatterns } from '../enhancers/highlight-stats'
 import { showDeadGroups } from '../enhancers/regroup-similars'
@@ -20,7 +22,7 @@ import { scrollbarRoom } from '../sidebar/layout'
 import { createLayoutState } from '../sidebar/layout-state'
 import { type Game, parseTradeLocation } from '../site/location'
 import { recoverDeadSlug } from '../site/open'
-import { recommendTitle, searchedMods } from '../site/search-title'
+import { hasSearchPanel, recommendTitle, searchedMods, titleWithMods, UNTITLED_SEARCH } from '../site/search-title'
 import { bundledSelectors, parseSelectorTable, type SelectorTable } from '../site/selectors'
 import type { ChangeHub, KeyValueStore } from '../storage/kv'
 import type { PersistedStore } from '../storage/persist'
@@ -40,6 +42,7 @@ import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
 import { removeDeadSidebar, type SidebarController, startSidebar } from './sidebar-host'
 import { startStatPrefix } from './stat-prefix'
+import { startTabTitle } from './tab-title'
 
 export interface ContentAppDeps {
   win: Window
@@ -55,6 +58,8 @@ export interface ContentAppDeps {
   requestItemMods(m: ItemModsRequest): Promise<unknown>
   /** Hands the background listings from the results, to learn what the item mod filter wrongly hides. */
   learnItemMods(m: LearnRequest): Promise<unknown>
+  /** Asks the background for an item's in-game copy text; null when it has none. */
+  requestCopyText(m: CopyTextRequest): Promise<unknown>
   /** Opens the port that tells the background a trade page is here (the link to the Scalpel app). Not on Firefox. */
   connectLink?: () => PagePort
   /** The page URL (default: the window's). */
@@ -85,6 +90,9 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   const historyReady = historyStore.hydrate().catch(() => {})
   // One pins store for the row buttons and the sidebar's Pinned page.
   const pinsStore = createPinsStore({ kv, hub })
+  // Read only: the sidebar has its own, and this one follows it through the storage.
+  const bookmarksStore = createBookmarksStore({ kv, hub })
+  void bookmarksStore.hydrate().catch(() => {})
   void pinsStore.hydrate().catch(() => {})
   let stopped = false
 
@@ -169,6 +177,26 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     mods: (game, query) => searchedMods(win.document, table.games[game], query),
   })
 
+  const tabTitle = startTabTitle({
+    doc: win.document,
+    on: () => settingsStore.getState().settings.tabTitle && isTradePath(getUrl()),
+    getUrl,
+    saved(loc) {
+      // When the site starts, it takes the tab's title as its own. Ours must not be there yet.
+      if (loc.slug === null || !hasSearchPanel(win.document)) return null
+      const { trades } = bookmarksStore.getState().data
+      return trades.find((b) => b.slug === loc.slug && b.game === loc.game && b.type === loc.type)?.title ?? null
+    },
+    read(loc, searched) {
+      const sel = table.games[loc.game]
+      const query = searched ?? (loc.slug === null ? null : search.queryOf(loc.slug))
+      const title = titleWithMods(recommendTitle(win.document, sel), searchedMods(win.document, sel, query))
+      return title === UNTITLED_SEARCH ? null : title
+    },
+  })
+  routeListeners.add(tabTitle.routeChanged)
+  const offTabTitle = [settingsStore.subscribe(tabTitle.refresh), bookmarksStore.subscribe(tabTitle.refresh)]
+
   let mount: MountController | null = null
   // The site can go from one game to the other without a page load, so this follows the route too.
   let theme: ThemeId | null = null
@@ -192,10 +220,17 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       search.setFromTap(q ?? null, msg.response.id)
       live?.onSearch(msg.response.result)
       logSearch(msg)
+      tabTitle.onSearch(q ?? null)
     },
     () => mount?.routeChanged(),
     live?.onLiveSocket,
   )
+
+  const copy = {
+    getItem: (id: string) => store.item(id),
+    copyText: (item: object) => deps.requestCopyText({ type: 'copyText', item }),
+    writeClipboard: (text: string) => win.navigator.clipboard.writeText(text),
+  }
 
   // The row observer prepares on mount, so it waits for the stored settings: a feature the user
   // turned off must not prepare (and fetch) once under the defaults. Taps that land before then
@@ -206,7 +241,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     mount = startMount({
       win,
       store,
-      enhancers: (deps.enhancers ?? ((pins) => createAllEnhancers({ pins })))(pinsStore),
+      enhancers: (deps.enhancers ?? ((pins) => createAllEnhancers({ pins, copy })))(pinsStore),
       selectors: () => table,
       settings: () => settingsStore.getState().settings,
       search,
@@ -324,6 +359,8 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       offSettings()
       offTheme()
       stopItemMods()
+      for (const off of offTabTitle) off()
+      tabTitle.stop()
       offNumberFields()
       numberFields.stop()
       offHeader()
@@ -333,7 +370,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       sidebar?.stop()
       sidebar = null
       routeListeners.clear()
-      for (const s of [settingsStore, historyStore, pinsStore]) s.dispose()
+      for (const s of [settingsStore, historyStore, pinsStore, bookmarksStore]) s.dispose()
     },
   }
 }

@@ -7,7 +7,7 @@ import { getPoeVersion, setPoeVersion } from '../game-state'
 import { parseItemText } from '../trade/clipboard'
 import { _setStatEntriesForTests, matchItemMods } from '../trade/stat-matcher'
 import characterJson from './__fixtures__/ninja-character.json'
-import { ninjaItemText } from './ninja-item-text'
+import { ninjaItemText } from '@shared/ninja-item-text'
 import { type NinjaItemData, NinjaItemDataSchema, NinjaCharacterSchema } from './sources/ninja-types'
 
 const character = NinjaCharacterSchema.parse(characterJson)

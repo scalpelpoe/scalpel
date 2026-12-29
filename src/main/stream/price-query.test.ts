@@ -22,7 +22,7 @@ import { buildTradeQuery, type StatFilter } from '../trade/trade'
 import { applyEdits, initialEdits, type RowEdit } from '../../../packages/stream-viewer/src/data/trade-link'
 import characterJson from './__fixtures__/ninja-character.json'
 import characterStats from './__fixtures__/ninja-character-stats.json'
-import { ninjaItemText } from './ninja-item-text'
+import { ninjaItemText } from '@shared/ninja-item-text'
 import { lockedSuffix } from '@shared/price-check-chips'
 import {
   buildPriceCheck,

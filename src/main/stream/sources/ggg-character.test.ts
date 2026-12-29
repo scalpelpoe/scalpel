@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { validateSnapshot } from '@scalpel/stream-contract'
 import { describe, expect, it } from 'vitest'
-import { ninjaItemText } from '../ninja-item-text'
+import { ninjaItemText } from '@shared/ninja-item-text'
 import { normalizeCharacter } from '../normalize'
 import {
   GggCharacterResponseSchema,

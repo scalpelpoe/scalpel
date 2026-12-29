@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import poe2 from '../../test/fixtures/poe2/fetch-response.json'
 import type { TierDataset } from '@shared/data/tiers/types'
 import { LINK_PORT_NAME } from '../link/page'
 import type { ModPools } from '../mod-pools/types'
@@ -101,6 +102,17 @@ describe('background message handler', () => {
     ]
     expect(await send({ type: 'searchIcons', searches }, TRADE_FRAME)).toEqual([null, 'https://web.poecdn.com/hh.png'])
     expect(await send({ type: 'searchIcons', searches: [{ title: 1 }] }, TRADE_FRAME)).toBe('no reply')
+  })
+
+  it("makes a PoE2 item's copy text, for trade pages only", async () => {
+    const { send } = setup()
+    const [{ item }] = poe2.result
+    const text = await send({ type: 'copyText', item }, TRADE_FRAME)
+    expect(text).toMatch(/^Item Class: /)
+    expect(text).toContain(item.typeLine)
+    expect(await send({ type: 'copyText', item: { typeLine: 'Divine Orb', frameType: 5 } }, TRADE_FRAME)).toBeNull()
+    expect(await send({ type: 'copyText', item: 'x' }, TRADE_FRAME)).toBe('no reply')
+    expect(await send({ type: 'copyText', item }, { ...TRADE_FRAME, url: 'https://example.com/' })).toBe('no reply')
   })
 
   it('rebuilds a search from a bookmark title', async () => {

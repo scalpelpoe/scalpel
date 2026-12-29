@@ -2,7 +2,7 @@ import type { Enhancer } from '../content/enhancers'
 import { t } from '../messages'
 import { PINS_CAP, type PinsState } from '../pins/store'
 import type { PersistedStore } from '../storage/persist'
-import { createButton, createDecoHost, removeHosts } from './row-ui'
+import { addActions, createButton, removeActions } from './row-ui'
 
 const ATTR = 'data-st-pin'
 
@@ -47,11 +47,10 @@ export function createPinnable(pins: PersistedStore<PinsState>): Enhancer {
     name: 'pinnable',
     apply(row, listing, ctx) {
       for (const e of [...entries]) if (row.contains(e.host)) entries.delete(e)
-      removeHosts(row, ATTR)
-      const anchor = row.querySelector<HTMLElement>(ctx.selectors.detailsButtons)
-      if (!anchor) return
-      const { host, root } = createDecoHost(row, ATTR)
+      removeActions(row, ATTR)
       const button = createButton(row.ownerDocument, '', '')
+      const host = addActions(row, ctx, ATTR, [button], { first: true })
+      if (!host) return
       const entry: Entry = { host, button, id: listing.id }
       button.addEventListener('click', (ev) => {
         ev.stopPropagation()
@@ -73,13 +72,11 @@ export function createPinnable(pins: PersistedStore<PinsState>): Enhancer {
         paint(entry)
       })
       paint(entry)
-      root.append(button)
       entries.add(entry)
-      anchor.append(host)
     },
     cleanup(row) {
       for (const e of [...entries]) if (row.contains(e.host)) entries.delete(e)
-      removeHosts(row, ATTR)
+      removeActions(row, ATTR)
     },
   }
 }

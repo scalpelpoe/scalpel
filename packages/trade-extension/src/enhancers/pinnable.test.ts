@@ -28,7 +28,7 @@ describe('pinnable', () => {
     e.apply(rows[0], listing('a'), ctx) // idempotent
     expect(hosts(rows[0])).toHaveLength(1)
     expect(hosts(rows[1])).toHaveLength(1)
-    expect(hosts(rows[0])[0].parentElement?.matches(ctx.selectors.detailsButtons)).toBe(true)
+    expect(hosts(rows[0])[0].closest(ctx.selectors.detailsButtons)).not.toBeNull()
     expect(btn(rows[0]).getAttribute('aria-pressed')).toBe('false')
     btn(rows[0]).click()
     const pinned = pins.getState().pins

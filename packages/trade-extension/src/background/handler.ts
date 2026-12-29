@@ -1,3 +1,4 @@
+import { listingCopyText } from '@shared/listing-copy-text'
 import { TRADE_ORIGINS } from '../config'
 import { LINK_PORT_NAME } from '../link/page'
 import { type Fixes, type ItemModsReply, resolveItemMods } from '../mod-pools/resolve'
@@ -26,6 +27,18 @@ const isGetRates = (m: unknown): m is GetRatesMessage => {
   if (typeof m !== 'object' || m === null) return false
   const r = m as Record<string, unknown>
   return r.type === 'getRates' && (r.game === 'poe1' || r.game === 'poe2') && typeof r.league === 'string'
+}
+
+/** Trade page -> background: "what does the game copy for this item?" Here because it needs the big list of bases. */
+export interface CopyTextRequest {
+  type: 'copyText'
+  item: object
+}
+
+const isCopyText = (m: unknown): m is CopyTextRequest => {
+  if (typeof m !== 'object' || m === null) return false
+  const r = m as Record<string, unknown>
+  return r.type === 'copyText' && typeof r.item === 'object' && r.item !== null
 }
 
 /** Popup or trade page -> background: "is Scalpel there?" */
@@ -98,7 +111,7 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
- * the page-work messages (inject the sidebar, resolve tier context or an item's mods, learn from listings)
+ * the page-work messages (inject the sidebar, resolve tier context or an item's mods, learn from listings, an item's copy text)
  * additionally only from a trade-site frame. The link status is for the popup, which may also start a connection,
  * and for trade pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer
  * asynchronously.
@@ -147,6 +160,11 @@ export function createMessageHandler(deps: HandlerDeps) {
     }
     if (isSearchIcons(message)) {
       void resolveSearchIcons(message.searches, deps.icons).then(sendResponse, () => sendResponse(null))
+      return true
+    }
+    if (isCopyText(message)) {
+      if (!fromTradePage(sender)) return false
+      sendResponse(listingCopyText(message.item) ?? null)
       return true
     }
     if (isRebuildQuery(message)) {

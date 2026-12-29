@@ -2,6 +2,9 @@
 
 ## 0.2.1
 
+- Tabs are now named after their search, or its bookmark. Live searches get a ⚡. You can turn it off in the settings
+- Added a copy button to PoE2 gear listings, like the one PoE1 has
+- Added wiki and PoEDB links to each listing. You can turn them off in the settings
 - PoE2 listings now show how many support sockets a granted skill has, without hovering it
 
 ## 0.2.0

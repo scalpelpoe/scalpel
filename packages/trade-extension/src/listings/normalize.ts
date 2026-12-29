@@ -27,7 +27,8 @@ export interface RawListing {
     sockets?: unknown[]
     grantedSkills?: unknown
     socketedItems?: unknown
-    extended?: { hashes?: Record<string, Array<[string, number[]]>> }
+    /** `text` is the item's in-game copy text, base64. PoE1 only. */
+    extended?: { hashes?: Record<string, Array<[string, number[]]>>; text?: unknown }
     [key: string]: unknown
   }
 }

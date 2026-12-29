@@ -12,6 +12,7 @@ export interface Settings {
     maxSockets: boolean
     pinnable: boolean
     tierBadges: boolean
+    itemLinks: boolean
     oneLine: boolean
   }
   /** Puts a `~` (the site's fuzzy search) in front of what you type in the stat filter box. */
@@ -24,6 +25,8 @@ export interface Settings {
   scrubNumbers: boolean
   /** Shrinks the trade site's own header. */
   compactHeader: boolean
+  /** Names the browser tab after its search. */
+  tabTitle: boolean
   sidebarSide: 'left' | 'right'
   /** Collapsed/expanded is per-tab state (R32), not a setting. */
   sidebarWidth: number
@@ -42,6 +45,7 @@ export const defaultSettings = (): Settings => ({
     maxSockets: true,
     pinnable: true,
     tierBadges: true,
+    itemLinks: true,
     oneLine: false,
   },
   fuzzyStats: false,
@@ -49,6 +53,7 @@ export const defaultSettings = (): Settings => ({
   wheelNumbers: false,
   scrubNumbers: false,
   compactHeader: false,
+  tabTitle: true,
   sidebarSide: 'right',
   sidebarWidth: 340,
   liveMuted: [],
@@ -93,6 +98,7 @@ export function normalizeSettings(raw: unknown): Settings {
     wheelNumbers: typeof r.wheelNumbers === 'boolean' ? r.wheelNumbers : d.wheelNumbers,
     scrubNumbers: typeof r.scrubNumbers === 'boolean' ? r.scrubNumbers : d.scrubNumbers,
     compactHeader: typeof r.compactHeader === 'boolean' ? r.compactHeader : d.compactHeader,
+    tabTitle: typeof r.tabTitle === 'boolean' ? r.tabTitle : d.tabTitle,
     sidebarSide: r.sidebarSide === 'left' || r.sidebarSide === 'right' ? r.sidebarSide : d.sidebarSide,
     sidebarWidth:
       typeof r.sidebarWidth === 'number' && Number.isFinite(r.sidebarWidth) ? r.sidebarWidth : d.sidebarWidth,

@@ -79,14 +79,17 @@ export function connectTap(
     const result = data.response?.result
     if (!Array.isArray(result)) return
     const listings = []
+    const items = new Map<string, object>()
     for (const r of result) {
       try {
-        if (isRawListing(r)) listings.push(normalizeListing(r))
+        if (!isRawListing(r)) continue
+        listings.push(normalizeListing(r))
+        if (typeof r.item.extended?.text !== 'string') items.set(r.id, r.item)
       } catch {
         // skip the one bad result
       }
     }
-    store.put(listings)
+    store.put(listings, items)
   }
   win.addEventListener('message', onMessage)
   if (onLive) askForLiveSocket(win)

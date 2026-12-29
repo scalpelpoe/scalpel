@@ -19,6 +19,9 @@ const PROPERTY = '.filter-property'
 const SET_SELECT = '.multiselect.modified'
 const SELECTED_LABEL = '.multiselect__single'
 
+/** The site has drawn its search panel. */
+export const hasSearchPanel = (doc: Document): boolean => doc.querySelector(PANEL) !== null
+
 const text = (el: Element | null | undefined): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim()
 
 /**

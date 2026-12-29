@@ -7,9 +7,11 @@ It adds these to the PoE1 and PoE2 trade sites:
 - Bookmarks, with import from Better Trading
 - Search history
 - Pinned listings
-- Extra info on each listing: price conversion, searched mods, similar listings, max sockets and mod tiers
+- Extra info on each listing: price conversion, searched mods, similar listings, max sockets, mod tiers, and links to the wiki and PoEDB
+- A copy button on PoE2 gear listings, where the site has none. The background builds the text from the listing (`src/shared/listing-copy-text.ts`, which the app uses too), because it needs the list of all bases.
+- Tab names: the bookmark's name, or the item and mods you searched for
 - An option for the stat filter box, "Only mods the item can have": it hides the mods that the item in your search can't have. Type a backtick first to switch it for one search. It's off until you turn it on in the settings.
-- A link to the Scalpel app on the same computer: a search you open from Scalpel's price check shows the item and its filters in the sidebar. New listings from your live searches go to Scalpel too (the item, its price, and the seller's account and character name), and Scalpel shows them in game. You can mute a live search in the sidebar. Keep the live search tab open: if your browser puts the tab to sleep, the live search can stop. It works in Chrome and Edge for now. Turn it off in Scalpel under Settings, Trade, "Connect to the Scalpel Trade browser extension".
+- A link to the Scalpel app on the same computer: a search you open from Scalpel's price check shows the item and its filters in the sidebar. New listings from your live searches go to Scalpel too (the item, its price, and the seller's account and character name), and Scalpel shows them in game. You can mute a live search in the sidebar. Keep the live search tab open: if your browser puts the tab to sleep, the live search can stop. Turn it off in Scalpel under Settings, Trade, "Connect to the Scalpel Trade browser extension".
 
 ## Develop
 
