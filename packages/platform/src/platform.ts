@@ -60,12 +60,15 @@ const facade: Platform = {
     setTargetTitles: (titles) => backend().windowTracker.setTargetTitles(titles),
     focusTarget: () => backend().windowTracker.focusTarget(),
     activateOverlay: () => backend().windowTracker.activateOverlay(),
+    takePointer: (win) => backend().windowTracker.takePointer(win),
+    releasePointer: () => backend().windowTracker.releasePointer(),
     overlayActive: () => backend().windowTracker.overlayActive(),
     focusOverlay: (win) => backend().windowTracker.focusOverlay(win),
     inputAllowed: () => backend().windowTracker.inputAllowed(),
     overlayWindowOptions: () => backend().windowTracker.overlayWindowOptions(),
     adoptOverlay: (win) => backend().windowTracker.adoptOverlay(win),
-    beforeOverlayShow: (win, gameTitle) => backend().windowTracker.beforeOverlayShow(win, gameTitle),
+    beforeOverlayShow: (win, gameTitle, pointerOnly) =>
+      backend().windowTracker.beforeOverlayShow(win, gameTitle, pointerOnly),
   }),
   isElevated,
 }

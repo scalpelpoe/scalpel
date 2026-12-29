@@ -112,8 +112,8 @@ it('reads the X11 pointer from the server, not from the position Electron last s
 })
 
 it('links an X11 overlay to the current game but no other native overlay', () => {
-  createOverlayWindowBackend('x11').windowTracker.beforeOverlayShow(win, 'Path of Exile 2')
-  expect(mock.link).toHaveBeenCalledWith(handle, 'Path of Exile 2')
+  createOverlayWindowBackend('x11').windowTracker.beforeOverlayShow(win, 'Path of Exile 2', true)
+  expect(mock.link).toHaveBeenCalledWith(handle, 'Path of Exile 2', true)
   mock.link.mockClear()
   createOverlayWindowBackend('windows').windowTracker.beforeOverlayShow(win, 'Path of Exile 2')
   expect(mock.link).not.toHaveBeenCalled()
@@ -182,6 +182,36 @@ it('skips native X input focus on wlroots, keeps overlayActive while owned, and 
   expect(overlayWin.setIgnoreMouseEvents).toHaveBeenCalledWith(true)
   expect(mock.toGame).toHaveBeenCalledOnce()
   expect(windowTracker.overlayActive()).toBe(false)
+})
+
+it('gives the pointer to an overlay under the cursor on wlroots only, until the cursor leaves', () => {
+  const pad = { getNativeWindowHandle: () => Buffer.from([2, 0, 0, 0]) } as unknown as BrowserWindow
+  const { windowTracker } = createOverlayWindowBackend('x11')
+  windowTracker.attach(makeWin(), ['Path of Exile'])
+
+  windowTracker.takePointer(pad)
+  expect(mock.toOverlay).not.toHaveBeenCalled()
+
+  mock.isWlroots.mockReturnValue(true)
+  windowTracker.takePointer(pad)
+  expect(mock.toOverlay).toHaveBeenCalledWith(2, ['Path of Exile'])
+  expect(windowTracker.overlayActive()).toBe(true)
+
+  windowTracker.releasePointer()
+  expect(mock.toGame).toHaveBeenCalledOnce()
+  expect(windowTracker.overlayActive()).toBe(false)
+
+  // The main overlay takes over from the pad and keeps the handoff.
+  windowTracker.takePointer(pad)
+  windowTracker.activateOverlay()
+  expect(mock.toOverlay).toHaveBeenLastCalledWith(1, ['Path of Exile'])
+  expect(mock.toGame).toHaveBeenCalledTimes(2)
+  windowTracker.releasePointer()
+  expect(windowTracker.overlayActive()).toBe(true)
+
+  windowTracker.focusTarget()
+  expect(mock.focusTarget).not.toHaveBeenCalled()
+  expect(mock.toGame).toHaveBeenCalledTimes(3)
 })
 
 it('hides the wlroots overlay when another app takes focus or the game detaches', async () => {

@@ -264,6 +264,7 @@ export function registerRegexRemotePads(opts: {
         id,
         htmlEntry: `regex-remote.html?generator=${key}`,
         escGroup: 'regex-remote',
+        pointerOnly: true,
         repositionOnShow: true,
         onFirstShow: () => opts.onRepositioned(key),
         defaultAnchor: () => slotDefault(key),
