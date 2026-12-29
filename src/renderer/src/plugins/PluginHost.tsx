@@ -95,6 +95,7 @@ export function PluginHost(props: PluginHostProps): JSX.Element | null {
       const ctx = createPluginContext({
         pluginId: m.id,
         pluginVersion: m.version,
+        scalpelVersion: __APP_VERSION__,
         getPoeVersion: () => poeVersionRef.current,
         getLeague: () => leagueRef.current,
         // `version` arrives already defaulted to the current game by context.ts,
@@ -123,6 +124,11 @@ export function PluginHost(props: PluginHostProps): JSX.Element | null {
           return u
         },
         getRecentLogLines: (count) => window.api.getRecentLogLines(count),
+        onAppEvent: (h) => {
+          const u = window.api.onPluginAppEvent(h)
+          disposers.push(u)
+          return u
+        },
         openExternal: (url) => onOpenExternalRef.current(url),
         storage: {
           get: (key) => window.api.pluginStorageGet(m.id, key),

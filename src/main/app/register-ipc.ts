@@ -29,6 +29,7 @@ import { register as registerPlugins } from '../handlers/plugins'
 import { registerClientLogHandlers } from '../handlers/client-log'
 import { registerGameConfigHandlers } from '../handlers/game-config'
 import { registerPluginFilterHandlers } from '../handlers/plugin-filter'
+import { registerPluginAppEventHandlers } from '../plugins/app-events'
 import { registerPluginPriceHandlers } from '../handlers/plugin-prices'
 import { registerPluginCaptureHandlers } from '../handlers/plugin-capture'
 import { registerPluginCursorHandlers } from '../handlers/plugin-cursor'
@@ -67,6 +68,7 @@ export function registerAllIpc(deps: IpcRegistrationDeps): void {
   registerClientLogHandlers()
   registerGameConfigHandlers()
   registerPluginFilterHandlers(store)
+  registerPluginAppEventHandlers()
   registerPluginPriceHandlers(store)
   registerPluginCaptureHandlers()
   registerPluginCursorHandlers()

@@ -30,6 +30,7 @@ import {
 import { getCurrentFilter, loadFilter } from '../filter-state'
 import { captureSnapshot } from '../history'
 import { reloadFilterInGame } from '../overlay'
+import { emitTierChanged, moveDirection } from '../plugins/app-events'
 import { getProfileBackedSetting } from '../profiles/profile-settings'
 
 // ---- History description helpers -------------------------------------------
@@ -268,6 +269,7 @@ export function register(store: Store<AppSettings>): void {
             timestamp,
           })
         }
+        const direction = moveDirection(currentFilter, fromBlockIndex, toBlockIndex)
         moveBaseTypeBetweenTiers(currentFilter, baseType, fromBlockIndex, toBlockIndex)
         // Reload to get fresh parsed state
         const path = getProfileBackedSetting(store, 'filterPath')
@@ -281,6 +283,7 @@ export function register(store: Store<AppSettings>): void {
         }
 
         if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+        emitTierChanged([baseType], direction)
 
         return { ok: true }
       } catch (err) {
@@ -384,6 +387,8 @@ export function register(store: Store<AppSettings>): void {
         if (path) loadFilter(path)
         if (getCurrentFilter()) evaluateAndSend(item)
         if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+        // Hiding only the small stacks leaves the item where it was.
+        if (maxStack === Infinity) emitTierChanged([baseType], 'down')
         return { ok: true }
       }
 
@@ -411,6 +416,7 @@ export function register(store: Store<AppSettings>): void {
         if (path) loadFilter(path)
         if (getCurrentFilter()) evaluateAndSend(item)
         if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+        emitTierChanged([baseType], 'down')
 
         return { ok: true, hiddenIn: tier, removedFrom: [] }
       }
@@ -466,6 +472,7 @@ export function register(store: Store<AppSettings>): void {
       if (path) loadFilter(path)
       if (getCurrentFilter()) evaluateAndSend(item)
       if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+      emitTierChanged([baseType], 'down')
 
       return { ok: true, hiddenIn: destination?.tierTag?.tier ?? null, removedFrom: tiers }
     } catch (err) {
@@ -548,6 +555,7 @@ export function register(store: Store<AppSettings>): void {
         }
 
         captureSnapshot(currentFilter.path, 'tier-move', `Moved ${movable.length} items from ${fromTier} to ${toTier}`)
+        const direction = moveDirection(currentFilter, fromBlockIndex, toBlockIndex)
         // A base the source cannot give up is left behind rather than stripped:
         // deleting the last name off a tier widens it to everything its remaining
         // conditions allow. Emptying a tier by moving every base out therefore
@@ -585,6 +593,7 @@ export function register(store: Store<AppSettings>): void {
         }
 
         if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+        emitTierChanged(movable, direction)
 
         return { ok: true, moved: movable.length, stranded }
       } catch (err) {

@@ -3,6 +3,7 @@ import type { PoeItem, Zone } from '@shared/types'
 export type PluginContextFactoryDeps = {
   pluginId: string
   pluginVersion: string
+  scalpelVersion: string
   getPoeVersion: () => 1 | 2
   getLeague: () => string
   getLeagues: (version: 1 | 2) => Promise<readonly string[]>
@@ -13,6 +14,7 @@ export type PluginContextFactoryDeps = {
   subscribeLeagueChange: (h: (l: string) => void) => () => void
   onLogLine: (handler: (line: string) => void) => () => void
   getRecentLogLines: (count?: number) => Promise<string[]>
+  onAppEvent: (handler: (event: import('../../../plugin-sdk/src/types').AppEvent) => void) => () => void
   openExternal: (url: string) => void
   storage: {
     get: (key: string) => Promise<unknown>

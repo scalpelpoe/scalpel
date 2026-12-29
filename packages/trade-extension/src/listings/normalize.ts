@@ -1,3 +1,4 @@
+import { grantedSkillSockets } from '@shared/granted-skill-sockets'
 import type { Listing, ListingMod } from './types'
 
 type Kind = ListingMod['kind']
@@ -24,6 +25,8 @@ export interface RawListing {
     baseType?: string
     ilvl?: number | null
     sockets?: unknown[]
+    grantedSkills?: unknown
+    socketedItems?: unknown
     extended?: { hashes?: Record<string, Array<[string, number[]]>> }
     [key: string]: unknown
   }
@@ -137,6 +140,7 @@ export function normalizeListing(raw: RawListing): Listing {
       ? { amount: p.amount, currency: p.currency }
       : null
   const acct = listing.account
+  const skillSockets = grantedSkillSockets(item)
   return {
     id: raw.id,
     seller: {
@@ -156,6 +160,7 @@ export function normalizeListing(raw: RawListing): Listing {
       category: categoryFromIcon(item.icon),
       ...(typeof item.rarity === 'string' ? { rarity: item.rarity } : {}),
       ...(item.corrupted === true ? { corrupted: true as const } : {}),
+      ...(skillSockets.length > 0 ? { skillSockets } : {}),
       mods: normalizeMods(item),
     },
   }

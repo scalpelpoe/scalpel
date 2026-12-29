@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- PoE2 listings now show how many support sockets a granted skill has, without hovering it
+
 ## 0.2.0
 
 - Added an option to show only the mods your item or category can have in the stat filter box. Turn on "Only mods the item can have" in the settings, or type ` first for one search

@@ -545,7 +545,7 @@ export function register(store: Store<AppSettings>): void {
     },
   )
 
-  ipcMain.handle('fetch-more-listings', async (_event, queryId: string, ids: string[]) => {
-    return fetchMoreListings(queryId, ids)
+  ipcMain.handle('fetch-more-listings', async (_event, queryId: string, ids: string[], mapSearch?: boolean) => {
+    return fetchMoreListings(queryId, ids, mapSearch)
   })
 }

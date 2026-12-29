@@ -31,6 +31,8 @@ export interface Listing {
     rarity?: string
     /** Present (true) only on corrupted items. */
     corrupted?: true
+    /** Support sockets of each granted skill, in line order; absent when the item grants none. PoE2 only. */
+    skillSockets?: number[]
     mods: ListingMod[]
   }
 }

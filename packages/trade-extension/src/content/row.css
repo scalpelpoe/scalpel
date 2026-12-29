@@ -35,6 +35,21 @@
   color: var(--accent);
 }
 
+/* A granted skill's support sockets: the site's empty socket, small. */
+.st-gem-sockets {
+  display: inline-flex;
+  gap: 4px;
+}
+.st-gem-sockets i {
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #b39a5b;
+  border-radius: 50%;
+  background: #0d0b0a;
+  box-shadow: 0 0 0 1px #3d342d;
+}
+
 /* TradeListings' row action button: pin, similar-listing toggle. */
 .st-btn {
   all: unset;

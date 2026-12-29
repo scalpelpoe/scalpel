@@ -168,6 +168,7 @@ export const messages = {
   max_sockets_title_poe2: 'Normal max for this base: {max}. This one has {have}.',
   max_sockets_title_corrupted:
     "Normal max for this base: {max}. This one has {have}. It's corrupted, so you can't add more.",
+  skill_sockets_label: '{count} support gem sockets',
   tier_hover_full: 'T{rank} of {count}, {roll}% roll',
   tier_hover_rank: 'T{rank} of {count}',
   tier_hover_roll: '{roll}% roll',
@@ -193,7 +194,7 @@ export const messages = {
   settings_highlightStats_desc: 'Marks the mods you searched for on each listing.',
   settings_regroupSimilars_desc: 'Puts copies of the same item from one seller under a single listing.',
   settings_maxSockets_desc:
-    'Shows sockets and the max on PoE2 listings. On PoE1, only when an item has fewer than its max.',
+    'Shows sockets and the max on PoE2 listings, and support sockets on granted skills. On PoE1, only when an item has fewer than its max.',
   settings_pinnable_desc: 'Adds a Pin button to each listing. Pins show up in the Pinned tab.',
   settings_tierBadges_desc: 'Fades the weaker mod tiers. Hover a tier to see how good the roll is.',
   settings_oneLine_desc: 'Really, really compact.',

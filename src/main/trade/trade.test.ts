@@ -362,6 +362,28 @@ describe('parseFetchedListings', () => {
     expect(listing.itemData?.explicitMods).toEqual(['Attacks with this Weapon deal Double Damage'])
   })
 
+  it('gives each granted skill its support sockets', () => {
+    const skill = (text: string) => ({ name: 'Grants Skill', values: [[text, 25]], icon: 'i.png' })
+    const [listing] = parseFetchedListings([
+      {
+        id: 'g1',
+        listing: baseListing,
+        item: {
+          grantedSkills: [skill('Spear Throw'), skill('Level 16 [ChaoticSurge|Chaotic Surge]')],
+          socketedItems: [
+            { typeLine: 'Greater Iron Rune', frameTypeId: 'Currency', socket: 0 },
+            { typeLine: 'Spear Throw', frameTypeId: 'Gem' },
+            { typeLine: 'Chaotic Surge', frameTypeId: 'Gem', gemSockets: ['W', 'W', 'W', 'W'] },
+          ],
+        },
+      } as unknown as FetchEntry,
+    ])
+    expect(listing.itemData?.grantedSkills).toEqual([
+      { text: 'Spear Throw', icon: 'i.png', sockets: undefined },
+      { text: 'Level 16 Chaotic Surge', icon: 'i.png', sockets: 4 },
+    ])
+  })
+
   it('attaches each PoE2 rune to the socket it sits in', () => {
     const rune = {
       typeLine: 'Perfect Iron Rune',
@@ -746,18 +768,45 @@ describe('parseFetchedListings', () => {
   })
 })
 
-// The "load more" pagination path (fetchMoreListings -> fetchAndMapListings) is a
-// SEPARATE, leaner mapper from searchTrade's parseFetchedListings. It also called
-// stripTradeTokens directly on raw mod entries, so PoE2's object-shaped mods threw
-// `s.replace is not a function` on every page-2 fetch (logs filled with it even
-// though the first page rendered). Guards that mapper too.
-describe('fetchMoreListings (pagination mapper)', () => {
+// "Load more" serves price checks and regex map searches. A price check's later pages use
+// parseFetchedListings like its first; map searches (`mapSearch`) have their own, leaner mapper.
+describe('fetchMoreListings', () => {
   beforeEach(() => {
     capturedRequests.length = 0
     mockFetchBody = null
     // The proactive rate limiter's seed buckets live across the test module, so a
     // test that fires a request leaves a used slot behind for the next one.
     _resetRateLimitsForTests()
+  })
+
+  it('maps a price check like its first page, granted skills and all', async () => {
+    const entry = {
+      id: 'p0',
+      listing: { account: { name: 'A' }, price: { amount: 60, currency: 'divine' } },
+      item: {
+        name: 'Gloomform',
+        baseType: 'Waxed Jacket',
+        frameType: 3,
+        properties: [{ name: '[Quality]', values: [['+20%', 1]], type: 6 }],
+        grantedSkills: [{ name: 'Grants Skill', values: [['Level 20 Shadow Illusion', 25]], icon: 'i.png' }],
+        socketedItems: [{ typeLine: 'Shadow Illusion', frameTypeId: 'Gem', gemSockets: ['W', 'W', 'W', 'W'] }],
+        explicitMods: [
+          {
+            description: '+75 to maximum Life',
+            hash: 'stat.explicit.stat_3299347043',
+            mods: [{ name: 'Sanguine', tier: 'P8', magnitudes: [{ min: '70', max: '84' }] }],
+          },
+        ],
+        extended: { ev: 168, es: 79 },
+      },
+    }
+    mockFetchBody = JSON.stringify({ result: [entry] })
+
+    const { listings } = await fetchMoreListings('query-id', ['p0'])
+    expect(listings).toEqual(parseFetchedListings([entry as unknown as FetchEntry]))
+    expect(listings[0].itemData?.grantedSkills).toEqual([
+      { text: 'Level 20 Shadow Illusion', icon: 'i.png', sockets: 4 },
+    ])
   })
 
   it('maps PoE2 object-shaped mods without throwing', async () => {
@@ -789,7 +838,7 @@ describe('fetchMoreListings (pagination mapper)', () => {
       ],
     })
 
-    const { listings } = await fetchMoreListings('query-id', ['p1'])
+    const { listings } = await fetchMoreListings('query-id', ['p1'], true)
     expect(listings).toHaveLength(1)
     expect(listings[0].itemData?.explicitMods).toEqual(['+34 to maximum Life'])
     expect(listings[0].itemData?.modStatIds?.explicit['+34 to maximum Life']).toBe('explicit.stat_3299347043')
@@ -798,7 +847,7 @@ describe('fetchMoreListings (pagination mapper)', () => {
     expect(listings[0].itemData?.implicitMods).toEqual(['Has 1 Charm Slot'])
   })
 
-  it('splits folded mod categories on the pagination path too (#512)', async () => {
+  it('splits folded mod categories for map searches too (#512)', async () => {
     mockFetchBody = JSON.stringify({
       result: [
         {
@@ -823,14 +872,17 @@ describe('fetchMoreListings (pagination mapper)', () => {
       ],
     })
 
-    const { listings } = await fetchMoreListings('query-id', ['p2'])
+    const { listings } = await fetchMoreListings('query-id', ['p2'], true)
     expect(listings).toHaveLength(1)
     expect(listings[0].itemData?.fracturedMods).toEqual(['+26% to Chaos Resistance'])
     expect(listings[0].itemData?.modStatIds?.fractured['+26% to Chaos Resistance']).toBe('explicit.stat_chaos')
     expect(listings[0].itemData?.explicitMods).toEqual(['+34 to maximum Life', '+26% to Chaos Resistance'])
   })
 
-  it('keeps sockets and their runes past the first page (#725)', async () => {
+  it.each([
+    false,
+    true,
+  ])('keeps sockets and their runes past the first page (#725), map search: %s', async (mapSearch) => {
     mockFetchBody = JSON.stringify({
       result: [
         {
@@ -850,7 +902,7 @@ describe('fetchMoreListings (pagination mapper)', () => {
       ],
     })
 
-    const { listings } = await fetchMoreListings('query-id', ['p3'])
+    const { listings } = await fetchMoreListings('query-id', ['p3'], mapSearch)
     expect(listings[0].itemData?.sockets?.map((s) => s.rune?.name)).toEqual([undefined, 'Perfect Iron Rune'])
   })
 })

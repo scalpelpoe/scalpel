@@ -101,6 +101,7 @@ const EXPECTED_CONTEXT_KEYS = [
   'getRecentLogLines',
   'log',
   'media',
+  'onAppEvent',
   'onCurrentItem',
   'onCurrentZone',
   'onLeagueChange',
@@ -115,6 +116,7 @@ const EXPECTED_CONTEXT_KEYS = [
   'registerHotkey',
   'registerOverlay',
   'registerTab',
+  'scalpelVersion',
   'setInteractiveRegion',
   'storage',
 ].sort()
@@ -124,6 +126,8 @@ function stubDeps(): PluginContextFactoryDeps {
   return {
     pluginId: 'surface-test',
     pluginVersion: '0.0.0',
+    scalpelVersion: '0.0.0',
+    onAppEvent: () => unsubscribe,
     getPoeVersion: () => 1,
     getLeague: () => '',
     getLeagues: async () => [],

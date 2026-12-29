@@ -8,6 +8,7 @@
 
 export * from './runtime'
 export type {
+  AppEvent,
   FilterApi,
   FilterBaseTypeMove,
   FilterMoveRequest,

@@ -44,7 +44,10 @@ vi.mock('./trade/trade', () => ({ ensureStatsLoaded: vi.fn(), matchItemMods: vi.
 vi.mock('./trade/stat-matcher/producers/timeless', () => ({ applyTimelessSearch: vi.fn() }))
 vi.mock('./learning', () => ({ beginSession: vi.fn(), decisionsForSession: vi.fn() }))
 
-import { createHotkeyHandler, reEvaluateLastItem, runMainHotkeyFlow } from './evaluation'
+const emitAppEvent = vi.hoisted(() => vi.fn())
+vi.mock('./plugins/app-events', () => ({ emitAppEvent }))
+
+import { createHotkeyHandler, createPriceCheckHandler, reEvaluateLastItem, runMainHotkeyFlow } from './evaluation'
 
 const store = { get: () => undefined } as unknown as Store<AppSettings>
 const views = (): unknown[] => send.mock.calls.filter(([channel]) => channel === 'overlay-data').map((call) => call[2])
@@ -83,5 +86,25 @@ describe('the view an item is sent to', () => {
     await runMainHotkeyFlow(store, () => true, { showOverlay: false })
     expect(views()).toEqual([undefined])
     expect(showOverlay).not.toHaveBeenCalled()
+  })
+})
+
+describe('a hotkey on nothing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    readClipboard.mockReturnValue('')
+  })
+
+  it('is an event for plugins, from either hotkey', async () => {
+    await createHotkeyHandler(store, () => true)()
+    await createPriceCheckHandler(store, () => true)()
+    expect(emitAppEvent.mock.calls).toEqual([[{ type: 'no-item-found' }], [{ type: 'no-item-found' }]])
+  })
+
+  it("isn't one when a plugin reads for itself, or when there is an item", async () => {
+    await runMainHotkeyFlow(store, () => true, { showOverlay: false, dispatch: false })
+    readClipboard.mockReturnValue('Vaal Orb')
+    await createHotkeyHandler(store, () => true)()
+    expect(emitAppEvent).not.toHaveBeenCalled()
   })
 })

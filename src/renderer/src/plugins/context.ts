@@ -11,6 +11,7 @@ export function createPluginContext(deps: PluginContextFactoryDeps): ScalpelPlug
   return {
     pluginId: deps.pluginId,
     pluginVersion: deps.pluginVersion,
+    scalpelVersion: deps.scalpelVersion,
     getPoeVersion: deps.getPoeVersion,
     getLeague: deps.getLeague,
     getLeagues: (version) => deps.getLeagues(version ?? deps.getPoeVersion()),
@@ -21,6 +22,7 @@ export function createPluginContext(deps: PluginContextFactoryDeps): ScalpelPlug
     onLeagueChange: (h) => deps.subscribeLeagueChange(h),
     onLogLine: (h) => deps.onLogLine(h),
     getRecentLogLines: (count) => deps.getRecentLogLines(count),
+    onAppEvent: (h) => deps.onAppEvent(h),
     registerTab: (opts) => {
       if (tabRegistered) {
         throw new Error(`[plugin:${deps.pluginId}] registerTab already called`)

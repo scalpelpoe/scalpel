@@ -14,6 +14,9 @@ vi.mock('electron', () => ({
 vi.mock('../evaluation', () => ({ evaluateAndSend: vi.fn(), applyZoneAreaLevel: (item: unknown) => item }))
 vi.mock('../overlay', () => ({ reloadFilterInGame: vi.fn() }))
 
+const emitTierChanged = vi.hoisted(() => vi.fn())
+vi.mock('../plugins/app-events', async (original) => ({ ...(await original<object>()), emitTierChanged }))
+
 import { ipcMain } from 'electron'
 import { getIntents, loadIntents } from '../filter/intent-recorder'
 import { replayIntents } from '../filter/intent-replay'
@@ -192,6 +195,61 @@ const TWICE_NAMED = [
   '\tBaseType == "Orb of Fusing"',
   '',
 ]
+
+describe('plugins hear of a move', () => {
+  beforeEach(() => emitTierChanged.mockClear())
+  const chaos = itemJson({ itemClass: 'Stackable Currency', baseType: 'Chaos Orb' })
+
+  it.each([
+    ['move-item-tier', 'Chaos Orb'],
+    ['batch-move-item-tier', ['Chaos Orb']],
+  ])('from %s', (channel, base) => {
+    const path = writeFilter(TWICE_NAMED)
+    loadFilter(path)
+    loadIntents(path, 'test')
+    const move = handlerFor(channel, path)
+    move(null, base, 0, 2, chaos)
+    expect(emitTierChanged).toHaveBeenLastCalledWith(['Chaos Orb'], 'down')
+    // These tests' store has no filter path, so the handler doesn't reload.
+    loadFilter(path)
+    expect(move(null, base, 2, 0, chaos).ok).toBe(true)
+    expect(emitTierChanged).toHaveBeenLastCalledWith(['Chaos Orb'], 'up')
+    expect(emitTierChanged).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ['by name', ['Show # $type->currency $tier->t1', '\tBaseType == "Divine Orb" "Chaos Orb"'], undefined, 1],
+    ['with its whole tier', ['Show # $type->currency $tier->t1', '\tBaseType == "Chaos Orb"'], undefined, 1],
+    ['in all stacks', ['Show # $type->currency $tier->t1', '\tBaseType == "Divine Orb" "Chaos Orb"'], Infinity, 1],
+    [
+      'only in small stacks',
+      [
+        'Show # $type->currency $tier->big',
+        '\tStackSize >= 5',
+        '\tBaseType == "Chaos Orb"',
+        '',
+        'Show # $type->currency $tier->t1',
+        '\tBaseType == "Divine Orb" "Chaos Orb"',
+      ],
+      4,
+      0,
+    ],
+  ])('from hiding it %s', (_, tiers, maxStack, times) => {
+    const path = writeFilter([...tiers, '', 'Hide # $type->currency $tier->t9', '\tBaseType == "Scroll of Wisdom"', ''])
+    loadFilter(path)
+    loadIntents(path, 'test')
+    expect(handlerFor('hide-item', path)(null, 'Chaos Orb', chaos, maxStack)).toMatchObject({ ok: true })
+    expect(emitTierChanged.mock.calls).toEqual(Array(times).fill([['Chaos Orb'], 'down']))
+  })
+
+  it('but not of a refused one', () => {
+    const path = writeFilter(TRIAL_COINS)
+    loadFilter(path)
+    loadIntents(path, 'test')
+    expect(handlerFor('move-item-tier', path)(null, 'Djinn Barya', 0, 1, itemJson()).ok).toBe(false)
+    expect(emitTierChanged).not.toHaveBeenCalled()
+  })
+})
 
 describe('moves through a tier that already named the base survive a sync', () => {
   const chaos = itemJson({ itemClass: 'Stackable Currency', baseType: 'Chaos Orb' })

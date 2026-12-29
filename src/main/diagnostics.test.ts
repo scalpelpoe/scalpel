@@ -42,6 +42,7 @@ import {
   _githubIssueUrlForTests as githubIssueUrl,
   _runtimeDiagnosticsSummaryForTests as runtimeDiagnosticsSummary,
   createAndOpenBugReport,
+  installEarlyDiagnostics,
   recordMainBreadcrumb,
   registerDiagnostics,
 } from './diagnostics'
@@ -87,6 +88,26 @@ describe('recentLog', () => {
   it('returns the tail of the on-disk diagnostics log', () => {
     recordMainBreadcrumb('scalpel-recent-log-marker')
     expect(recentLog()).toContain('scalpel-recent-log-marker')
+  })
+})
+
+describe('installEarlyDiagnostics', () => {
+  it('ignores a closed terminal but still logs real exceptions', () => {
+    const on = vi.spyOn(process, 'on').mockReturnValue(process)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      installEarlyDiagnostics()
+      const onUncaught = on.mock.calls.find(([event]) => String(event) === 'uncaughtException')![1]
+      // An 'error' event nobody listens to throws, which is what re-entered the handler.
+      for (const stream of [process.stdout, process.stderr]) {
+        expect(() => stream.emit('error', new Error('write EIO'))).not.toThrow()
+      }
+      onUncaught(new Error('real exception fixture'))
+      expect(recentLog()).toContain('[main:uncaughtException] Error: real exception fixture')
+    } finally {
+      on.mockRestore()
+      consoleError.mockRestore()
+    }
   })
 })
 

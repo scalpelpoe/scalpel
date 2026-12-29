@@ -105,6 +105,8 @@ ctx.media.playPause() // also next() / previous()
 
 `thumbnail` is a ready-to-use `data:` URL of the album art (or null). Windows only: on Linux `getSession` resolves null and the commands are no-ops. See "Now playing" in [PLUGINS.md](../../PLUGINS.md).
 
+`ctx.onAppEvent?.(handler)` reports things that happen in Scalpel: a trade-site rate limit, a live search hit, an item moved to another tier, a hotkey pressed on nothing. `ctx.scalpelVersion` is the running version. Both are undefined on older Scalpel versions. See "Things that happen in Scalpel" in [PLUGINS.md](../../PLUGINS.md).
+
 Plugins running inside Scalpel inherit CSS variables (`--bg`, `--accent`, `--text`, etc.) from the renderer DOM tree, so the forwarded components render with the correct theme without any extra setup.
 
 For dev environments outside Scalpel (Storybook, isolated unit tests, etc.):

@@ -167,6 +167,7 @@ export function exchangeDetails(name: string): Promise<ExchangeDetails | null> {
 export function fetchMoreListings(
   queryId: string,
   ids: string[],
+  mapSearch?: boolean,
 ): Promise<{
   listings: Array<{
     id: string
@@ -189,7 +190,7 @@ export function fetchMoreListings(
   }>
   remainingIds: string[]
 }> {
-  return window.api.fetchMoreListings(queryId, ids)
+  return window.api.fetchMoreListings(queryId, ids, mapSearch)
 }
 
 export function visitHideout(queryId: string, listingId: string, league: string): Promise<TradeActionResult> {

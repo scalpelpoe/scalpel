@@ -612,8 +612,10 @@ describe('PluginHost', () => {
   it('disposes tracked subscriptions and the teardown fn on uninstall', async () => {
     const unsub = vi.fn()
     const teardown = vi.fn()
+    const offAppEvent = vi.fn()
     const activate = vi.fn((ctx: ScalpelPluginContext) => {
       ctx.onCurrentItem(() => {})
+      ctx.onAppEvent?.(() => {})
       ctx.registerTab({ label: 'Hello', icon: '<svg/>', render: () => {} })
       return teardown
     })
@@ -629,6 +631,7 @@ describe('PluginHost', () => {
       pluginRegisterTab: vi.fn(async () => undefined),
       pluginUnregisterTab: vi.fn(async () => undefined),
       onLogLine: vi.fn(() => () => {}),
+      onPluginAppEvent: vi.fn(() => offAppEvent),
       onPluginMacro: vi.fn(() => () => {}),
       onPluginInstalled: vi.fn(() => () => {}),
       onPluginUpdated: vi.fn(() => () => {}),
@@ -676,6 +679,7 @@ describe('PluginHost', () => {
       expect(last).toHaveLength(0)
     })
     expect(unsub).toHaveBeenCalled()
+    expect(offAppEvent).toHaveBeenCalledTimes(1)
     expect(teardown).toHaveBeenCalled()
   })
 })

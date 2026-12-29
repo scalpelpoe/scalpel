@@ -17,6 +17,7 @@
       "itemHeader": ".item-popup__header",
       "priceBlock": ".details .price",
       "uniqueItem": ".item-popup--unique",
+      "skillLine": ".item-popup__property--skill",
       "unknownSearch": ".toast-container .toast.toast-error"
     },
     "poe2": {
@@ -35,6 +36,7 @@
       "itemHeader": ".item-popup__header",
       "priceBlock": ".details .price",
       "uniqueItem": ".item-popup--unique",
+      "skillLine": ".item-popup__property--skill",
       "unknownSearch": ".toast-container .toast.toast-error"
     }
   }

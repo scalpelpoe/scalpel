@@ -37,6 +37,7 @@ vi.mock('./xcb', () => ({
         server.writes++
         return true
       },
+      pointer: () => null,
     }),
 }))
 import { activeWindowHandoff } from './active-window'

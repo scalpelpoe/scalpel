@@ -364,6 +364,41 @@ await ctx.prices.refresh() // force a refetch now, bypassing the host cache TTL
 - `refresh()` forces a refetch; `onChange(handler)` fires after any host refresh
   and returns an unsubscribe function.
 
+### Things that happen in Scalpel
+
+`ctx.onAppEvent(handler)` tells you when something happens in Scalpel itself.
+It needs Scalpel 1.1.1-rc3 or newer. On older versions it's undefined, so call it
+as `ctx.onAppEvent?.(...)` and you don't have to raise `scalpelMinVersion`.
+
+```tsx
+const off = ctx.onAppEvent?.((event) => {
+  if (event.type === 'tier-changed' && event.direction === 'down') {
+    // event.baseTypes went down a tier
+  }
+})
+```
+
+| `type` | When | Extra fields |
+|---|---|---|
+| `trade-rate-limited` | The trade site made Scalpel wait, and the user sees it. Short waits that Scalpel handles by itself aren't reported. One search can report it more than once. | `until` (epoch ms) |
+| `live-search-hit` | A trade-site live search found something new. Only while the user has live search notifications on. | |
+| `tier-changed` | The user moved base types to another tier or block of the filter, or hid them. Not for your own `ctx.filter.moveBaseTypes`. | `baseTypes`, `direction?` |
+| `no-item-found` | The filter or price-check hotkey, or a plugin's `copyAndEvaluateItem()`, got no item from the game. | |
+
+- `direction` is `'down'` when the items are now hidden or in a lower numbered
+  tier, and `'up'` for the reverse. It's absent when the two blocks have no clear
+  order, such as a tier without a number.
+- A move also changes the filter. `tier-changed` comes first, `ctx.filter.onChange`
+  a moment later.
+- Later versions may add types. Ignore the ones you don't know.
+- Events reach your plugin in the main overlay and in its overlay window.
+  Subscribe in one of them, or you'll handle each event twice.
+- Scalpel drops an event that nobody is listening for. You don't get it later.
+
+`ctx.scalpelVersion` is the running version, such as `'1.1.1'`. To notice an
+update, keep it in `ctx.storage` and compare it with `compareVersions`. It's
+undefined on the same older versions.
+
 ### Now playing
 
 `ctx.media` reads the media session Windows considers current - the one the
@@ -714,6 +749,7 @@ These render the standard Scalpel settings-row chrome (label on the left, contro
 - `ModTier`, `TierLadder`, `TierStat` - data shape for an affix's tier ladder (tier number, roll range, required level)
 - `GameRect`, `GameCapture` - geometry and pixel-data shapes for `captureGameWindow`
 - `MediaSession`, `MediaApi` - the now-playing shapes for `ctx.media`
+- `AppEvent` - what `ctx.onAppEvent` reports
 
 ## Project setup
 

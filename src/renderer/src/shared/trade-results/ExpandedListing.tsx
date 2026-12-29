@@ -9,6 +9,7 @@ import { RARITY_COLORS, MOD_COLORS, getItemSize } from './constants'
 import { RuneSocketOverlayPoe2 } from '../../components/sockets/RuneSocketOverlay.poe2'
 import { SocketOverlayPoe1 } from '../../components/sockets/SocketOverlay.poe1'
 import { usePoeVersion } from '../poe-version-context'
+import socketRunePoe2 from '../../assets/sockets/socket-rune-poe2.png'
 import { isSkillGem } from '@shared/poe-item'
 import { m } from '@shared/paraglide/messages.js'
 
@@ -361,11 +362,20 @@ export function ExpandedListing({
             {d.grantedSkills.map((gs, gi) => (
               <div
                 key={gi}
-                className="text-[10px] flex items-center justify-center gap-1"
+                className="text-[10px] flex flex-wrap items-center justify-center gap-x-[6px] gap-y-[2px]"
                 style={{ color: MOD_COLORS.skill }}
               >
-                {gs.icon && <img src={gs.icon} alt="" className="w-4 h-4 object-contain" />}
-                <span>{m.trade_grants_skill({ skill: gs.text })}</span>
+                <span className="flex items-center gap-1">
+                  {gs.icon && <img src={gs.icon} alt="" className="w-4 h-4 object-contain" />}
+                  <span>{m.trade_grants_skill({ skill: gs.text })}</span>
+                </span>
+                {gs.sockets != null && (
+                  <span className="flex shrink-0 gap-[2px]">
+                    {Array.from({ length: gs.sockets }, (_, si) => (
+                      <img key={si} src={socketRunePoe2} alt="" className="w-3 h-3" />
+                    ))}
+                  </span>
+                )}
               </div>
             ))}
           </div>

@@ -464,6 +464,19 @@ export const api = {
       ipcRenderer.send('plugins:filter-unwatch')
     }
   },
+  onPluginAppEvent: (cb: (event: import('../plugin-sdk/src/types').AppEvent) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, event: import('../plugin-sdk/src/types').AppEvent): void => cb(event)
+    ipcRenderer.send('plugins:app-events-watch')
+    ipcRenderer.on('plugins:app-event', handler)
+    let on = true
+    return () => {
+      // The host counts handlers, and a plugin may call this more than once.
+      if (!on) return
+      on = false
+      ipcRenderer.removeListener('plugins:app-event', handler)
+      ipcRenderer.send('plugins:app-events-unwatch')
+    }
+  },
   pricesGet: (opts?: {
     category?: string
   }): Promise<{ prices: import('@shared/types').PriceEntry[]; updatedAt: number | null }> =>
@@ -729,6 +742,7 @@ export const api = {
   fetchMoreListings: (
     queryId: string,
     ids: string[],
+    mapSearch?: boolean,
   ): Promise<{
     listings: Array<{
       id: string
@@ -750,7 +764,7 @@ export const api = {
       }
     }>
     remainingIds: string[]
-  }> => ipcRenderer.invoke('fetch-more-listings', queryId, ids),
+  }> => ipcRenderer.invoke('fetch-more-listings', queryId, ids, mapSearch),
   visitHideout: (queryId: string, listingId: string, league: string): Promise<TradeActionResult> =>
     ipcRenderer.invoke('visit-hideout', queryId, listingId, league),
   whisperSeller: (queryId: string, listingId: string, league: string): Promise<TradeActionResult> =>
