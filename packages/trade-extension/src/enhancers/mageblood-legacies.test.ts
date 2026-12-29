@@ -194,7 +194,10 @@ describe('magebloodLegacies enhancer', () => {
         text: 'duplicate (+50% effect)',
         title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
       },
-      { text: '45% (90%) inc. Item Rarity', title: '45% (90%) increased Rarity of Items found (+100% from 2 duplicates)' },
+      {
+        text: '45% (90%) inc. Item Rarity',
+        title: '45% (90%) increased Rarity of Items found (+100% from 2 duplicates)',
+      },
       {
         text: 'duplicate (+50% effect)',
         title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",

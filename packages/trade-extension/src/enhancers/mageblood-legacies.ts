@@ -4,7 +4,8 @@ import { removeHosts } from './row-ui'
 
 const ATTR = 'data-st-mageblood-legacy'
 const LEGACY_LINE = /^legacy of ([a-z]+)$/i
-const PER_DUPLICATE_LINE = /all mage['’]s legacies have (\d+)% increased effect per duplicate mage['’]s legacy you have/i
+const PER_DUPLICATE_LINE =
+  /all mage['’]s legacies have (\d+)% increased effect per duplicate mage['’]s legacy you have/i
 
 export interface LegacyTemplate {
   values: readonly number[]
