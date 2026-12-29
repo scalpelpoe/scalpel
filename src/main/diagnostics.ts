@@ -429,6 +429,10 @@ export async function createAndOpenBugReport(): Promise<BugReportResult> {
 }
 
 export function installEarlyDiagnostics(): void {
+  // Once the launching terminal or pipe is gone, every console write fails with
+  // EIO or EPIPE. Unheard, that error reaches the uncaughtException handler below,
+  // whose own console.error fails the same way and floods the log.
+  for (const stream of [process.stdout, process.stderr]) stream.on('error', () => {})
   process.on('uncaughtException', (err) => {
     console.error('[UNCAUGHT]', err)
     recordMainDiagnostic('uncaughtException', err)
