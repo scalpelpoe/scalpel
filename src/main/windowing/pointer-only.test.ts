@@ -8,6 +8,7 @@ const mock = vi.hoisted(() => ({
   holder: null as unknown,
   takePointer: vi.fn(),
   releasePointer: vi.fn(),
+  isInside: vi.fn((win: { left: number }, x: number) => x >= win.left && x < win.left + 100),
 }))
 vi.mock('@scalpel/platform', () => ({
   platform: () => ({
@@ -20,13 +21,12 @@ vi.mock('@scalpel/platform', () => ({
   }),
 }))
 vi.mock('../diagnostics', () => ({ guardNativeListener: (_: string, fn: unknown) => fn }))
-vi.mock('./focus', () => ({
-  isInsideWindow: (win: { left: number }, x: number) => x >= win.left && x < win.left + 100,
-}))
+vi.mock('./focus', () => ({ isInsideWindow: mock.isInside }))
 import { trackPointerOnly } from './pointer-only'
 
 const makePad = (left: number) => Object.assign(new EventEmitter(), { left }) as unknown as BrowserWindow
 const [left, right] = [makePad(0), makePad(200)]
+const platformName = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux')
 trackPointerOnly(left)
 trackPointerOnly(right)
 
@@ -68,4 +68,16 @@ it('takes the pointer again after a paste, unless the pad is gone by then', () =
   left.emit('hide')
   vi.runAllTimers()
   expect(mock.holder).toBeNull()
+})
+
+it.each(['win32', 'darwin'] as const)('does no hit testing for a pad on %s', (os) => {
+  platformName.mockReturnValue(os)
+  const pad = makePad(1000)
+  trackPointerOnly(pad)
+  platformName.mockReturnValue('linux')
+  mock.isInside.mockClear()
+  mock.takePointer.mockClear()
+  mock.move({ x: 1050, y: 0 })
+  expect(mock.isInside).not.toHaveBeenCalledWith(pad, expect.anything(), expect.anything())
+  expect(mock.takePointer).not.toHaveBeenCalled()
 })

@@ -24,8 +24,10 @@ function release(): void {
 }
 
 /** Give `win`, an overlay that never takes the keyboard, the pointer while the
- *  cursor is over it. */
+ *  cursor is over it. Only Linux ever needs that, and hit testing every mouse
+ *  move is not free, so other platforms track nothing. */
 export function trackPointerOnly(win: BrowserWindow): void {
+  if (process.platform !== 'linux') return
   windows.add(win)
   win.on('hide', () => {
     if (hovered === win) release()
