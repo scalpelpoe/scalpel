@@ -14,6 +14,13 @@ export interface XcbSession {
   write(window: number, property: number, type: number, values: number[]): boolean
 }
 
+/** A session that stays connected until `close`. */
+export interface XcbConnection extends XcbSession {
+  /** The `xcb_connection_t *`, for requests this module does not bind. */
+  readonly handle: unknown
+  close(): void
+}
+
 let bindings: ReturnType<typeof bind> | undefined
 
 function bind() {
@@ -54,18 +61,20 @@ function bind() {
   }
 }
 
-/** Runs `use` on a short-lived connection, or returns null when the X server
- *  is unreachable. */
-export function withXcb<T>(use: (session: XcbSession) => T): T | null {
+/** Connects to the X server, or returns null when it is unreachable. */
+export function openXcb(): XcbConnection | null {
   bindings ??= bind()
   const xcb = bindings
   const connection = xcb.connect(null, null)
   if (!connection) return null
+  let keep = false
   try {
     if (xcb.connectionError(connection)) return null
     const rootIterator = xcb.roots(xcb.setup(connection))
     if (!rootIterator.data || rootIterator.rem <= 0) return null
-    return use({
+    const opened: XcbConnection = {
+      handle: connection,
+      close: () => xcb.disconnect(connection),
       root: koffi.decode(rootIterator.data, 'uint32_t') as number,
       atom: (name) => {
         const reply = xcb.internReply(connection, xcb.intern(connection, 0, name.length, name), null)
@@ -95,8 +104,22 @@ export function withXcb<T>(use: (session: XcbSession) => T): T | null {
         koffi.free(error)
         return false
       },
-    })
+    }
+    keep = true
+    return opened
   } finally {
-    xcb.disconnect(connection)
+    if (!keep) xcb.disconnect(connection)
+  }
+}
+
+/** Runs `use` on a short-lived connection, or returns null when the X server
+ *  is unreachable. */
+export function withXcb<T>(use: (session: XcbSession) => T): T | null {
+  const connection = openXcb()
+  if (!connection) return null
+  try {
+    return use(connection)
+  } finally {
+    connection.close()
   }
 }
