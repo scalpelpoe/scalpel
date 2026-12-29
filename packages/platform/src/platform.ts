@@ -63,6 +63,7 @@ const facade: Platform = {
     takePointer: (win) => backend().windowTracker.takePointer(win),
     releasePointer: () => backend().windowTracker.releasePointer(),
     overlayActive: () => backend().windowTracker.overlayActive(),
+    captureKeyboard: (wanted) => backend().windowTracker.captureKeyboard(wanted),
     focusOverlay: (win) => backend().windowTracker.focusOverlay(win),
     inputAllowed: () => backend().windowTracker.inputAllowed(),
     overlayWindowOptions: () => backend().windowTracker.overlayWindowOptions(),

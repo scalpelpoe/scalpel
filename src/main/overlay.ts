@@ -434,6 +434,7 @@ function releaseFailedOverlay(win: BrowserWindow): void {
   closeWatch.cancel('renderer failed')
   panelRectsBySender.delete(win.webContents.id)
   setWindowInputFocused(win.webContents.id, false)
+  setWindowRecordingHotkey(win.webContents.id, false)
   interactiveLocked = false
   mouseOverPanel = false
   if (exitTimer) clearTimeout(exitTimer)
@@ -875,6 +876,20 @@ const inputFocusedWebContents = new Set<number>()
 // event actually fires), tripping Node's MaxListenersExceededWarning after
 // roughly 11 cycles.
 const hookedWcIds = new Set<number>()
+/** Renderers with an open hotkey recorder, which reads keys without a text field. */
+const recordingWebContents = new Set<number>()
+
+/** The main overlay never gets input focus on wlroots, so the tracker has to know when its page wants keys. */
+function syncOverlayKeyboard(): void {
+  const id = overlayWindow?.webContents.id
+  windowTracker.captureKeyboard(id !== undefined && (inputFocusedWebContents.has(id) || recordingWebContents.has(id)))
+}
+
+export function setWindowRecordingHotkey(webContentsId: number, recording: boolean): void {
+  if (recording) recordingWebContents.add(webContentsId)
+  else recordingWebContents.delete(webContentsId)
+  syncOverlayKeyboard()
+}
 
 export function setWindowInputFocused(webContentsId: number, focused: boolean): void {
   if (focused) {
@@ -897,6 +912,7 @@ export function setWindowInputFocused(webContentsId: number, focused: boolean): 
   } else {
     inputFocusedWebContents.delete(webContentsId)
   }
+  syncOverlayKeyboard()
 }
 
 /** True when a Scalpel window has OS focus AND its renderer has reported an

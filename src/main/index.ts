@@ -23,7 +23,14 @@ crashReporter.start({ uploadToServer: false })
 
 import Store from 'electron-store'
 import { currentEnv, platform, relaunchArgs } from '@scalpel/platform'
-import { hideOverlay, showOverlay, getOverlayWindow, setCloseOnClickOutside, setWindowInputFocused } from './overlay'
+import {
+  hideOverlay,
+  showOverlay,
+  getOverlayWindow,
+  setCloseOnClickOutside,
+  setWindowInputFocused,
+  setWindowRecordingHotkey,
+} from './overlay'
 import { createAppWindow, showAppWindow, getAppWindow } from './app-window'
 import {
   startHotkeyListener,
@@ -689,8 +696,14 @@ app.whenReady().then(() => {
   if (!IS_E2E) setWheelClickEnabled(store.get('wheelClickEnabled') ?? false)
   setOpenSide(store.get('openSide') ?? 'both')
 
-  ipcMain.on('suspend-hotkeys', () => suspendHotkeys())
-  ipcMain.on('resume-hotkeys', () => resumeHotkeys())
+  ipcMain.on('suspend-hotkeys', (e) => {
+    setWindowRecordingHotkey(e.sender.id, true)
+    suspendHotkeys()
+  })
+  ipcMain.on('resume-hotkeys', (e) => {
+    setWindowRecordingHotkey(e.sender.id, false)
+    resumeHotkeys()
+  })
 
   // Plugin dev quality-of-life: a fully-reload requires an app relaunch
   // (plugin code is loaded once at start). Surface a button in the Developer

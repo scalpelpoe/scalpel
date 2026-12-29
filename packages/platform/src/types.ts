@@ -224,6 +224,9 @@ export interface WindowTracker {
   takePointer(win: BrowserWindow): void
   /** Undoes `takePointer()`, unless the main overlay has been activated since. */
   releasePointer(): void
+  /** Tells the backend whether the main overlay's page wants typed keys. Only a
+   *  backend that cannot give the overlay input focus acts on it (wlroots). */
+  captureKeyboard(wanted: boolean): void
   /** Gives a visible overlay window input focus. */
   focusOverlay(win: BrowserWindow): void
   /** Whether focus is still within the game context, so input may be sent. */

@@ -8,6 +8,7 @@ import { electronGameWindowSource } from './common/electron-window-source'
 import { warpWindowsCursorTo } from './ms-windows/cursor'
 import { activeWindowHandoff } from './linux/common/x11-xwayland/active-window'
 import { x11Pointer } from './linux/common/x11-xwayland/pointer'
+import { overlayKeyboard } from './linux/common/x11-xwayland/overlay-keyboard'
 import { linkX11Transient } from './linux/common/x11-xwayland/transient'
 
 /** Physical pixels per Electron DIP on the display that holds the game. */
@@ -55,18 +56,28 @@ const WLROOTS_WATCH_MS = 150
  *  lets the overlay take clicks from a fullscreen Wine game. On wlroots, skip
  *  native `xcb_set_input_focus` so the XWM does not bounce focus back and fire
  *  an Electron blur that hides the overlay; publishing `_NET_ACTIVE_WINDOW`
- *  alone releases Wine's fullscreen pointer grab. */
+ *  alone releases Wine's fullscreen pointer grab. Only the page gets focus
+ *  there, and an X keyboard grab brings it the keys while it wants them. */
 function x11FocusHandoff(): Pick<
   WindowTracker,
-  'attach' | 'setTargetTitles' | 'activateOverlay' | 'focusTarget' | 'overlayActive' | 'takePointer' | 'releasePointer'
+  | 'attach'
+  | 'setTargetTitles'
+  | 'activateOverlay'
+  | 'focusTarget'
+  | 'overlayActive'
+  | 'takePointer'
+  | 'releasePointer'
+  | 'captureKeyboard'
 > {
   const handoff = activeWindowHandoff()
+  const keyboard = overlayKeyboard()
   let overlayWin: BrowserWindow | null = null
   let overlay = 0
   let gameTitles: string[] = []
   let wlrootsHandoff = false
   /** The handoff is for a `pointerOnly` overlay and not the main one. */
   let pointerTaken = false
+  let keyboardWanted = false
   let watchTimer: ReturnType<typeof setInterval> | null = null
   let detachHooked = false
 
@@ -74,6 +85,32 @@ function x11FocusHandoff(): Pick<
     if (!watchTimer) return
     clearInterval(watchTimer)
     watchTimer = null
+  }
+
+  const syncKeyboard = () => {
+    try {
+      if (wlrootsHandoff && !pointerTaken && keyboardWanted) keyboard.capture(overlay)
+      else keyboard.release()
+    } catch {
+      // Without the X11 binding the keys stay with the game.
+    }
+  }
+
+  const startWlrootsHandoff = () => {
+    const starting = !wlrootsHandoff
+    wlrootsHandoff = true
+    startWatch()
+    syncKeyboard()
+    if (starting) overlayWin?.focusOnWebView()
+  }
+
+  const endWlrootsHandoff = () => {
+    const ending = wlrootsHandoff && !pointerTaken
+    wlrootsHandoff = false
+    stopWatch()
+    syncKeyboard()
+    // The page then stops counting as typed in, which resumes the hotkeys.
+    if (ending && overlayWin && !overlayWin.isDestroyed()) overlayWin.blurWebView()
   }
 
   const pollWlrootsHandoff = () => {
@@ -84,8 +121,7 @@ function x11FocusHandoff(): Pick<
       stillActive = false
     }
     if (stillActive) return
-    wlrootsHandoff = false
-    stopWatch()
+    endWlrootsHandoff()
     // On wlroots the overlay never held X input focus, so switching to another
     // app fires neither an Electron blur nor a second tracker blur while
     // `targetHasFocus` was already false. Hide once the WM leaves the game.
@@ -102,8 +138,7 @@ function x11FocusHandoff(): Pick<
 
   const releasePointer = () => {
     if (!wlrootsHandoff || !pointerTaken) return
-    wlrootsHandoff = false
-    stopWatch()
+    endWlrootsHandoff()
     try {
       handoff.toGame()
     } catch {
@@ -117,25 +152,20 @@ function x11FocusHandoff(): Pick<
       try {
         if (handoff.ownsActiveWindow()) return true
       } catch {}
-      wlrootsHandoff = false
-      stopWatch()
+      endWlrootsHandoff()
       return false
     },
     attach: (win, titles) => {
       overlayWin = win
       overlay = win.getNativeWindowHandle().readUInt32LE(0)
       gameTitles = titles
-      win.once?.('closed', () => {
-        wlrootsHandoff = false
-        stopWatch()
-      })
+      win.once?.('closed', () => endWlrootsHandoff())
       if (!detachHooked) {
         detachHooked = true
         // Clear any wlroots handoff before OverlayController's own detach
         // listener calls hide(), so the hide is not suppressed.
         OverlayController.events?.prependListener?.('detach', () => {
-          wlrootsHandoff = false
-          stopWatch()
+          endWlrootsHandoff()
           try {
             handoff.toGame()
           } catch {}
@@ -160,10 +190,7 @@ function x11FocusHandoff(): Pick<
         pointerTaken = false
         if (overlayWin && !overlayWin.isDestroyed()) overlayWin.setIgnoreMouseEvents(false)
         try {
-          if (overlay && handoff.toOverlay(overlay, gameTitles)) {
-            wlrootsHandoff = true
-            startWatch()
-          }
+          if (overlay && handoff.toOverlay(overlay, gameTitles)) startWlrootsHandoff()
         } catch {
           // Keep click-through disabled if the X11 binding is unavailable.
         }
@@ -191,8 +218,7 @@ function x11FocusHandoff(): Pick<
     releasePointer,
     focusTarget: () => {
       const wasWlroots = wlrootsHandoff
-      wlrootsHandoff = false
-      stopWatch()
+      if (wasWlroots) endWlrootsHandoff()
       if (wasWlroots) {
         if (overlayWin && !overlayWin.isDestroyed()) overlayWin.setIgnoreMouseEvents(true)
       } else {
@@ -203,6 +229,10 @@ function x11FocusHandoff(): Pick<
       } catch {
         // Keep the native focus request if the X11 binding is unavailable.
       }
+    },
+    captureKeyboard: (wanted) => {
+      keyboardWanted = wanted
+      syncKeyboard()
     },
   }
 }

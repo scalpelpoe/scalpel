@@ -7,6 +7,7 @@ const mock = vi.hoisted(() => ({
   ignore: vi.fn(),
   activate: vi.fn(),
   focus: vi.fn(),
+  captureKeyboard: vi.fn(),
   unmap: vi.fn(),
   allowed: true,
   panelFocus: vi.fn(),
@@ -53,7 +54,7 @@ vi.mock('electron', () => ({
     },
   },
   screen: { getDisplayNearestPoint: () => ({ scaleFactor: 1 }), getPrimaryDisplay: () => ({ scaleFactor: 1 }) },
-  webContents: {},
+  webContents: { fromId: () => null },
 }))
 vi.mock('@scalpel/platform', () => {
   const targetBounds = { x: 0, y: 0, width: 1000, height: 800 }
@@ -78,6 +79,7 @@ vi.mock('@scalpel/platform', () => {
       events: { on: vi.fn() },
       activateOverlay: mock.activate,
       focusTarget: mock.focus,
+      captureKeyboard: mock.captureKeyboard,
       focusOverlay: mock.panelFocus,
       inputAllowed: () => mock.allowed,
       gameBounds: () => targetBounds,
@@ -118,6 +120,8 @@ import {
   showOverlay,
   setCloseOnClickOutside,
   setOverlayVisibilityListener,
+  setWindowInputFocused,
+  setWindowRecordingHotkey,
 } from './overlay'
 import { desktop } from './desktop'
 let window: ReturnType<typeof createOverlayWindow>
@@ -160,10 +164,21 @@ describe('failed game overlay', () => {
     const sender = window.webContents
     mock.ipc['report-panel-rect']({ sender }, { left: 100, top: 100, width: 200, height: 200 })
     mock.ipc['lock-interactive']()
+    // A text field or a hotkey recorder in the page takes the keyboard, and losing the page returns it.
+    setWindowInputFocused(2, true)
+    expect(mock.captureKeyboard).toHaveBeenLastCalledWith(false)
+    setWindowInputFocused(2, false)
+    setWindowRecordingHotkey(1, true)
+    expect(mock.captureKeyboard).toHaveBeenLastCalledWith(true)
+    setWindowInputFocused(1, true)
+    setWindowRecordingHotkey(1, false)
+    expect(mock.captureKeyboard).toHaveBeenLastCalledWith(true)
+    setWindowRecordingHotkey(1, true)
     sender.ipc.emit('diagnostics:renderer-error', {}, { source: 'overlay', kind: 'react-boundary' })
     expect(mock.unmap).toHaveBeenCalledOnce()
     expect(mock.ignore).toHaveBeenLastCalledWith(true)
     expect(mock.focus).toHaveBeenCalledOnce()
+    expect(mock.captureKeyboard).toHaveBeenLastCalledWith(false)
     expect(visibility).toHaveBeenLastCalledWith(false)
     expect(sender.send).not.toHaveBeenCalledWith('overlay-hide')
     expect(sender.reload).toHaveBeenCalledOnce()

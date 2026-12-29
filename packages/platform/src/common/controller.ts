@@ -11,6 +11,7 @@ type ControllerMembers =
   | 'activateOverlay'
   | 'takePointer'
   | 'releasePointer'
+  | 'captureKeyboard'
 
 /** A window tracker over electron-overlay-window's controller. Backends that
  *  track the game differently still report through the controller, replacing
@@ -21,7 +22,13 @@ export function controllerTracker(
     Partial<
       Pick<
         WindowTracker,
-        'overlayActive' | 'setTargetTitles' | 'focusTarget' | 'activateOverlay' | 'takePointer' | 'releasePointer'
+        | 'overlayActive'
+        | 'setTargetTitles'
+        | 'focusTarget'
+        | 'activateOverlay'
+        | 'takePointer'
+        | 'releasePointer'
+        | 'captureKeyboard'
       >
     >,
 ): WindowTracker {
@@ -43,6 +50,7 @@ export function controllerTracker(
     activateOverlay: () => OverlayController.activateOverlay(),
     takePointer: () => {},
     releasePointer: () => {},
+    captureKeyboard: () => {},
     ...backend,
   }
 }

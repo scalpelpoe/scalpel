@@ -15,6 +15,8 @@ const mock = vi.hoisted(() => ({
   setTargetTitles: vi.fn(),
   targetHasFocus: true,
   detachListeners: [] as Array<() => void>,
+  captureKeyboard: vi.fn(),
+  releaseKeyboard: vi.fn(),
 }))
 vi.mock('electron-overlay-window', () => ({
   OVERLAY_WINDOW_OPTS: { transparent: true },
@@ -46,6 +48,12 @@ vi.mock('./linux/common/x11-xwayland/active-window', () => ({
     toGame: mock.toGame,
   }),
 }))
+vi.mock('./linux/common/x11-xwayland/overlay-keyboard', () => ({
+  overlayKeyboard: () => ({
+    capture: mock.captureKeyboard,
+    release: mock.releaseKeyboard,
+  }),
+}))
 vi.mock('./common/electron-capture', () => ({ captureElectronGame: mock.capture }))
 import { createOverlayWindowBackend } from './overlay-window-backend'
 
@@ -55,6 +63,8 @@ const makeWin = () =>
     getNativeWindowHandle: () => handle,
     setIgnoreMouseEvents: vi.fn(),
     hide: vi.fn(),
+    focusOnWebView: vi.fn(),
+    blurWebView: vi.fn(),
     isDestroyed: () => false,
     once: vi.fn(),
   }) as unknown as BrowserWindow
@@ -135,6 +145,10 @@ it('hands the X11 active window to the attached overlay and back', () => {
   windowTracker.focusTarget()
   expect(mock.focusTarget).toHaveBeenCalled()
   expect(mock.toGame).toHaveBeenCalled()
+
+  windowTracker.activateOverlay()
+  windowTracker.captureKeyboard(true)
+  expect(mock.captureKeyboard).not.toHaveBeenCalled()
 })
 
 it('hands off from the game the tracker was retargeted to', () => {
@@ -176,8 +190,21 @@ it('skips native X input focus on wlroots, keeps overlayActive while owned, and 
   expect(overlayWin.setIgnoreMouseEvents).toHaveBeenCalledWith(false)
   expect(mock.toOverlay).toHaveBeenCalledWith(1, ['Path of Exile'])
   expect(windowTracker.overlayActive()).toBe(true)
+  expect(overlayWin.focusOnWebView).toHaveBeenCalledOnce()
+
+  // The keyboard stays with the game until the page has a field to type in.
+  expect(mock.captureKeyboard).not.toHaveBeenCalled()
+  windowTracker.captureKeyboard(true)
+  expect(mock.captureKeyboard).toHaveBeenLastCalledWith(1)
+  mock.releaseKeyboard.mockClear()
+  windowTracker.captureKeyboard(false)
+  expect(mock.releaseKeyboard).toHaveBeenCalledOnce()
+  windowTracker.captureKeyboard(true)
+  mock.releaseKeyboard.mockClear()
 
   windowTracker.focusTarget()
+  expect(mock.releaseKeyboard).toHaveBeenCalledOnce()
+  expect(overlayWin.blurWebView).toHaveBeenCalledOnce()
   expect(mock.focusTarget).not.toHaveBeenCalled()
   expect(overlayWin.setIgnoreMouseEvents).toHaveBeenCalledWith(true)
   expect(mock.toGame).toHaveBeenCalledOnce()
@@ -214,6 +241,30 @@ it('gives the pointer to an overlay under the cursor on wlroots only, until the 
   expect(mock.toGame).toHaveBeenCalledTimes(3)
 })
 
+it('leaves the keyboard and the page alone while a pad has the pointer on wlroots', () => {
+  mock.isWlroots.mockReturnValue(true)
+  const pad = { getNativeWindowHandle: () => Buffer.from([2, 0, 0, 0]) } as unknown as BrowserWindow
+  const overlayWin = makeWin()
+  const { windowTracker } = createOverlayWindowBackend('x11')
+  windowTracker.attach(overlayWin, ['Path of Exile'])
+
+  windowTracker.takePointer(pad)
+  windowTracker.captureKeyboard(true)
+  expect(mock.captureKeyboard).not.toHaveBeenCalled()
+  windowTracker.releasePointer()
+  expect(overlayWin.blurWebView).not.toHaveBeenCalled()
+
+  // The main overlay taking over from a pad gets the keys its field still wants.
+  windowTracker.takePointer(pad)
+  windowTracker.activateOverlay()
+  expect(mock.captureKeyboard).toHaveBeenLastCalledWith(1)
+  expect(overlayWin.focusOnWebView).toHaveBeenCalledOnce()
+  mock.releaseKeyboard.mockClear()
+  windowTracker.focusTarget()
+  expect(mock.releaseKeyboard).toHaveBeenCalledOnce()
+  expect(overlayWin.blurWebView).toHaveBeenCalledOnce()
+})
+
 it('hides the wlroots overlay when another app takes focus or the game detaches', async () => {
   vi.useFakeTimers()
   mock.isWlroots.mockReturnValue(true)
@@ -222,15 +273,22 @@ it('hides the wlroots overlay when another app takes focus or the game detaches'
   windowTracker.attach(overlayWin, ['Path of Exile'])
 
   windowTracker.activateOverlay()
+  windowTracker.captureKeyboard(true)
+  mock.releaseKeyboard.mockClear()
   mock.targetHasFocus = false
   mock.ownsActiveWindow.mockReturnValue(false)
   await vi.advanceTimersByTimeAsync(200)
+  expect(mock.releaseKeyboard).toHaveBeenCalledOnce()
+  expect(overlayWin.blurWebView).toHaveBeenCalledOnce()
   expect(windowTracker.overlayActive()).toBe(false)
   expect(overlayWin.hide).toHaveBeenCalledOnce()
 
   mock.ownsActiveWindow.mockReturnValue(true)
   windowTracker.activateOverlay()
+  expect(mock.captureKeyboard).toHaveBeenCalledTimes(2)
+  mock.releaseKeyboard.mockClear()
   for (const fn of mock.detachListeners) fn()
+  expect(mock.releaseKeyboard).toHaveBeenCalledOnce()
   expect(windowTracker.overlayActive()).toBe(false)
   expect(mock.toGame).toHaveBeenCalledOnce()
 })
