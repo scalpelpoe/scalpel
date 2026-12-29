@@ -5,6 +5,7 @@ import { createEquivalentPricing } from './equivalent-pricing'
 import { type CopyItemDeps, createCopyItem } from './copy-item'
 import { createHighlightStats } from './highlight-stats'
 import { createItemLinks } from './item-links'
+import { magebloodLegacies } from './mageblood-legacies'
 import { maxSockets } from './max-sockets'
 import { createOneLine } from './one-line'
 import { createPinnable } from './pinnable'
@@ -28,6 +29,7 @@ export function createAllEnhancers({ pins, copy }: EnhancerDeps): Enhancer[] {
     createItemLinks(),
     createCopyItem(copy),
     createTierBadges(),
+    magebloodLegacies,
     // Last, so its arrow ends the line.
     createOneLine(),
   ]

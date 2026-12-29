@@ -8,7 +8,7 @@ It adds these to the PoE1 and PoE2 trade sites:
 - Search history
 - Pinned listings
 - A Live page in the sidebar: the new listings from the live searches in every open tab, in one list, newest first. "Go to listing" goes to the tab that found it. The extension runs no live search itself: keep the live search tabs open, and the trade site's limit on live searches still counts. If your browser puts a tab to sleep, that search finds nothing. The background keeps the list (`src/background/live-finds.ts`), at most 50 listings, until the browser restarts. It works without the Scalpel app, and muting a search for Scalpel doesn't take it off the list.
-- Extra info on each listing: price conversion, searched mods, similar listings, max sockets, mod tiers, and links to the wiki and PoEDB
+- Extra info on each listing: price conversion, searched mods, similar listings, max sockets, mod tiers, PoE2 Mageblood legacy effects, and links to the wiki and PoEDB
 - A copy button on PoE2 gear listings, where the site has none. The background builds the text from the listing (`src/shared/listing-copy-text.ts`, which the app uses too), because it needs the list of all bases.
 - Tab names: the bookmark's name, or the item and mods you searched for
 - An option for the stat filter box, "Only mods the item can have": it hides the mods that the item in your search can't have. Type a backtick first to switch it for one search. It's off until you turn it on in the settings.

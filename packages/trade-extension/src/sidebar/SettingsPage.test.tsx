@@ -100,7 +100,7 @@ describe('SettingsPage enhancer toggles', () => {
   it('gives every toggle a description', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     const switches = screen.getAllByRole('switch')
-    expect(switches).toHaveLength(14)
+    expect(switches).toHaveLength(15)
     for (const s of switches) expect(s.getAttribute('aria-describedby')).toBeTruthy()
   })
 })

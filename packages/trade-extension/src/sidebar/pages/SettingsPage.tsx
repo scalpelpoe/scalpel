@@ -40,6 +40,7 @@ const ENHANCER_ROWS: ReadonlyArray<{ key: EnhancerKey; name: MessageKey; desc: M
   { key: 'pinnable', name: 'feature_pinnable', desc: 'settings_pinnable_desc' },
   { key: 'tierBadges', name: 'feature_tier_badges', desc: 'settings_tierBadges_desc' },
   { key: 'itemLinks', name: 'feature_item_links', desc: 'settings_itemLinks_desc' },
+  { key: 'magebloodLegacies', name: 'feature_mageblood_legacies', desc: 'settings_magebloodLegacies_desc' },
   { key: 'oneLine', name: 'feature_one_line', desc: 'settings_oneLine_desc' },
 ]
 
