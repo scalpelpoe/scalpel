@@ -37,7 +37,8 @@
     .currency-image > span,
     .info > .profile-link,
     .character-name,
-    .ignore-btn
+    .ignore-btn,
+    [data-st-external-links]
   ) {
   display: none !important;
 }

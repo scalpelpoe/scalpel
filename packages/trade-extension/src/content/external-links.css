@@ -1,0 +1,9 @@
+/* External-link icons in .left stay hidden until the row is hovered or focused. */
+.row [data-st-external-links] {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.row:hover [data-st-external-links],
+.row [data-st-external-links]:focus-within {
+  opacity: 1;
+}

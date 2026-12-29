@@ -104,7 +104,17 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
 
       <Section title={t('settings_search_title')}>{SEARCH_ROWS.map(toggle)}</Section>
 
-      <Section title={t('settings_page_title')}>{PAGE_ROWS.map(toggle)}</Section>
+      <Section title={t('settings_page_title')}>
+        {PAGE_ROWS.map(toggle)}
+        <SettingToggleBox
+          inlineLabel
+          label={t('feature_external_links')}
+          hint={t('settings_externalLinks_desc')}
+          checked={settings.enhancers.externalLinks}
+          disabled={!status.writable}
+          onChange={(v) => setEnhancer('externalLinks', v)}
+        />
+      </Section>
 
       <Section title={t('settings_theme_title')}>
         <ThemePresetGrid

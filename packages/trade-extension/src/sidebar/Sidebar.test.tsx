@@ -391,6 +391,20 @@ describe('Sidebar bookmarks', () => {
       expect(screen.getAllByRole('link', { name: 'Open search' })).toHaveLength(1)
     })
 
+    it('renders Wiki and PoEDB links on pinned cards', () => {
+      const p = pinnedItem('Doom Band', 'Diamond Ring')
+      p.listing.item.rarity = 'Rare'
+      open({ pins: [p] })
+      const wiki = screen.getByRole('link', { name: 'Wiki' }) as HTMLAnchorElement
+      const poedb = screen.getByRole('link', { name: 'PoEDB' }) as HTMLAnchorElement
+      expect(wiki.href).toBe('https://www.poewiki.net/wiki/Diamond%20Ring')
+      expect(wiki.target).toBe('_blank')
+      expect(wiki.rel).toBe('noopener noreferrer')
+      expect(poedb.href).toBe('https://poedb.tw/us/Diamond_Ring')
+      expect(poedb.target).toBe('_blank')
+      expect(poedb.rel).toBe('noopener noreferrer')
+    })
+
     it('lists mods in the order the game does, without pseudo totals, and says when it is corrupted', () => {
       const p = pinnedItem('Doom Band', 'Diamond Ring')
       const mod = (text: string, kind: ListingMod['kind']) => ({ text, kind, statIds: [], affixName: null, tier: null })

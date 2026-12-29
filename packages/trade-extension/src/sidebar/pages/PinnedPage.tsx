@@ -11,6 +11,7 @@ import { useStore } from 'zustand'
 import type { ListingMod } from '../../listings/types'
 import { t } from '../../messages'
 import { PINS_CAP, type PinnedItem } from '../../pins/store'
+import { listingExternalLinks } from '../../site/external-links'
 import { useEnv } from '../env'
 import { currencyIconUrl } from '../folder-icons'
 import { attempt, relativeTime, useMinuteTick, useStoreStatus } from '../hooks'
@@ -83,6 +84,7 @@ function PinCard({ pin, writable }: { pin: PinnedItem; writable: boolean }): JSX
   const sub = item.name ? item.typeLine : ''
   const rarity = item.rarity && Object.hasOwn(RARITY_COLORS, item.rarity) ? RARITY_COLORS[item.rarity] : undefined
   const groups = modGroups(pin)
+  const extLinks = listingExternalLinks(item, pin.game)
   const target = pin.searchSlug
     ? { game: pin.game, type: 'search' as const, slug: pin.searchSlug, query: null, league: pin.league ?? null }
     : null
@@ -132,10 +134,22 @@ function PinCard({ pin, writable }: { pin: PinnedItem; writable: boolean }): JSX
         </div>
       )}
       {/* The footer band of the live-search notification, out to the card's edges. Its border counts as padding. */}
-      <div className="-mx-2 -mb-2 px-2 pt-[7px] pb-2 flex items-center gap-2 bg-bg-card border-t border-border rounded-b">
+      <div className="-mx-2 -mb-2 px-2 pt-[7px] pb-2 flex flex-wrap items-center gap-1.5 bg-bg-card border-t border-border rounded-b">
         <span className="flex-1 min-w-0 truncate text-[10px] text-text-dim">
           {relativeTime(pin.pinnedAt, env.now())}
         </span>
+        {extLinks.map((link) => (
+          <a
+            key={link.target}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={link.title}
+            className={`${LINK_BTN_PLAIN} shrink-0 px-1.5 py-0.5 text-[10px]`}
+          >
+            {link.label}
+          </a>
+        ))}
         {target && (
           <a
             href={env.hrefFor(target)}

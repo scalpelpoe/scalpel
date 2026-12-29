@@ -34,6 +34,7 @@ export const messages = {
   feature_regroup_similars: 'Group similar listings',
   feature_tier_badges: 'Mod tiers',
   feature_one_line: 'One-line listings',
+  feature_external_links: 'External links',
   feature_item_mods: 'Item mod filter',
 
   bookmarks_save_search: 'Save this search',
@@ -197,7 +198,12 @@ export const messages = {
     'Shows sockets and the max on PoE2 listings, and support sockets on granted skills. On PoE1, only when an item has fewer than its max.',
   settings_pinnable_desc: 'Adds a Pin button to each listing. Pins show up in the Pinned tab.',
   settings_tierBadges_desc: 'Fades the weaker mod tiers. Hover a tier to see how good the roll is.',
+  settings_externalLinks_desc: 'Adds Wiki and PoEDB icons to each listing on hover.',
   settings_oneLine_desc: 'Really, really compact.',
+  ext_link_wiki: 'Wiki',
+  ext_link_poedb: 'PoEDB',
+  ext_link_title_wiki: 'Open on PoE Wiki',
+  ext_link_title_poedb: 'Open on PoEDB',
   settings_search_title: 'Search',
   settings_fuzzyStats: 'Always fuzzy stat search',
   settings_fuzzyStats_desc:

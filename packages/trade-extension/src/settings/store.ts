@@ -12,6 +12,7 @@ export interface Settings {
     maxSockets: boolean
     pinnable: boolean
     tierBadges: boolean
+    externalLinks: boolean
     oneLine: boolean
   }
   /** Puts a `~` (the site's fuzzy search) in front of what you type in the stat filter box. */
@@ -42,6 +43,7 @@ export const defaultSettings = (): Settings => ({
     maxSockets: true,
     pinnable: true,
     tierBadges: true,
+    externalLinks: true,
     oneLine: false,
   },
   fuzzyStats: false,

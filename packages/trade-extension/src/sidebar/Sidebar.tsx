@@ -33,6 +33,7 @@ const FEATURE_NAMES: Record<string, MessageKey> = {
   pinnable: 'feature_pinnable',
   regroupSimilars: 'feature_regroup_similars',
   tierBadges: 'feature_tier_badges',
+  externalLinks: 'feature_external_links',
   oneLine: 'feature_one_line',
   itemMods: 'feature_item_mods',
 }

@@ -2,6 +2,7 @@ import type { Enhancer } from '../content/enhancers'
 import type { PinsState } from '../pins/store'
 import type { PersistedStore } from '../storage/persist'
 import { createEquivalentPricing } from './equivalent-pricing'
+import { externalLinks } from './external-links'
 import { createHighlightStats } from './highlight-stats'
 import { maxSockets } from './max-sockets'
 import { createOneLine } from './one-line'
@@ -23,6 +24,7 @@ export function createAllEnhancers({ pins }: EnhancerDeps): Enhancer[] {
     maxSockets,
     createPinnable(pins),
     createTierBadges(),
+    externalLinks,
     // Last, so its arrow ends the line.
     createOneLine(),
   ]
