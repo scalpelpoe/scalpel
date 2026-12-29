@@ -58,11 +58,12 @@ afterEach(() => {
 })
 it('prepares the overlay for the current game before applying interaction', () => {
   const win = createOverlayWindow({
-    htmlEntry: 'plugin-overlay.html',
+    htmlEntry: 'regex-remote.html',
     bounds: { x: 0, y: 0, width: 100, height: 100 },
+    pointerOnly: true,
   })
   win.show()
-  expect(mock.beforeShow).toHaveBeenCalledWith(win, 'Path of Exile 2')
+  expect(mock.beforeShow).toHaveBeenCalledWith(win, 'Path of Exile 2', true)
   expect(mock.beforeShow.mock.invocationCallOrder[0]).toBeLessThan(mock.apply.mock.invocationCallOrder[0])
 })
 it('applies dialog ownership on first show and reopen and releases it before hiding', () => {

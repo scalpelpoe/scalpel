@@ -10,6 +10,7 @@ interface CreateOptions {
   htmlEntry: string
   bounds: Rect
   interaction?: () => OverlayInteraction
+  pointerOnly?: boolean
 }
 
 /** Create a display-only overlay (snap guides, previews) that never takes focus.
@@ -27,7 +28,7 @@ export function createPassiveOverlayWindow(options: BrowserWindowConstructorOpti
  *  screen-saver level) and install opacity-based hide/show overrides so toggle
  *  cycles never trigger Windows zoom animation. Returns the window with .show
  *  /.hide /.isVisible already overridden. */
-export function createOverlayWindow({ htmlEntry, bounds, interaction }: CreateOptions): BrowserWindow {
+export function createOverlayWindow({ htmlEntry, bounds, interaction, pointerOnly }: CreateOptions): BrowserWindow {
   const win = new BrowserWindow({
     ...platform().windowTracker.overlayWindowOptions(),
     width: bounds.width,
@@ -48,7 +49,7 @@ export function createOverlayWindow({ htmlEntry, bounds, interaction }: CreateOp
   // windows, and lets the window's full bounds render including the taskbar
   // region (the default 'floating' level silently clips into the work area).
   win.setAlwaysOnTop(true, 'screen-saver')
-  installOpacityHideShow(win, interaction)
+  installOpacityHideShow(win, interaction, pointerOnly)
   if (process.env.ELECTRON_RENDERER_URL) {
     void win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${htmlEntry}`)
   } else {
@@ -74,7 +75,11 @@ export function createOverlayWindow({ htmlEntry, bounds, interaction }: CreateOp
  *  Map without taking focus first. The declared interaction policy then claims
  *  input for dialogs, leaves panels available for normal interaction, or keeps
  *  annotations click-through. Compositor focus requests wait for the window to map. */
-function installOpacityHideShow(win: BrowserWindow, interaction: () => OverlayInteraction = () => 'panel'): void {
+function installOpacityHideShow(
+  win: BrowserWindow,
+  interaction: () => OverlayInteraction = () => 'panel',
+  pointerOnly = false,
+): void {
   const origShowInactive = win.showInactive.bind(win)
   const origHide = win.hide.bind(win)
   const origIsVisible = win.isVisible.bind(win)
@@ -87,7 +92,7 @@ function installOpacityHideShow(win: BrowserWindow, interaction: () => OverlayIn
     opacityHidden = true
   }
   win.show = (): void => {
-    platform().windowTracker.beforeOverlayShow(win, GAME_TITLES[getPoeVersion()])
+    platform().windowTracker.beforeOverlayShow(win, GAME_TITLES[getPoeVersion()], pointerOnly)
     const bounds = process.platform === 'linux' ? win.getBounds() : null
     win.setOpacity(1)
     opacityHidden = false

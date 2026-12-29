@@ -263,7 +263,13 @@ describe('registerRegexRemotePads', () => {
   const onRepositioned = vi.fn()
   const specs = new Map<
     string,
-    { htmlEntry: string; escGroup?: string; defaultAnchor: () => { fracH: number }; onFirstShow?: () => void }
+    {
+      htmlEntry: string
+      escGroup?: string
+      pointerOnly?: boolean
+      defaultAnchor: () => { fracH: number }
+      onFirstShow?: () => void
+    }
   >()
   const fakes = new Map<
     string,
@@ -278,6 +284,7 @@ describe('registerRegexRemotePads', () => {
       id: string
       htmlEntry: string
       escGroup?: string
+      pointerOnly?: boolean
       defaultAnchor: () => { fracH: number }
     }) => {
       specs.set(spec.id, spec)
@@ -297,6 +304,9 @@ describe('registerRegexRemotePads', () => {
       const spec = specs.get(`regex-remote-${key}`)
       expect(spec?.htmlEntry).toBe(`regex-remote.html?generator=${key}`)
       expect(spec?.escGroup).toBe('regex-remote')
+      // The pads have no text fields. Taking the keyboard would leave wlroots
+      // games without focus, so presets could not be pasted.
+      expect(spec?.pointerOnly).toBe(true)
     }
   })
   it('sizes from the live window game height (DIP) and reapplies', () => {

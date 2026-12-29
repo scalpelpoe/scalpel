@@ -99,16 +99,20 @@ export function isAnyScalpelWindowFocused(): boolean {
  *  comparing - otherwise the check silently misfires on >100% DPI displays. */
 export function isInsideAnySecondaryOverlay(physX: number, physY: number): boolean {
   for (const state of overlays.values()) {
-    if (!state.win || state.win.isDestroyed() || !state.win.isVisible()) continue
-    const b = state.win.getBounds()
-    const sf = platform().traits.dipCoordinates ? 1 : screen.getDisplayNearestPoint({ x: b.x, y: b.y }).scaleFactor
-    const left = b.x * sf
-    const top = b.y * sf
-    const right = left + b.width * sf
-    const bottom = top + b.height * sf
-    if (physX >= left && physX < right && physY >= top && physY < bottom) return true
+    if (state.win && isInsideWindow(state.win, physX, physY)) return true
   }
   return false
+}
+
+export function isInsideWindow(win: BrowserWindow, physX: number, physY: number): boolean {
+  if (win.isDestroyed() || !win.isVisible()) return false
+  const b = win.getBounds()
+  const sf = platform().traits.dipCoordinates ? 1 : screen.getDisplayNearestPoint({ x: b.x, y: b.y }).scaleFactor
+  const left = b.x * sf
+  const top = b.y * sf
+  const right = left + b.width * sf
+  const bottom = top + b.height * sf
+  return physX >= left && physX < right && physY >= top && physY < bottom
 }
 
 /** Hide every visible secondary overlay when PoE blurs AND focus has actually
