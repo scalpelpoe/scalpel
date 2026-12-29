@@ -1,10 +1,8 @@
 import type { Enhancer } from '../content/enhancers'
-import { t } from '../messages'
-import { createDecoHost, removeHosts } from './row-ui'
+import { createShadowHost } from '../content/shadow'
+import { removeHosts } from './row-ui'
 
 const ATTR = 'data-st-mageblood-legacy'
-/** A Mageblood always has 4 legacies. */
-const LEGACY_COUNT = 4
 const LEGACY_LINE = /^legacy of ([a-z]+)$/i
 const PER_DUPLICATE_LINE =
   /all mage['’]s legacies have (\d+)% increased effect per duplicate mage['’]s legacy you have/i
@@ -59,15 +57,22 @@ export function scaleValue(base: number, increasedEffect: number): number {
   return Math.floor((base * (100 + increasedEffect)) / 100)
 }
 
-function legacyEffect(template: LegacyTemplate, increasedEffect: number): LegacyEffect {
+function formatLegacy(template: LegacyTemplate, increasedEffect: number): LegacyEffect {
   const fill = (s: string) =>
-    s.replace(/\{(\d+)\}/g, (_, i: string) => String(scaleValue(template.values[Number(i)], increasedEffect)))
+    s.replace(/(\+?)\{(\d+)\}(%?)/g, (_, sign: string, i: string, pct: string) => {
+      const base = template.values[Number(i)]
+      if (base === undefined) return ''
+      if (increasedEffect <= 0) return `${sign}${base}${pct}`
+      return `${sign}${base}${pct} (${sign}${scaleValue(base, increasedEffect)}${pct})`
+    })
   return { short: fill(template.short), full: fill(template.full) }
 }
 
-/** The lowercase flask name of a `Legacy of <Flask>` line, known to us or not; null for any other mod. */
-function legacyName(modText: string): string | null {
-  return LEGACY_LINE.exec(modText.replace(/\s+/g, ' ').trim())?.[1].toLowerCase() ?? null
+function legacyKey(modText: string): string | null {
+  const match = LEGACY_LINE.exec(modText.replace(/\s+/g, ' ').trim())
+  if (!match) return null
+  const key = match[1].toLowerCase()
+  return Object.hasOwn(MAGEBLOOD_LEGACIES, key) ? key : null
 }
 
 /** Parses the `% increased effect per duplicate Mage's Legacy` roll, or returns 0 if absent. */
@@ -79,65 +84,59 @@ export function parsePerDuplicateEffect(texts: Iterable<string>): number {
   return 0
 }
 
-/**
- * Duplicates the way Scalpel's price check counts them (src/main/trade/stat-matcher/producers/mageblood.ts):
- * 4 minus the different legacies, so it holds whether the listing repeats a legacy or names it once.
- */
-export function countDuplicates(texts: Iterable<string>): number {
-  const names = new Set<string>()
-  for (const text of texts) {
-    const name = legacyName(text)
-    if (name) names.add(name)
-  }
-  return names.size === 0 ? 0 : Math.max(0, LEGACY_COUNT - names.size)
+/** Returns the effect text for a `Legacy of <Flask>` mod line, or null when not a known legacy. */
+export function legacyEffect(modText: string, increasedEffect = 0): LegacyEffect | null {
+  const key = legacyKey(modText)
+  return key ? formatLegacy(MAGEBLOOD_LEGACIES[key], increasedEffect) : null
 }
 
-/** Puts what each legacy grants beside its name on PoE2 Mageblood listings, once for a repeated legacy. */
+/** Annotates each `Legacy of <Flask>` mod line on PoE 2 Mageblood listings with its scaled effect. */
 export const magebloodLegacies: Enhancer = {
   name: 'magebloodLegacies',
   apply(row, listing, ctx) {
     removeHosts(row, ATTR)
-    if (ctx.location.game !== 'poe2' || listing.item.name !== 'Mageblood') return
+    if (ctx.location.game !== 'poe2') return
+    if (!listing.item.mods.some((m) => legacyKey(m.text) !== null)) return
     const { modLine, modStatAttr } = ctx.selectors
-    const lines: Array<{ field: Element; name: string }> = []
+    const matches: Array<{ line: HTMLElement; key: string }> = []
     for (const line of row.querySelectorAll<HTMLElement>(modLine)) {
-      const field = line.querySelector(`[${modStatAttr}]`) ?? line.querySelector('.s') ?? line
-      const name = legacyName(field.textContent ?? '')
-      if (name && Object.hasOwn(MAGEBLOOD_LEGACIES, name)) lines.push({ field, name })
+      const text = (line.querySelector(`[${modStatAttr}]`) ?? line.querySelector('.s') ?? line).textContent ?? ''
+      const key = legacyKey(text)
+      if (key) matches.push({ line, key })
     }
-    if (lines.length === 0) return
+    if (matches.length === 0) return
 
-    const texts = listing.item.mods.map((m) => m.text)
-    const count = countDuplicates(texts)
-    const each = parsePerDuplicateEffect(texts)
-    const percent = count * each
+    const distinct = new Set(matches.map((m) => m.key)).size
+    const duplicates = matches.length - distinct
+    const perDuplicate = duplicates > 0 ? parsePerDuplicateEffect(listing.item.mods.map((m) => m.text)) : 0
+    const increasedEffect = duplicates * perDuplicate
     const seen = new Set<string>()
 
-    for (const { field, name } of lines) {
-      // Only one of each legacy applies, so a repeat gets no effect of its own.
-      if (seen.has(name)) continue
-      seen.add(name)
-      const effect = legacyEffect(MAGEBLOOD_LEGACIES[name], percent)
-      const { host, root } = createDecoHost(row, ATTR)
-      host.style.marginLeft = '10px'
-      // Centers our smaller capitals (8px high) on the site's, whose text size depends on the view.
-      host.style.fontSize = 'inherit'
-      host.style.verticalAlign = 'calc((0.73em - 8px) / 2)'
+    for (const { line, key } of matches) {
+      const { host, root } = createShadowHost(row.ownerDocument)
+      host.setAttribute(ATTR, '')
+      host.style.display = 'block'
+      host.style.textAlign = 'inherit'
+      host.style.margin = '-1px 0 3px'
       const note = row.ownerDocument.createElement('span')
       note.className = 'st-mod-note'
-      note.textContent = percent > 0 ? t('legacy_scaled', { effect: effect.short, percent }) : effect.short
-      note.title =
-        percent > 0
-          ? t('legacy_scaled_title', {
-              effect: effect.full,
-              base: legacyEffect(MAGEBLOOD_LEGACIES[name], 0).full,
-              count,
-              each,
-            })
-          : effect.full
+      if (seen.has(key)) {
+        note.textContent = perDuplicate > 0 ? `duplicate (+${perDuplicate}% effect)` : 'duplicate'
+        note.title =
+          perDuplicate > 0
+            ? `Duplicate Mage's Legacy (+${perDuplicate}% increased effect to all Mage's Legacies)`
+            : "Duplicate Mage's Legacy"
+      } else {
+        seen.add(key)
+        const effect = formatLegacy(MAGEBLOOD_LEGACIES[key], increasedEffect)
+        note.textContent = effect.short
+        note.title =
+          increasedEffect > 0
+            ? `${effect.full} (+${increasedEffect}% from ${duplicates} ${duplicates === 1 ? 'duplicate' : 'duplicates'})`
+            : effect.full
+      }
       root.append(note)
-      // Inside the mod's text, so the gap is the same in every view: the compact ones have no padding around it.
-      field.append(host)
+      line.append(host)
     }
   },
   cleanup(row) {

@@ -4,7 +4,7 @@ import { listing, location1, makeCtx } from '../content/test-helpers'
 import type { Listing, ListingMod } from '../listings/types'
 import { bundledSelectors } from '../site/selectors'
 import {
-  countDuplicates,
+  legacyEffect,
   MAGEBLOOD_LEGACIES,
   magebloodLegacies,
   parsePerDuplicateEffect,
@@ -52,17 +52,6 @@ function magebloodRow(lines: string[]): { row: HTMLElement; listing: Listing } {
   }
 }
 
-const effectMod = (percent: number) =>
-  `All Mage's Legacies have ${percent}% increased effect per duplicate Mage's Legacy you have`
-
-/** Every mod line, with our text beside it. */
-function shown(row: Element): string[] {
-  return [...row.querySelectorAll('.item-mod')].map((line) => {
-    const note = line.querySelector('[data-st-mageblood-legacy]')?.shadowRoot?.querySelector('.st-mod-note')
-    return [line.textContent, note?.textContent].filter(Boolean).join(' ')
-  })
-}
-
 function notes(row: Element): Array<{ text: string | null; title: string | null }> {
   return [...row.querySelectorAll('[data-st-mageblood-legacy]')].map((host) => {
     const el = host.shadowRoot?.querySelector('.st-mod-note')
@@ -95,113 +84,171 @@ describe('scaleValue and parsePerDuplicateEffect', () => {
   })
 })
 
-describe('countDuplicates', () => {
-  it("counts like Scalpel's price check: 4 minus the different legacies", () => {
-    const of = (...names: string[]) => countDuplicates([...names.map((n) => `Legacy of ${n}`), effectMod(40)])
-    expect(of('Gold', 'Jade', 'Ruby', 'Topaz')).toBe(0)
-    expect(of('Gold', 'Gold', 'Ruby', 'Topaz')).toBe(1)
-    expect(of('Gold', 'Gold', 'Ruby', 'Ruby')).toBe(2)
-    expect(of('Gold', 'Gold', 'Gold', 'Ruby')).toBe(2)
-    expect(of('Gold', 'Gold', 'Gold', 'Gold')).toBe(3)
-    // Repeats named once.
-    expect(of('Gold', 'Ruby', 'Topaz')).toBe(1)
-    // A legacy we don't know is still one of the 4.
-    expect(of('Gold', 'Jade', 'Ruby', 'Foo')).toBe(0)
-    expect(countDuplicates(['20% increased Armour'])).toBe(0)
+describe('legacyEffect', () => {
+  it('resolves all 14 PoE 2 Mageblood legacies case-insensitively', () => {
+    expect(Object.keys(MAGEBLOOD_LEGACIES)).toHaveLength(14)
+    for (const name of Object.keys(MAGEBLOOD_LEGACIES)) {
+      const base = legacyEffect(`Legacy of ${name}`)
+      expect(base).not.toBeNull()
+      expect(legacyEffect(`  LEGACY   OF   ${name.toUpperCase()}  `)).toEqual(base)
+    }
+  })
+
+  it('scales numeric values when increasedEffect is provided', () => {
+    expect(legacyEffect('Legacy of Quicksilver', 0)).toEqual({
+      short: '30% inc. Move Speed',
+      full: '30% increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Quicksilver', 50)).toEqual({
+      short: '30% (45%) inc. Move Speed',
+      full: '30% (45%) increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Quicksilver', 100)).toEqual({
+      short: '30% (60%) inc. Move Speed',
+      full: '30% (60%) increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Quicksilver', 150)).toEqual({
+      short: '30% (75%) inc. Move Speed',
+      full: '30% (75%) increased Movement Speed',
+    })
+    expect(legacyEffect('Legacy of Ruby', 41)).toEqual({
+      short: '+60% (+84%) Fire Res, +5% (+7%) Max',
+      full: '+60% (+84%) to Fire Resistance, +5% (+7%) to Maximum Fire Resistance',
+    })
+    expect(legacyEffect('Legacy of Amethyst', 40)).toEqual({
+      short: '+45% (+63%) Chaos Res',
+      full: '+45% (+63%) to Chaos Resistance',
+    })
+    expect(legacyEffect('Legacy of Sulphur', 50)).toEqual({
+      short: '60% (90%) inc. Damage, Consecrated Ground',
+      full: '60% (90%) increased Damage, creates Consecrated Ground within 2.5 metres while stationary',
+    })
+  })
+
+  it('rejects unknown names and prototype keys', () => {
+    expect(legacyEffect('Legacy of Foo')).toBeNull()
+    expect(legacyEffect('Legacy of Constructor')).toBeNull()
+    expect(legacyEffect('Legacy of toString')).toBeNull()
+    expect(legacyEffect('20% increased Armour')).toBeNull()
   })
 })
 
 describe('magebloodLegacies enhancer', () => {
-  it('puts the plain effect beside each legacy when there are no duplicates', () => {
+  it('annotates distinct Legacy of <Flask> lines unscaled when there are no duplicates', () => {
     const { row, listing: item } = magebloodRow([
+      '20% of Flask Recovery applied Instantly',
       'Legacy of Basalt',
       'Legacy of Sapphire',
-      'Legacy of Sulphur',
-      'Legacy of Granite',
-      effectMod(41),
-    ])
-    magebloodLegacies.apply(row, item, poe2Ctx())
-    expect(shown(row)).toEqual([
-      'Legacy of Basalt 150% inc. Armour',
-      'Legacy of Sapphire +60% Cold Res, +5% Max',
-      'Legacy of Sulphur 60% inc. Damage, Consecrated Ground',
-      'Legacy of Granite +2000 Armour',
-      effectMod(41),
-    ])
-    expect(notes(row)[1].title).toBe('+60% to Cold Resistance, +5% to Maximum Cold Resistance')
-  })
-
-  it('scales every effect and leaves the repeat of a legacy bare', () => {
-    const { row, listing: item } = magebloodRow([
-      'Legacy of Granite',
       'Legacy of Topaz',
       'Legacy of Granite',
-      'Legacy of Amethyst',
-      effectMod(40),
+      "All Mage's Legacies have 41% increased effect per duplicate Mage's Legacy you have",
     ])
     magebloodLegacies.apply(row, item, poe2Ctx())
-    expect(shown(row)).toEqual([
-      'Legacy of Granite +2800 Armour (Scaled by 40%)',
-      'Legacy of Topaz +84% Lightning Res, +7% Max (Scaled by 40%)',
-      'Legacy of Granite',
-      'Legacy of Amethyst +63% Chaos Res (Scaled by 40%)',
-      effectMod(40),
-    ])
-    expect(notes(row)[0].title).toBe('+2800 to Armour\nWithout duplicates: +2000 to Armour\nDuplicates: 1, 40% each')
-  })
-
-  it.each([
-    [['Quicksilver', 'Quicksilver', 'Gold', 'Gold'], ['60% inc. Move Speed', '90% inc. Item Rarity'], 100],
-    [['Quicksilver', 'Quicksilver', 'Quicksilver', 'Gold'], ['60% inc. Move Speed', '90% inc. Item Rarity'], 100],
-    [['Quicksilver', 'Quicksilver', 'Quicksilver', 'Quicksilver'], ['75% inc. Move Speed'], 150],
-  ])('adds up the duplicates of %j', (names, effects, percent) => {
-    const { row, listing: item } = magebloodRow([...names.map((n) => `Legacy of ${n}`), effectMod(50)])
-    magebloodLegacies.apply(row, item, poe2Ctx())
-    expect(notes(row).map((n) => n.text)).toEqual(effects.map((e) => `${e} (Scaled by ${percent}%)`))
-  })
-
-  it('has an effect for all 14 legacies, whatever the case', () => {
-    const names = Object.keys(MAGEBLOOD_LEGACIES)
-    expect(names).toHaveLength(14)
-    for (const name of names) {
-      const { row, listing: item } = magebloodRow([`  LEGACY   OF   ${name.toUpperCase()}  `])
-      magebloodLegacies.apply(row, item, poe2Ctx())
-      expect(notes(row)[0].text).toBeTruthy()
-      expect(notes(row)[0].text).not.toMatch(/[{}]|undefined|NaN/)
+    for (const host of row.querySelectorAll<HTMLElement>('[data-st-mageblood-legacy]')) {
+      expect(host.style.display).toBe('block')
+      expect(host.style.textAlign).toBe('inherit')
     }
+    expect(notes(row)).toEqual([
+      { text: '150% inc. Armour', title: '150% increased Armour' },
+      { text: '+60% Cold Res, +5% Max', title: '+60% to Cold Resistance, +5% to Maximum Cold Resistance' },
+      {
+        text: '+60% Lightning Res, +5% Max',
+        title: '+60% to Lightning Resistance, +5% to Maximum Lightning Resistance',
+      },
+      { text: '+2000 Armour', title: '+2000 to Armour' },
+    ])
   })
 
-  it('leaves PoE1 listings and other PoE2 items alone', () => {
+  it('scales all active legacies and marks the extra copy for 1 duplicate', () => {
+    const { row, listing: item } = magebloodRow([
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Silver',
+      'Legacy of Jade',
+      "All Mage's Legacies have 50% increased effect per duplicate Mage's Legacy you have",
+    ])
+    magebloodLegacies.apply(row, item, poe2Ctx())
+    expect(notes(row)).toEqual([
+      { text: '30% (45%) inc. Move Speed', title: '30% (45%) increased Movement Speed (+50% from 1 duplicate)' },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      { text: '30% (45%) inc. Skill Speed', title: '30% (45%) increased Skill Speed (+50% from 1 duplicate)' },
+      { text: '+2000 (+3000) Evasion', title: '+2000 (+3000) to Evasion Rating (+50% from 1 duplicate)' },
+    ])
+  })
+
+  it('adds increased effect across 2 mixed duplicates', () => {
+    const { row, listing: item } = magebloodRow([
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Gold',
+      'Legacy of Gold',
+      "All Mage's Legacies have 50% increased effect per duplicate Mage's Legacy you have",
+    ])
+    magebloodLegacies.apply(row, item, poe2Ctx())
+    expect(notes(row)).toEqual([
+      { text: '30% (60%) inc. Move Speed', title: '30% (60%) increased Movement Speed (+100% from 2 duplicates)' },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      {
+        text: '45% (90%) inc. Item Rarity',
+        title: '45% (90%) increased Rarity of Items found (+100% from 2 duplicates)',
+      },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+    ])
+  })
+
+  it('scales 3 duplicates (4 identical legacies)', () => {
+    const { row, listing: item } = magebloodRow([
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'Legacy of Quicksilver',
+      'All Mage’s Legacies have 50% increased effect per duplicate Mage’s Legacy you have',
+    ])
+    magebloodLegacies.apply(row, item, poe2Ctx())
+    expect(notes(row)).toEqual([
+      { text: '30% (75%) inc. Move Speed', title: '30% (75%) increased Movement Speed (+150% from 3 duplicates)' },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+      {
+        text: 'duplicate (+50% effect)',
+        title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
+      },
+    ])
+  })
+
+  it('does nothing on PoE 1 listings or non-Mageblood PoE 2 listings', () => {
     const poe1 = magebloodRow(['Legacy of Basalt'])
     magebloodLegacies.apply(poe1.row, poe1.listing, poe1Ctx())
     expect(notes(poe1.row)).toEqual([])
 
-    const other = magebloodRow(['Legacy of Basalt', 'Legacy of Basalt'])
-    const belt = { ...other.listing, item: { ...other.listing.item, name: 'Ingenuity' } }
-    magebloodLegacies.apply(other.row, belt, poe2Ctx())
+    const other = magebloodRow(['20% increased Armour', '+40 to maximum Life'])
+    magebloodLegacies.apply(other.row, other.listing, poe2Ctx())
     expect(notes(other.row)).toEqual([])
-    expect(shown(other.row)).toHaveLength(2)
   })
 
-  it("leaves a legacy it doesn't know on its line, without an effect", () => {
-    const { row, listing: item } = magebloodRow([
-      'Legacy of Basalt',
-      'Legacy of Foo',
-      'Legacy of Constructor',
-      'Legacy of Gold',
-      effectMod(40),
-    ])
+  it('ignores unknown legacy names on the row', () => {
+    const { row, listing: item } = magebloodRow(['Legacy of Basalt', 'Legacy of Foo', 'Legacy of Constructor'])
     magebloodLegacies.apply(row, item, poe2Ctx())
-    expect(shown(row).slice(0, 4)).toEqual([
-      'Legacy of Basalt 150% inc. Armour',
-      'Legacy of Foo',
-      'Legacy of Constructor',
-      'Legacy of Gold 45% inc. Item Rarity',
-    ])
+    expect(notes(row)).toEqual([{ text: '150% inc. Armour', title: '150% increased Armour' }])
   })
 
   it('is idempotent and cleanup restores the exact original DOM', () => {
-    const { row, listing: item } = magebloodRow(['Legacy of Silver', 'Legacy of Sulphur', 'Legacy of Silver'])
+    const { row, listing: item } = magebloodRow(['Legacy of Silver', 'Legacy of Sulphur'])
     const before = row.innerHTML
     magebloodLegacies.apply(row, item, poe2Ctx())
     magebloodLegacies.apply(row, item, poe2Ctx())
