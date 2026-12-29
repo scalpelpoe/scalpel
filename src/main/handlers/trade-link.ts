@@ -8,6 +8,7 @@ import type Store from 'electron-store'
 import { getAppWindow } from '../app-window'
 import { getPoeVersion } from '../game-state'
 import { getOverlayWindow, isGameActive } from '../overlay'
+import { emitAppEvent } from '../plugins/app-events'
 import { askAboutFirefox } from '../trade-link/ask-firefox'
 import { allowForeground } from '../trade-link/foreground'
 import { createLiveHits } from '../trade-link/live-hits'
@@ -82,7 +83,9 @@ export function registerTradeLinkHandlers(store: Store<AppSettings>): void {
     onLive: (b) => {
       if (!notifyOn()) return
       // After a fresh start nothing may have checked the login yet, and the hit's button depends on it.
-      if (live.add(b)) checkLoginOnce()
+      if (!live.add(b)) return
+      checkLoginOnce()
+      emitAppEvent({ type: 'live-search-hit' })
     },
   })
   service = svc

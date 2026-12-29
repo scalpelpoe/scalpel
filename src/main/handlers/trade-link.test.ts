@@ -32,6 +32,8 @@ const store = {
   },
 }
 const askAboutFirefox = vi.hoisted(() => vi.fn<() => Promise<boolean>>())
+const emitAppEvent = vi.hoisted(() => vi.fn())
+vi.mock('../plugins/app-events', () => ({ emitAppEvent }))
 vi.mock('../trade-link/ask-firefox', () => ({ askAboutFirefox }))
 let allowOrigin: (origin: string | undefined) => boolean | Promise<boolean> = () => false
 let poeVersion: 1 | 2 = 2
@@ -238,6 +240,16 @@ describe('trade link handlers', () => {
       setLiveCardsSink(null)
       expect(() => onLive(batch({ listings: [{ ...batch().listings[0], id: 'l2' }] }))).not.toThrow()
       expect(sink.cards).toHaveBeenCalledTimes(1)
+    })
+
+    it('tells plugins of a new hit, but not of an old one or with the notifications off', () => {
+      emitAppEvent.mockClear()
+      onLive(batch())
+      onLive(batch())
+      expect(emitAppEvent).toHaveBeenCalledExactlyOnceWith({ type: 'live-search-hit' })
+      settings.liveNotifyEnabled = false
+      onLive(batch({ listings: [{ ...batch().listings[0], id: 'l9' }] }))
+      expect(emitAppEvent).toHaveBeenCalledTimes(1)
     })
 
     it('gets the cards ready when a browser links, unless the notifications are off', async () => {

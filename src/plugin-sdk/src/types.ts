@@ -270,9 +270,36 @@ export interface MediaApi {
   previous(): void
 }
 
+/**
+ * Something that just happened in Scalpel. Later versions may add types, so
+ * ignore the ones you don't know.
+ */
+export type AppEvent =
+  /**
+   * The trade site made Scalpel wait until `until` (epoch ms), and the user sees it. Short waits that Scalpel
+   * handles by itself aren't reported. One search can report it more than once.
+   */
+  | { type: 'trade-rate-limited'; until: number }
+  /** A trade-site live search found something new. Only while the user has live search notifications on. */
+  | { type: 'live-search-hit' }
+  /**
+   * The user moved base types to another tier or block of the filter, or hid them. A plugin's own
+   * `filter.moveBaseTypes` doesn't report it. `direction` is 'down' when they
+   * are now hidden or in a lower numbered tier, 'up' for the reverse, and absent
+   * when the two blocks have no clear order.
+   */
+  | { type: 'tier-changed'; baseTypes: string[]; direction?: 'up' | 'down' }
+  /** The filter or price-check hotkey, or a plugin's `copyAndEvaluateItem()`, got no item from the game. */
+  | { type: 'no-item-found' }
+
 export interface ScalpelPluginContext {
   readonly pluginId: string
   readonly pluginVersion: string
+  /**
+   * The running Scalpel's version, e.g. `'1.1.1'`. Undefined on versions before
+   * this field existed. Store it to notice an update: it differs from the stored one.
+   */
+  readonly scalpelVersion?: string
 
   getPoeVersion(): 1 | 2
   getLeague(): string
@@ -309,6 +336,14 @@ export interface ScalpelPluginContext {
    * before the first onLogLine fires.
    */
   getRecentLogLines(count?: number): Promise<string[]>
+
+  /**
+   * Subscribe to things that happen in Scalpel itself, see `AppEvent`. Fires in
+   * the main overlay and in your overlay window, so subscribe in one of them.
+   * Returns an unsubscribe function. Undefined on Scalpel versions that predate
+   * it: call it as `ctx.onAppEvent?.(...)` and older versions still run your plugin.
+   */
+  onAppEvent?(handler: (event: AppEvent) => void): () => void
 
   registerTab(opts: RegisterTabOptions): void
 

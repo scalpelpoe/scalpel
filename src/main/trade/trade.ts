@@ -20,6 +20,7 @@ import { getOverlayWindow } from '../overlay'
 import { harvestIcons } from './icon-cache'
 import { listingCopyText } from './listing-copy-text'
 import { getUniquesByBase } from './prices'
+import { emitAppEvent } from '../plugins/app-events'
 import { adjustRateLimits, RateLimiter } from './rate-limiter'
 import { isEndgameFilterIndexed } from './endgame-filter-support'
 import { getStatEntries, statTextById } from './stat-matcher/stats-cache'
@@ -47,6 +48,7 @@ function broadcastNewIcons(added: Record<string, string>): void {
 function broadcastTradePenalty(untilEpochMs: number): void {
   const win = getOverlayWindow()
   if (win && !win.isDestroyed()) win.webContents.send('trade-penalty', untilEpochMs)
+  emitAppEvent({ type: 'trade-rate-limited', until: untilEpochMs })
 }
 
 // Re-export stat-matcher functions so existing importers don't need to change

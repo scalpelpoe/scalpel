@@ -7,6 +7,8 @@ import type { PoeItem } from '@shared/types'
 const baseDeps = () => ({
   pluginId: 'test',
   pluginVersion: '1.0.0',
+  scalpelVersion: '1.1.1',
+  onAppEvent: vi.fn(() => () => {}),
   getPoeVersion: () => 1 as const,
   getLeague: () => 'Mirage',
   getLeagues: vi.fn(async () => ['Standard']),
@@ -64,6 +66,16 @@ describe('createPluginContext', () => {
     const ctx = createPluginContext(baseDeps())
     expect(ctx.pluginId).toBe('test')
     expect(ctx.pluginVersion).toBe('1.0.0')
+  })
+
+  it('exposes the version of Scalpel and its events', () => {
+    const off = vi.fn()
+    const deps = { ...baseDeps(), onAppEvent: vi.fn(() => off) }
+    const ctx = createPluginContext(deps)
+    expect(ctx.scalpelVersion).toBe('1.1.1')
+    const handler = (): void => {}
+    expect(ctx.onAppEvent?.(handler)).toBe(off)
+    expect(deps.onAppEvent).toHaveBeenCalledWith(handler)
   })
 
   it('forwards getPoeVersion/getLeague/getCurrentItem/getCurrentZone', () => {

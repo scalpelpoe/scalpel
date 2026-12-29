@@ -8,6 +8,7 @@ import type { AppSettings, ItemView, OverlayData, PoeItem } from '@shared/types'
 import { buildTierGroup } from './filter/tier-group'
 import { getCurrentZone } from './client-log'
 import { snapshotClipboard } from './clipboard-preserve'
+import { emitAppEvent } from './plugins/app-events'
 import { getProfileBackedSetting } from './profiles/profile-settings'
 import {
   findMatchingBlocks,
@@ -222,7 +223,7 @@ async function pollClipboardForItem(tries: number): Promise<PoeItem | null> {
  */
 async function captureItemFromClipboard(
   isElevated: () => boolean,
-  opts?: { showOverlay?: boolean },
+  opts?: { showOverlay?: boolean; dispatch?: boolean },
 ): Promise<PoeItem | null> {
   const showOverlayFlag = opts?.showOverlay ?? true
   const restoreClip = snapshotClipboard()
@@ -270,6 +271,8 @@ async function captureItemFromClipboard(
       getOverlayWindow()?.webContents.send('elevation-hint')
     }
     getOverlayWindow()?.webContents.send('no-item-in-clipboard')
+    // Not for the wiki and stream hotkeys, or a plugin's private read.
+    if (opts?.dispatch !== false) emitAppEvent({ type: 'no-item-found' })
     if (showOverlayFlag) showOverlay()
     return null
   }
@@ -313,7 +316,7 @@ export async function runMainHotkeyFlow(
     }
   }
 
-  const item = await captureItemFromClipboard(isElevated, { showOverlay: showOverlayFlag })
+  const item = await captureItemFromClipboard(isElevated, { showOverlay: showOverlayFlag, dispatch: dispatchFlag })
   if (!item) return null
 
   if (dispatchFlag) {

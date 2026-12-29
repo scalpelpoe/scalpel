@@ -47,6 +47,7 @@ export function useActivatePlugin(
       const ctx: ScalpelPluginContext = {
         pluginId,
         pluginVersion: entry.manifest.version,
+        scalpelVersion: __APP_VERSION__,
         getPoeVersion: () => poeVersion,
         getLeague: () => league,
         getLeagues: async (version) =>
@@ -65,6 +66,7 @@ export function useActivatePlugin(
           }),
         onLogLine: (h) => window.api.onLogLine(h),
         getRecentLogLines: (count) => window.api.getRecentLogLines(count),
+        onAppEvent: (h) => window.api.onPluginAppEvent(h),
         // Inert here: the tab + action hotkey are owned by the main overlay,
         // which already ran activate. Only the overlay render is used.
         registerTab: () => {},
