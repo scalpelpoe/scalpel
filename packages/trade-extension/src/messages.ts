@@ -181,6 +181,8 @@ export const messages = {
   max_sockets_title_corrupted:
     "Normal max for this base: {max}. This one has {have}. It's corrupted, so you can't add more.",
   skill_sockets_label: '{count} support gem sockets',
+  legacy_scaled_title_one: '{effect} (+{percent}% from 1 duplicate)',
+  legacy_scaled_title_many: '{effect} (+{percent}% from {count} duplicates)',
   tier_hover_full: 'T{rank} of {count}, {roll}% roll',
   tier_hover_rank: 'T{rank} of {count}',
   tier_hover_roll: '{roll}% roll',
