@@ -87,8 +87,11 @@ export function matchItemMods(
   // PoE1 base defence percentile chip (issue #467)
   const basePercentileFilters = buildBasePercentileFilter(ctx)
 
-  // Add weapon DPS filters
-  const weaponFilters = buildWeaponDpsFilters(itemInfo, qualityNorm, ctx.pct, getPoeVersion() === 2)
+  // Add weapon DPS filters. Spell gems print a crit line too, but trade's weapon
+  // filters only match weapons, so one on a gem search finds nothing.
+  const weaponFilters = ctx.isGemItem
+    ? []
+    : buildWeaponDpsFilters(itemInfo, qualityNorm, ctx.pct, getPoeVersion() === 2)
 
   // Process imbue lines (gem imbued supports)
   const imbueFilters = buildImbueFilters(itemInfo)

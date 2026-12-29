@@ -400,6 +400,22 @@ describe('matchItemMods', () => {
       }
     })
 
+    // Spell gems print their own crit line, but trade's weapon filters exclude every gem.
+    it.each([
+      [2, 'Active Skill Gems'],
+      [1, 'Skill Gems'],
+    ] as const)('PoE%i gems get no weapon chips from their crit line', (version, itemClass) => {
+      const prev = getPoeVersion()
+      setPoeVersion(version)
+      try {
+        const filters = matchItemMods([], [], undefined, makeItemInfo({ itemClass, gemLevel: 20, critChance: 6 }))
+        expect(filters.filter((f) => f.type === 'weapon')).toEqual([])
+        expect(filters.find((f) => f.id === 'misc.gem_level')).toBeDefined()
+      } finally {
+        setPoeVersion(prev)
+      }
+    })
+
     it('emits Damage chip even when attacksPerSecond is undefined', () => {
       const filters = matchItemMods(
         [],
