@@ -1,0 +1,49 @@
+name: Bug report
+description: Something is broken or shows the wrong result
+labels: [bug]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - PoE1
+        - PoE2
+        - Both
+    validations:
+      required: true
+  # The label-linux-issues workflow matches on the selected value. Keep Linux
+  # terms out of the field labels here, since those end up in every issue body.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Scalpel version
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Logs or diagnostics report
+      description: You can create a report under "Bug reports" in Scalpel's settings. Review it before attaching.

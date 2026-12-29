@@ -1,0 +1,50 @@
+name: Linux bug report
+description: Launch, overlay, hotkey or input problems on Linux
+labels: [bug, linux]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Include what you expected and how to reproduce it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Scalpel version
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install method
+      options:
+        - AppImage
+        - AUR
+        - Built from source
+        - Other
+  - type: input
+    id: distro
+    attributes:
+      label: Distro
+      placeholder: CachyOS, Fedora 43, Bazzite
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop or compositor
+      placeholder: KDE Plasma, GNOME, Hyprland
+  - type: dropdown
+    id: session
+    attributes:
+      label: Session type
+      options:
+        - Wayland
+        - X11
+        - Not sure
+  - type: textarea
+    id: extra
+    attributes:
+      label: Logs, screenshots or diagnostics report
+      description: Review the diagnostics report before attaching it.

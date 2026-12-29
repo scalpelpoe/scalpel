@@ -1,0 +1,35 @@
+name: Price check problem
+description: An item is parsed wrong, a mod is missing, or the results are off
+labels: [bug]
+body:
+  - type: textarea
+    id: item
+    attributes:
+      label: Item text
+      description: Copy the item in game and paste it here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What is wrong?
+      description: Include what you expected instead. Screenshots help.
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - PoE1
+        - PoE2
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Scalpel version
+      placeholder: 1.1.0
+    validations:
+      required: true

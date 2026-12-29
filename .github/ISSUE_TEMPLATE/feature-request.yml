@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a new feature or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: request
+    attributes:
+      label: What would you like?
+      description: Include the problem it solves or when you would use it.
+    validations:
+      required: true
+  - type: dropdown
+    id: game
+    attributes:
+      label: Game
+      options:
+        - PoE1
+        - PoE2
+        - Both
+  - type: textarea
+    id: extra
+    attributes:
+      label: Mockups, screenshots or examples
