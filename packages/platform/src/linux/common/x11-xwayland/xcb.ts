@@ -12,6 +12,8 @@ export interface XcbSession {
   read(window: number, property: number, type: number): Buffer | null
   /** Replaces a property with 32-bit values. False when the server rejects it. */
   write(window: number, property: number, type: number, values: number[]): boolean
+  /** The pointer's position on the root window, or null when the request fails. */
+  pointer(): { x: number; y: number } | null
 }
 
 let bindings: ReturnType<typeof bind> | undefined
@@ -51,6 +53,8 @@ function bind() {
       'uint32_t *',
     ]),
     check: lib.func('xcb_request_check', 'void *', ['void *', cookie]),
+    pointer: lib.func('xcb_query_pointer', cookie, ['void *', 'uint32_t']),
+    pointerReply: lib.func('xcb_query_pointer_reply', 'void *', ['void *', cookie, 'void *']),
   }
 }
 
@@ -65,8 +69,9 @@ export function withXcb<T>(use: (session: XcbSession) => T): T | null {
     if (xcb.connectionError(connection)) return null
     const rootIterator = xcb.roots(xcb.setup(connection))
     if (!rootIterator.data || rootIterator.rem <= 0) return null
+    const root = koffi.decode(rootIterator.data, 'uint32_t') as number
     return use({
-      root: koffi.decode(rootIterator.data, 'uint32_t') as number,
+      root,
       atom: (name) => {
         const reply = xcb.internReply(connection, xcb.intern(connection, 0, name.length, name), null)
         if (!reply) return 0
@@ -94,6 +99,15 @@ export function withXcb<T>(use: (session: XcbSession) => T): T | null {
         if (!error) return true
         koffi.free(error)
         return false
+      },
+      pointer: () => {
+        const reply = xcb.pointerReply(connection, xcb.pointer(connection, root), null)
+        if (!reply) return null
+        try {
+          return { x: koffi.decode(reply, 16, 'int16_t') as number, y: koffi.decode(reply, 18, 'int16_t') as number }
+        } finally {
+          koffi.free(reply)
+        }
       },
     })
   } finally {
