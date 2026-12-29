@@ -23,9 +23,6 @@ src/shared/paraglide/
 # Sync metadata
 src/shared/data/regex/vendor/.sync-meta.json
 
-# Internal docs
-docs/
-
 # Environment
 .env
 .env.*
