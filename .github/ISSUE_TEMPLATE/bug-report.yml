@@ -16,7 +16,7 @@ body:
   - type: dropdown
     id: game
     attributes:
-      label: Game
+      label: Game version
       options:
         - PoE1
         - PoE2
