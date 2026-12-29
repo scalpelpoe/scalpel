@@ -1,6 +1,7 @@
 import { listingCopyText } from '@shared/listing-copy-text'
 import { TRADE_ORIGINS } from '../config'
 import { LINK_PORT_NAME } from '../link/page'
+import { isDropFinds, isLiveFound, isShowFind } from '../live-finds/types'
 import { type Fixes, type ItemModsReply, resolveItemMods } from '../mod-pools/resolve'
 import type { ModPools } from '../mod-pools/types'
 import { type ExecuteScript, injectSidebar, isLoadSidebar } from '../sidebar/loader'
@@ -10,6 +11,7 @@ import { isGetSelectors } from '../site/selectors-client'
 import { isRebuildQuery } from '../site/rebuild-client'
 import { isSearchIcons } from '../site/search-icons-client'
 import { type Corrections, isLearnRequest } from './corrections'
+import type { LiveFinds } from './live-finds'
 import { isItemModsRequest } from './mod-pools'
 import { getRates, type PriceDeps } from './prices'
 import { queryFromTitle } from './rebuild-query'
@@ -65,6 +67,7 @@ export interface HandlerDeps {
   prices: PriceDeps
   selectors: SelectorDeps
   icons: SearchIconDeps
+  liveFinds: LiveFinds
   /** True when Scalpel is connected, or could be just now. */
   checkLink(): Promise<boolean>
   /** True when Scalpel is connected. Never tries to connect. */
@@ -112,7 +115,7 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
  * the page-work messages (inject the sidebar, resolve tier context or an item's mods, learn from listings, an item's copy text)
- * additionally only from a trade-site frame. The link status is for the popup, which may also start a connection,
+ * additionally only from a trade-site frame, and so do those about the live finds, which get no answer. The link status is for the popup, which may also start a connection,
  * and for trade pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer
  * asynchronously.
  */
@@ -170,6 +173,19 @@ export function createMessageHandler(deps: HandlerDeps) {
     if (isRebuildQuery(message)) {
       sendResponse(queryFromTitle(message.game, message.title))
       return true
+    }
+    if (isLiveFound(message)) {
+      const tabId = sender.tab?.id
+      if (fromTradePage(sender) && tabId !== undefined) void deps.liveFinds.add(message, tabId)
+      return false
+    }
+    if (isDropFinds(message)) {
+      if (fromTradePage(sender)) void deps.liveFinds.drop(message.id)
+      return false
+    }
+    if (isShowFind(message)) {
+      if (fromTradePage(sender)) void deps.liveFinds.show(message.id)
+      return false
     }
     if (isLinkStatus(message)) {
       const popup = sender.url?.startsWith(deps.extensionUrl)

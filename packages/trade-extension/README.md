@@ -7,6 +7,7 @@ It adds these to the PoE1 and PoE2 trade sites:
 - Bookmarks, with import from Better Trading
 - Search history
 - Pinned listings
+- A Live page in the sidebar: the new listings from the live searches in every open tab, in one list, newest first. "Go to listing" goes to the tab that found it. The extension runs no live search itself: keep the live search tabs open, and the trade site's limit on live searches still counts. If your browser puts a tab to sleep, that search finds nothing. The background keeps the list (`src/background/live-finds.ts`), at most 50 listings, until the browser restarts. It works without the Scalpel app, and muting a search for Scalpel doesn't take it off the list.
 - Extra info on each listing: price conversion, searched mods, similar listings, max sockets, mod tiers, and links to the wiki and PoEDB
 - A copy button on PoE2 gear listings, where the site has none. The background builds the text from the listing (`src/shared/listing-copy-text.ts`, which the app uses too), because it needs the list of all bases.
 - Tab names: the bookmark's name, or the item and mods you searched for
@@ -130,7 +131,7 @@ The trade-site selector table has a remote copy: the background fetches `data/se
 
 | Permission | Why |
 | --- | --- |
-| `storage` | Saves bookmarks, history, pins, settings and the item mod filter's corrections in `chrome.storage.local`. |
+| `storage` | Saves bookmarks, history, pins, live search finds, settings and the item mod filter's corrections in `chrome.storage.local`. |
 | `unlimitedStorage` | Bookmark and history data can outgrow the default quota. |
 | `scripting` | The background injects the sidebar bundle (React and the pages) into the trade tab only when the sidebar is first opened, so the script that always loads stays small. |
 | Host: `pathofexile.com/trade*` (`/trade` and `/trade2`) and all of `pathofexile2.com` (with and without `www.`) | The content scripts that read search results and draw the sidebar and row decorations. The sites are single-page apps: a link from the home page to the trade site never loads new scripts, so on pathofexile2.com the scripts run on every page and stay idle (nothing drawn, no rows watched) until the route is a trade page. |
@@ -140,7 +141,7 @@ The trade-site selector table has a remote copy: the background fetches `data/se
 What it doesn't do:
 
 - It never reads cookies or session data, and never asks for the `cookies` permission.
-- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form for you when you turn that on: the `~` in front of your stat search (Always fuzzy stat search), and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
+- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form for you when you turn that on: the `~` in front of your stat search (Always fuzzy stat search), and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. It can make the site ask less often, never more: the site loads more listings when you scroll near the end, and the extension keeps at least a second between those loads, and holds them after a 429 until the wait is over (`src/content/load-pace.ts`). One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
 
 ## WXT version
 

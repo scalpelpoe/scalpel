@@ -6,6 +6,7 @@ import '../content/item-mods.css'
 import '../content/number-fields.css'
 import '../content/one-line.css'
 import { LINK_PORT_NAME, toPagePort } from '../link/page'
+import { isShowListing } from '../live-finds/types'
 import { requestSidebar } from '../sidebar/loader'
 import { requestRebuild } from '../site/rebuild-client'
 import { requestSelectors } from '../site/selectors-client'
@@ -27,6 +28,18 @@ export default defineContentScript({
       requestItemMods: send,
       learnItemMods: send,
       requestCopyText: send,
+      // Rejects when the extension was updated under this page. Then the list is out of its reach.
+      shareFinds: (m) =>
+        void Promise.resolve()
+          .then(() => send(m))
+          .catch(() => {}),
+      onShowListing(cb) {
+        const listener = (m: unknown, sender: chrome.runtime.MessageSender) => {
+          if (sender.id === chrome.runtime.id && isShowListing(m)) cb(m.id)
+        }
+        chrome.runtime.onMessage.addListener(listener)
+        return () => chrome.runtime.onMessage.removeListener(listener)
+      },
       connectLink: () => toPagePort(chrome.runtime.connect({ name: LINK_PORT_NAME })),
     })
   },

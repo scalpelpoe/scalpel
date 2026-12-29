@@ -31,6 +31,7 @@ SAVE YOUR SEARCHES
 • Import your folders from Better Trading.
 • Go back to earlier searches in your search history.
 • Pin listings to keep them in one place, even from different searches.
+• See new listings from all your open live searches in one list.
 • Export a backup of your bookmarks.
 • Tabs are named after their search, so you can tell them apart.
 
@@ -58,7 +59,7 @@ MAKE IT YOURS
 Pick a theme, and put the sidebar on the left or the right.
 
 PRIVACY
-No account, no ads and no analytics. Your bookmarks, history and pins stay in your browser. The lists of which mods an item can have come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
+No account, no ads and no analytics. Your bookmarks, history, pins and live search finds stay in your browser. The lists of which mods an item can have come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
 
 Scalpel Trade is free and open source: https://github.com/scalpelpoe/scalpel
 It is based in part on Better Trading (MIT).
@@ -76,7 +77,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 | Permission | Reason |
 | --- | --- |
-| `storage` | Saves the user's bookmarks, search history, pinned listings, settings and the mod filter's corrections in the browser. |
+| `storage` | Saves the user's bookmarks, search history, pinned listings, new listings from live searches, settings and the mod filter's corrections in the browser. |
 | `unlimitedStorage` | Bookmarks, history and pinned listings can grow past the default storage limit. Without it, a user with many bookmarks could lose new ones. |
 | `scripting` | Adds the sidebar to the trade page only when the user opens it. The code is part of the extension package. This keeps the page fast for users who don't open the sidebar. |
 | Host permissions | `pathofexile.com/trade` and `pathofexile2.com`: the trade pages where the sidebar and the listing info show up. `poe.ninja`: currency rates for the price conversion. `raw.githubusercontent.com/scalpelpoe/scalpel`: JSON data from our own public repository, with mod tiers, the lists of which mods an item can have, and the page layout of the trade site. |

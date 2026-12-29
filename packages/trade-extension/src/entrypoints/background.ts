@@ -2,6 +2,7 @@ import { defineBackground } from 'wxt/utils/define-background'
 import { createCacheBlobStore } from '../background/blob-store'
 import { createCorrections } from '../background/corrections'
 import { acceptLinkPort, createMessageHandler } from '../background/handler'
+import { createLiveFinds } from '../background/live-finds'
 import { createModPools } from '../background/mod-pools'
 import { createIconLoader } from '../background/search-icons'
 import { LEGACY_TIER_DATA_KEYS } from '../background/tiers'
@@ -30,6 +31,10 @@ export default defineBackground(() => {
   // Packaged with the extension (wxt.config), and read only when something needs search icons.
   const icons = { loadIcons: createIconLoader((game) => fetchJson(chrome.runtime.getURL(`item-icons/${game}.json`))) }
   const link = startLink(kv)
+  const focusWindow = (windowId: number) => chrome.windows.update(windowId, { focused: true })
+  const liveFinds = createLiveFinds({ kv, tabs: chrome.tabs, focusWindow, now: base.now })
+  // The tabs have other ids now, and most of the listings are gone.
+  chrome.runtime.onStartup.addListener(() => void liveFinds.drop(null))
   // Dev builds read the packaged copy (wxt.config), to try a change of the build script. No blob cache there, so a
   // rebuilt file shows after a reload. Nothing in the storage either: a release build has the same extension id, and its
   // failed download would block the packaged copy for 30 minutes.
@@ -54,6 +59,7 @@ export default defineBackground(() => {
       prices: base,
       selectors: { ...base, cache: kv },
       icons,
+      liveFinds,
       checkLink: () => link.checkConnected(),
       isLinked: () => link.isConnected(),
     }),

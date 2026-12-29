@@ -60,7 +60,10 @@ export function createLiveReporter(deps: {
   /** Resolves once the settings have loaded: the mute list isn't known before that. */
   ready: Promise<unknown>
   isMuted(slug: string): boolean
+  /** New listings for the Scalpel app, unless the search is muted. */
   send(m: PageLiveMessage): void
+  /** The same for the sidebar's list, muted or not: the mute is about the app. */
+  found(m: PageLiveMessage): void
 }): {
   /** A tapped search, with the ids of its results. */
   onSearch(resultIds: string[]): void
@@ -130,6 +133,7 @@ export function createLiveReporter(deps: {
         slug,
         listings: fresh.map((l) => toLiveListing(l, searched, labels)),
       }
+      deps.found(message)
       void deps.ready.then(() => {
         if (!deps.isMuted(slug)) deps.send(message)
       })

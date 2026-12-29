@@ -25,6 +25,7 @@ const tick = () => new Promise<void>((r) => setTimeout(r, 0))
 function setup(url = LIVE, over: { muted?: string[]; ready?: Promise<unknown> } = {}) {
   const page = { url, muted: over.muted ?? [] }
   const send = vi.fn()
+  const found = vi.fn()
   const askSocket = vi.fn()
   const search = createCurrentSearch()
   const getLabels = vi.fn((_game: string): RegExp[] => [])
@@ -36,6 +37,7 @@ function setup(url = LIVE, over: { muted?: string[]; ready?: Promise<unknown> } 
     ready: over.ready ?? Promise.resolve(),
     isMuted: (slug) => page.muted.includes(slug),
     send,
+    found,
   })
   const put = async (...ids: string[]) => {
     reporter.onPut(ids.map(listing))
@@ -52,7 +54,7 @@ function setup(url = LIVE, over: { muted?: string[]; ready?: Promise<unknown> } 
     const calls = send.mock.calls
     return calls[calls.length - 1][0].listings[0].matched.map((m: { text: string }) => m.text)
   }
-  return { reporter, page, send, askSocket, search, getLabels, put, sent, matched }
+  return { reporter, page, send, found, askSocket, search, getLabels, put, sent, matched }
 }
 
 describe('createLiveReporter', () => {
@@ -81,6 +83,16 @@ describe('createLiveReporter', () => {
     // The address: the mute list and the links go by it.
     expect(send.mock.calls[0][0].slug).toBe(address)
     expect(await matched('d')).toEqual(['+5 to Life'])
+  })
+
+  it('reports a muted search to the sidebar only', async () => {
+    const { reporter, send, found, put } = setup(LIVE, { muted: ['Ab12'] })
+    reporter.onSearch(['a'])
+    reporter.onLiveSocket(SOCKET, [], null)
+    await put('a', 'c')
+    expect(send).not.toHaveBeenCalled()
+    expect(found).toHaveBeenCalledOnce()
+    expect(found.mock.calls[0][0].listings.map((l: { id: string }) => l.id)).toEqual(['c'])
   })
 
   it('never reports search results', async () => {

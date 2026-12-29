@@ -119,6 +119,23 @@ describe('installTap', () => {
     })
   })
 
+  it.each([
+    [{ 'Retry-After': '30' }, 30],
+    [{}, 10],
+  ])('says how long the site must wait after a 429 for listings: %j', async (headers, wait) => {
+    const { win } = makeWin(async () => new Response('{"error":{"code":3}}', { status: 429, headers }))
+    const post = vi.fn()
+    installTap(win, post)
+    const res = await win.fetch(`${ORIGIN}/api/trade/fetch/a,b?query=x`)
+    expect(await res.json()).toEqual({ error: { code: 3 } })
+    await flush()
+    expect(post.mock.calls).toEqual([[{ source: 'scalpel-trade-tap', kind: 'limited', wait }]])
+    // Searches have their own limit.
+    await win.fetch(`${ORIGIN}/api/trade/search/Standard`, { method: 'POST', body: '{}' })
+    await flush()
+    expect(post).toHaveBeenCalledOnce()
+  })
+
   it('posts a fetch message and leaves the caller body intact', async () => {
     const orig = vi.fn(async () => jsonResponse(fetchFixture))
     const { win } = makeWin(orig)

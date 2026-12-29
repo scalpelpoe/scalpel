@@ -72,6 +72,18 @@ export const RAIL_ICONS = {
       },
     ],
   ],
+  lightning: [
+    [
+      'path',
+      {
+        d: 'M19 4H37L26 18H41L17 44L22 25H8L19 4Z',
+        fill: 'rgba(255,255,255,0.2)',
+        stroke: 'currentColor',
+        'stroke-width': '4',
+        'stroke-linejoin': 'round',
+      },
+    ],
+  ],
   pin: [
     [
       'path',

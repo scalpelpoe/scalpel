@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { parseBackup } from '../bookmarks/bt-format'
 import type { ListingMod } from '../listings/types'
 import { Sidebar } from './Sidebar'
-import { folder, historyEntry, makeStoryEnv, pinnedItem, POE1_URL, trade } from './story-env'
+import { folder, historyEntry, liveFind, makeStoryEnv, pinnedItem, POE1_URL, trade } from './story-env'
 
 const backup = readFileSync(
   join(process.cwd(), 'packages/trade-extension/test/fixtures/backups/bt-full-backup.txt'),
@@ -363,6 +363,51 @@ describe('Sidebar bookmarks', () => {
   it('shows no card without a handoff', () => {
     render(<Sidebar env={makeStoryEnv()} />)
     expect(screen.queryByRole('region', { name: 'From Scalpel' })).toBeNull()
+  })
+
+  describe('Live page', () => {
+    const open = (opts: Parameters<typeof makeStoryEnv>[0]) => {
+      const env = makeStoryEnv({ page: 'live', ...opts })
+      render(<Sidebar env={env} />)
+      return env
+    }
+
+    it('empty: says how to get finds', () => {
+      open({})
+      expect(screen.getByText('No Live Search hits yet')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Clear all' })).toBeNull()
+    })
+
+    it('shows the finds of every search in order, each with its price, age and matched mods', () => {
+      open({
+        finds: [liveFind('Doom Band', 'Diamond Ring'), liveFind('', 'Astral Plate', {}, 3)],
+      })
+      expect(screen.getAllByText(/Doom Band|Astral Plate/).map((e) => e.textContent)).toEqual([
+        'Doom Band',
+        'Astral Plate',
+      ])
+      expect(screen.getAllByTitle('12 chaos')).toHaveLength(2)
+      expect(screen.getAllByText('+92 to maximum Life')).toHaveLength(2)
+      expect(screen.getByText('just now')).toBeTruthy()
+      expect(screen.getByText('3m ago')).toBeTruthy()
+    })
+
+    it('goes to a listing, removes one, and clears the rest', () => {
+      const env = makeStoryEnv({
+        page: 'live',
+        finds: [liveFind('A', 'Ring'), liveFind('B', 'Ring'), liveFind('C', 'Ring')],
+      })
+      const [a, b] = env.liveFinds.getState().finds
+      const showFind = vi.fn()
+      render(<Sidebar env={{ ...env, showFind }} />)
+      fireEvent.click(screen.getAllByRole('button', { name: 'Go to listing' })[1])
+      expect(showFind).toHaveBeenCalledExactlyOnceWith(b.id)
+      fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
+      expect(env.liveFinds.getState().finds.map((f) => f.id)).not.toContain(a.id)
+      expect(screen.queryByText('A')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
+      expect(screen.getByText('No Live Search hits yet')).toBeTruthy()
+    })
   })
 
   describe('Pinned page', () => {

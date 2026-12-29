@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client'
 import { createBookmarksStore } from '../bookmarks/store'
 import { adoptCss } from '../content/shadow'
+import { createLiveFindsStore } from '../live-finds/store'
+import type { DropFindsMessage, ShowFindMessage } from '../live-finds/types'
 import { parseTradeLocation } from '../site/location'
 import { openTrade, tradeUrlFor } from '../site/open'
 import { createSearchIconLookup } from '../site/search-icons-client'
@@ -17,8 +19,16 @@ const searchIcon = createSearchIconLookup((m) => chrome.runtime.sendMessage(m))
 /** Mounts the React sidebar into the host's shadow root. Runs inside the lazily loaded sidebar bundle. */
 export const mountSidebar: MountSidebar = (host) => {
   const { win } = host
-  const bookmarks = createBookmarksStore({ kv: createKv(chrome.storage.local), hub: createChromeHub('local') })
+  const storage = { kv: createKv(chrome.storage.local), hub: createChromeHub('local') }
+  const bookmarks = createBookmarksStore(storage)
   void bookmarks.hydrate().catch(() => {})
+  const liveFinds = createLiveFindsStore(storage)
+  void liveFinds.hydrate().catch(() => {})
+  // Throws when the extension was updated under this page: the page needs a reload then.
+  const tell = (m: DropFindsMessage | ShowFindMessage) =>
+    void Promise.resolve()
+      .then(() => chrome.runtime.sendMessage(m))
+      .catch(() => {})
 
   const getLocation = () => parseTradeLocation(win.location.href)
   const leagueFor = (game: 'poe1' | 'poe2') => {
@@ -30,6 +40,7 @@ export const mountSidebar: MountSidebar = (host) => {
     bookmarks,
     history: host.history,
     pins: host.pins,
+    liveFinds,
     settings: host.settings,
     layout: host.layout,
     health: host.health,
@@ -52,6 +63,8 @@ export const mountSidebar: MountSidebar = (host) => {
     open: (t, opts) => void openTrade(win, t, leagueFor(t.game), opts),
     hrefFor: (t, opts) => tradeUrlFor(getLocation(), t, leagueFor(t.game), opts),
     searchIcon,
+    dropFinds: (id) => tell({ type: 'liveDrop', id }),
+    showFind: (id) => tell({ type: 'liveShow', id }),
     copyText: (text) => win.navigator.clipboard.writeText(text),
     isLinked: async () => (await chrome.runtime.sendMessage<unknown, unknown>({ type: 'linkStatus' })) === true,
     now: () => Date.now(),
@@ -68,5 +81,6 @@ export const mountSidebar: MountSidebar = (host) => {
     root.unmount()
     container.remove()
     bookmarks.dispose()
+    liveFinds.dispose()
   }
 }

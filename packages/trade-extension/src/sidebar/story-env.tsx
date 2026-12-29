@@ -11,6 +11,8 @@ import { setAssetResolver } from '../asset-url'
 import { adoptCss, createShadowHost, setTheme } from '../content/shadow'
 import { buildSidebarShell } from '../content/sidebar-shell'
 import { createHistoryStore, type HistoryEntry } from '../history/store'
+import { createLiveFindsStore } from '../live-finds/store'
+import type { LiveFind } from '../live-finds/types'
 import { createPinsStore, type PinnedItem } from '../pins/store'
 import { createSettingsStore } from '../settings/store'
 import { type ThemeChoice, themeFor } from '../settings/theme'
@@ -81,6 +83,7 @@ export interface StoryEnvOptions {
   trades?: BookmarkTrade[]
   history?: HistoryEntry[]
   pins?: PinnedItem[]
+  finds?: LiveFind[]
   url?: string | null
   query?: unknown
   collapsed?: boolean
@@ -107,11 +110,13 @@ export function makeStoryEnv(o: StoryEnvOptions = {}): SidebarEnv {
   const bookmarks = createBookmarksStore({ kv: mem.kv, hub: mem.hub })
   const history = createHistoryStore({ kv: mem.kv, hub: mem.hub })
   const pins = createPinsStore({ kv: mem.kv, hub: mem.hub })
+  const liveFinds = createLiveFindsStore({ kv: mem.kv, hub: mem.hub })
   const settings = createSettingsStore({ kv: mem.kv, hub: mem.hub })
   const base = { ready: !o.loading, readOnly: !!o.readOnly, saveError: o.saveError ?? null }
   bookmarks.setState({ ...base, data: { folders: o.folders ?? [], trades: o.trades ?? [] } })
   history.setState({ ...base, entries: o.history ?? [] })
   pins.setState({ ...base, pins: o.pins ?? [] })
+  liveFinds.setState({ ...base, finds: o.finds ?? [] })
   settings.setState({
     ready: true,
     settings: {
@@ -142,6 +147,7 @@ export function makeStoryEnv(o: StoryEnvOptions = {}): SidebarEnv {
     bookmarks,
     history,
     pins,
+    liveFinds,
     settings,
     layout,
     health,
@@ -153,6 +159,9 @@ export function makeStoryEnv(o: StoryEnvOptions = {}): SidebarEnv {
     open: () => {},
     hrefFor: (t, opts) => tradeUrlFor(getLocation(), t, 'Standard', opts),
     searchIcon: o.searchIcon ?? (() => null),
+    dropFinds: (dropped) =>
+      liveFinds.setState((s) => ({ finds: dropped === null ? [] : s.finds.filter((f) => f.id !== dropped) })),
+    showFind: () => {},
     copyText: async () => {},
     isLinked: async () => o.linked ?? true,
     now: () => STORY_NOW,
@@ -245,6 +254,27 @@ export function pinnedItem(name: string, typeLine: string, over: Partial<PinnedI
         ],
       },
     },
+    ...over,
+  }
+}
+
+export function liveFind(name: string, baseType: string, over: Partial<LiveFind> = {}, minsAgo = 0): LiveFind {
+  return {
+    id: id('l'),
+    game: 'poe1',
+    url: 'https://www.pathofexile.com/trade/search/Standard/Ab1cD',
+    tabId: 1,
+    foundAt: ago(minsAgo),
+    name,
+    baseType,
+    rarity: 'Rare',
+    art: null,
+    corrupted: false,
+    matched: [
+      { text: '+92 to maximum Life', kind: 'explicit' },
+      { text: '+41% to Fire Resistance', kind: 'explicit' },
+    ],
+    price: { amount: 12, currency: 'chaos' },
     ...over,
   }
 }

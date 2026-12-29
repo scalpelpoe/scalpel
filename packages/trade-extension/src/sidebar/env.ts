@@ -6,6 +6,7 @@ import type { HistoryState } from '../history/store'
 import type { FromScalpelState } from './contract'
 import type { SettingsState } from '../settings/store'
 import type { TradeLocation } from '../site/location'
+import type { LiveFindsState } from '../live-finds/store'
 import type { PinsState } from '../pins/store'
 import type { OpenTarget } from '../site/open'
 import type { SearchIconLookup } from '../site/search-icons-client'
@@ -17,6 +18,8 @@ export interface SidebarEnv {
   bookmarks: PersistedStore<BookmarksState>
   history: PersistedStore<HistoryState>
   pins: PersistedStore<PinsState>
+  /** Read only here: `dropFinds` changes it, in the background. */
+  liveFinds: PersistedStore<LiveFindsState>
   settings: PersistedStore<SettingsState>
   layout: StoreApi<LayoutState>
   health: StoreApi<FeatureHealthState>
@@ -33,6 +36,10 @@ export interface SidebarEnv {
   hrefFor(t: OpenTarget, opts?: { live?: boolean }): string
   /** Art for the item a saved search is about (null: none fits), at once when it is known. */
   searchIcon: SearchIconLookup
+  /** Takes one live find off the list, or all of them (null). */
+  dropFinds(id: string | null): void
+  /** Goes to a live find in the tab that found it. */
+  showFind(id: string): void
   copyText(text: string): Promise<void>
   /** Whether this browser is connected to the Scalpel app. Never starts a connection. */
   isLinked(): Promise<boolean>

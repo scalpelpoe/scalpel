@@ -14,6 +14,8 @@ export type TapMessage =
       response: { id: string; total: number; result: string[] }
     }
   | { source: typeof TAP_SOURCE; kind: 'fetch'; url: string; response: { result: RawListing[] } }
+  /** The site asked for listings too often (429) and has to wait this many seconds. */
+  | { source: typeof TAP_SOURCE; kind: 'limited'; wait: number }
   | { source: typeof TAP_SOURCE; kind: 'route'; url: string }
   /** A live-search socket is open. `results` and `request` are its search's, when the tap saw that search. */
   | { source: typeof TAP_SOURCE; kind: 'live'; url: string; results: string[]; request: unknown }

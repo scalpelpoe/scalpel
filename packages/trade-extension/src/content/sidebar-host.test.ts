@@ -82,7 +82,7 @@ describe('startSidebar', () => {
     ctl = s.ctl
     await flush()
     expect(load).not.toHaveBeenCalled()
-    expect(root().querySelectorAll('.st-rail-btn')).toHaveLength(4)
+    expect(root().querySelectorAll('.st-rail-btn')).toHaveLength(5)
     expect(navButton('bookmarks').getAttribute('aria-expanded')).toBe('false')
     expect(panel().hidden).toBe(true)
     expect(document.body.style.marginRight).toBe(`${RAIL_WIDTH}px`)

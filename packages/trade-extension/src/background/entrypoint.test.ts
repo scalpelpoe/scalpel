@@ -23,6 +23,7 @@ type Listener = (m: unknown, sender: unknown, reply: (r: unknown) => void) => bo
 let stored: Map<string, unknown>
 let listener: Listener
 const fetched = vi.fn()
+let browserStarts = () => {}
 
 const askForMods = () =>
   new Promise<unknown>((resolve) => {
@@ -62,6 +63,11 @@ beforeEach(() => {
         },
       },
       onConnect: event,
+      onStartup: {
+        addListener: (l: () => void) => {
+          browserStarts = l
+        },
+      },
     },
     scripting: {},
     permissions: { onAdded: event, onRemoved: event },
@@ -88,4 +94,21 @@ it('a release build waits after a failed download', async () => {
   background.main()
   expect(await askForMods()).toEqual({ status: 'unavailable' })
   expect(fetched).not.toHaveBeenCalled()
+})
+
+it('a browser start empties the live finds of the last session', async () => {
+  const find = {
+    id: 'a',
+    game: 'poe1',
+    url: 'https://www.pathofexile.com/trade/search/Standard/abc',
+    tabId: 1,
+    foundAt: '',
+  }
+  const item = { name: '', baseType: 'Ruby Ring', rarity: '', art: null, corrupted: false, matched: [], price: null }
+  stored.set('liveFinds', [{ ...find, ...item }])
+  background.main()
+  await new Promise((r) => setTimeout(r, 0))
+  expect(stored.get('liveFinds')).toHaveLength(1)
+  browserStarts()
+  await vi.waitFor(() => expect(stored.get('liveFinds')).toEqual([]))
 })

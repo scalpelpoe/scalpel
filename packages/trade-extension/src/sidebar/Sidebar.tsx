@@ -8,6 +8,7 @@ import type { SidebarPage } from './layout-state'
 import { BookmarksPage, type BookmarksPageProps } from './pages/BookmarksPage'
 import { AboutPage } from './pages/AboutPage'
 import { HistoryPage } from './pages/HistoryPage'
+import { LivePage } from './pages/LivePage'
 import { PinnedPage } from './pages/PinnedPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { Banner } from './ui/Banner'
@@ -18,6 +19,7 @@ import { PageErrorBoundary } from './ui/PageErrorBoundary'
 const PAGE_TITLES: Record<SidebarPage, MessageKey> = {
   bookmarks: 'nav_bookmarks',
   history: 'nav_history',
+  live: 'nav_live',
   pinned: 'nav_pinned',
   settings: 'nav_settings',
   about: 'nav_about',
@@ -43,13 +45,15 @@ export const featureName = (key: string): string => (key in FEATURE_NAMES ? t(FE
 
 function PageBody({ page, bookmarks }: { page: SidebarPage; bookmarks?: BookmarksPageProps }): JSX.Element {
   const env = useEnv()
-  // History and pins are disposable; bookmarks and settings are the user's and never reset from here.
+  // History, pins and live finds are disposable; bookmarks and settings are the user's and never reset from here.
   const reset =
     page === 'history'
       ? () => env.history.getState().clear()
       : page === 'pinned'
         ? () => env.pins.getState().clear()
-        : undefined
+        : page === 'live'
+          ? () => env.dropFinds(null)
+          : undefined
   return (
     <PageErrorBoundary key={page} onReset={reset}>
       <PageContent page={page} bookmarks={bookmarks} />
@@ -63,6 +67,8 @@ function PageContent({ page, bookmarks }: { page: SidebarPage; bookmarks?: Bookm
       return <BookmarksPage {...bookmarks} />
     case 'history':
       return <HistoryPage />
+    case 'live':
+      return <LivePage />
     case 'pinned':
       return <PinnedPage />
     case 'settings':

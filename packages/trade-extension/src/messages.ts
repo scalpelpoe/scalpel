@@ -15,6 +15,7 @@ export const messages = {
   sidebar_load_failed: "Couldn't load the sidebar ({error}). Click to try again.",
   nav_bookmarks: 'Bookmarks',
   nav_history: 'History',
+  nav_live: 'Live',
   nav_pinned: 'Pinned',
   nav_settings: 'Settings',
   nav_about: 'About',
@@ -148,8 +149,16 @@ export const messages = {
   pinned_open_search: 'Open search',
   pinned_count: '{count}/{cap}',
   pinned_cap_warning: 'You can keep {cap} pins. After that, each new pin removes the oldest one.',
-  pinned_corrupted: 'Corrupted',
-  pinned_no_price: 'No price',
+
+  live_empty_title: 'No Live Search hits yet',
+  live_empty_body: 'Start a Live Search in any tab and your results will show up here.',
+  live_heading: 'New listings',
+  live_clear: 'Clear all',
+  live_remove: 'Remove',
+  live_go: 'Go to listing',
+
+  listing_corrupted: 'Corrupted',
+  listing_no_price: 'No price',
 
   from_scalpel_title: 'From Scalpel',
   from_scalpel_dismiss: 'Dismiss',

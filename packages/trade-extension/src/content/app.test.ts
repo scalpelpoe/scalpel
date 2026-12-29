@@ -55,6 +55,11 @@ const requestItemMods = vi.fn(
 const requestCopyText = vi.fn(async (): Promise<unknown> => 'Item Class: Bows')
 const learnItemMods = vi.fn(async (): Promise<unknown> => ({ learned: 0, mods: 0, hidden: [] }))
 
+const shareFinds = vi.fn()
+/** What the background would call. */
+let showInPage = (_id: string) => {}
+const offShowListing = vi.fn()
+
 let app: ContentApp | null = null
 function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(), over: Partial<ContentAppDeps> = {}) {
   app = startContentApp({
@@ -68,6 +73,11 @@ function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(
     learnItemMods,
     requestCopyText,
     connectLink,
+    shareFinds,
+    onShowListing: (cb) => {
+      showInPage = cb
+      return offShowListing
+    },
     getUrl: asPoe2,
     enhancers: () => [],
     ...over,
@@ -315,6 +325,51 @@ describe('content app lifecycle (R31)', () => {
       fetched('d')
       await flush()
       expect(posted()).toEqual([])
+    })
+
+    it('hands every new listing to the shared list, muted or not', async () => {
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc/live')
+      linkPort.postMessage.mockClear()
+      shareFinds.mockClear()
+      const storage = createMemoryStorage()
+      await storage.kv.set('settings', { rev: 1, writer: 'x', data: { ...defaultSettings(), liveMuted: ['abc'] } })
+      start(fakeBundle().load, storage)
+      await flush()
+      search('a')
+      socketOpens()
+      fetched('a', 'c')
+      await flush()
+      expect(posted()).toEqual([])
+      expect(shareFinds).toHaveBeenCalledOnce()
+      expect(shareFinds.mock.calls[0][0]).toMatchObject({
+        type: 'liveFound',
+        game: 'poe2',
+        slug: 'abc',
+        url: 'https://pathofexile2.com/trade/search/poe2/Standard/abc/live',
+        listings: [{ id: 'c' }],
+      })
+    })
+
+    it('goes to a listing on the page', async () => {
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc/live')
+      offShowListing.mockClear()
+      start(fakeBundle().load)
+      const { root, set } = buildResults(['a', 'b'])
+      document.body.appendChild(root)
+      const rows = [...set.children] as HTMLElement[]
+      await flush()
+      const scrolled: Element[] = []
+      const flashed: Element[] = []
+      for (const row of rows) {
+        row.scrollIntoView = () => void scrolled.push(row)
+        row.animate = () => (flashed.push(row), {}) as Animation
+      }
+      showInPage(rows[1].getAttribute('data-id') ?? '')
+      showInPage('gone')
+      expect(scrolled).toEqual([rows[1]])
+      expect(flashed).toEqual([rows[1]])
+      app?.stop()
+      expect(offShowListing).toHaveBeenCalled()
     })
 
     it('turning live off and on again waits for the new socket', async () => {
@@ -929,6 +984,8 @@ describe('content app lifecycle (R31)', () => {
       learnItemMods,
       requestCopyText,
       connectLink: () => linkPort,
+      shareFinds,
+      onShowListing: () => () => {},
       getUrl: () => 'https://www.pathofexile.com/trade/search/Standard/abc',
       enhancers: () => [spy],
     })

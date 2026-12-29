@@ -120,6 +120,17 @@ describe('connectTap', () => {
     expect(onRoute).toHaveBeenCalledTimes(1)
   })
 
+  it('reports each answer to a request for listings', () => {
+    const { win, send } = fakeWin()
+    const onAnswer = vi.fn()
+    connectTap(win, new ListingStore(), undefined, undefined, undefined, onAnswer)
+    const source = 'scalpel-trade-tap'
+    send({ source: win, data: { source, kind: 'fetch', url: '/x', response: { result: [] } } })
+    send({ source: win, data: { source, kind: 'limited', wait: 10 } })
+    send({ source: win, data: { source, kind: 'limited', wait: 'x' } })
+    expect(onAnswer.mock.calls).toEqual([[null], [10]])
+  })
+
   it('keeps only string ids of a live message, at most 1000', () => {
     const { win, send } = fakeWin()
     const onLive = vi.fn()

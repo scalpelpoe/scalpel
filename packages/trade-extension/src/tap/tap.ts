@@ -3,6 +3,8 @@ import { type FetchTapMessage, MAX_SEARCH_IDS, parseLivePath, TAP_SOURCE, type T
 
 const TRADE_RE = /\/api\/trade2?\/(search|fetch)\//
 const LIVE_RE = /^\/api\/trade2?\/live\//
+/** The shortest wait the site gives for listings, for a 429 that doesn't say. */
+const UNKNOWN_WAIT_S = 10
 
 /** Classify a request URL; null when it is not a trade API call on the page origin. */
 function classify(win: Window, rawUrl: string): { kind: 'search' | 'fetch'; url: string } | null {
@@ -109,6 +111,11 @@ export function installTap(win: Window, rawPost: (m: TapMessage | LookupAnswer) 
         p.then(
           (res) => {
             try {
+              if (hit.kind === 'fetch' && res.status === 429) {
+                const wait = Number(res.headers.get('retry-after'))
+                post({ source: TAP_SOURCE, kind: 'limited', wait: wait > 0 ? wait : UNKNOWN_WAIT_S })
+                return
+              }
               res
                 .clone()
                 .json()

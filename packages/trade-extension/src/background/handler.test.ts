@@ -53,6 +53,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
   const executeScript = vi.fn(async () => undefined)
   const checkLink = vi.fn(async () => true)
   const isLinked = vi.fn(async () => false)
+  const liveFinds = { add: vi.fn(async () => {}), drop: vi.fn(async () => {}), show: vi.fn(async () => {}) }
   const offline = createModPools({ ...base, blobs: null })
   const handle = createMessageHandler({
     runtimeId: RUNTIME,
@@ -66,6 +67,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
     modPools: offline,
     corrections: createCorrections({ kv, pools: offline, now: base.now }),
     icons: { loadIcons: async () => ({ Headhunter: 'https://web.poecdn.com/hh.png' }) },
+    liveFinds,
     ...over,
   })
   /** Sends one message; resolves with the reply, or 'no reply' when the handler declined. */
@@ -73,7 +75,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
     new Promise<unknown>((resolve) => {
       if (!handle(message, sender, resolve)) resolve('no reply')
     })
-  return { send, executeScript, fetchJson, checkLink, isLinked }
+  return { send, executeScript, fetchJson, checkLink, isLinked, liveFinds }
 }
 
 const tierRequest = (listingId: string, statId: string) => ({
@@ -320,5 +322,36 @@ describe('acceptLinkPort', () => {
     const p = port(TRADE_FRAME, 'other')
     acceptLinkPort(p, RUNTIME, vi.fn())
     expect(p.disconnect).not.toHaveBeenCalled()
+  })
+})
+
+describe('live finds', () => {
+  const messages = [
+    { type: 'liveFound', listings: [] },
+    { type: 'liveDrop', id: null },
+    { type: 'liveShow', id: 'a' },
+  ]
+
+  it('hands them over with the tab they come from, and answers nothing', async () => {
+    const { send, liveFinds } = setup()
+    for (const m of messages) expect(await send(m, TRADE_FRAME)).toBe('no reply')
+    expect(liveFinds.add).toHaveBeenCalledExactlyOnceWith(messages[0], 7)
+    expect(liveFinds.drop).toHaveBeenCalledExactlyOnceWith(null)
+    expect(liveFinds.show).toHaveBeenCalledExactlyOnceWith('a')
+  })
+
+  it('takes them only from our own script on a trade page', async () => {
+    const { send, liveFinds } = setup()
+    for (const m of messages) {
+      await send(m, { ...TRADE_FRAME, id: 'other' })
+      await send(m, { ...TRADE_FRAME, url: 'https://evil.example/trade' })
+    }
+    for (const fn of Object.values(liveFinds)) expect(fn).not.toHaveBeenCalled()
+  })
+
+  it('ignores a drop without an id, which must not clear the list', async () => {
+    const { send, liveFinds } = setup()
+    await send({ type: 'liveDrop' }, TRADE_FRAME)
+    expect(liveFinds.drop).not.toHaveBeenCalled()
   })
 })

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   folder,
   historyEntry,
+  liveFind,
   makeStoryEnv,
   pinnedItem,
   SidebarFrame,
@@ -204,6 +205,25 @@ export const FromScalpel: Story = {
       />
     )
   },
+}
+
+export const LiveEmpty: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'live' })} />,
+}
+
+export const LiveSeveral: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv({
+        page: 'live',
+        finds: [
+          liveFind('Doom Band', 'Diamond Ring'),
+          liveFind('', 'Astral Plate', { matched: [], price: null }, 3),
+          liveFind('Chimeric Spiral With A Very Long Name That Truncates', 'Vaal Regalia', { corrupted: true }, 75),
+        ],
+      })}
+    />
+  ),
 }
 
 export const PinnedEmpty: Story = {

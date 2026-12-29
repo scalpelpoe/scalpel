@@ -9,6 +9,7 @@ const SVG = 'http://www.w3.org/2000/svg'
 export const RAIL_NAV: ReadonlyArray<{ id: SidebarPage; label: MessageKey; icon: RailIconName }> = [
   { id: 'bookmarks', label: 'nav_bookmarks', icon: 'bookmark' },
   { id: 'history', label: 'nav_history', icon: 'history' },
+  { id: 'live', label: 'nav_live', icon: 'lightning' },
   { id: 'pinned', label: 'nav_pinned', icon: 'pin' },
   { id: 'settings', label: 'nav_settings', icon: 'settingTwo' },
 ]

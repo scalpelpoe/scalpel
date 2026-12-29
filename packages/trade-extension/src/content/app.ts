@@ -12,6 +12,7 @@ import { createHistoryStore } from '../history/store'
 import type { PagePort } from '../link/client'
 import { createLiveReporter } from '../link/live'
 import { isTradePath, startPageLink } from '../link/page'
+import type { LiveFoundMessage } from '../live-finds/types'
 import { ListingStore } from '../listings/store'
 import type { Listing } from '../listings/types'
 import { createPinsStore, type PinsState } from '../pins/store'
@@ -36,10 +37,12 @@ import { createItemModsChip } from './item-mods-chip'
 import { startItemModsLearn } from './item-mods-learn'
 import { takeOverItemMods } from './item-mods-takeover'
 import { type MountController, startMount } from './mount'
+import { startLoadPace } from './load-pace'
 import { startNumberFields } from './number-fields'
 import { createSearchLogger } from './search-log'
 import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
+import { showListing } from './show-listing'
 import { removeDeadSidebar, type SidebarController, startSidebar } from './sidebar-host'
 import { startStatPrefix } from './stat-prefix'
 import { startTabTitle } from './tab-title'
@@ -62,6 +65,10 @@ export interface ContentAppDeps {
   requestCopyText(m: CopyTextRequest): Promise<unknown>
   /** Opens the port that tells the background a trade page is here (the link to the Scalpel app). Not on Firefox. */
   connectLink?: () => PagePort
+  /** Hands the background what this page's live search found, for the sidebar's list in every tab. */
+  shareFinds(m: LiveFoundMessage): void
+  /** The background asks to go to a listing on this page. Returns how to stop listening. */
+  onShowListing(cb: (id: string) => void): () => void
   /** The page URL (default: the window's). */
   getUrl?: () => string
   /** The row enhancers (default: all of them). */
@@ -163,6 +170,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       ready: settingsReady,
       isMuted: (slug) => settingsStore.getState().settings.liveMuted.includes(slug),
       send: (m) => link?.sendLive(m),
+      found: (m) => deps.shareFinds({ ...m, type: 'liveFound', url: getUrl() }),
     })
     live = reporter
     routeListeners.add(reporter.onRoute)
@@ -212,6 +220,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   }
   routeListeners.add(syncTheme)
   const offTheme = settingsStore.subscribe(syncTheme)
+  const loadPace = startLoadPace(win.document)
   const offTap = connectTap(
     win,
     store,
@@ -224,7 +233,13 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     },
     () => mount?.routeChanged(),
     live?.onLiveSocket,
+    loadPace.answered,
   )
+
+  const offShowListing = deps.onShowListing((id) => {
+    const loc = parseTradeLocation(getUrl())
+    if (loc) showListing(win.document, table.games[loc.game], id)
+  })
 
   const copy = {
     getItem: (id: string) => store.item(id),
@@ -356,6 +371,8 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       link?.stop()
       link = null
       offTap()
+      loadPace.stop()
+      offShowListing()
       offSettings()
       offTheme()
       stopItemMods()

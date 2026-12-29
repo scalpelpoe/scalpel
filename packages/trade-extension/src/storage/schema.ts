@@ -1,5 +1,6 @@
 import type { BookmarkFolder, BookmarkTrade } from '../bookmarks/types'
 import type { HistoryEntry } from '../history/store'
+import type { LiveFind } from '../live-finds/types'
 import type { PinnedItem } from '../pins/store'
 
 export const STORAGE_SCHEMA_VERSION = 1
@@ -16,6 +17,7 @@ export const KEYS = {
   history: 'history',
   pins: 'pins',
   settings: 'settings',
+  liveFinds: 'liveFinds',
 } as const
 
 export const backupKey = (key: string) => `${key}.backup`
@@ -92,6 +94,21 @@ const isPin = (v: unknown): v is PinnedItem =>
   Array.isArray(v.listing.item.mods) &&
   v.listing.item.mods.every(isPinMod)
 
+const isLiveFind = (v: unknown): v is LiveFind =>
+  isObj(v) &&
+  isStr(v.id) &&
+  isGame(v.game) &&
+  isStr(v.url) &&
+  isNum(v.tabId) &&
+  isStr(v.foundAt) &&
+  isStr(v.name) &&
+  isStr(v.baseType) &&
+  isStr(v.rarity) &&
+  isStrOrNull(v.art) &&
+  isPrice(v.price) &&
+  Array.isArray(v.matched) &&
+  v.matched.every(isPinMod)
+
 function filterArray<T>(raw: unknown, ok: (v: unknown) => v is T): Normalized<T[]> {
   if (raw === undefined) return { value: [], dirty: false }
   if (!Array.isArray(raw)) return { value: [], dirty: true }
@@ -112,6 +129,11 @@ export function normalizeBookmarks(raw: unknown): Normalized<BookmarksData> {
 
 export const normalizeHistory = (raw: unknown) => filterArray(raw, isHistory)
 export const normalizePins = (raw: unknown) => filterArray(raw, isPin)
+/** Never dirty: the list lasts one browser session, so nothing of it is worth a backup. */
+export const normalizeLiveFinds = (raw: unknown): Normalized<LiveFind[]> => ({
+  value: filterArray(raw, isLiveFind).value,
+  dirty: false,
+})
 
 /** Anything other than an absent value or an integer in 1..current is unknown, so treated as newer: stores go read-only and never write. */
 export const isFutureVersion = (stored: unknown) =>

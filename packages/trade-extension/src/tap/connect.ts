@@ -32,6 +32,8 @@ export function connectTap(
   onSearch?: (msg: Extract<TapMessage, { kind: 'search' }>) => void,
   onRoute?: (url: string) => void,
   onLive?: (url: string, resultIds: string[], request: object | null) => void,
+  /** The site got listings, or a 429 with the seconds to wait. */
+  onAnswer?: (wait: number | null) => void,
 ): () => void {
   const onMessage = (event: MessageEvent) => {
     if (event.source !== win) return
@@ -42,6 +44,7 @@ export function connectTap(
       response?: { result?: unknown; id?: unknown }
       results?: unknown
       request?: unknown
+      wait?: unknown
     } | null
     if (typeof data !== 'object' || data === null || data.source !== TAP_SOURCE) return
     if (data.kind === 'search') {
@@ -75,9 +78,14 @@ export function connectTap(
       }
       return
     }
+    if (data.kind === 'limited') {
+      if (typeof data.wait === 'number' && data.wait > 0) onAnswer?.(data.wait)
+      return
+    }
     if (data.kind !== 'fetch') return
     const result = data.response?.result
     if (!Array.isArray(result)) return
+    onAnswer?.(null)
     const listings = []
     const items = new Map<string, object>()
     for (const r of result) {
