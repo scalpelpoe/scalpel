@@ -7,8 +7,8 @@ import { adoptMacOverlay, focusMacGame, trackContentBounds } from './macos/nativ
 import { electronGameWindowSource } from './common/electron-window-source'
 import { warpWindowsCursorTo } from './ms-windows/cursor'
 import { activeWindowHandoff } from './linux/common/x11-xwayland/active-window'
-import { overlayKeyboard } from './linux/common/x11-xwayland/overlay-keyboard'
 import { x11Pointer } from './linux/common/x11-xwayland/pointer'
+import { overlayKeyboard } from './linux/common/x11-xwayland/overlay-keyboard'
 import { linkX11Transient } from './linux/common/x11-xwayland/transient'
 
 /** Physical pixels per Electron DIP on the display that holds the game. */
@@ -60,7 +60,14 @@ const WLROOTS_WATCH_MS = 150
  *  there, and an X keyboard grab brings it the keys while it wants them. */
 function x11FocusHandoff(): Pick<
   WindowTracker,
-  'attach' | 'setTargetTitles' | 'activateOverlay' | 'focusTarget' | 'overlayActive' | 'captureKeyboard'
+  | 'attach'
+  | 'setTargetTitles'
+  | 'activateOverlay'
+  | 'focusTarget'
+  | 'overlayActive'
+  | 'takePointer'
+  | 'releasePointer'
+  | 'captureKeyboard'
 > {
   const handoff = activeWindowHandoff()
   const keyboard = overlayKeyboard()
@@ -68,6 +75,8 @@ function x11FocusHandoff(): Pick<
   let overlay = 0
   let gameTitles: string[] = []
   let wlrootsHandoff = false
+  /** The handoff is for a `pointerOnly` overlay and not the main one. */
+  let pointerTaken = false
   let keyboardWanted = false
   let watchTimer: ReturnType<typeof setInterval> | null = null
   let detachHooked = false
@@ -80,7 +89,7 @@ function x11FocusHandoff(): Pick<
 
   const syncKeyboard = () => {
     try {
-      if (wlrootsHandoff && keyboardWanted) keyboard.capture(overlay)
+      if (wlrootsHandoff && !pointerTaken && keyboardWanted) keyboard.capture(overlay)
       else keyboard.release()
     } catch {
       // Without the X11 binding the keys stay with the game.
@@ -96,7 +105,7 @@ function x11FocusHandoff(): Pick<
   }
 
   const endWlrootsHandoff = () => {
-    const ending = wlrootsHandoff
+    const ending = wlrootsHandoff && !pointerTaken
     wlrootsHandoff = false
     stopWatch()
     syncKeyboard()
@@ -125,6 +134,16 @@ function x11FocusHandoff(): Pick<
     if (watchTimer) return
     watchTimer = setInterval(pollWlrootsHandoff, WLROOTS_WATCH_MS)
     watchTimer.unref?.()
+  }
+
+  const releasePointer = () => {
+    if (!wlrootsHandoff || !pointerTaken) return
+    endWlrootsHandoff()
+    try {
+      handoff.toGame()
+    } catch {
+      // Nothing was published if the X11 binding is unavailable.
+    }
   }
 
   return {
@@ -166,6 +185,9 @@ function x11FocusHandoff(): Pick<
         // Keep the standard native focus path when the X11 binding is unavailable.
       }
       if (wlroots) {
+        // The handoff starts from the game, so end one a pad holds first.
+        releasePointer()
+        pointerTaken = false
         if (overlayWin && !overlayWin.isDestroyed()) overlayWin.setIgnoreMouseEvents(false)
         try {
           if (overlay && handoff.toOverlay(overlay, gameTitles)) startWlrootsHandoff()
@@ -181,6 +203,19 @@ function x11FocusHandoff(): Pick<
         // Keep the native focus request if the X11 binding is unavailable.
       }
     },
+    takePointer: (win) => {
+      if (wlrootsHandoff) return
+      try {
+        if (!handoff.isWlroots()) return
+        if (!handoff.toOverlay(win.getNativeWindowHandle().readUInt32LE(0), gameTitles)) return
+        wlrootsHandoff = true
+        pointerTaken = true
+        startWatch()
+      } catch {
+        // The game keeps the pointer if the X11 binding is unavailable.
+      }
+    },
+    releasePointer,
     focusTarget: () => {
       const wasWlroots = wlrootsHandoff
       if (wasWlroots) endWlrootsHandoff()
@@ -243,10 +278,10 @@ export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend 
       inputAllowed: () => true,
       overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS }),
       adoptOverlay: () => {},
-      beforeOverlayShow: (win, gameTitle) => {
+      beforeOverlayShow: (win, gameTitle, pointerOnly) => {
         if (id !== 'x11') return
         try {
-          linkX11Transient(win.getNativeWindowHandle(), gameTitle)
+          linkX11Transient(win.getNativeWindowHandle(), gameTitle, pointerOnly)
         } catch {
           // Keep the overlay usable if the native X11 backend is unavailable.
         }

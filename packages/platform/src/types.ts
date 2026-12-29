@@ -218,6 +218,12 @@ export interface WindowTracker {
   focusTarget(): void
   /** Gives the attached main overlay window input focus. */
   activateOverlay(): void
+  /** Lets a `pointerOnly` overlay under the cursor receive clicks that a
+   *  fullscreen Wine game would otherwise grab, until `releasePointer()` or
+   *  `focusTarget()`. Needed on wlroots only, and a no-op elsewhere. */
+  takePointer(win: BrowserWindow): void
+  /** Undoes `takePointer()`, unless the main overlay has been activated since. */
+  releasePointer(): void
   /** Tells the backend whether the main overlay's page wants typed keys. Only a
    *  backend that cannot give the overlay input focus acts on it (wlroots). */
   captureKeyboard(wanted: boolean): void
@@ -229,8 +235,9 @@ export interface WindowTracker {
   overlayWindowOptions(): BrowserWindowConstructorOptions
   /** Prepares a newly constructed overlay window for the backend. */
   adoptOverlay(win: BrowserWindow): void
-  /** Called right before an overlay window is shown over the game. */
-  beforeOverlayShow(win: BrowserWindow, gameTitle: string): void
+  /** Called right before an overlay window is shown over the game. A
+   *  `pointerOnly` overlay takes clicks but never needs the keyboard. */
+  beforeOverlayShow(win: BrowserWindow, gameTitle: string, pointerOnly?: boolean): void
 }
 
 export interface Platform {

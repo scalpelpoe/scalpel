@@ -12,7 +12,9 @@ vi.mock('electron', () => ({
   app: { on: vi.fn() },
   screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }) },
 }))
-vi.mock('@scalpel/platform', () => ({ platform: () => ({ windowTracker: mock.tracker, input: { on: vi.fn() } }) }))
+vi.mock('@scalpel/platform', () => ({
+  platform: () => ({ traits: { compositorFocus: false }, windowTracker: mock.tracker, input: { on: vi.fn() } }),
+}))
 vi.mock('../desktop', () => ({ desktop: { getGameBounds: () => null, focusOverlay: mock.focusOverlay } }))
 vi.mock('../diagnostics', () => ({ guardNativeListener: (_name: string, fn: unknown) => fn }))
 vi.mock('./geometry', () => ({ gameDipBounds: () => null }))
@@ -51,7 +53,9 @@ class FakeWindow extends EventEmitter {
   }
 }
 
+import { hideAllOnPoeBlur } from './focus'
 import { registerSecondaryOverlay } from './index'
+import { overlays } from './state'
 
 let nextId = 0
 function openOverlay(focusOnOpen?: boolean) {
@@ -120,4 +124,23 @@ describe('focusOnOpen', () => {
     overlay.toggle()
     expect(mock.focusOverlay).not.toHaveBeenCalled()
   })
+})
+
+it('ignores the blur caused by hiding the overlays, so they come back with the game', async () => {
+  vi.clearAllMocks()
+  const { win } = openOverlay()
+  win.finishLoad()
+  mock.tracker.targetHasFocus = false
+  const blur = async () => {
+    win.emit('blur')
+    await new Promise(setImmediate)
+  }
+
+  await blur()
+  expect(hideAllOnPoeBlur).toHaveBeenCalledOnce()
+
+  win.hide()
+  Array.from(overlays.values()).at(-1)!.wasVisibleBeforeFocusLoss = true
+  await blur()
+  expect(hideAllOnPoeBlur).toHaveBeenCalledOnce()
 })

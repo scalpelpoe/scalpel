@@ -25,7 +25,7 @@ function rootWindows({ root, read }: XcbSession, property: number): number[] | n
 /** wlroots rejects cross-PID `xcb_set_input_focus` and bounces focus back to
  *  the game, so the backend skips native input focus there and relies on the
  *  `_NET_ACTIVE_WINDOW` handoff alone to break Wine's fullscreen pointer grab. */
-function isWlrootsSession(session: XcbSession): boolean {
+export function isWlrootsSession(session: XcbSession): boolean {
   const [wm = 0] = rootWindows(session, session.atom('_NET_SUPPORTING_WM_CHECK')) ?? []
   if (wm === 0) return false
   const name = session.read(wm, session.atom('_NET_WM_NAME'), session.atom('UTF8_STRING'))
