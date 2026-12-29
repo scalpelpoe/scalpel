@@ -1,0 +1,25 @@
+name: Label Linux issues
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add linux label on keyword match
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+          PATTERN: 'linux|appimage|wayland|xwayland|x11|kde|hyprland|wlroots|bazzite|cachyos|steam ?deck|steamos'
+        run: |
+          if grep -qiwE "$PATTERN" <<< "$TITLE"$'\n'"$BODY"; then
+            gh issue edit "$NUMBER" --add-label linux
+          fi
