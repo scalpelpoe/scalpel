@@ -13,6 +13,7 @@ export interface Settings {
     pinnable: boolean
     tierBadges: boolean
     itemLinks: boolean
+    magebloodLegacies: boolean
     oneLine: boolean
   }
   /** Puts a `~` (the site's fuzzy search) in front of what you type in the stat filter box. */
@@ -46,6 +47,7 @@ export const defaultSettings = (): Settings => ({
     pinnable: true,
     tierBadges: true,
     itemLinks: true,
+    magebloodLegacies: true,
     oneLine: false,
   },
   fuzzyStats: false,

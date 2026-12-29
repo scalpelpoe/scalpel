@@ -35,6 +35,7 @@ const FEATURE_NAMES: Record<string, MessageKey> = {
   pinnable: 'feature_pinnable',
   regroupSimilars: 'feature_regroup_similars',
   tierBadges: 'feature_tier_badges',
+  magebloodLegacies: 'feature_mageblood_legacies',
   oneLine: 'feature_one_line',
   itemLinks: 'feature_item_links',
   copyItem: 'feature_copy_item',

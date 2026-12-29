@@ -50,6 +50,13 @@
   box-shadow: 0 0 0 1px #3d342d;
 }
 
+/* What a mod does, beside its name (Mageblood legacies). */
+.st-mod-note {
+  color: var(--text);
+  opacity: 0.68;
+  font-size: 11px;
+}
+
 /* TradeListings' row action button: pin, similar-listing toggle. */
 .st-btn {
   all: unset;
