@@ -596,10 +596,14 @@ function wireWindowEvents(state: OverlayState, win: BrowserWindow): void {
   win.on('blur', () => {
     setImmediate(() => {
       if (!state.win || state.win.isDestroyed()) return
+      // hideAllOnPoeBlur unmapped this window and caused the blur. Running it
+      // again would forget that the overlays were visible.
+      const { traits, windowTracker } = platform()
+      if (!traits.compositorFocus && state.wasVisibleBeforeFocusLoss && !state.win.isVisible()) return
       // PoE keeps the overlay alive; focus moving to another Scalpel window
       // (main overlay or sibling secondary) does too. Only hide when focus
       // genuinely left the app.
-      if (platform().windowTracker.targetHasFocus || isAnyScalpelWindowFocused()) return
+      if (windowTracker.targetHasFocus || isAnyScalpelWindowFocused()) return
       // Hide every visible secondary overlay, not just this one. Sibling
       // overlays (the pinned-zone overlay, in particular) never receive
       // their own blur event because they were never focused - the user
