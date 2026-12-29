@@ -742,6 +742,7 @@ export const api = {
   fetchMoreListings: (
     queryId: string,
     ids: string[],
+    mapSearch?: boolean,
   ): Promise<{
     listings: Array<{
       id: string
@@ -763,7 +764,7 @@ export const api = {
       }
     }>
     remainingIds: string[]
-  }> => ipcRenderer.invoke('fetch-more-listings', queryId, ids),
+  }> => ipcRenderer.invoke('fetch-more-listings', queryId, ids, mapSearch),
   visitHideout: (queryId: string, listingId: string, league: string): Promise<TradeActionResult> =>
     ipcRenderer.invoke('visit-hideout', queryId, listingId, league),
   whisperSeller: (queryId: string, listingId: string, league: string): Promise<TradeActionResult> =>

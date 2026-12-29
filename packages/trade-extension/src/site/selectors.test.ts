@@ -33,11 +33,18 @@ const KEYS: Array<keyof SiteSelectors> = [
   'itemHeader',
   'priceBlock',
   'uniqueItem',
+  'skillLine',
   'unknownSearch',
 ]
 
 /** Keys that only match a non-results page state; checked against their own fixture below. */
-const STATE_KEYS = new Set<keyof SiteSelectors>(['rowIdAttr', 'unknownSearch', 'modStatAttr', 'uniqueItem'])
+const STATE_KEYS = new Set<keyof SiteSelectors>([
+  'rowIdAttr',
+  'unknownSearch',
+  'modStatAttr',
+  'uniqueItem',
+  'skillLine',
+])
 
 const fixture = (dir: string, file = 'results.html') =>
   new DOMParser().parseFromString(

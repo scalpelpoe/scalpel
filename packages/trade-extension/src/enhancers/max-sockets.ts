@@ -3,6 +3,7 @@ import type { Enhancer } from '../content/enhancers'
 import type { Listing } from '../listings/types'
 import { t } from '../messages'
 import { addChips, createBadge, removeChips } from './row-ui'
+import { addSkillSockets, removeSkillSockets } from './skill-sockets'
 
 const ATTR = 'data-st-max-sockets'
 
@@ -67,6 +68,7 @@ export const maxSockets: Enhancer = {
   name: 'maxSockets',
   apply(row, listing, ctx) {
     removeChips(row, ATTR)
+    addSkillSockets(row, listing, ctx)
     const { category, ilvl, socketCount: have, corrupted } = listing.item
     let max: number | null
     let title: string
@@ -93,5 +95,6 @@ export const maxSockets: Enhancer = {
   },
   cleanup(row) {
     removeChips(row, ATTR)
+    removeSkillSockets(row)
   },
 }

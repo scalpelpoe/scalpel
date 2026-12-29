@@ -45,7 +45,8 @@ export interface Listing {
     /** Trade stat ids by mod domain and displayed line, independent of tier and sort order. */
     modStatIds?: Record<string, Record<string, string>>
     modTiers?: Record<string, { tier: string; name: string; ranges: string }>
-    grantedSkills?: Array<{ text: string; icon?: string }>
+    /** `sockets` is how many support gems the skill can hold. */
+    grantedSkills?: Array<{ text: string; icon?: string; sockets?: number }>
     /** Mercenary Warrant kit: each skill with the supports linked to it, in the
      *  order the item prints them. */
     mercenarySkills?: Array<{ name: string; icon?: string; supports: Array<{ name: string; tier?: number }> }>

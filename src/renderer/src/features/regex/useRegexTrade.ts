@@ -84,7 +84,7 @@ export function useRegexTrade(): RegexTrade {
     const fetchQueryId = queryId
     setLoadingMore(true)
     try {
-      const result = await window.api.fetchMoreListings(fetchQueryId, remainingIds)
+      const result = await window.api.fetchMoreListings(fetchQueryId, remainingIds, true)
       // Stale-response guard: drop if the user has re-run the search while this
       // fetch was in flight. Mirrors the same guard in PriceCheck.loadMore.
       if (queryIdRef.current !== fetchQueryId) return

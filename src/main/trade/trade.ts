@@ -12,6 +12,7 @@ import { vaalGemType } from '@shared/data/trade/vaal-gems'
 import { getTradeUrls } from '@shared/endpoints'
 import type { TradeActionResult } from '@shared/types'
 import { stripTradeTokens } from '@shared/game-text'
+import { grantedSkillSockets } from '@shared/granted-skill-sockets'
 import type { SocketedRune } from '@shared/socketed-rune'
 import { hasGeneratedName, isClusterJewel, isSkillGem, splitRuneTier } from '@shared/poe-item'
 import { recordMainBreadcrumb } from '../diagnostics'
@@ -236,6 +237,8 @@ interface TradeListing {
     areaLevel?: number
     heistJob?: { skill: string; level: number }
     chartZone?: string
+    /** `sockets` is how many support gems the skill can hold. */
+    grantedSkills?: Array<{ text: string; icon?: string; sockets?: number }>
     /** Mercenary Warrant kit, in the order the item prints it. */
     mercenarySkills?: Array<{ name: string; icon?: string; supports: Array<{ name: string; tier?: number }> }>
     /** The item's in-game Ctrl+C text, for the listing's Copy to Clipboard (#697). */
@@ -1700,6 +1703,9 @@ export interface FetchEntry {
       icon?: string
       socketedIcon?: string
       socket?: number
+      frameTypeId?: string
+      /** On a skill gem: one entry per support socket. */
+      gemSockets?: string[]
       explicitMods?: FetchItemMod[]
       bondedMods?: FetchItemMod[]
     }>
@@ -1832,6 +1838,7 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
           const crafted = merge(r.item.craftedMods, 'crafted')
           const foulborn = merge(r.item.mutatedMods, 'mutated')
           const desecrated = merge(r.item.desecratedMods, 'desecrated')
+          const skillSockets = grantedSkillSockets(r.item)
           return {
             // Magic items (frameType 1) carry an empty `name`; their affixed
             // display name lives in `typeLine` (e.g. "Glaciated Prismatic Ring"),
@@ -2015,7 +2022,11 @@ export function parseFetchedListings(fetchedEntries: FetchEntry[]): TradeListing
             edps: r.item.extended?.edps,
             dps: r.item.extended?.dps,
             grantedSkills: r.item.grantedSkills
-              ?.map((g) => ({ text: stripTradeTokens(g.values?.[0]?.[0] ?? ''), icon: g.icon }))
+              ?.map((g, i) => ({
+                text: stripTradeTokens(g.values?.[0]?.[0] ?? ''),
+                icon: g.icon,
+                sockets: skillSockets[i] || undefined,
+              }))
               .filter((g) => g.text),
             // A Mercenary Warrant's kit -- the thing that sets its price. Kept as
             // skill -> supports so the listing reads the way the item does in game.
@@ -2338,7 +2349,7 @@ export function _resetListingActionsForTests(): void {
 
 // ─── Shared listing fetch helper ─────────────────────────────────────────────
 
-async function fetchAndMapListings(ids: string[], queryId: string): Promise<TradeListing[]> {
+async function fetchListingEntries(ids: string[], queryId: string): Promise<FetchEntry[]> {
   const fetchResult = (await fetchJson(getTradeUrls(getPoeVersion()).fetch(ids.join(','), queryId))) as {
     result: Array<FetchEntry | null>
   }
@@ -2360,6 +2371,11 @@ async function fetchAndMapListings(ids: string[], queryId: string): Promise<Trad
     ),
   )
 
+  return fetchedEntries
+}
+
+/** Listings of a regex map search: every item property as its own line. Price checks use parseFetchedListings. */
+function parseMapListings(fetchedEntries: FetchEntry[]): TradeListing[] {
   return fetchedEntries.map((r) => ({
     id: r.id,
     price: r.listing.price ? { amount: r.listing.price.amount, currency: r.listing.price.currency } : null,
@@ -2585,7 +2601,7 @@ export async function searchMapsByRegex(
     return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
   }
 
-  const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
+  const listings = parseMapListings(await fetchListingEntries(searchResult.result.slice(0, 10), searchResult.id))
 
   return {
     total: searchResult.total ?? 0,
@@ -2595,12 +2611,14 @@ export async function searchMapsByRegex(
   }
 }
 
+/** The next page of a search. `mapSearch` is for regex map searches, so each page maps like the search's first. */
 export async function fetchMoreListings(
   queryId: string,
   ids: string[],
+  mapSearch = false,
 ): Promise<{ listings: TradeListing[]; remainingIds: string[] }> {
-  const batch = ids.slice(0, 10)
-  const listings = await fetchAndMapListings(batch, queryId)
+  const entries = await fetchListingEntries(ids.slice(0, 10), queryId)
+  const listings = mapSearch ? parseMapListings(entries) : parseFetchedListings(entries)
   return { listings, remainingIds: ids.slice(10) }
 }
 
@@ -2742,7 +2760,7 @@ export async function searchWaystonesByRegex(
     return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
   }
 
-  const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
+  const listings = parseMapListings(await fetchListingEntries(searchResult.result.slice(0, 10), searchResult.id))
   return {
     total: searchResult.total ?? 0,
     listings,
@@ -2875,7 +2893,7 @@ export async function searchTabletsByRegex(
     return { total: searchResult.total ?? 0, listings: [], queryId: searchResult.id ?? '', remainingIds: [] }
   }
 
-  const listings = await fetchAndMapListings(searchResult.result.slice(0, 10), searchResult.id)
+  const listings = parseMapListings(await fetchListingEntries(searchResult.result.slice(0, 10), searchResult.id))
   return {
     total: searchResult.total ?? 0,
     listings,

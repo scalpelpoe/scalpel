@@ -28,6 +28,8 @@ export interface SiteSelectors {
   priceBlock: string
   /** Matches the item frame of a unique (fixed sockets, no max-socket warning). */
   uniqueItem: string
+  /** An item's "Grants Skill" line. */
+  skillLine: string
   /** The site's "search is no longer valid" state, shown for a dead (legacy short-id) slug. */
   unknownSearch: string
 }
@@ -77,6 +79,7 @@ const KEYS: Array<keyof SiteSelectors> = [
   'itemHeader',
   'priceBlock',
   'uniqueItem',
+  'skillLine',
   'unknownSearch',
 ]
 /** Keys holding an attribute name (used as `[name]` and getAttribute), not a CSS selector. */
