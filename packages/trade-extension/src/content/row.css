@@ -50,7 +50,7 @@
   box-shadow: 0 0 0 1px #3d342d;
 }
 
-/* Inline explanation appended to a mod line (e.g. PoE 2 Mageblood legacies). */
+/* What a mod does, beside its name (Mageblood legacies). */
 .st-mod-note {
   color: var(--text);
   opacity: 0.68;
