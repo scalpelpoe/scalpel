@@ -94,9 +94,36 @@ function PluginHotkeyBindRow({
   )
 }
 
+function RepoLink({ href }: { href: string }): JSX.Element {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => {
+        e.preventDefault()
+        window.api.openExternal(href)
+      }}
+      className="inline-flex items-center gap-1.5 shrink-0 text-[11.5px] text-text-dim no-underline hover:text-accent"
+    >
+      <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
+        <path
+          d="M4 2 H2 V10 H10 V8 M7 2 H10 V5 M10 2 L5.5 6.5"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </svg>
+      {m.settings_plg_repo()}
+    </a>
+  )
+}
+
 function InstalledRow({
   manifest,
   iconUrlFallback,
+  homepageFallback,
   busy,
   onUninstall,
   updateVersion,
@@ -110,6 +137,8 @@ function InstalledRow({
   /** Registry iconUrl, used when the installed manifest omits its own (so the
    *  installed row shows the same icon as the Browse list instead of an initial). */
   iconUrlFallback?: string
+  /** Registry homepage, used when the installed manifest omits its own. */
+  homepageFallback?: string
   busy: boolean
   onUninstall: () => void
   updateVersion: string | null
@@ -119,6 +148,7 @@ function InstalledRow({
   update: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
   tryHotkey: (hotkey: string, slot: HotkeySlot) => boolean
 }): JSX.Element {
+  const homepage = manifest.homepage ?? homepageFallback
   return (
     <div className="flex flex-col gap-2 px-3 py-2.5 rounded-[10px] bg-white/[0.04]">
       <div className={`${ROW_GRID} items-center`}>
@@ -128,8 +158,11 @@ function InstalledRow({
             <span className="text-[13.5px] font-semibold text-text truncate">{manifest.name}</span>
             <span className="font-mono text-[10.5px] text-text-dim">v{manifest.version}</span>
           </div>
-          <div className="text-[11.5px] text-text-dim mt-0.5 truncate">
-            {m.settings_plg_by({ author: manifest.author })}
+          <div className="flex items-center gap-x-2.5 mt-0.5 min-w-0">
+            <span className="text-[11.5px] text-text-dim truncate">
+              {m.settings_plg_by({ author: manifest.author })}
+            </span>
+            {homepage && <RepoLink href={homepage} />}
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -310,29 +343,7 @@ function BrowseRow({
           {shots.length > 0 && <ScreenshotGallery shots={shots} activeShot={activeShot} onSelectShot={onSelectShot} />}
 
           <div className="flex items-center gap-3.5 flex-wrap">
-            {entry.homepage && (
-              <a
-                href={entry.homepage}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  e.preventDefault()
-                  if (entry.homepage) window.api.openExternal(entry.homepage)
-                }}
-                className="inline-flex items-center gap-1.5 text-[11.5px] text-text-dim no-underline hover:text-accent"
-              >
-                <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">
-                  <path
-                    d="M4 2 H2 V10 H10 V8 M7 2 H10 V5 M10 2 L5.5 6.5"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    fill="none"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                {m.settings_plg_repo()}
-              </a>
-            )}
+            {entry.homepage && <RepoLink href={entry.homepage} />}
             <span className="text-text-dim font-mono text-[10.5px]">
               {m.settings_plg_requires({ version: entry.scalpelMinVersion })}
             </span>
@@ -459,12 +470,14 @@ export function PluginsSection({ onError, settings, update, tryHotkey }: Props):
         ) : (
           <div className="flex flex-col gap-1">
             {installed.map(({ manifest }) => {
+              const registryEntry = registry?.plugins?.find((e) => e.id === manifest.id)
               const updateVersion = latestVersionFor(registry, manifest)
               return (
                 <InstalledRow
                   key={manifest.id}
                   manifest={manifest}
-                  iconUrlFallback={registry?.plugins?.find((e) => e.id === manifest.id)?.iconUrl}
+                  iconUrlFallback={registryEntry?.iconUrl}
+                  homepageFallback={registryEntry?.homepage}
                   busy={busyId === manifest.id}
                   onUninstall={() => void uninstall(manifest.id, manifest.name)}
                   updateVersion={updateVersion}

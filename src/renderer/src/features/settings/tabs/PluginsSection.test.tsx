@@ -146,6 +146,74 @@ it('renders the auto-update toggle and flips pluginAutoUpdate', async () => {
   expect(update).toHaveBeenCalledWith('pluginAutoUpdate', true)
 })
 
+describe('PluginsSection installed repo link', () => {
+  it('renders a Repo link from the manifest homepage and opens it externally on click', async () => {
+    const openExternal = vi.fn()
+    ;(window as unknown as { api: Record<string, unknown> }).api = {
+      listInstalledPlugins: vi.fn(async () => [
+        {
+          manifest: {
+            id: 'demo',
+            name: 'Demo',
+            version: '1.0.0',
+            author: 'me',
+            homepage: 'https://github.com/me/demo',
+          },
+          entryUrl: '',
+        },
+      ]),
+      pluginListRegisteredHotkeys: vi.fn(async () => []),
+      pluginFetchRegistry: vi.fn(async () => ({ ok: false, error: 'offline' })),
+      pluginUninstall: vi.fn(async () => ({ ok: true })),
+      openExternal,
+      onPluginInstalled: vi.fn(() => () => {}),
+      onPluginUpdated: vi.fn(() => () => {}),
+      onPluginHotkeysChanged: vi.fn(() => () => {}),
+    }
+    const { findByRole } = render(
+      <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />,
+    )
+    const link = (await findByRole('link', { name: 'Repo' })) as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe('https://github.com/me/demo')
+    fireEvent.click(link)
+    expect(openExternal).toHaveBeenCalledWith('https://github.com/me/demo')
+  })
+
+  it('falls back to the registry homepage when the installed manifest omits one', async () => {
+    ;(window as unknown as { api: Record<string, unknown> }).api = {
+      listInstalledPlugins: vi.fn(async () => [
+        { manifest: { id: 'demo', name: 'Demo', version: '1.0.0', author: 'me' }, entryUrl: '' },
+      ]),
+      pluginListRegisteredHotkeys: vi.fn(async () => []),
+      pluginFetchRegistry: vi.fn(async () => ({
+        ok: true,
+        snapshot: {
+          plugins: [{ id: 'demo', latestVersion: '1.0.0', homepage: 'https://github.com/me/demo-registry' }],
+        },
+      })),
+      pluginUninstall: vi.fn(async () => ({ ok: true })),
+      openExternal: vi.fn(),
+      onPluginInstalled: vi.fn(() => () => {}),
+      onPluginUpdated: vi.fn(() => () => {}),
+      onPluginHotkeysChanged: vi.fn(() => () => {}),
+    }
+    const { findByRole } = render(
+      <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />,
+    )
+    const link = (await findByRole('link', { name: 'Repo' })) as HTMLAnchorElement
+    expect(link.getAttribute('href')).toBe('https://github.com/me/demo-registry')
+  })
+
+  it('renders no Repo link when neither manifest nor registry provides a homepage', async () => {
+    installApi([])
+    const { findByText, queryByRole } = render(
+      <PluginsSection onError={noop} settings={settings} update={noop} tryHotkey={tryHotkey} />,
+    )
+    await findByText('Demo')
+    expect(queryByRole('link', { name: 'Repo' })).toBeNull()
+  })
+})
+
 describe('PluginsSection update button', () => {
   it('shows an Update button when the registry has a newer version and calls update', async () => {
     const pluginUpdateFromRegistry = vi.fn(async () => ({ ok: true as const, id: 'demo' }))
