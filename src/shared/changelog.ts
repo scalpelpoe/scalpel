@@ -75,6 +75,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Fixed the zone level toggle showing in some towns.',
       'Fixed dropdowns using the wrong font.',
       'Fixed plugin overlays going blank after an update until you restarted Scalpel.',
+      'Fixed "Close overlay when clicking outside" not working while Scalpy or the whiteboard is up.',
     ],
   },
   {

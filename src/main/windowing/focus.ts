@@ -92,13 +92,15 @@ export function isAnyScalpelWindowFocused(): boolean {
 /** True if the screen point lies inside any visible secondary overlay window.
  *  Used by the main overlay's click-outside check so clicks on a Scalpel
  *  secondary window (cheat sheets etc.) don't get treated as "outside" and
- *  hide the main overlay.
+ *  hide the main overlay. Click-through windows don't count: they can span the
+ *  whole game, and any interactive part of them is reported as a panel rect.
  *
  *  Coordinates are in physical screen pixels (uIOhook reports them that way).
  *  BrowserWindow.getBounds() returns DIPs, so we have to scale before
  *  comparing - otherwise the check silently misfires on >100% DPI displays. */
 export function isInsideAnySecondaryOverlay(physX: number, physY: number): boolean {
   for (const state of overlays.values()) {
+    if (state.spec.interaction?.() === 'passthrough') continue
     if (state.win && isInsideWindow(state.win, physX, physY)) return true
   }
   return false

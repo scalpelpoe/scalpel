@@ -15,7 +15,9 @@ vi.mock('./snap-canvas', () => ({
 }))
 // These cases cover focus bookkeeping off the compositor-driven path, where the
 // input gate is a no-op. Mocked so the suite never loads the native tracker.
-vi.mock('@scalpel/platform', () => ({ platform: () => ({ windowTracker: { inputAllowed: () => true } }) }))
+vi.mock('@scalpel/platform', () => ({
+  platform: () => ({ traits: { dipCoordinates: false }, windowTracker: { inputAllowed: () => true } }),
+}))
 import {
   aroundNativeDialog,
   closeAllOverlaysOnPoeExit,
@@ -24,6 +26,7 @@ import {
   hideFocusedOrAnyVisibleSecondaryOverlay,
   isAnyScalpelBrowserWindowFocused,
   isAnyScalpelWindowFocused,
+  isInsideAnySecondaryOverlay,
   restoreAllOnPoeFocus,
 } from './focus'
 import { type OverlayState, overlays } from './state'
@@ -91,6 +94,25 @@ function fakeState(opts: {
     userPinned: opts.userPinned ?? false,
   }
 }
+
+// A click there reaches the game, so it has to count as outside the main panel.
+it('a window that lets clicks through to the game never contains one', () => {
+  let mode: 'dialog' | 'passthrough' = 'passthrough'
+  const annotation = fakeState({ visible: true })
+  annotation.spec.interaction = () => mode
+  Object.assign(annotation.win!, { getBounds: () => ({ x: 0, y: 0, width: 1920, height: 1080 }) })
+  const card = fakeState({ visible: true })
+  Object.assign(card.win!, { getBounds: () => ({ x: 100, y: 100, width: 200, height: 200 }) })
+  overlays.set('annotation', annotation)
+  overlays.set('card', card)
+
+  expect(isInsideAnySecondaryOverlay(900, 700)).toBe(false)
+  expect(isInsideAnySecondaryOverlay(150, 150)).toBe(true)
+  // The whiteboard switches between the two.
+  mode = 'dialog'
+  expect(isInsideAnySecondaryOverlay(900, 700)).toBe(true)
+  overlays.clear()
+})
 
 // A snap-dock ghost is painted by a shared always-shown canvas window that is
 // never hidden - only its rect is cleared. Every path that takes overlays off
