@@ -23,8 +23,9 @@ src/shared/paraglide/
 # Sync metadata
 src/shared/data/regex/vendor/.sync-meta.json
 
-# Internal docs
-docs/
+# Internal docs. Only numbered guides (docs/03_name.md) are shared.
+/docs/*
+!/docs/[0-9][0-9]_*.md
 
 # Environment
 .env
