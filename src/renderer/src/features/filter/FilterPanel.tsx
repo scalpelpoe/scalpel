@@ -166,6 +166,7 @@ export function FilterPanel({
         onScroll={() => {
           if (scrollRef.current) setCollapsed(scrollRef.current.scrollTop > 60)
         }}
+        data-testid="filter-scroll"
         className="flex-1 overflow-y-auto"
       >
         <ItemSummary

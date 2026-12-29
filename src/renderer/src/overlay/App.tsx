@@ -960,7 +960,9 @@ export default function App(): JSX.Element {
                   </>
                 )}
                 {view === 'item' && overlayData && (
-                  <div className={filterSync.locked ? 'pointer-events-none opacity-50' : undefined}>
+                  <div
+                    className={`flex flex-col flex-1 min-h-0 ${filterSync.locked ? 'pointer-events-none opacity-50' : ''}`}
+                  >
                     <FilterPanel
                       key={searchId}
                       data={overlayData}
