@@ -1,4 +1,4 @@
-import { type BrowserWindow, screen } from 'electron'
+import { type BrowserWindow, type Point, screen } from 'electron'
 import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
 import { controllerTracker } from './common/controller'
 import type { Backend, WindowTracker } from './types'
@@ -7,7 +7,14 @@ import { adoptMacOverlay, focusMacGame, trackContentBounds } from './macos/nativ
 import { electronGameWindowSource } from './common/electron-window-source'
 import { warpWindowsCursorTo } from './ms-windows/cursor'
 import { activeWindowHandoff } from './linux/common/x11-xwayland/active-window'
+import { x11Pointer } from './linux/common/x11-xwayland/pointer'
 import { linkX11Transient } from './linux/common/x11-xwayland/transient'
+
+/** Physical pixels per Electron DIP on the display that holds the game. */
+function x11ScaleFactor(): number {
+  const { x, y } = OverlayController.targetBounds ?? { x: 0, y: 0 }
+  return screen.getDisplayNearestPoint({ x, y }).scaleFactor || 1
+}
 
 /** Game bounds in Electron DIP from the native tracker's physical bounds. */
 function gameBounds(id: OverlayWindowBackendId, win: BrowserWindow | null): Electron.Rectangle | null {
@@ -18,14 +25,28 @@ function gameBounds(id: OverlayWindowBackendId, win: BrowserWindow | null): Elec
   // Electron 32 exposes neither screenToDipPoint nor screenToDipRect on Linux.
   // Match the native overlay tracker's Linux conversion so secondary windows
   // and cursor hit testing use the same DIP rectangle as the main overlay.
-  const display = screen.getDisplayNearestPoint({ x: tb.x, y: tb.y })
-  const scaleFactor = display.scaleFactor || 1
+  const scaleFactor = x11ScaleFactor()
   return {
     x: Math.round(tb.x / scaleFactor),
     y: Math.round(tb.y / scaleFactor),
     width: Math.round(tb.width / scaleFactor),
     height: Math.round(tb.height / scaleFactor),
   }
+}
+
+/** The pointer in Electron DIP. X11 reads it from the server and scales it like
+ *  `gameBounds`, because callers compare the two. */
+function screenPoint(id: OverlayWindowBackendId): Point {
+  if (id !== 'x11') return screen.getCursorScreenPoint()
+  let pointer: Point | null = null
+  try {
+    pointer = x11Pointer()
+  } catch {
+    // Fall back to Electron if the X11 binding is unavailable.
+  }
+  if (!pointer) return screen.getCursorScreenPoint()
+  const scaleFactor = x11ScaleFactor()
+  return { x: Math.floor(pointer.x / scaleFactor), y: Math.floor(pointer.y / scaleFactor) }
 }
 
 const WLROOTS_WATCH_MS = 150
@@ -185,7 +206,7 @@ export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend 
     traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
     capture: { captureGame: captureElectronGame, gameWindowSource: electronGameWindowSource },
     cursor: {
-      screenPoint: () => screen.getCursorScreenPoint(),
+      screenPoint: () => screenPoint(id),
       trackerPoint: () => null,
       warpTo: (point) => {
         if (id === 'windows') warpWindowsCursorTo(point)

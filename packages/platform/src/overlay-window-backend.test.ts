@@ -2,6 +2,8 @@ import type { BrowserWindow } from 'electron'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 const mock = vi.hoisted(() => ({
   display: vi.fn(),
+  electronCursor: vi.fn(() => ({ x: 640, y: 360 })),
+  pointer: vi.fn((): { x: number; y: number } | null => null),
   link: vi.fn(),
   capture: vi.fn(),
   isWlroots: vi.fn(() => false),
@@ -31,7 +33,10 @@ vi.mock('electron-overlay-window', () => ({
   },
 }))
 // Electron 32 exposes neither point nor rectangle DIP conversion on Linux.
-vi.mock('electron', () => ({ screen: { getDisplayNearestPoint: mock.display } }))
+vi.mock('electron', () => ({
+  screen: { getDisplayNearestPoint: mock.display, getCursorScreenPoint: mock.electronCursor },
+}))
+vi.mock('./linux/common/x11-xwayland/pointer', () => ({ x11Pointer: mock.pointer }))
 vi.mock('./linux/common/x11-xwayland/transient', () => ({ linkX11Transient: mock.link }))
 vi.mock('./linux/common/x11-xwayland/active-window', () => ({
   activeWindowHandoff: () => ({
@@ -84,6 +89,26 @@ it('preserves unscaled Linux bounds without DIP conversion APIs', () => {
     width: 3840,
     height: 2160,
   })
+})
+
+it('reads the X11 pointer from the server, not from the position Electron last saw', () => {
+  const { cursor } = createOverlayWindowBackend('x11')
+  mock.display.mockReturnValue({ scaleFactor: 1 })
+  mock.pointer.mockReturnValue({ x: 5153, y: 845 })
+  expect(cursor.screenPoint()).toEqual({ x: 5153, y: 845 })
+  // The scale is the one gameBounds uses, even with the pointer on another display.
+  mock.display.mockImplementation(({ x }) => ({ scaleFactor: x === 3840 ? 2 : 1 }))
+  expect(cursor.screenPoint()).toEqual({ x: 2576, y: 422 })
+  mock.pointer.mockReturnValue(null)
+  expect(cursor.screenPoint()).toEqual({ x: 640, y: 360 })
+  mock.pointer.mockImplementationOnce(() => {
+    throw new Error('libxcb unavailable')
+  })
+  expect(cursor.screenPoint()).toEqual({ x: 640, y: 360 })
+  mock.pointer.mockClear()
+  expect(createOverlayWindowBackend('windows').cursor.screenPoint()).toEqual({ x: 640, y: 360 })
+  expect(createOverlayWindowBackend('macos').cursor.screenPoint()).toEqual({ x: 640, y: 360 })
+  expect(mock.pointer).not.toHaveBeenCalled()
 })
 
 it('links an X11 overlay to the current game but no other native overlay', () => {
