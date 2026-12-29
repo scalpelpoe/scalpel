@@ -57,8 +57,13 @@ export function scaleValue(base: number, increasedEffect: number): number {
 }
 
 function formatLegacy(template: LegacyTemplate, increasedEffect: number): LegacyEffect {
-  const scaled = template.values.map((v) => String(scaleValue(v, increasedEffect)))
-  const fill = (s: string) => s.replace(/\{(\d+)\}/g, (_, i) => scaled[Number(i)] ?? '')
+  const fill = (s: string) =>
+    s.replace(/(\+?)\{(\d+)\}(%?)/g, (_, sign: string, i: string, pct: string) => {
+      const base = template.values[Number(i)]
+      if (base === undefined) return ''
+      if (increasedEffect <= 0) return `${sign}${base}${pct}`
+      return `${sign}${base}${pct} (${sign}${scaleValue(base, increasedEffect)}${pct})`
+    })
   return { short: fill(template.short), full: fill(template.full) }
 }
 

@@ -100,28 +100,28 @@ describe('legacyEffect', () => {
       full: '30% increased Movement Speed',
     })
     expect(legacyEffect('Legacy of Quicksilver', 50)).toEqual({
-      short: '45% inc. Move Speed',
-      full: '45% increased Movement Speed',
+      short: '30% (45%) inc. Move Speed',
+      full: '30% (45%) increased Movement Speed',
     })
     expect(legacyEffect('Legacy of Quicksilver', 100)).toEqual({
-      short: '60% inc. Move Speed',
-      full: '60% increased Movement Speed',
+      short: '30% (60%) inc. Move Speed',
+      full: '30% (60%) increased Movement Speed',
     })
     expect(legacyEffect('Legacy of Quicksilver', 150)).toEqual({
-      short: '75% inc. Move Speed',
-      full: '75% increased Movement Speed',
+      short: '30% (75%) inc. Move Speed',
+      full: '30% (75%) increased Movement Speed',
     })
     expect(legacyEffect('Legacy of Ruby', 41)).toEqual({
-      short: '+84% Fire Res, +7% Max',
-      full: '+84% to Fire Resistance, +7% to Maximum Fire Resistance',
+      short: '+60% (+84%) Fire Res, +5% (+7%) Max',
+      full: '+60% (+84%) to Fire Resistance, +5% (+7%) to Maximum Fire Resistance',
     })
     expect(legacyEffect('Legacy of Amethyst', 40)).toEqual({
-      short: '+63% Chaos Res',
-      full: '+63% to Chaos Resistance',
+      short: '+45% (+63%) Chaos Res',
+      full: '+45% (+63%) to Chaos Resistance',
     })
     expect(legacyEffect('Legacy of Sulphur', 50)).toEqual({
-      short: '90% inc. Damage, Consecrated Ground',
-      full: '90% increased Damage, creates Consecrated Ground within 2.5 metres while stationary',
+      short: '60% (90%) inc. Damage, Consecrated Ground',
+      full: '60% (90%) increased Damage, creates Consecrated Ground within 2.5 metres while stationary',
     })
   })
 
@@ -169,13 +169,13 @@ describe('magebloodLegacies enhancer', () => {
     ])
     magebloodLegacies.apply(row, item, poe2Ctx())
     expect(notes(row)).toEqual([
-      { text: '45% inc. Move Speed', title: '45% increased Movement Speed (+50% from 1 duplicate)' },
+      { text: '30% (45%) inc. Move Speed', title: '30% (45%) increased Movement Speed (+50% from 1 duplicate)' },
       {
         text: 'duplicate (+50% effect)',
         title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
       },
-      { text: '45% inc. Skill Speed', title: '45% increased Skill Speed (+50% from 1 duplicate)' },
-      { text: '+3000 Evasion', title: '+3000 to Evasion Rating (+50% from 1 duplicate)' },
+      { text: '30% (45%) inc. Skill Speed', title: '30% (45%) increased Skill Speed (+50% from 1 duplicate)' },
+      { text: '+2000 (+3000) Evasion', title: '+2000 (+3000) to Evasion Rating (+50% from 1 duplicate)' },
     ])
   })
 
@@ -189,12 +189,12 @@ describe('magebloodLegacies enhancer', () => {
     ])
     magebloodLegacies.apply(row, item, poe2Ctx())
     expect(notes(row)).toEqual([
-      { text: '60% inc. Move Speed', title: '60% increased Movement Speed (+100% from 2 duplicates)' },
+      { text: '30% (60%) inc. Move Speed', title: '30% (60%) increased Movement Speed (+100% from 2 duplicates)' },
       {
         text: 'duplicate (+50% effect)',
         title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
       },
-      { text: '90% inc. Item Rarity', title: '90% increased Rarity of Items found (+100% from 2 duplicates)' },
+      { text: '45% (90%) inc. Item Rarity', title: '45% (90%) increased Rarity of Items found (+100% from 2 duplicates)' },
       {
         text: 'duplicate (+50% effect)',
         title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
@@ -212,7 +212,7 @@ describe('magebloodLegacies enhancer', () => {
     ])
     magebloodLegacies.apply(row, item, poe2Ctx())
     expect(notes(row)).toEqual([
-      { text: '75% inc. Move Speed', title: '75% increased Movement Speed (+150% from 3 duplicates)' },
+      { text: '30% (75%) inc. Move Speed', title: '30% (75%) increased Movement Speed (+150% from 3 duplicates)' },
       {
         text: 'duplicate (+50% effect)',
         title: "Duplicate Mage's Legacy (+50% increased effect to all Mage's Legacies)",
