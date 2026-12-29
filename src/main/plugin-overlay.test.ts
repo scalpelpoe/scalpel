@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events'
 import type { OverlayAnchor } from '@shared/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -264,5 +265,22 @@ describe('plugin-overlay registry', () => {
     fakeOverlay.getWindow.mockReturnValue({ isDestroyed: () => true, webContents: { send } } as never)
     expect(() => registeredSpecs.at(-1)?.onVisibilityChange?.(false)).not.toThrow()
     expect(send).not.toHaveBeenCalled()
+  })
+
+  // Updating a plugin reloads its window, and the fresh page knows nothing yet.
+  it.each([
+    ['window', () => registerPluginOverlay('reload-demo', { title: 'Reload' })],
+    ['annotation', () => registerPluginAnnotationOverlay('reload-demo')],
+  ])('tells the %s overlay which plugin it is again after every reload', (_mode, register) => {
+    const webContents = Object.assign(new EventEmitter(), { send: vi.fn() })
+    const inits = () => webContents.send.mock.calls.filter(([channel]) => channel === 'plugin-overlay:init')
+    register()
+
+    registeredSpecs.at(-1)?.onFirstShow?.({ webContents })
+    expect(inits()).toEqual([['plugin-overlay:init', 'reload-demo']])
+
+    webContents.emit('did-finish-load')
+    webContents.emit('did-finish-load')
+    expect(inits()).toHaveLength(3)
   })
 })

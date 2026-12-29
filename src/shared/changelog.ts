@@ -74,6 +74,7 @@ export const CHANGELOG: { version: string; notes: string[] }[] = [
       'Fixed unidentified uniques remembering the last one you picked.',
       'Fixed the zone level toggle showing in some towns.',
       'Fixed dropdowns using the wrong font.',
+      'Fixed plugin overlays going blank after an update until you restarted Scalpel.',
     ],
   },
   {

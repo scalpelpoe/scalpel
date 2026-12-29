@@ -100,3 +100,53 @@ test('refuses to reload a plugin with no recorded source dir', async () => {
     await scalpel.cleanup()
   }
 })
+
+const overlaySource = (marker: string): string => `export default function activate(ctx) {
+  ctx.registerOverlay({ title: 'Fixture', mode: 'annotation' }, (el) => {
+    el.textContent = '${marker}'
+  })
+}`
+
+test("a plugin's overlay window runs the new code after a reload and after a reinstall", async () => {
+  const sourceDir = await mkdtemp(join(tmpdir(), 'scalpel-plugin-src-'))
+  await writeFile(join(sourceDir, 'manifest.json'), manifest)
+
+  const scalpel = await launchScalpelE2E({
+    seedConfig: { onboardingCompleted: true, startInTray: false },
+    seedFiles: {
+      'plugins/installed.json': JSON.stringify([PLUGIN_ID]),
+      'plugins/unpacked.json': JSON.stringify([{ id: PLUGIN_ID, sourceDir }]),
+      [`plugins/${PLUGIN_ID}/manifest.json`]: manifest,
+      [`plugins/${PLUGIN_ID}/plugin.js`]: overlaySource('v1'),
+    },
+  })
+  try {
+    const page = scalpel.window
+    await expect.poll(() => page.evaluate(() => typeof window.api?.pluginRegisterOverlay)).toBe('function')
+
+    const opening = scalpel.app.waitForEvent('window')
+    await page.evaluate(async (id) => {
+      await window.api.pluginRegisterOverlay(id, { title: 'Fixture', mode: 'annotation' })
+      await window.api.pluginOpenOverlay(id)
+    }, PLUGIN_ID)
+    const overlay = await opening
+    await expect(overlay.getByText('v1')).toBeVisible()
+
+    await writeFile(join(sourceDir, 'plugin.js'), overlaySource('v2'))
+    expect(await page.evaluate((id) => window.api.pluginReloadUnpacked(id), PLUGIN_ID)).toMatchObject({ ok: true })
+    await expect(overlay.getByText('v2')).toBeVisible()
+
+    // The window outlives an uninstall, so a reinstall has to refresh it too.
+    await writeFile(join(sourceDir, 'plugin.js'), overlaySource('v3'))
+    await scalpel.app.evaluate(({ dialog }, dir) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+    }, sourceDir)
+    expect(await page.evaluate((id) => window.api.pluginUninstall(id), PLUGIN_ID)).toMatchObject({ ok: true })
+    expect(await page.evaluate(() => window.api.pluginInstallUnpacked())).toMatchObject({ ok: true })
+    await page.evaluate((id) => window.api.pluginOpenOverlay(id), PLUGIN_ID)
+    await expect(overlay.getByText('v3')).toBeVisible()
+  } finally {
+    await scalpel.cleanup()
+    await rm(sourceDir, { recursive: true, force: true })
+  }
+})

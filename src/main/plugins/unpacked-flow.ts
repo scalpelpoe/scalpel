@@ -37,9 +37,10 @@ export function installUnpackedAndNotify(sourceDir: string, deps: UnpackedFlowDe
 
   const channel = wasInstalled.has(result.id) ? 'plugin-updated' : 'plugin-installed'
   deps.broadcast(channel, { manifest, entryUrl: deps.entryUrl(manifest.id, manifest.version) })
-  // The popped-out overlay window does not listen for plugin-updated; reload it
-  // so it re-imports the new code instead of running stale.
-  if (channel === 'plugin-updated') deps.reloadOverlay(manifest.id)
+  // The popped-out overlay window does not listen for these events; reload it so
+  // it re-imports the new code instead of running stale. A first install can have
+  // one too, because the window outlives an uninstall.
+  deps.reloadOverlay(manifest.id)
   return result
 }
 

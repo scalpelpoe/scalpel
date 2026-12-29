@@ -10,6 +10,10 @@ export function App({ pluginId }: { pluginId: string }): JSX.Element {
   const bodyRef = useRef<HTMLDivElement>(null)
   const cleanupRef = useRef<(() => void) | void>(undefined)
 
+  // A reload drops the page without any cleanup, and main would keep taking
+  // clicks where the old page had its interactive region.
+  useEffect(() => window.api.reportPanelRect([]), [])
+
   // Mount the captured render into the body once both exist.
   useEffect(() => {
     if (!captured || !bodyRef.current) return

@@ -30,7 +30,6 @@ import { installUnpacked } from '../plugins/install-unpacked'
 import { getInstalledPlugins, getUnpackedPlugins } from '../plugins/manager'
 import { PLUGIN_ID_PATTERN } from '../plugins/manifest-validator'
 import { clearPluginOverlayAnchor, getPluginOverlayAnchor, setPluginOverlayAnchor } from '../plugins/overlay-anchors'
-import { pluginEntryUrl } from '../plugins/plugin-protocol'
 import { fetchRegistry } from '../plugins/registry'
 import { deleteValue, getValue, listKeys, setValue } from '../plugins/storage'
 import { uninstallPlugin } from '../plugins/uninstall'
@@ -85,7 +84,7 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
   ipcMain.handle('plugins:list-installed', (): InstalledPluginIpc[] => {
     return getInstalledPlugins().map((p) => ({
       manifest: p.manifest,
-      entryUrl: pluginEntryUrl(p.manifest.id),
+      entryUrl: versionedPluginEntryUrl(p.manifest.id, p.manifest.version),
     }))
   })
 
@@ -94,7 +93,7 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
       const sourceDir = getUnpackedSourceDir(p.manifest.id)
       return {
         manifest: p.manifest,
-        entryUrl: pluginEntryUrl(p.manifest.id),
+        entryUrl: versionedPluginEntryUrl(p.manifest.id, p.manifest.version),
         ...(sourceDir ? { sourceDir } : {}),
       }
     })
@@ -104,7 +103,7 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
     if (!PLUGIN_ID_PATTERN.test(pluginId)) throw new Error('invalid plugin id')
     const found = getInstalledPlugins().find((p) => p.manifest.id === pluginId)
     if (!found) return null
-    return { manifest: found.manifest, entryUrl: pluginEntryUrl(found.manifest.id) }
+    return { manifest: found.manifest, entryUrl: versionedPluginEntryUrl(found.manifest.id, found.manifest.version) }
   })
 
   ipcMain.handle('plugins:storage-get', (_evt, pluginId: string, key: string) => {
@@ -215,9 +214,10 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
           manifest: installed.manifest,
           entryUrl: versionedPluginEntryUrl(installed.manifest.id, installed.manifest.version),
         })
-        // The popped-out window does not listen for plugin-updated; reload it so
-        // it re-imports the new code instead of running stale.
-        if (channel === 'plugin-updated') reloadPluginOverlay(installed.manifest.id)
+        // The popped-out window does not listen for these events; reload it so it
+        // re-imports the new code instead of running stale. An install can have
+        // one too, because the window outlives an uninstall.
+        reloadPluginOverlay(installed.manifest.id)
       }
     }
     return result

@@ -1,3 +1,4 @@
+import type { BrowserWindow } from 'electron'
 import type { OverlayAnchor } from '@shared/types'
 import { forwardLogLinesTo, onZoneChanged, sendCurrentZoneTo } from './client-log'
 import { registerSecondaryOverlay, type OverlaySpec, type SecondaryOverlay } from './windowing'
@@ -79,12 +80,29 @@ function ensureZoneFanout(): void {
 }
 
 /** Shared tail: map-check, register, store, wire zone fanout + log forwarding.
- *  Both public register functions delegate here with their specific spec. */
-function registerPluginOverlayInternal(pluginId: string, spec: OverlaySpec): SecondaryOverlay {
+ *  Both public register functions delegate here with their specific spec.
+ *  `onLoad` runs after every load of the window: reloadPluginOverlay gives it a
+ *  fresh page, which stays blank until it is told which plugin to import. */
+function registerPluginOverlayInternal(
+  pluginId: string,
+  spec: Omit<OverlaySpec, 'onFirstShow'>,
+  onLoad?: () => void,
+): SecondaryOverlay {
   const existing = overlays.get(pluginId)
   if (existing) return existing
+  const load = (win: BrowserWindow): void => {
+    win.webContents.send('plugin-overlay:init', pluginId)
+    onLoad?.()
+    sendCurrentZoneTo(win)
+  }
   const overlay = registerSecondaryOverlay({
     ...spec,
+    // did-finish-load already fired for the first page, so its init
+    // subscription is live.
+    onFirstShow: (win) => {
+      load(win)
+      win.webContents.on('did-finish-load', () => load(win))
+    },
     // Tell the plugin's own window when the user opens or closes it. The
     // overlay is hidden by dropping its opacity, not by destroying the window
     // (installOpacityHideShow), so the plugin's renderer stays mounted and has
@@ -112,30 +130,27 @@ export function registerPluginOverlay(pluginId: string, opts: PluginOverlayOptio
     if (!win || win.isDestroyed()) return
     win.webContents.send('plugin-overlay:edge-flush', flushEdges(anchor))
   }
-  return registerPluginOverlayInternal(pluginId, {
-    id: `plugin-overlay:${pluginId}`,
-    htmlEntry: 'plugin-overlay.html',
-    // Pinned by default: game-Esc must not dismiss a plugin card the user
-    // placed (the Esc sweep also clears the alt-tab restore memory, so the
-    // card would silently never come back). The chrome pin toggle opts out.
-    defaultUserPinned: true,
-    focusOnOpen: opts.focusOnOpen,
-    defaultAnchor: () => defaultAnchorFor(opts),
-    snapAnchors: () => (opts.snapPositions ?? []).map((pos) => anchorFor(opts, pos)),
-    storedAnchor: opts.storedAnchor,
-    onAnchorChanged: (anchor) => {
-      // The chrome squares its corners against whichever edge it now abuts.
-      sendEdgeFlush(anchor)
-      opts.onAnchorChanged?.(anchor)
+  return registerPluginOverlayInternal(
+    pluginId,
+    {
+      id: `plugin-overlay:${pluginId}`,
+      htmlEntry: 'plugin-overlay.html',
+      // Pinned by default: game-Esc must not dismiss a plugin card the user
+      // placed (the Esc sweep also clears the alt-tab restore memory, so the
+      // card would silently never come back). The chrome pin toggle opts out.
+      defaultUserPinned: true,
+      focusOnOpen: opts.focusOnOpen,
+      defaultAnchor: () => defaultAnchorFor(opts),
+      snapAnchors: () => (opts.snapPositions ?? []).map((pos) => anchorFor(opts, pos)),
+      storedAnchor: opts.storedAnchor,
+      onAnchorChanged: (anchor) => {
+        // The chrome squares its corners against whichever edge it now abuts.
+        sendEdgeFlush(anchor)
+        opts.onAnchorChanged?.(anchor)
+      },
     },
-    onFirstShow: (win) => {
-      // did-finish-load already fired, so the renderer's init subscription is
-      // live: tell it which plugin module to import, then push the current zone.
-      win.webContents.send('plugin-overlay:init', pluginId)
-      win.webContents.send('plugin-overlay:edge-flush', flushEdges(opts.storedAnchor?.() ?? defaultAnchorFor(opts)))
-      sendCurrentZoneTo(win)
-    },
-  })
+    () => sendEdgeFlush(opts.storedAnchor?.() ?? defaultAnchorFor(opts)),
+  )
 }
 
 /** Full game window. Annotation overlays span the whole game so the plugin can
@@ -159,10 +174,6 @@ export function registerPluginAnnotationOverlay(
     interaction: () => 'passthrough',
     dismissOnGameClick,
     defaultAnchor: fullGameAnchor,
-    onFirstShow: (win) => {
-      win.webContents.send('plugin-overlay:init', pluginId)
-      sendCurrentZoneTo(win)
-    },
   })
   // Persistent annotations stay out of the Escape sweep by default. Temporary
   // results can opt in when their plugin provides a way to reopen them.

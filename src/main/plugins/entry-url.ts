@@ -6,7 +6,8 @@ import { pluginEntryUrl } from './plugin-protocol'
  *
  *  The version alone is not enough: an unpacked plugin under development is
  *  rebuilt over and over at the same version, and `import()` of an already-seen
- *  URL returns the cached module - so the old code keeps running. The entry
+ *  URL returns the cached module - so the old code keeps running. A page reload
+ *  does not help: Chromium also keeps the file itself in memory. The entry
  *  file's mtime changes on every re-install, which is exactly the signal we
  *  want. */
 export function versionedPluginEntryUrl(pluginId: string, version: string): string {

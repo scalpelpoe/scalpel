@@ -37,7 +37,13 @@ describe('installUnpackedAndNotify', () => {
       manifest: manifest(),
       entryUrl: 'scalpel-plugin://hello-world/plugin.js?v=1.0.0-1',
     })
-    expect(d.reloadOverlay).not.toHaveBeenCalled()
+  })
+
+  it('reloads an overlay window left over from before an uninstall', async () => {
+    const { installUnpackedAndNotify } = await import('./unpacked-flow')
+    const d = deps()
+    installUnpackedAndNotify('/src/hello-world', d)
+    expect(d.reloadOverlay).toHaveBeenCalledWith('hello-world')
   })
 
   it('broadcasts plugin-updated when re-installing over a running plugin', async () => {
