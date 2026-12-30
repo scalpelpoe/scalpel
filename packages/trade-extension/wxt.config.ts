@@ -27,6 +27,20 @@ const remToPx = (): PostcssPlugin => ({
   },
 })
 
+const ABSOLUTE_SIZE = /^(-?\d*\.?\d+)(px|rem)$/
+const fontScale = (): PostcssPlugin => ({
+  postcssPlugin: 'scalpel-trade-font-scale',
+  Declaration: {
+    'font-size': scaleDecl,
+    'line-height': scaleDecl,
+  },
+})
+function scaleDecl(decl: { value: string }) {
+  const m = ABSOLUTE_SIZE.exec(decl.value.trim())
+  if (!m) return
+  decl.value = `calc(${m[1]}${m[2]} * var(--font-scale, 1))`
+}
+
 export default defineConfig({
   srcDir: 'src',
   // Store builds drop the manifest key, so they must not overwrite the unpacked build (and its id) in `.output/chrome-mv3`.
@@ -68,6 +82,7 @@ export default defineConfig({
           tailwindcss({ config: resolve(__dirname, 'tailwind.config.cjs') }),
           autoprefixer(),
           remToPx(),
+          fontScale(),
           shadowScope({ dropFonts: true }),
         ],
       },

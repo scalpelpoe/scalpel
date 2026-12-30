@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, useRef } from 'react'
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useRef } from 'react'
 import { useStore } from 'zustand'
 import { type MessageKey, t } from '../messages'
 import { type SidebarEnv, SidebarEnvContext, useEnv } from './env'
@@ -102,8 +102,12 @@ export function Sidebar({
 function PanelFrame({ bookmarks }: { bookmarks?: BookmarksPageProps }): JSX.Element {
   const env = useEnv()
   const page = useStore(env.layout, (s) => s.page)
+  const fontScale = useStore(env.settings, (s) => s.settings.fontScale)
   return (
-    <div className="st-sidebar flex h-full w-full text-text bg-bg-solid">
+    <div
+      className="st-sidebar flex h-full w-full text-text bg-bg-solid"
+      style={{ '--font-scale': String(fontScale) } as CSSProperties}
+    >
       <Panel page={page} bookmarks={bookmarks} />
     </div>
   )

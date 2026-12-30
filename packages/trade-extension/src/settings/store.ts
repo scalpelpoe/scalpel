@@ -4,6 +4,11 @@ import { createPersistedStore, type PersistedBase } from '../storage/persist'
 import { KEYS } from '../storage/schema'
 import { DEFAULT_THEME, THEME_CHOICES, type ThemeChoice } from './theme'
 
+export const FONT_SCALE_MIN = 0.75
+export const FONT_SCALE_MAX = 2
+export const FONT_SCALES = [1, 1.1, 1.25, 1.5] as const
+export const DEFAULT_FONT_SCALE = 1
+
 export interface Settings {
   enhancers: {
     equivalentPricing: boolean
@@ -40,6 +45,7 @@ export interface Settings {
   /** The bookmark folder last saved to, per game. */
   lastFolder: Partial<Record<Game, string>>
   theme: ThemeChoice
+  fontScale: number
 }
 
 export const defaultSettings = (): Settings => ({
@@ -67,6 +73,7 @@ export const defaultSettings = (): Settings => ({
   liveMuted: [],
   lastFolder: {},
   theme: DEFAULT_THEME,
+  fontScale: DEFAULT_FONT_SCALE,
 })
 
 const MAX_MUTED = 200
@@ -84,6 +91,12 @@ function normalizeLastFolder(raw: unknown): Settings['lastFolder'] {
     ...(typeof r.poe1 === 'string' ? { poe1: r.poe1 } : {}),
     ...(typeof r.poe2 === 'string' ? { poe2: r.poe2 } : {}),
   }
+}
+
+function normalizeFontScale(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw) || raw <= 0) return DEFAULT_FONT_SCALE
+  const clamped = Math.min(FONT_SCALE_MAX, Math.max(FONT_SCALE_MIN, raw))
+  return Math.round(clamped * 100) / 100
 }
 
 /**
@@ -114,6 +127,7 @@ export function normalizeSettings(raw: unknown): Settings {
     liveMuted: normalizeMuted(r.liveMuted),
     lastFolder: normalizeLastFolder(r.lastFolder),
     theme: THEME_CHOICES.find((c) => c === r.theme) ?? d.theme,
+    fontScale: normalizeFontScale(r.fontScale),
   }
 }
 

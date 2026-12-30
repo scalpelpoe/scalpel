@@ -1,4 +1,5 @@
 import { CloseSmall, Down, Search } from '@icon-park/react'
+import { ScrubInput } from '@renderer/components/primitives/ScrubInput'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { IP } from '@renderer/shared/icon-config'
 import { InfoChip } from '@renderer/shared/InfoChip'
@@ -7,7 +8,7 @@ import { useState } from 'react'
 import { useStore } from 'zustand'
 import { serializeAll } from '../../bookmarks/bt-format'
 import { type MessageKey, t } from '../../messages'
-import type { Settings } from '../../settings/store'
+import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALES, type Settings } from '../../settings/store'
 import { paletteOf, THEME_CHOICES, type ThemeChoice, themeFor } from '../../settings/theme'
 import { useEnv } from '../env'
 import { attempt, usePage, useStoreStatus } from '../hooks'
@@ -124,6 +125,8 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
   const openSections = useStore(env.layout, (s) => s.openSections)
   const expanded = new Set(ALL_SECTIONS.filter((id) => openSections.includes(id)))
   const setExpanded = (ids: Iterable<SectionId>) => env.layout.getState().set({ openSections: [...ids] })
+  const [customFontScale, setCustomFontScale] = useState(false)
+  const isCustomFontScale = customFontScale || !(FONT_SCALES as readonly number[]).includes(settings.fontScale)
 
   const q = query.trim().toLowerCase()
   const searching = q.length > 0
@@ -155,6 +158,8 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
     matches(layoutTitle) ||
     matches(themeTitle) ||
     THEME_CHOICES.some((c) => matches(t(THEME_NAMES[c]))) ||
+    matches(t('settings_textSize_label')) ||
+    matches(t('settings_textSize_custom')) ||
     matches(t('settings_side_label')) ||
     matches(t('settings_side_left')) ||
     matches(t('settings_side_right'))
@@ -297,6 +302,48 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
               selectedId={settings.theme}
               onSelect={(id) => attempt(() => env.settings.getState().update({ theme: id as ThemeChoice }))}
             />
+          </div>
+          <div role="group" aria-label={t('settings_textSize_label')} className={STACKED_ROW}>
+            <span className="value">{t('settings_textSize_label')}</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {FONT_SCALES.map((scale) => (
+                <button
+                  key={scale}
+                  type="button"
+                  aria-pressed={!isCustomFontScale && settings.fontScale === scale}
+                  disabled={!status.writable}
+                  className={`${SMALL_BTN} ${!isCustomFontScale && settings.fontScale === scale ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
+                  onClick={() => {
+                    setCustomFontScale(false)
+                    attempt(() => env.settings.getState().update({ fontScale: scale }))
+                  }}
+                >
+                  {Math.round(scale * 100)}%
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={isCustomFontScale}
+                disabled={!status.writable}
+                className={`${SMALL_BTN} ${isCustomFontScale ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
+                onClick={() => setCustomFontScale(true)}
+              >
+                {t('settings_textSize_custom')}
+              </button>
+              {isCustomFontScale && status.writable && (
+                <ScrubInput
+                  label={t('settings_textSize_label')}
+                  value={Math.round(settings.fontScale * 100)}
+                  onChange={(v) => {
+                    if (v != null) attempt(() => env.settings.getState().update({ fontScale: v / 100 }))
+                  }}
+                  min={Math.round(FONT_SCALE_MIN * 100)}
+                  max={Math.round(FONT_SCALE_MAX * 100)}
+                  step={5}
+                  suffix="%"
+                />
+              )}
+            </div>
           </div>
           <div role="radiogroup" aria-label={t('settings_side_label')} className="setting-box gap-2 !cursor-default">
             <span className="value">{t('settings_side_label')}</span>
