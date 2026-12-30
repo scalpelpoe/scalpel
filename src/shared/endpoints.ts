@@ -197,3 +197,10 @@ export const MOD_POOLS_MANIFEST_URL =
   'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/mod-pools-manifest.json'
 /** Append `mod-pools-poe1.json` / `mod-pools-poe2.json`. */
 export const MOD_POOLS_BASE_URL = 'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/'
+
+/** Scalpel Trade extension: the tiers of each stat on each base, one file per game, + its hash manifest. The same job and
+ *  branch as the lists above. */
+export const MOD_TIERS_MANIFEST_URL =
+  'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/mod-tiers-manifest.json'
+/** Append `mod-tiers-poe1.json` / `mod-tiers-poe2.json`. */
+export const MOD_TIERS_BASE_URL = 'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/'

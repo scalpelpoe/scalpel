@@ -2,7 +2,8 @@
 /**
  * Builds mod-pools-poe{1,2}.json and their manifest: which stats of the trade site each item can have. Also
  * site-stats-poe{1,2}.json, the site's stat list, for a build that the site refuses, and source-sizes-poe{1,2}.json, how
- * many entries each source has, for the next build to compare with. scripts/mod-pools has the parts.
+ * many entries each source has, for the next build to compare with. And mod-tiers-poe{1,2}.json with a manifest of their
+ * own: the tiers of each stat on each base. scripts/mod-pools has the parts.
  * publish-mod-data.yml runs it every day and publishes the files.
  *
  * Usage: node scripts/build-mod-pools.mjs [--cache <dir>] [--last <dir>] [--out <dir>] [--force] [--report]
@@ -18,6 +19,9 @@
  * last time, or when the lists made of it lose too much. Then the build says what, writes nothing and exits with 1. A folder
  * without any last file is the first run, which has nothing to compare with.
  *
+ * The tiers never hold back the other files. When they can't be built or lose too much, the build writes the last tier files
+ * again, writes the rest as usual and exits with 3. --force takes a loss, not a build that failed.
+ *
  * GITHUB_TOKEN, when set, goes to api.github.com only, for its rate limit.
  */
 
@@ -28,11 +32,13 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 import { findLosses } from './mod-pools/compare.mjs'
-import { GAMES, MANIFEST, poolsFile, readLast, siteStatsFile, sizesFile } from './mod-pools/last.mjs'
+import { GAMES, MANIFEST, poolsFile, readLast, siteStatsFile, sizesFile, tiersFile } from './mod-pools/last.mjs'
 import { packPools, SCHEMA_VERSION } from './mod-pools/pack.mjs'
 import { checkSizes, checkSources, sizesOf } from './mod-pools/source-check.mjs'
 import { fetchSources, joinSources } from './mod-pools/sources.mjs'
 import { createStatIndex } from './mod-pools/stats.mjs'
+import { tierFiles } from './mod-pools/tier-files.mjs'
+import { packTiers } from './mod-pools/tiers.mjs'
 
 const DATA = fileURLToPath(new URL('../packages/trade-extension/data/', import.meta.url))
 
@@ -47,13 +53,24 @@ const listByFamily = (stats) =>
     .join('\n')
 
 const kb = (bytes) => `${Math.round(bytes / 1000)} kB`
+const sizeOf = (content) => `${kb(Buffer.byteLength(content))}, ${kb(gzipSync(content).length)} with gzip`
 function printSummary(game, content, file, report) {
-  const size = `${kb(Buffer.byteLength(content))}, ${kb(gzipSync(content).length)} with gzip`
+  const size = sizeOf(content)
   console.log(
     `${game}: ${file.ids.length} stats, ${Object.keys(file.bases).length} bases, ${file.sets.length} sets, ${size}`,
   )
   console.log(`  ${report.unexplained.length} unexplained, ${report.inDoubt.length} in doubt. --report lists them`)
   for (const warning of report.warnings) console.warn(`  WARNING: ${warning}`)
+}
+
+function printTierSummary(game, { file, report }) {
+  const size = sizeOf(`${JSON.stringify(file)}\n`)
+  console.log(
+    `${game} tiers: ${Object.keys(file.bases).length} bases, ${file.stats.length} stats, ${file.ladders.length} lists, ${size}`,
+  )
+  const unsure = Object.entries(report.unsure).map(([reason, count]) => `${count} with ${reason}`)
+  console.log(`  unsure lists, left out: ${unsure.join(', ') || 'none'}`)
+  if (options.report && report.worst.length) console.log(`  groups that lose the most:\n    ${report.worst.join('\n    ')}`)
 }
 
 function printReport(report) {
@@ -134,9 +151,12 @@ async function build() {
 
   const perGameHash = {}
   const losses = []
+  const tiers = {}
   for (const game of GAMES) {
     const sources = joinSources(fetched.get(game), { force: options.force })
-    const { file, report } = packPools(sources, createStatIndex(sources))
+    // For both lists. Neither changes it
+    const index = createStatIndex(sources)
+    const { file, report } = packPools(sources, index)
     const content = `${JSON.stringify(file)}\n`
     printSummary(game, content, file, report)
     if (options.report) printReport(report)
@@ -149,9 +169,27 @@ async function build() {
     files.set(poolsFile(game), content)
     files.set(siteStatsFile(game), `${JSON.stringify(sources.siteStats)}\n`)
     perGameHash[game] = createHash('sha256').update(content).digest('hex')
+    try {
+      const packed = packTiers(sources, index)
+      printTierSummary(game, packed)
+      tiers[game] = packed.file
+    } catch (error) {
+      tiers[game] = error
+    }
   }
   files.set(MANIFEST, `${JSON.stringify({ schemaVersion: SCHEMA_VERSION, perGameHash }, null, 2)}\n`)
-  return mustStop(losses) ? null : files
+  if (mustStop(losses)) return null
+
+  const lastTiers = Object.fromEntries(GAMES.map((game) => [game, lastOf[game].tiers]))
+  const found = tierFiles(tiers, lastTiers, { force: options.force })
+  for (const loss of found.taken) console.warn(`WARNING: tier files, ${loss}`)
+  if (found.problems.length) {
+    console.error(`The tier files look broken:\n${found.problems.map((problem) => `  ${problem}`).join('\n')}`)
+    const kept = GAMES.filter((game) => found.files.has(tiersFile(game)))
+    console.error(kept.length ? `So the last ones of ${kept.join(' and ')} stay.` : 'So no tier files are written.')
+    process.exitCode = 3
+  }
+  return new Map([...files, ...found.files])
 }
 
 const files = await build()

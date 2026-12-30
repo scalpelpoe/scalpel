@@ -4,6 +4,7 @@ import poe2Fetch from '../../test/fixtures/poe2/fetch-response.json'
 import { createBookmarksStore } from '../bookmarks/store'
 import { createRegroupSimilars } from '../enhancers/regroup-similars'
 import type { PagePort } from '../link/client'
+import { STAT_FIELD_EVENT } from '../page/messages'
 import type { MountSidebar } from '../sidebar/contract'
 import { RAIL_WIDTH } from '../sidebar/layout'
 import { defaultSettings } from '../settings/store'
@@ -52,6 +53,12 @@ const requestItemMods = vi.fn(
   async (): Promise<unknown> => ({ status: 'filtered', label: 'Jewel', hide: ['a'], keep: [], spare: 300 }),
 )
 
+const requestStatTiers = vi.fn(async (): Promise<unknown> => {
+  const tiers = [{ tier: 1, name: 'Blasting', ilvl: 65, min: 26.5, max: 30, text: '20–24 · 33–36' }]
+  const sections = [{ affix: 'prefix', with: null, source: null, tiers }]
+  return { status: 'tiers', groups: [{ label: null, sections }] }
+})
+
 const requestCopyText = vi.fn(async (): Promise<unknown> => 'Item Class: Bows')
 const learnItemMods = vi.fn(async (): Promise<unknown> => ({ learned: 0, mods: 0, hidden: [] }))
 
@@ -70,6 +77,7 @@ function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(
     requestSelectors: async () => null,
     rebuildQuery: async () => null,
     requestItemMods,
+    requestStatTiers,
     learnItemMods,
     requestCopyText,
     connectLink,
@@ -885,6 +893,124 @@ describe('content app lifecycle (R31)', () => {
     })
   })
 
+  describe('typing t for tiers', () => {
+    const lists = () => document.querySelectorAll('#st-tier-list')
+    const press = (el: Element, key: string) =>
+      el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+
+    /** The page script: which stat the box with the focus is for. */
+    const tell = (e: Event) => {
+      const at = [...document.querySelectorAll('input.minmax')].indexOf(e.target as Element)
+      const item = { name: null, type: 'Ruby Ring', category: null, rarity: null }
+      const detail = JSON.stringify({ at, statId: 'explicit.stat_1', item })
+      document.dispatchEvent(new CustomEvent(STAT_FIELD_EVENT, { detail }))
+    }
+    /** A stat row whose min has the focus. */
+    const focusMin = async () => {
+      const body = document.createElement('div')
+      body.className = 'filter-group-body'
+      const boxes = '<input class="minmax" placeholder="min"><input class="minmax" placeholder="max">'
+      body.innerHTML = `<div class="filter"><span>${boxes}</span></div>`
+      document.body.append(body)
+      const [min] = body.querySelectorAll('input')
+      min.focus()
+      await flush()
+      return min
+    }
+
+    beforeEach(() => {
+      requestStatTiers.mockClear()
+      history.replaceState({}, '', '/trade/search/poe2/Standard')
+      document.addEventListener('focusin', tell, true)
+    })
+    afterEach(() => document.removeEventListener('focusin', tell, true))
+
+    it('fills in a tier by key or by click', async () => {
+      start(fakeBundle().load)
+      const min = await focusMin()
+      press(min, 't')
+      press(min, 'Enter')
+      expect(min.value).toBe('26.5')
+      min.value = ''
+      press(min, 't')
+      lists()[0].shadowRoot?.querySelector<HTMLElement>('[role="option"]')?.click()
+      expect(min.value).toBe('26.5')
+      expect(lists()).toHaveLength(0)
+    })
+
+    it('works on trade pages only, while the setting is on, until stop()', async () => {
+      const storage = createMemoryStorage()
+      const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
+      await settings.hydrate()
+      start(fakeBundle().load, storage)
+      const min = await focusMin()
+      press(min, 't')
+      expect(lists()).toHaveLength(1)
+      history.pushState({}, '', '/home')
+      expect(lists()).toHaveLength(0)
+      expect(min.placeholder).toBe('min')
+      expect(press(min, 't')).toBe(true)
+
+      history.pushState({}, '', '/trade/search/poe2/Standard')
+      press(min, 't')
+      expect(lists()).toHaveLength(1)
+      settings.getState().update({ tierEntry: false })
+      await flush()
+      expect(lists()).toHaveLength(0)
+      expect(press(min, 't')).toBe(true)
+
+      settings.getState().update({ tierEntry: true })
+      await flush()
+      press(min, 't')
+      expect(lists()).toHaveLength(1)
+      app?.stop()
+      expect(lists()).toHaveLength(0)
+      expect(min.placeholder).toBe('min')
+      expect(press(min, 't')).toBe(true)
+      settings.dispose()
+    })
+
+    it('removes what a dead copy left in the page', async () => {
+      const old = start(fakeBundle().load)
+      const min = await focusMin()
+      press(min, 't')
+      const left = document.body.innerHTML
+      old.stop()
+      document.body.innerHTML = left
+      const again = document.querySelector('input.minmax') as HTMLInputElement
+      expect(lists()).toHaveLength(1)
+      expect(again.placeholder).toBe('T: tiers')
+
+      start(fakeBundle().load)
+      expect(lists()).toHaveLength(0)
+      expect(again.outerHTML).toBe('<input class="minmax" placeholder="min">')
+    })
+
+    it('takes over from a copy that still runs: one list for each t', async () => {
+      const old = start(fakeBundle().load)
+      const min = await focusMin()
+      press(min, 't')
+      const now = start(fakeBundle().load)
+      expect(lists()).toHaveLength(0)
+      expect(min.placeholder).toBe('min')
+      requestStatTiers.mockClear()
+      min.blur()
+      min.focus()
+      await flush()
+      expect(requestStatTiers).toHaveBeenCalledOnce()
+      expect(min.placeholder).toBe('T: tiers')
+      press(min, 't')
+      expect(lists()).toHaveLength(1)
+      // The old one has nothing left to stop.
+      old.stop()
+      expect(lists()).toHaveLength(1)
+      expect(min.placeholder).toBe('T: tiers')
+      press(min, 'Enter')
+      expect(min.value).toBe('26.5')
+      app = now
+    })
+  })
+
   describe('after Firefox updated the extension in an open tab', () => {
     /** Firefox kills the old copy without running any of its code, so what it added stays. */
     async function leaveDeadSidebar() {
@@ -981,6 +1107,7 @@ describe('content app lifecycle (R31)', () => {
       requestSelectors: async () => null,
       rebuildQuery: async () => null,
       requestItemMods,
+      requestStatTiers,
       learnItemMods,
       requestCopyText,
       connectLink: () => linkPort,

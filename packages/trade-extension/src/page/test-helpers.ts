@@ -29,8 +29,50 @@ export interface Persistent {
   }
 }
 
-/** A production Vue app as the page script sees it: a root with `_vnode`, the store, and one component per box. */
-export function mountSite(persistent: Persistent = {}, { boxes = 1, store = true } = {}) {
+export interface StatGroup {
+  type: 'and' | 'weight' | 'count'
+  /** The stat of each row. */
+  ids: string[]
+}
+
+const element = (html: string): HTMLElement => {
+  const holder = document.createElement('div')
+  holder.innerHTML = html
+  return holder.firstElementChild as HTMLElement
+}
+const numberBox = (kind: string, placeholder: string) =>
+  `<input type="number" class="form-control ${kind}" placeholder="${placeholder}">`
+const MIN_MAX = numberBox('minmax', 'min') + numberBox('minmax', 'max')
+
+/** A group of stat filters as the site draws it. A weight or count group has its own min and max in its header. */
+function statGroup({ type, ids }: StatGroup) {
+  const el = element(
+    `<div class="filter-group expanded">
+      <div class="filter-group-header"><div class="filter"><span class="filter-body">${type === 'and' ? '' : MIN_MAX}</span></div></div>
+      <div class="filter-group-body"><div class="filter filter-padded"></div></div>
+    </div>`,
+  )
+  const body = el.lastElementChild as HTMLElement
+  const rows = ids.map((id) => {
+    const weight = type === 'weight' ? numberBox('weight', 'weight') : ''
+    const row = element(`<div class="filter full-span"><span class="filter-body">${weight}${MIN_MAX}</span></div>`)
+    body.insertBefore(row, body.lastElementChild)
+    const [min, max] = row.querySelectorAll<HTMLInputElement>('input.minmax')
+    const filter = { id, text: id, disabled: false, mutable: true, removable: true, minMax: true, group: type }
+    const component = {
+      props: { filter, index: 0 } as Record<string, unknown>,
+      subTree: { el: row, children: [] as unknown[] },
+    }
+    return { el: row, component, min, max, weight: row.querySelector<HTMLInputElement>('input.weight') }
+  })
+  return { el, header: [...el.querySelectorAll<HTMLInputElement>('.filter-group-header input')], rows }
+}
+
+/**
+ * A production Vue app as the page script sees it: a root with `_vnode`, the store, one component per box
+ * and one per stat row.
+ */
+export function mountSite(persistent: Persistent = {}, { boxes = 1, store = true, stats = [] as StatGroup[] } = {}) {
   const page = document.createElement('div')
   page.innerHTML = fixture.body.innerHTML
   const root = page.querySelector('#trade') as HTMLElement
@@ -55,6 +97,13 @@ export function mountSite(persistent: Persistent = {}, { boxes = 1, store = true
       subTree: { el, component: components[i] },
     },
   }))
+  const groups = stats.map(statGroup)
+  if (groups.length) {
+    const pane = element('<div class="search-advanced-pane brown"></div>')
+    pane.append(...groups.map((group) => group.el))
+    root.querySelector('.search-advanced-items')?.append(pane)
+  }
+  const rowVnodes = groups.flatMap((group) => group.rows.map(({ el, component }) => ({ el, component })))
   const state = { persistent }
   const watchers = new Set<() => void>()
   const $store = {
@@ -70,7 +119,7 @@ export function mountSite(persistent: Persistent = {}, { boxes = 1, store = true
     _vnode: {
       component: {
         props: {},
-        subTree: { el: root, children: [null, { el: root, children: vnodes }] },
+        subTree: { el: root, children: [null, { el: root, children: [...vnodes, ...rowVnodes] }] },
       },
     },
     __vue_app__: { config: { globalProperties: store ? { $store } : {} } },
@@ -83,6 +132,7 @@ export function mountSite(persistent: Persistent = {}, { boxes = 1, store = true
     state,
     els,
     components,
+    groups,
     watchers,
     input,
     options: (i = 0) => components[i].props.options as Options,

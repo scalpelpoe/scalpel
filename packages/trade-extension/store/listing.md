@@ -46,6 +46,7 @@ SEE MORE ON EACH LISTING
 You can turn off everything here but the copy button.
 
 FIND THE MOD YOU NEED
+• Set the min and max of a mod by tier: type t in the box and pick one, or type t2 for tier 2.
 • Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search. With it on, ` switches back to the full list.
 • In a challenge league, when your search results have a mod that the filter hid, the filter shows it after that.
 
@@ -59,7 +60,7 @@ MAKE IT YOURS
 Pick a theme, and put the sidebar on the left or the right.
 
 PRIVACY
-No account, no ads and no analytics. Your bookmarks, history, pins and live search finds stay in your browser. The lists of which mods an item can have come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
+No account, no ads and no analytics. Your bookmarks, history, pins and live search finds stay in your browser. The lists of which mods an item can have, and of the tiers of each mod, come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
 
 Scalpel Trade is free and open source: https://github.com/scalpelpoe/scalpel
 It is based in part on Better Trading (MIT).
@@ -71,7 +72,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 **Single purpose**
 
-> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, narrows the stat filter list to the mods an item can have, and adds price, tier and socket info to the results.
+> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, narrows the stat filter list to the mods an item can have, fills in min and max by tier, and adds price, tier and socket info to the results.
 
 **Permission reasons**
 

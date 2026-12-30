@@ -100,7 +100,7 @@ describe('SettingsPage enhancer toggles', () => {
   it('gives every toggle a description', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     const switches = screen.getAllByRole('switch')
-    expect(switches).toHaveLength(15)
+    expect(switches).toHaveLength(16)
     for (const s of switches) expect(s.getAttribute('aria-describedby')).toBeTruthy()
   })
 })
@@ -120,6 +120,16 @@ describe('SettingsPage options', () => {
     fireEvent.click(toggle)
     await tick()
     expect(persisted(mem)).toMatchObject({ [key]: true })
+  })
+
+  it('Type t for tiers starts on, and saves when turned off', async () => {
+    const mem = createMemoryStorage()
+    render(<Sidebar env={makeStoryEnv({ page: 'settings', storage: mem })} />)
+    const toggle = screen.getByRole('switch', { name: 'Type t for tiers' })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(toggle)
+    await tick()
+    expect(persisted(mem)).toMatchObject({ tierEntry: false })
   })
 })
 

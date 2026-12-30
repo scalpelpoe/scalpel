@@ -34,6 +34,16 @@ describe('itemMods', () => {
   })
 })
 
+describe('tierEntry', () => {
+  it('is on by default, also for settings saved before it existed or with another type', () => {
+    const { tierEntry: _, ...older } = defaultSettings()
+    expect(defaultSettings().tierEntry).toBe(true)
+    expect(normalizeSettings(older).tierEntry).toBe(true)
+    expect(normalizeSettings({ ...older, tierEntry: 'no' }).tierEntry).toBe(true)
+    expect(normalizeSettings({ ...older, tierEntry: false }).tierEntry).toBe(false)
+  })
+})
+
 describe('liveMuted', () => {
   it('starts empty, also for settings saved before it existed', () => {
     const { liveMuted: _, ...older } = defaultSettings()

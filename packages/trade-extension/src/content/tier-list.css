@@ -1,0 +1,120 @@
+/* The tier list of tier-list.ts, on top of row.css. Dark and square, like the site's own dropdowns. */
+
+/* Under the row of its box, or above it: `left`, `top` and `width` are set there. The site's dropdowns have z-index 50. */
+:host(#st-tier-list) {
+  position: absolute;
+  z-index: 50;
+  display: block;
+  font-size: 12px;
+}
+.st-list,
+.st-note {
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  background: var(--bg-solid);
+  color: var(--text);
+}
+.st-list {
+  /* The options' offsets count from here. */
+  position: relative;
+  max-height: 300px;
+  overflow-y: auto;
+  /* At its end, the wheel doesn't go on to scroll the page. */
+  overscroll-behavior: contain;
+}
+/* Scalpel's own scrollbar (styles.css), a little brighter under the mouse. */
+.st-list::-webkit-scrollbar {
+  width: 6px;
+}
+.st-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.st-list::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: var(--border);
+}
+.st-list::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}
+/* Firefox has no ::-webkit-scrollbar; elsewhere these would switch the one above off. */
+@supports not selector(::-webkit-scrollbar) {
+  .st-list {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+.st-note {
+  padding: 6px 8px;
+  color: var(--text-dim);
+}
+
+/* Headers. A label can name 16 item types. */
+.st-group,
+.st-section {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 5px 8px 3px;
+  color: var(--text-dim);
+  font-size: 11px;
+  line-height: 14px;
+  cursor: default;
+}
+.st-group {
+  color: var(--accent);
+}
+
+/* Number, name, item level, text. */
+.st-tier {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 40px minmax(48px, auto);
+  gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 8px;
+  /* The name is cut off at its box: room for the tail of a g. */
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.st-tier:hover {
+  background: var(--bg-card);
+}
+.st-tier[aria-selected='true'] {
+  background: var(--bg-hover);
+  /* Not a border: the text would move. */
+  box-shadow: inset 3px 0 var(--accent);
+}
+.st-tier[aria-selected='true'] .st-number {
+  color: var(--accent);
+}
+.st-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.st-ilvl {
+  color: var(--text-dim);
+}
+/* Under each other, also where some have fewer digits. */
+.st-text {
+  text-align: right;
+}
+
+/* What was typed, over the box: `left`, `top`, `width` and `height` are set there. A press goes to the box. */
+.st-typed {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  background: var(--bg-solid);
+  color: var(--accent);
+  pointer-events: none;
+}
+.st-typed[hidden] {
+  display: none;
+}

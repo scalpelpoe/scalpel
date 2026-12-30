@@ -26,6 +26,7 @@ export default defineContentScript({
       requestSelectors: () => requestSelectors(send),
       rebuildQuery: (game, title) => requestRebuild(send, game, title),
       requestItemMods: send,
+      requestStatTiers: send,
       learnItemMods: send,
       requestCopyText: send,
       // Rejects when the extension was updated under this page. Then the list is out of its reach.

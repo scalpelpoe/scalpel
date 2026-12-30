@@ -15,7 +15,7 @@ import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } fro
 type EnhancerKey = keyof Settings['enhancers']
 
 interface ToggleRow {
-  key: 'fuzzyStats' | 'itemMods' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader' | 'tabTitle'
+  key: 'fuzzyStats' | 'itemMods' | 'tierEntry' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader' | 'tabTitle'
   name: MessageKey
   desc: MessageKey
 }
@@ -23,6 +23,7 @@ interface ToggleRow {
 const SEARCH_ROWS: readonly ToggleRow[] = [
   { key: 'fuzzyStats', name: 'settings_fuzzyStats', desc: 'settings_fuzzyStats_desc' },
   { key: 'itemMods', name: 'settings_itemMods', desc: 'settings_itemMods_desc' },
+  { key: 'tierEntry', name: 'settings_tierEntry', desc: 'settings_tierEntry_desc' },
   { key: 'wheelNumbers', name: 'settings_wheelNumbers', desc: 'settings_wheelNumbers_desc' },
   { key: 'scrubNumbers', name: 'settings_scrubNumbers', desc: 'settings_scrubNumbers_desc' },
 ]

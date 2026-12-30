@@ -209,6 +209,19 @@ export const messages = {
   item_mods_no_data: 'No mod data for {item}',
   item_mods_unavailable: 'No mod data right now',
   item_mods_behind: 'Mod data is behind the new patch',
+  tier_entry_hint: 'T: tiers',
+  tier_entry_loading: 'Loading tiers',
+  tier_entry_none: 'No tiers for this mod',
+  tier_entry_unique: 'Uniques have no tiers',
+  tier_entry_unavailable: "Couldn't load the tiers",
+  tier_entry_no_such: 'No {tier} here',
+  tier_entry_none_fit: 'No tiers fit the other number',
+  tier_list_prefix: 'Prefix',
+  tier_list_suffix: 'Suffix',
+  tier_list_prefix_from: '{source} prefix',
+  tier_list_suffix_from: '{source} suffix',
+  tier_list_with: '{affix} with {mods}',
+  tier_list_ilvl: 'ilvl {level}',
 
   settings_enhancers_title: 'Trade listings',
   settings_equivalentPricing_desc:
@@ -229,6 +242,8 @@ export const messages = {
   settings_itemMods: 'Only mods the item can have',
   settings_itemMods_desc:
     "Hides mods your item can't have in the stat filter box. Type ` first to switch this for one search.",
+  settings_tierEntry: 'Type t for tiers',
+  settings_tierEntry_desc: 'In the min or max of a mod, type t to pick a tier. t2 and Enter fills in tier 2.',
   settings_wheelNumbers: 'Scroll to change numbers',
   settings_wheelNumbers_desc: 'Hover over an input and scroll to change it.',
   settings_scrubNumbers: 'Drag to change numbers',

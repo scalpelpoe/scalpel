@@ -12,6 +12,7 @@ It adds these to the PoE1 and PoE2 trade sites:
 - A copy button on PoE2 gear listings, where the site has none. The background builds the text from the listing (`src/shared/listing-copy-text.ts`, which the app uses too), because it needs the list of all bases.
 - Tab names: the bookmark's name, or the item and mods you searched for
 - An option for the stat filter box, "Only mods the item can have": it hides the mods that the item in your search can't have. Type a backtick first to switch it for one search. It's off until you turn it on in the settings.
+- Tiers in the search form: type `t` in the min or max of a mod to pick from its tiers. `t2`, Tab, `t1`, Enter fills in tier 2 to tier 1. It's on until you turn it off in the settings.
 - A link to the Scalpel app on the same computer: a search you open from Scalpel's price check shows the item and its filters in the sidebar. New listings from your live searches go to Scalpel too (the item, its price, and the seller's account and character name), and Scalpel shows them in game. You can mute a live search in the sidebar. Keep the live search tab open: if your browser puts the tab to sleep, the live search can stop. Turn it off in Scalpel under Settings, Trade, "Connect to the Scalpel Trade browser extension".
 
 ## Develop
@@ -95,6 +96,19 @@ Users keep the last published files, so it can wait. The reason is at the end of
 
 To use `force`: Actions, Publish mod data, Run workflow, and tick "Publish even if a source looks broken". It skips every check, and later runs compare with what it published, so read its log too. It doesn't help without the mods, base items, translations, categories or stat list, or when a host has a problem.
 
+## Tiers in min and max
+
+The option "Type t for tiers". A new patch or league needs no work here either.
+
+- The files `mod-tiers-poe1.json`, `mod-tiers-poe2.json` and `mod-tiers-manifest.json` come from the same daily job and `npm run build-mod-pools`. They have their own manifest, so a problem with them never holds back the item mod filter. `scripts/mod-pools/tiers.mjs` makes them and says at the top how tiers are counted.
+- The number of a tier is its place in the list of mods that give the same stats, from the same source, on that base. It is the number that the game and the trade site show. Unveiled, ducat, mercenary, desecrated and conqueror mods have no tiers here and don't count, and neither do implicits, crafted mods and essences.
+- The page script (`src/page/stat-field.ts`) says which stat a box is for, with an event that arrives before the next key does. The background knows the tiers (`src/background/mod-tiers.ts`), and `src/content/tier-entry.ts` handles the keys.
+- With a base picked, the list has that base's tiers. With a category or no item, it has a list for each item type. When several types have different numbers, nothing is highlighted until you pick one, because tier 2 is not the same number for each.
+- With a number in the other box, the list has only the tiers that make a range with it: in max those that reach min, in min those that start at max or lower. Where low numbers are best and the other number is of a tier, it has all of them, and a pick makes both boxes cover both tiers.
+- After a pick, going straight to the other box brings the list along. The keyboard stays with the box until `t` or an arrow key, so a typed number is a number and Enter searches.
+
+When the daily job ends with `The tier files look broken. The last ones stay.`, everything else was published and users keep the last tiers. The lines before it give the reason: `poe1 tiers: 40210 last time, 18000 now` is a loss (over 10% of the bases or stats, or over half of the tiers), and `force` takes it if it is real. Any other text is an error in `scripts/mod-pools`, which `force` doesn't get past.
+
 ## Load unpacked
 
 - Chrome / Edge: open `chrome://extensions` (`edge://extensions`), turn on Developer mode, choose Load unpacked, and pick `.output/chrome-mv3`. The unpacked build has a fixed id (the manifest `key` in `src/manifest-config.ts`), so Scalpel can recognize it. Chrome 116 or newer.
@@ -127,6 +141,15 @@ The trade-site selector table has a remote copy: the background fetches `data/se
 - Every released build picks up a merged table within 6 hours, so a selector change on `main` must also suit the builds already in the stores.
 - Run `npm run build-trade-selectors` after editing `data/selectors.json`, so the manifest hash matches (a test checks it).
 
+A release that needs new files on the `mod-data` branch, such as the first one with the tier files, goes in this order:
+
+1. Merge to `main`.
+2. Run "Publish mod data" once by hand (Actions, Publish mod data, Run workflow).
+3. Check that `mod-tiers-poe1.json`, `mod-tiers-poe2.json` and `mod-tiers-manifest.json` are on the branch.
+4. Only then upload to the stores.
+
+If the upload comes first, every `t` in a min or max box says "Couldn't load the tiers" until the files are there.
+
 ## Permissions
 
 | Permission | Why |
@@ -136,12 +159,12 @@ The trade-site selector table has a remote copy: the background fetches `data/se
 | `scripting` | The background injects the sidebar bundle (React and the pages) into the trade tab only when the sidebar is first opened, so the script that always loads stays small. |
 | Host: `pathofexile.com/trade*` (`/trade` and `/trade2`) and all of `pathofexile2.com` (with and without `www.`) | The content scripts that read search results and draw the sidebar and row decorations. The sites are single-page apps: a link from the home page to the trade site never loads new scripts, so on pathofexile2.com the scripts run on every page and stay idle (nothing drawn, no rows watched) until the route is a trade page. |
 | Host: `poe.ninja` | Currency rates for price conversion. |
-| Host: `raw.githubusercontent.com/scalpelpoe/scalpel/*` | Remote-updatable trade-site selector table, mod tier data and the lists of which mods an item can have, from the Scalpel repository only. |
+| Host: `raw.githubusercontent.com/scalpelpoe/scalpel/*` | Remote-updatable trade-site selector table, mod tiers and the lists of which mods an item can have, from the Scalpel repository only. |
 
 What it doesn't do:
 
 - It never reads cookies or session data, and never asks for the `cookies` permission.
-- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form for you when you turn that on: the `~` in front of your stat search (Always fuzzy stat search), and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. It can make the site ask less often, never more: the site loads more listings when you scroll near the end, and the extension keeps at least a second between those loads, and holds them after a 429 until the wait is over (`src/content/load-pace.ts`). One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
+- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form when you ask for it: the numbers of a tier that you pick after typing `t` (Type t for tiers), and, once you turn them on, the `~` in front of your stat search (Always fuzzy stat search) and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. It can make the site ask less often, never more: the site loads more listings when you scroll near the end, and the extension keeps at least a second between those loads, and holds them after a 429 until the wait is over (`src/content/load-pace.ts`). One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
 
 ## WXT version
 

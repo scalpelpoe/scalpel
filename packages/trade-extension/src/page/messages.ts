@@ -24,3 +24,18 @@ export type StatBoxMessage =
       | { hide: string[]; keep: string[]; spare: number }
       | { hide: null }
     ))
+
+/**
+ * Page script -> content script, on `document`: a min or max box of a stat filter got a `focusin`. An event and not a
+ * posted message, as the content script has to know the stat before the next key. `detail` is a `StatFieldMessage` as
+ * JSON: only a string gets from one world to the other in Chrome and in Firefox.
+ */
+export const STAT_FIELD_EVENT = 'scalpel-trade-stat-field'
+
+/** `at` is the box's place among all `input.minmax` of the page. */
+export interface StatFieldMessage {
+  at: number
+  statId: string
+  /** The selected item. */
+  item: ItemRef
+}

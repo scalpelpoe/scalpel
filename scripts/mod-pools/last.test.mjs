@@ -3,10 +3,19 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DATA_FILES, readLast } from './last.mjs'
+import { TIERS_SCHEMA } from './tiers.mjs'
 
 const POOLS = { ids: ['explicit.A'], unexplained: [], sets: [[0]], bases: { Rope: ['accessory.belt', 0, 0] }, uniques: {} }
 const STATS = [{ id: 'explicit.A', text: 'A' }]
 const SIZES = { mods: 1, bench: 2 }
+const TIERS = {
+  schemaVersion: TIERS_SCHEMA,
+  stats: ['life'],
+  ladders: [{ affix: 'p', tiers: [[1, 'Hale', 1, 10, 19, '10–19']] }],
+  sets: [{ 0: [0] }],
+  bases: { Rope: ['accessory.belt', 0] },
+  categories: { 'accessory.belt': { label: 'Belt', leaves: ['accessory.belt'] } },
+}
 const ALL = {
   'mod-pools-poe1.json': POOLS,
   'mod-pools-poe2.json': POOLS,
@@ -15,6 +24,9 @@ const ALL = {
   'site-stats-poe1.json': STATS,
   'site-stats-poe2.json': STATS,
   'mod-pools-manifest.json': {},
+  'mod-tiers-poe1.json': TIERS,
+  'mod-tiers-poe2.json': TIERS,
+  'mod-tiers-manifest.json': {},
 }
 
 describe('readLast', () => {
@@ -40,8 +52,8 @@ describe('readLast', () => {
   it('reads the lists, the sizes and the stats of both games', () => {
     write(ALL)
     expect(readLast(dir)).toEqual({
-      poe1: { pools: POOLS, sizes: SIZES, siteStats: STATS },
-      poe2: { pools: POOLS, sizes: SIZES, siteStats: STATS },
+      poe1: { pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: TIERS },
+      poe2: { pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: TIERS },
     })
     expect(console.warn).not.toHaveBeenCalled()
   })
@@ -68,13 +80,14 @@ describe('readLast', () => {
     const { 'source-sizes-poe1.json': _, ...others } = ALL
     write(others)
     expect(() => readLast(dir)).toThrow(/^No source-sizes-poe1\.json in .*--force/)
-    expect(readLast(dir, { force: true }).poe1).toEqual({ pools: POOLS, sizes: undefined, siteStats: STATS })
+    const rest = { pools: POOLS, sizes: undefined, siteStats: STATS, tiers: TIERS }
+    expect(readLast(dir, { force: true }).poe1).toEqual(rest)
   })
 
   it('goes on without the stats, which only a build that the site refuses needs', () => {
     const { 'site-stats-poe1.json': _, ...others } = ALL
     write(others)
-    expect(readLast(dir).poe1).toEqual({ pools: POOLS, sizes: SIZES, siteStats: undefined })
+    expect(readLast(dir).poe1).toEqual({ pools: POOLS, sizes: SIZES, siteStats: undefined, tiers: TIERS })
   })
 
   const long = `{"ids":[${'"explicit.stat_1",'.repeat(50_000)}`
@@ -104,5 +117,34 @@ describe('readLast', () => {
     const kind = { mod: 'pools', source: 'sizes', site: 'siteStats' }[name.split('-')[0]]
     expect(forced[kind]).toBe(undefined)
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining(name))
+  })
+
+  it('has no tiers on the first run that writes them, without a word', () => {
+    const { 'mod-tiers-poe1.json': _, 'mod-tiers-poe2.json': __, 'mod-tiers-manifest.json': ___, ...others } = ALL
+    write(others)
+    expect(readLast(dir).poe1.tiers).toBe(undefined)
+    expect(readLast(dir).poe2.pools).toEqual(POOLS)
+    expect(console.warn).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['half a file', long],
+    ['nothing', ''],
+    ['another shape', {}],
+    ['another schema', { ...TIERS, schemaVersion: TIERS_SCHEMA + 1 }],
+    ['no ladders', { ...TIERS, ladders: undefined }],
+    ['a ladder without tiers', { ...TIERS, ladders: [{ affix: 'p' }] }],
+    ['a set with a ladder that is not there', { ...TIERS, sets: [{ 0: [1] }] }],
+    ['a set that is no record', { ...TIERS, sets: [null] }],
+    ['a base with a set that is not there', { ...TIERS, bases: { Rope: ['accessory.belt', 1] } }],
+    ['a base of another shape', { ...TIERS, bases: { Rope: 0 } }],
+    ['no categories', { ...TIERS, categories: undefined }],
+  ])('goes on without tiers when their file has %s, forced or not', (_, content) => {
+    write({ ...ALL, 'mod-tiers-poe2.json': content })
+    const { poe1, poe2 } = readLast(dir)
+    expect(poe2).toEqual({ pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: undefined })
+    expect(poe1.tiers).toEqual(TIERS)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('mod-tiers-poe2.json'))
+    expect(console.warn.mock.calls[0][0].length).toBeLessThan(400)
   })
 })

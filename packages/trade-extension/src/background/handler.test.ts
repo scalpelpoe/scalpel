@@ -4,10 +4,12 @@ import poe2 from '../../test/fixtures/poe2/fetch-response.json'
 import type { TierDataset } from '@shared/data/tiers/types'
 import { LINK_PORT_NAME } from '../link/page'
 import type { ModPools } from '../mod-pools/types'
+import type { ModTiers } from '../mod-tiers/types'
 import { createMemoryStorage } from '../storage/memory-kv'
 import { createCorrections } from './corrections'
 import { acceptLinkPort, createMessageHandler, type HandlerDeps, isLinkPort, type SenderLike } from './handler'
 import { createModPools } from './mod-pools'
+import { createModTiers } from './mod-tiers'
 
 const RUNTIME = 'ext-id'
 const EXTENSION_URL = 'chrome-extension://ext-id/'
@@ -40,6 +42,15 @@ const pools: ModPools = {
 }
 const modPools = { get: async () => pools }
 
+const modTiers: ModTiers = {
+  schemaVersion: 1,
+  stats: ['stat_1'],
+  ladders: [{ affix: 'p', tiers: [[1, 'Sanguine', 30, 40, 54, '40-54']] }],
+  sets: [{ 0: [0] }],
+  bases: { 'Iron Ring': ['accessory.ring', 0] },
+  categories: {},
+}
+
 function setup(over: Partial<HandlerDeps> = {}) {
   const text = JSON.stringify(dataset)
   const hash = createHash('sha256').update(text).digest('hex')
@@ -65,6 +76,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
     prices: base,
     selectors: { ...base, cache: kv },
     modPools: offline,
+    modTiers: createModTiers({ ...base, blobs: null }),
     corrections: createCorrections({ kv, pools: offline, now: base.now }),
     icons: { loadIcons: async () => ({ Headhunter: 'https://web.poecdn.com/hh.png' }) },
     liveFinds,
@@ -214,6 +226,39 @@ describe('background message handler', () => {
       hide: ['explicit.stat_2'],
       keep: ['explicit.stat_1'],
       spare: 300,
+    })
+  })
+
+  describe('statTiers', () => {
+    const item = { name: null, type: 'Iron Ring', category: null, rarity: null }
+    const request = { type: 'statTiers', game: 'poe1', statId: 'explicit.stat_1', item }
+
+    it('is answered only to a trade page, and only a well-formed request', async () => {
+      const { send, fetchJson } = setup()
+      for (const url of [undefined, 'https://example.com/trade', `${EXTENSION_URL}popup.html`])
+        expect(await send(request, { ...TRADE_FRAME, url })).toBe('no reply')
+      expect(await send({ ...request, statId: 1 }, TRADE_FRAME)).toBe('no reply')
+      expect(fetchJson).not.toHaveBeenCalled()
+    })
+
+    it('answers from the file', async () => {
+      const { send } = setup({ modTiers: { get: async () => modTiers } })
+      expect(await send(request, TRADE_FRAME)).toMatchObject({
+        status: 'tiers',
+        groups: [{ label: null, sections: [{ affix: 'prefix', tiers: [{ tier: 1, name: 'Sanguine' }] }] }],
+      })
+    })
+
+    it('answers unavailable when the download fails, the load rejects or the file is broken inside', async () => {
+      const broken = { ...modTiers, sets: [] }
+      for (const over of [
+        {},
+        { modTiers: { get: () => Promise.reject(new Error('no')) } },
+        { modTiers: { get: async () => broken } },
+      ]) {
+        const { send } = setup(over)
+        expect(await send(request, TRADE_FRAME)).toEqual({ status: 'unavailable' })
+      }
     })
   })
 

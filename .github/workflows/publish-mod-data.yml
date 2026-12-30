@@ -47,8 +47,18 @@ jobs:
             exit "$code"
           fi
 
+      # Exit code 3 means that only the tier files are broken, and the build wrote the last ones again. The rest is good
+      # and gets published, so the job fails only after that.
       - name: Build
-        run: node scripts/build-mod-pools.mjs --last last --out next ${{ inputs.force && '--force' || '' }}
+        id: build
+        run: |
+          code=0
+          node scripts/build-mod-pools.mjs --last last --out next ${{ inputs.force && '--force' || '' }} || code=$?
+          if [ "$code" = 3 ]; then
+            echo 'tiers=broken' >> "$GITHUB_OUTPUT"
+          else
+            exit "$code"
+          fi
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -63,3 +73,9 @@ jobs:
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mod-data
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Fail on broken tier files
+        if: steps.build.outputs.tiers == 'broken'
+        run: |
+          echo 'The tier files look broken. The last ones stay.'
+          exit 1

@@ -4,6 +4,7 @@ import { createCorrections } from '../background/corrections'
 import { acceptLinkPort, createMessageHandler } from '../background/handler'
 import { createLiveFinds } from '../background/live-finds'
 import { createModPools } from '../background/mod-pools'
+import { createModTiers } from '../background/mod-tiers'
 import { createIconLoader } from '../background/search-icons'
 import { LEGACY_TIER_DATA_KEYS } from '../background/tiers'
 import { hasLinkConsent } from '../link/consent'
@@ -47,6 +48,16 @@ export default defineBackground(() => {
         },
       )
     : createModPools({ ...base, blobs: createCacheBlobStore('scalpel-trade-mod-pools') })
+  // The same for the tier files, which wxt.config packages in the same folder.
+  const modTiers = import.meta.env.DEV
+    ? createModTiers(
+        { ...base, kv: createMemoryStorage().kv, blobs: null },
+        {
+          manifest: chrome.runtime.getURL('mod-pools/mod-tiers-manifest.json'),
+          base: chrome.runtime.getURL('mod-pools/'),
+        },
+      )
+    : createModTiers({ ...base, blobs: createCacheBlobStore('scalpel-trade-mod-tiers') })
   chrome.runtime.onMessage.addListener(
     createMessageHandler({
       runtimeId: chrome.runtime.id,
@@ -55,6 +66,7 @@ export default defineBackground(() => {
       // The tier file is the one large blob: Cache API (never storage.local, which broadcasts to every tab).
       tiers: { ...base, blobs: createCacheBlobStore('scalpel-trade-tiers') },
       modPools,
+      modTiers,
       corrections: createCorrections({ kv, pools: modPools, now: base.now }),
       prices: base,
       selectors: { ...base, cache: kv },

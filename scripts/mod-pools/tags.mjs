@@ -12,7 +12,8 @@ import {
   VEILED_TAG,
 } from './curated.mjs'
 
-const ALWAYS = 'always'
+/** In itemTags: the item has the tag whatever happens to it. */
+export const ALWAYS = 'always'
 const MAYBE = 'maybe'
 
 export const plain = (text) => text.replace(/\[(?:[^\]|]*\|)?([^\]|]*)\]/g, '$1')
@@ -62,7 +63,7 @@ const tagFacts = warmed(({ mods, augments }) => {
     for (const [target, { stat_text: lines = [] }] of Object.entries(categories)) {
       for (const line of lines) {
         const family = /^Can roll (\w+) modifiers$/i.exec(plain(line))
-        if (family) runeTags.push({ tag: family[1].toLowerCase(), classes: augmentClasses(target) })
+        if (family) runeTags.push({ tag: family[1].toLowerCase(), name: family[1], classes: augmentClasses(target) })
       }
     }
   }
@@ -76,6 +77,9 @@ const tagFacts = warmed(({ mods, augments }) => {
   })
   return { veiled, runeTags, openers }
 })
+
+/** The name of the family that a rune lets an item roll with this tag, "Marksman" for one. */
+export const runeFamily = (tag, sources) => tagFacts(sources).runeTags.find((rune) => rune.tag === tag)?.name
 
 /** Every tag a base can count as, with influence, unveiling and the like: a map of each to whether it always has it. */
 export function itemTags(base, sources) {

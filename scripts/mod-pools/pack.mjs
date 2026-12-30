@@ -19,7 +19,7 @@ const sortedEntries = (map) => [...map].sort(([a], [b]) => byText(a, b))
 const union = (sets) => new Set(sets.flatMap((set) => [...set]))
 
 /** The bases an item can have, by name: `{category, twins}`. Two bases of one name and category are one entry. */
-function basesByName(sources) {
+export function basesByName(sources) {
   const { game, baseItems } = sources
   const isListed = createIsListed(sources)
   const shared = sharedNames(sources).all

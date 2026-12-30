@@ -2,6 +2,7 @@
 
 ## 0.2.1
 
+- Added tiers to the search form. Type t in the min or max of a mod to pick one, or type t2 and press Enter for tier 2. You can turn it off in the settings
 - Added a Live page to the sidebar. It lists new listings from all your open live searches, and takes you to the tab that found them
 - Tabs are now named after their search, or its bookmark. Live searches get a ⚡. You can turn it off in the settings
 - Added a copy button to PoE2 gear listings, like the one PoE1 has

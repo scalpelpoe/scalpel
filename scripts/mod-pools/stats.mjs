@@ -10,7 +10,7 @@ export const bareSiteId = (id) => id.replace(/#\d+$/, '')
 const tailOf = (id) => id.slice(id.indexOf('.') + 1)
 
 /** Match key for a stat line: no markup, numbers, signs, "(Local)" or "(Global)". */
-function textKey(text) {
+export function textKey(text) {
   return stripMarkup(text)
     .toLowerCase()
     .replace(/\(-?[\d.]+--?[\d.]+\)/g, '#')
@@ -30,7 +30,7 @@ const OPPOSITE = {
   faster: 'slower',
   slower: 'faster',
 }
-const flipped = (key) => key.replace(/\b(increased|reduced|more|less|faster|slower)\b/g, (word) => OPPOSITE[word])
+export const flipped = (key) => key.replace(/\b(increased|reduced|more|less|faster|slower)\b/g, (word) => OPPOSITE[word])
 
 // RePoE gives these eldritch implicits the plain wording. The site has a stat of its own for each.
 const PRESENCE = {

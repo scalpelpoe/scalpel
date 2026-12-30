@@ -4,6 +4,8 @@ import { LINK_PORT_NAME } from '../link/page'
 import { isDropFinds, isLiveFound, isShowFind } from '../live-finds/types'
 import { type Fixes, type ItemModsReply, resolveItemMods } from '../mod-pools/resolve'
 import type { ModPools } from '../mod-pools/types'
+import { resolveStatTiers, type StatTiersReply } from '../mod-tiers/resolve'
+import type { ModTiers } from '../mod-tiers/types'
 import { type ExecuteScript, injectSidebar, isLoadSidebar } from '../sidebar/loader'
 import type { Game } from '../site/location'
 import { loadSelectorsShared, type SelectorDeps } from '../site/selectors'
@@ -13,6 +15,7 @@ import { isSearchIcons } from '../site/search-icons-client'
 import { type Corrections, isLearnRequest } from './corrections'
 import type { LiveFinds } from './live-finds'
 import { isItemModsRequest } from './mod-pools'
+import { isStatTiersRequest } from './mod-tiers'
 import { getRates, type PriceDeps } from './prices'
 import { queryFromTitle } from './rebuild-query'
 import type { RemoteJson } from './remote-json'
@@ -63,6 +66,7 @@ export interface HandlerDeps {
   scripting: ExecuteScript
   tiers: TierDeps
   modPools: RemoteJson<ModPools>
+  modTiers: RemoteJson<ModTiers>
   corrections: Corrections
   prices: PriceDeps
   selectors: SelectorDeps
@@ -114,7 +118,7 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
- * the page-work messages (inject the sidebar, resolve tier context or an item's mods, learn from listings, an item's copy text)
+ * the page-work messages (inject the sidebar, resolve tier context, an item's mods or a stat's tiers, learn from listings, an item's copy text)
  * additionally only from a trade-site frame, and so do those about the live finds, which get no answer. The link status is for the popup, which may also start a connection,
  * and for trade pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer
  * asynchronously.
@@ -146,6 +150,17 @@ export function createMessageHandler(deps: HandlerDeps) {
       const unavailable: ItemModsReply = { status: 'unavailable' }
       void Promise.all([deps.modPools.get(message.game), readFixes(deps.corrections, message.game)])
         .then(([pools, fixes]) => (pools ? resolveItemMods(pools, message.item, fixes) : unavailable))
+        // A file that passes the shape check can still be broken inside.
+        .catch(() => unavailable)
+        .then(sendResponse)
+      return true
+    }
+    if (isStatTiersRequest(message)) {
+      if (!fromTradePage(sender)) return false
+      const unavailable: StatTiersReply = { status: 'unavailable' }
+      void deps.modTiers
+        .get(message.game)
+        .then((tiers) => (tiers ? resolveStatTiers(tiers, message.statId, message.item) : unavailable))
         // A file that passes the shape check can still be broken inside.
         .catch(() => unavailable)
         .then(sendResponse)

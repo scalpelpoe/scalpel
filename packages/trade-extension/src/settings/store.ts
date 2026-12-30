@@ -20,6 +20,8 @@ export interface Settings {
   fuzzyStats: boolean
   /** The stat filter box lists only what the selected item can have. */
   itemMods: boolean
+  /** Typing `t` in a mod's min or max box opens its tiers. */
+  tierEntry: boolean
   /** The scroll wheel changes the number box under the pointer. */
   wheelNumbers: boolean
   /** Dragging a number box changes it, like Scalpel's own inputs. */
@@ -52,6 +54,7 @@ export const defaultSettings = (): Settings => ({
   },
   fuzzyStats: false,
   itemMods: false,
+  tierEntry: true,
   wheelNumbers: false,
   scrubNumbers: false,
   compactHeader: false,
@@ -97,6 +100,7 @@ export function normalizeSettings(raw: unknown): Settings {
     enhancers,
     fuzzyStats: typeof r.fuzzyStats === 'boolean' ? r.fuzzyStats : d.fuzzyStats,
     itemMods: typeof r.itemMods === 'boolean' ? r.itemMods : d.itemMods,
+    tierEntry: typeof r.tierEntry === 'boolean' ? r.tierEntry : d.tierEntry,
     wheelNumbers: typeof r.wheelNumbers === 'boolean' ? r.wheelNumbers : d.wheelNumbers,
     scrubNumbers: typeof r.scrubNumbers === 'boolean' ? r.scrubNumbers : d.scrubNumbers,
     compactHeader: typeof r.compactHeader === 'boolean' ? r.compactHeader : d.compactHeader,

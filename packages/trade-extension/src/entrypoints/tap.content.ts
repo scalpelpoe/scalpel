@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script'
 import { PAGE_MATCHES } from '../config'
 import { startStatBox } from '../page/stat-box'
+import { startStatField } from '../page/stat-field'
 import { installTap } from '../tap/tap'
 
 export default defineContentScript({
@@ -13,6 +14,11 @@ export default defineContentScript({
       startStatBox(window)
     } catch {
       // the stat filter must never stop the tap
+    }
+    try {
+      startStatField(window)
+    } catch {
+      // nor the tier boxes
     }
   },
 })

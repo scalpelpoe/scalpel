@@ -2,6 +2,7 @@ import { createStore } from 'zustand/vanilla'
 import type { LearnRequest } from '../background/corrections'
 import type { CopyTextRequest } from '../background/handler'
 import type { ItemModsRequest } from '../background/mod-pools'
+import type { StatTiersRequest } from '../background/mod-tiers'
 import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
 import { createBookmarksStore } from '../bookmarks/store'
@@ -46,6 +47,8 @@ import { showListing } from './show-listing'
 import { removeDeadSidebar, type SidebarController, startSidebar } from './sidebar-host'
 import { startStatPrefix } from './stat-prefix'
 import { startTabTitle } from './tab-title'
+import { startTierEntry } from './tier-entry'
+import { createTierList } from './tier-list'
 
 export interface ContentAppDeps {
   win: Window
@@ -59,6 +62,8 @@ export interface ContentAppDeps {
   rebuildQuery(game: Game, title: string): Promise<unknown>
   /** Asks the background which stats an item can't have. */
   requestItemMods(m: ItemModsRequest): Promise<unknown>
+  /** Asks the background which tiers a stat has on an item. */
+  requestStatTiers(m: StatTiersRequest): Promise<unknown>
   /** Hands the background listings from the results, to learn what the item mod filter wrongly hides. */
   learnItemMods(m: LearnRequest): Promise<unknown>
   /** Asks the background for an item's in-game copy text; null when it has none. */
@@ -271,7 +276,10 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     turnedOn.length > 0 ? mount?.rePrepare(turnedOn) : mount?.refreshEnhancers(),
   )
 
-  const offTakeover = takeOverItemMods(win.document, () => stopItemMods())
+  const offTakeover = takeOverItemMods(win.document, () => {
+    stopItemMods()
+    stopTierEntry()
+  })
   const itemModsChip = createItemModsChip(win.document, { onShowAll: () => itemMods.showAll() })
   const itemMods = startItemMods(win, {
     on: () => settingsStore.getState().settings.itemMods,
@@ -307,7 +315,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     offStatPrefix()
   }
 
-  const pageOption = (key: 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
+  const pageOption = (key: 'tierEntry' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
     settingsStore.getState().settings[key] && isTradePath(getUrl())
   const numberFields = startNumberFields(win.document, {
     wheel: pageOption('wheelNumbers'),
@@ -315,6 +323,19 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   })
   routeListeners.add(numberFields.sync)
   const offNumberFields = settingsStore.subscribe(numberFields.sync)
+
+  const tierEntry = startTierEntry(win, {
+    on: pageOption('tierEntry'),
+    game: () => parseTradeLocation(getUrl())?.game ?? null,
+    request: deps.requestStatTiers,
+    list: createTierList(win.document, { onPick: (row) => tierEntry.pick(row) }),
+  })
+  routeListeners.add(tierEntry.routeChanged)
+  const offTierEntry = settingsStore.subscribe(tierEntry.settingsChanged)
+  const stopTierEntry = () => {
+    offTierEntry()
+    tierEntry.stop()
+  }
 
   // The look is in compact-header.css.
   const compactHeaderOn = pageOption('compactHeader')
@@ -376,6 +397,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       offSettings()
       offTheme()
       stopItemMods()
+      stopTierEntry()
       for (const off of offTabTitle) off()
       tabTitle.stop()
       offNumberFields()

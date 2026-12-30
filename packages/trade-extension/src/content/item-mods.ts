@@ -74,7 +74,7 @@ function isReply(v: unknown): v is ItemModsReply {
 }
 
 /** The page can add others. */
-const knownFields = ({ name, type, category, rarity }: ItemRef): ItemRef => ({ name, type, category, rarity })
+export const knownFields = ({ name, type, category, rarity }: ItemRef): ItemRef => ({ name, type, category, rarity })
 
 const keyOf = (game: Game | null, item: ItemRef | null) => JSON.stringify([game, item])
 

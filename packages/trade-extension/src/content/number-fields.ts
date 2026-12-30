@@ -26,8 +26,8 @@ const numberField = (e: Event): HTMLInputElement | null => {
 const numberOf = (el: HTMLInputElement): number | null => (el.value === '' ? null : Number(el.value))
 const decimalsOf = (el: HTMLInputElement): number => el.value.split('.')[1]?.length ?? 0
 
-/** The min and max boxes of the filter `el` is in. */
-const minMax = (el: HTMLInputElement): HTMLInputElement[] => [
+/** The min and max boxes of the filter `el` is in, in that order. */
+export const minMax = (el: HTMLInputElement): HTMLInputElement[] => [
   ...(el.parentElement?.querySelectorAll<HTMLInputElement>(':scope > input.minmax') ?? []),
 ]
 
@@ -42,6 +42,14 @@ function clamp(el: HTMLInputElement, value: number): number {
   const low = el.min !== '' ? Number(el.min) : el.closest('.filter-property') ? 0 : -Infinity
   const high = el.max !== '' ? Number(el.max) : Infinity
   return Math.min(high, Math.max(low, value))
+}
+
+/** Fills in a box as if the user had typed it, so that the site takes it over. */
+export function setNumber(el: HTMLInputElement, text: string): void {
+  if (el.value === text) return
+  el.value = text
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  el.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
 export interface NumberFields {
@@ -69,13 +77,9 @@ export function startNumberFields(doc: Document, isOn: { wheel(): boolean; scrub
   }
 
   const write = (el: HTMLInputElement, value: number) => {
-    const text = value === 0 ? '' : String(value)
     if (value === 0) zeroed.add(el)
     else zeroed.delete(el)
-    if (el.value === text) return
-    el.value = text
-    el.dispatchEvent(new Event('input', { bubbles: true }))
-    el.dispatchEvent(new Event('change', { bubbles: true }))
+    setNumber(el, value === 0 ? '' : String(value))
   }
 
   // --- Wheel ---

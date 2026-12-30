@@ -2,6 +2,7 @@ import { STAT_INPUT } from '../content/stat-prefix'
 import type { ItemRef } from '../mod-pools/resolve'
 import { TAP_SOURCE } from '../tap/messages'
 import type { PageItemMessage } from './messages'
+import { takeOver } from './take-over'
 import { type Component, field, findComponent, findStore, type Store } from './vue'
 
 /**
@@ -13,8 +14,8 @@ import { type Component, field, findComponent, findStore, type Store } from './v
 const STAT_BOX = '.multiselect.filter-select-mutate'
 
 /**
- * On `window`: the stop function of the copy that runs. After an update of the extension Firefox runs the script again
- * in open tabs, next to the old copy. The new one would take the old one's narrower list for the site's own.
+ * On `window`: the stop function of the copy that runs. A second copy would take the first one's narrower
+ * list for the site's own.
  */
 export const STOP_KEY = '__scalpelTradeStopStatBox'
 
@@ -60,7 +61,7 @@ const text = (value: unknown): string | null => (typeof value === 'string' ? val
 /** A name or type is a string, or `{ option, discriminator }`. */
 const named = (value: unknown): string | null => text(value) ?? text(field(value, 'option'))
 
-function readItem(state: unknown): ItemRef | null {
+export function readItem(state: unknown): ItemRef | null {
   const persistent = field(state, 'persistent')
   if (typeof persistent !== 'object' || persistent === null) return null
   const group = field(field(persistent, 'filters'), 'type_filters')
@@ -78,20 +79,9 @@ function readItem(state: unknown): ItemRef | null {
 const sameItem = (item: ItemRef, other: unknown): boolean =>
   (['name', 'type', 'category', 'rarity'] as const).every((key) => field(other, key) === item[key])
 
-/** Stops the copy that ran before. The page can put anything under the key. */
-function stopEarlier(slot: Record<string, unknown>) {
-  try {
-    const stop = slot[STOP_KEY]
-    if (typeof stop === 'function') stop()
-  } catch {
-    // not ours, or it can't be stopped
-  }
-}
-
 /** Returns the stop function. An earlier copy in the same page is stopped first. */
 export function startStatBox(win: Window): () => void {
-  const slot = win as unknown as Record<string, unknown>
-  stopEarlier(slot)
+  const claim = takeOver(win, STOP_KEY)
   const doc = win.document
   let store: Store | null = null
   let unwatch: (() => void) | null = null
@@ -261,7 +251,7 @@ export function startStatBox(win: Window): () => void {
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', onReady)
   else onReady()
 
-  const stop = () => {
+  return claim(() => {
     doc.removeEventListener('focusin', onFocusIn, true)
     doc.removeEventListener('focusout', onFocusOut, true)
     doc.removeEventListener('DOMContentLoaded', onReady)
@@ -273,16 +263,5 @@ export function startStatBox(win: Window): () => void {
     } catch {
       // the page is left as it is
     }
-    try {
-      if (slot[STOP_KEY] === stop) delete slot[STOP_KEY]
-    } catch {
-      // the page has locked the key
-    }
-  }
-  try {
-    slot[STOP_KEY] = stop
-  } catch {
-    // the page has locked the key: only a later copy would miss it
-  }
-  return stop
+  })
 }
