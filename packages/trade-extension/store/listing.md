@@ -17,11 +17,13 @@ What to paste into the Chrome Web Store, Edge Add-ons and Firefox Add-ons forms.
 
 ### Short description
 
-Chrome and Edge take this from the manifest. Paste it into Firefox.
+Chrome and Edge take this from the manifest. Firefox has its own, with "Integrates with Scalpel. If you want." at the end.
 
 > Bookmarks, search history, pins and price info for the Path of Exile trade site. Works with PoE1 and PoE2.
 
 ### Description
+
+Firefox reads two backticks as code and drops them. Keep it to one in the whole text.
 
 ```
 Scalpel Trade adds a sidebar and extra listing info to the official Path of Exile trade site. It works with PoE1 and PoE2.
@@ -32,36 +34,32 @@ SAVE YOUR SEARCHES
 • Go back to earlier searches in your search history.
 • Pin listings to keep them in one place, even from different searches.
 • See new listings from all your open live searches in one list.
-• Export a backup of your bookmarks.
 • Tabs are named after their search, so you can tell them apart.
+• Export a backup of your bookmarks.
 
 SEE MORE ON EACH LISTING
 • Price conversion: see what a price is worth in divines, chaos or exalts. Rates come from poe.ninja.
 • Searched mods: the mods you searched for are marked on each listing.
-• Mod tiers: weaker tiers are faded. Hover a tier to see the roll range.
+• Mod tiers: hover a tier to see the roll range possibilities.
 • Sockets: see how many sockets an item has, and how many it can have.
+• Mageblood: see what each Legacy mod does on PoE2.
 • Links: open an item on the wiki or PoEDB.
-• Copy button on PoE2 gear, to paste an item into other tools.
+• Copy button in PoE2.
 • Similar listings: copies of the same item from one seller show as one listing.
-You can turn off everything here but the copy button.
 
 FIND THE MOD YOU NEED
-• Add a mod from a listing: point at it and click +, or Not to leave out items that have it. Click − to take it out of your search.
-• Set the min and max of a mod by tier: click the arrow in the box and pick one, or type t2 for tier 2.
-• Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search. With it on, ` switches back to the full list.
-• In a challenge league, when your search results have a mod that the filter hid, the filter shows it after that.
+• Found a mod you like on a listing? Point at it and click Add to search for it, or Not to leave it out.
+• Pick a tier for min or max. Click the arrow in the box, or type t.
+• Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search.
 
 WITH THE SCALPEL APP (OPTIONAL)
-Scalpel is a free, open-source overlay for Path of Exile. If it runs on the same computer:
+Scalpel is a free, open-source overlay for Path of Exile. Running it with this extension adds power:
 • New listings from your live searches show up in game.
 • When you open a price check on the trade site, the sidebar shows the item and the filters Scalpel used.
 You don't need Scalpel to use this extension.
 
-MAKE IT YOURS
-Pick a theme, and put the sidebar on the left or the right.
-
 PRIVACY
-No account, no ads and no analytics. Your bookmarks, history, pins and live search finds stay in your browser. The lists of which mods an item can have, and of the tiers of each mod, come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
+No account, no ads and no analytics. Your bookmarks, history, pins and live search listings stay on your computer. The lists of mods and tiers come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
 
 Scalpel Trade is free and open source: https://github.com/scalpelpoe/scalpel
 It is based in part on Better Trading (MIT).
@@ -103,6 +101,7 @@ How to test:
 2. The Scalpel Trade bar shows at the right edge of the page. Click the bookmark icon to open the sidebar.
 3. Make a folder, then click "Add current search".
 4. Click Pin on a listing. It shows up in the Pinned tab.
+5. Point at a mod on a listing and click Add. It goes into the search form. The extension never searches by itself.
 The PoE2 site (https://pathofexile2.com/trade) works the same way, but needs a free Path of Exile account.
 
 While a trade page or the popup is open, the extension also tries to connect to ws://127.0.0.1, ports 37146 to 37149. That is the optional link to our open-source desktop app, Scalpel, on the same computer. If Scalpel isn't running, nothing happens. Nothing is sent to any server of ours.
@@ -128,6 +127,7 @@ How to test:
 2. The Scalpel Trade bar shows at the right edge of the page. Click the bookmark icon to open the sidebar.
 3. Make a folder, then click "Add current search".
 4. Click Pin on a listing. It shows up in the Pinned tab.
+5. Point at a mod on a listing and click Add. It goes into the search form. The extension never searches by itself.
 
 Connection to our desktop app (optional, off by default):
 The popup has a "Connect to Scalpel" button. It asks for the optional "website content" data permission. Until the user agrees, the extension opens no connection.

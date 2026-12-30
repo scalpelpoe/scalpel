@@ -2,18 +2,20 @@
 
 ## 0.2.1
 
-- Added + and − to the mods on listings. Point at a mod and click + to add it to your search, with the lowest roll of its tier as the min, or Not to leave out items that have it. Click − to take it out. You can turn it off in the settings
-- Added tiers to the search form. Click the arrow in the min or max of a mod to pick one, or type t. For tier 2, type t2 and press Enter. You can turn it off in the settings
-- Added a Live page to the sidebar. It lists new listings from all your open live searches, and takes you to the tab that found them
-- Tabs are now named after their search, or its bookmark. Live searches get a ⚡. You can turn it off in the settings
-- Added a copy button to PoE2 gear listings, like the one PoE1 has
-- Added a text size setting for the sidebar, under Appearance. The small text is also a little bigger by default
-- Added wiki and PoEDB links to each listing. You can turn them off in the settings
-- Scrolling through short listings no longer makes the site load them so fast that you get "Too many requests". After a "Too many requests", scrolling doesn't ask again until the wait is over
-- PoE2 listings now show how many support sockets a granted skill has, without hovering it
+- Added Add, Not and Remove buttons to the mods on listings, to change your search from there
+- Added tiers to min and max. Click the arrow in the box, or type t
+- Added a Live page to the sidebar, with new listings from all your open live searches
+- Added wiki and PoEDB links to each listing
+- Added a copy button in PoE2
+- Added support sockets to granted skills on PoE2 listings
+- Added what each Legacy mod does to PoE2 Mageblood listings
+- Added a text size setting for the sidebar, and made the small text a little bigger
+- Added a search box to the settings
+- Tabs are now named after their search or bookmark
+- Scrolling now loads listings slower, so you get "Too many requests" less often
 - Fixed the selected theme not being highlighted in the settings
 - Fixed the missing drag icon in min and max boxes when "Drag to change numbers" is on
-- Fixed the bar beside a searched mod touching its text in the trade site's compact layouts
+- Fixed the bar beside a searched mod touching its text in the compact layouts
 
 ## 0.2.0
 
