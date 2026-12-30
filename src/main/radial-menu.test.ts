@@ -47,6 +47,7 @@ import {
   getPendingRadialPayload,
   getPendingRadialState,
   recenterRadialCursor,
+  openPluginRadialMenu,
   registerRadialMenuOverlay,
   toggleRadialMenu,
   type RadialMenuDeps,
@@ -570,6 +571,132 @@ describe('recenterRadialCursor', () => {
     recenterRadialCursor(old, { x: 5, y: 5 })
     expect(deps.warpTo).not.toHaveBeenCalled()
     cancelRadialMenu()
+  })
+})
+
+describe('plugin radial', () => {
+  const items = [
+    { id: 'map', label: 'Map', icon: '<svg>map</svg>' },
+    { id: 'a', label: 'Same id as a tools slice' },
+  ]
+
+  it('shows the items with their icon, or the plugin icon without one', () => {
+    registerRadialMenuOverlay(makeDeps({ getPluginIcon: () => '<svg>plugin</svg>' }))
+    void openPluginRadialMenu('castle-war', items)
+    expect(getPendingRadialPayload()?.slices).toMatchObject([
+      { id: 'map', label: 'Map', icon: 'plugin-icon', iconSvg: '<svg>map</svg>' },
+      { id: 'a', icon: 'plugin-icon', iconSvg: '<svg>plugin</svg>' },
+    ])
+  })
+
+  it('tells several items without an icon apart by their initials', () => {
+    registerRadialMenuOverlay(makeDeps({ getPluginIcon: () => '<svg>plugin</svg>' }))
+    void openPluginRadialMenu('castle-war', [items[0], { id: 'x', label: 'Export' }, { id: 'r', label: 'Reset' }])
+    const slices = getPendingRadialPayload()?.slices
+    expect(slices?.map((s) => [s.initial, s.iconSvg])).toEqual([
+      [undefined, '<svg>map</svg>'],
+      [true, undefined],
+      [true, undefined],
+    ])
+    cancelRadialMenu()
+  })
+
+  it('answers with the pick after focus is back, without firing a tools slice', async () => {
+    const deps = makeDeps()
+    registerRadialMenuOverlay(deps)
+    const picked = openPluginRadialMenu('castle-war', items)
+    fireRadialSlice('a')
+    await expect(picked).resolves.toBe('a')
+    expect(deps.focusGame).toHaveBeenCalled()
+    expect(deps.warpTo).toHaveBeenCalledWith({ x: 1100, y: 1200 })
+    expect(deps.fired).toEqual([])
+  })
+
+  it('answers null when dismissed, hidden by the game, or given an unknown id', async () => {
+    registerRadialMenuOverlay(makeDeps())
+    const closers = [
+      cancelRadialMenu,
+      () => captured.poeLeave?.(),
+      () => captured.spec?.onVisibilityChange?.(false), // Escape
+      () => fireRadialSlice('nope'),
+    ]
+    for (const close of closers) {
+      const picked = openPluginRadialMenu('castle-war', items)
+      close()
+      await expect(picked).resolves.toBeNull()
+    }
+  })
+
+  it('closes an open menu instead of stacking a second one', async () => {
+    registerRadialMenuOverlay(makeDeps())
+    const first = openPluginRadialMenu('castle-war', items)
+    fakeOverlay.isVisible.mockReturnValueOnce(true)
+    await expect(openPluginRadialMenu('castle-war', items)).resolves.toBeNull()
+    await expect(first).resolves.toBeNull()
+  })
+
+  // isVisible stays false while the window loads, so the toggle can't catch these.
+  it('gives a second menu its own pick when the first is still loading', async () => {
+    const deps = makeDeps()
+    registerRadialMenuOverlay(deps)
+    const first = openPluginRadialMenu('castle-war', items)
+    const second = openPluginRadialMenu('castle-war', items)
+    fireRadialSlice('map')
+    await expect(first).resolves.toBeNull()
+    await expect(second).resolves.toBe('map')
+
+    const third = openPluginRadialMenu('castle-war', items)
+    toggleRadialMenu()
+    fireRadialSlice('a')
+    await expect(third).resolves.toBeNull()
+    expect(deps.fired).toEqual(['filter'])
+  })
+
+  it('waits for the game to get focus back before answering', async () => {
+    const queue: Array<() => void> = []
+    registerRadialMenuOverlay(makeDeps({ defer: (fn) => queue.push(fn) }))
+    const answered = vi.fn()
+    const picked = openPluginRadialMenu('castle-war', items).then(answered)
+    fireRadialSlice('map')
+    await Promise.resolve()
+    expect(answered).not.toHaveBeenCalled()
+    queue[0]()
+    await picked
+    expect(answered).toHaveBeenCalledWith('map')
+  })
+
+  it('does not open over another app, but still closes an open menu', async () => {
+    registerRadialMenuOverlay(makeDeps({ isGameActive: () => false }))
+    await expect(openPluginRadialMenu('castle-war', items)).resolves.toBeNull()
+    expect(fakeOverlay.show).not.toHaveBeenCalled()
+    fakeOverlay.isVisible.mockReturnValueOnce(true)
+    await openPluginRadialMenu('castle-war', items)
+    expect(fakeOverlay.hide).toHaveBeenCalled()
+  })
+
+  it('leaves the tools ring working after a plugin menu', () => {
+    const deps = makeDeps()
+    registerRadialMenuOverlay(deps)
+    void openPluginRadialMenu('castle-war', items)
+    cancelRadialMenu()
+    toggleRadialMenu()
+    fireRadialSlice('a')
+    expect(deps.fired).toEqual(['filter'])
+  })
+
+  it('drops malformed and repeated items, keeps eight, and does not open empty', async () => {
+    registerRadialMenuOverlay(makeDeps())
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `i${i}`, label: 'x' }))
+    void openPluginRadialMenu('castle-war', [null, { id: 1, label: 'x' }, { id: '', label: 'x' }, many[0], ...many])
+    expect(getPendingRadialPayload()?.slices.map((s) => s.id)).toEqual(many.slice(0, 8).map((i) => i.id))
+    cancelRadialMenu()
+    await expect(openPluginRadialMenu('castle-war', 'nonsense')).resolves.toBeNull()
+    expect(getPendingRadialPayload()).toBeNull()
+  })
+
+  it('answers null when the cursor is outside the game', async () => {
+    registerRadialMenuOverlay(makeDeps({ getGameCursor: () => null }))
+    await expect(openPluginRadialMenu('castle-war', items)).resolves.toBeNull()
   })
 })
 

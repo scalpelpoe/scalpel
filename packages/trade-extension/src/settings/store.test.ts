@@ -44,6 +44,22 @@ describe('tierEntry', () => {
   })
 })
 
+describe('fontScale', () => {
+  it('defaults to 1, clamps positive numbers, rounds to 2 decimals, and falls back for invalid values', () => {
+    const { fontScale: _, ...older } = defaultSettings()
+    expect(defaultSettings().fontScale).toBe(1)
+    expect(normalizeSettings(older).fontScale).toBe(1)
+    expect(normalizeSettings({ ...older, fontScale: 'large' }).fontScale).toBe(1)
+    expect(normalizeSettings({ ...older, fontScale: 0 }).fontScale).toBe(1)
+    expect(normalizeSettings({ ...older, fontScale: -1 }).fontScale).toBe(1)
+    expect(normalizeSettings({ ...older, fontScale: Number.NaN }).fontScale).toBe(1)
+    expect(normalizeSettings({ ...older, fontScale: 0.5 }).fontScale).toBe(0.75)
+    expect(normalizeSettings({ ...older, fontScale: 3 }).fontScale).toBe(2)
+    expect(normalizeSettings({ ...older, fontScale: 1.35 }).fontScale).toBe(1.35)
+    expect(normalizeSettings({ ...older, fontScale: 1.356 }).fontScale).toBe(1.36)
+  })
+})
+
 describe('liveMuted', () => {
   it('starts empty, also for settings saved before it existed', () => {
     const { liveMuted: _, ...older } = defaultSettings()

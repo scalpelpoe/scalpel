@@ -279,6 +279,8 @@ export const messages = {
   settings_theme_navy: 'Navy/Gold',
   settings_theme_mono: 'Black/White',
   settings_layout_title: 'Appearance',
+  settings_textSize_label: 'Text size',
+  settings_textSize_custom: 'Custom',
   settings_side_label: 'Sidebar side',
   settings_side_left: 'Left',
   settings_side_right: 'Right',

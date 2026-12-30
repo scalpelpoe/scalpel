@@ -203,6 +203,7 @@ export function PluginHost(props: PluginHostProps): JSX.Element | null {
         isOverlayVisible: (pluginId) => window.api.pluginOverlayVisible(pluginId),
         captureGameWindow: (region) => window.api.pluginCaptureGameWindow(region),
         getCursorPosition: () => window.api.pluginGetCursorPosition(),
+        openRadialMenu: (pluginId, items) => window.api.pluginOpenRadialMenu(pluginId, items),
         media: {
           getSession: () => window.api.pluginMediaGetSession(),
           onChange: (handler) => {

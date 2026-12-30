@@ -47,10 +47,10 @@ export function LiveSearchBanner({
   const linked = useLinked()
   return (
     <Banner>
-      <span className="flex items-center gap-2">
-        <span className="flex-1 min-w-0">{t(muted ? 'live_banner_muted' : linkText(linked))}</span>
+      <span className="flex flex-wrap items-center gap-2">
+        <span className="flex-1">{t(muted ? 'live_banner_muted' : linkText(linked))}</span>
         {(muted || linked !== false) && (
-          <button type="button" className={`${SMALL_BTN} shrink-0`} disabled={disabled} onClick={onToggle}>
+          <button type="button" className={`${SMALL_BTN} shrink-0 ml-auto`} disabled={disabled} onClick={onToggle}>
             {t(muted ? 'live_unmute' : 'live_mute')}
           </button>
         )}

@@ -149,6 +149,11 @@ describe('SettingsPage sections and search', () => {
     expect(screen.getByRole('button', { name: 'Charcoal' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Backup' })).toBeNull()
 
+    fireEvent.change(input, { target: { value: 'Text size' } })
+    expect(screen.getByRole('button', { name: '125%' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Custom' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Backup' })).toBeNull()
+
     fireEvent.change(input, { target: { value: 'Left' } })
     expect(screen.getByRole('radio', { name: 'Left' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Backup' })).toBeNull()
@@ -262,6 +267,69 @@ describe('SettingsPage theme', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Game' }))
     await tick()
     expect(persisted(mem)).toMatchObject({ theme: 'game' })
+  })
+})
+
+describe('SettingsPage text size', () => {
+  it('defaults to 100%, supports % presets and custom ScrubInput scale, persists, and returns to preset mode', async () => {
+    const mem = createMemoryStorage()
+    const env = makeStoryEnv({ page: 'settings', storage: mem })
+    const { container } = render(<Sidebar env={env} />)
+    expand('Appearance')
+    const defaultBtn = screen.getByRole('button', { name: '100%' })
+    const preset125 = screen.getByRole('button', { name: '125%' })
+    const customBtn = screen.getByRole('button', { name: 'Custom' })
+    expect(defaultBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(customBtn.getAttribute('aria-pressed')).toBe('false')
+    const sidebar = container.querySelector('.st-sidebar') as HTMLElement
+    expect(sidebar.style.getPropertyValue('--font-scale')).toBe('1')
+
+    fireEvent.click(preset125)
+    expect(preset125.getAttribute('aria-pressed')).toBe('true')
+    expect(sidebar.style.getPropertyValue('--font-scale')).toBe('1.25')
+    await tick()
+    expect(persisted(mem)).toMatchObject({ fontScale: 1.25 })
+
+    fireEvent.click(customBtn)
+    expect(customBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(preset125.getAttribute('aria-pressed')).toBe('false')
+    const scrub = screen.getByRole('button', { name: 'Text size 125%' })
+    fireEvent.click(scrub)
+    const spin = screen.getByRole('spinbutton', { name: 'Text size' })
+    fireEvent.change(spin, { target: { value: '135' } })
+    fireEvent.keyDown(spin, { key: 'Enter' })
+
+    expect(sidebar.style.getPropertyValue('--font-scale')).toBe('1.35')
+    await tick()
+    expect(persisted(mem)).toMatchObject({ fontScale: 1.35 })
+
+    fireEvent.click(defaultBtn)
+    expect(defaultBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(customBtn.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.queryByRole('button', { name: /^Text size \d+%$/ })).toBeNull()
+    expect(sidebar.style.getPropertyValue('--font-scale')).toBe('1')
+    await tick()
+    expect(persisted(mem)).toMatchObject({ fontScale: 1 })
+  })
+
+  it('keeps Custom and ScrubInput mounted when editing a saved custom value to a preset value', async () => {
+    const mem = createMemoryStorage()
+    const env = makeStoryEnv({ page: 'settings', storage: mem })
+    env.settings.getState().update({ fontScale: 1.35 })
+    render(<Sidebar env={env} />)
+    expand('Appearance')
+
+    const customBtn = screen.getByRole('button', { name: 'Custom' })
+    expect(customBtn.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Text size 135%' }))
+    const spin = screen.getByRole('spinbutton', { name: 'Text size' })
+    fireEvent.change(spin, { target: { value: '125' } })
+    fireEvent.keyDown(spin, { key: 'Enter' })
+
+    expect(customBtn.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Text size 125%' })).toBeTruthy()
+    await tick()
+    expect(persisted(mem)).toMatchObject({ fontScale: 1.25 })
   })
 })
 

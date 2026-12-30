@@ -1008,7 +1008,7 @@ export function RadialMenuView({
           const wantsPluginArt = slice.icon === RADIAL_PLUGIN_ICON
           const pluginArt = wantsPluginArt ? slice.iconSvg : undefined
           const Icon = radialIcon(wantsPluginArt ? 'Components' : slice.icon)
-          const initial = labels ? presetInitial(slice.label) : null
+          const initial = labels || slice.initial ? presetInitial(slice.label) : null
           const lit = firing === i
           const on = hovered === i || lit
           const growth = lit ? 1.4 : on ? 1.25 : 1

@@ -1130,6 +1130,10 @@ export const api = {
     ipcRenderer.invoke('plugins:capture-game-window', region),
   pluginGetCursorPosition: (): Promise<{ x: number; y: number } | null> =>
     ipcRenderer.invoke('plugins:get-cursor-position'),
+  pluginOpenRadialMenu: (
+    pluginId: string,
+    items: import('../plugin-sdk/src/types').RadialMenuItem[],
+  ): Promise<string | null> => ipcRenderer.invoke('plugins:open-radial-menu', pluginId, items),
   pluginMediaGetSession: (): Promise<import('../plugin-sdk/src/types').MediaSession | null> =>
     ipcRenderer.invoke('plugins:media-get'),
   pluginMediaCommand: (command: 'play-pause' | 'next' | 'previous'): void => {

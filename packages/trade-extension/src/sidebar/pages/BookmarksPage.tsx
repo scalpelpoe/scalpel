@@ -251,17 +251,17 @@ export function BookmarksPage({
       )}
 
       {(showArchived || active.length > 0 || archived.length > 0) && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="settings-section-title flex-1">
             {t(showArchived ? 'bookmarks_archived_heading' : 'bookmarks_folders_heading')}
           </div>
           {showArchived ? (
-            <button type="button" className={SMALL_ICON_BTN} onClick={() => setShowArchived(false)}>
+            <button type="button" className={`${SMALL_ICON_BTN} ml-auto`} onClick={() => setShowArchived(false)}>
               <Return {...IP} size={12} />
               {t('bookmarks_hide_archived')}
             </button>
           ) : (
-            <>
+            <div className="flex items-center gap-1.5 ml-auto">
               <button
                 type="button"
                 className={SMALL_ICON_BTN}
@@ -293,7 +293,7 @@ export function BookmarksPage({
                   },
                 ]}
               />
-            </>
+            </div>
           )}
         </div>
       )}
@@ -479,7 +479,7 @@ function FolderCard({
           }`}
         >
           <FolderIcon icon={folder.icon} size={22} />
-          <span className="flex-1 min-w-0 truncate text-xs font-semibold text-text">{folder.title}</span>
+          <span className="flex-1 min-w-0 truncate text-[13px] font-semibold text-text">{folder.title}</span>
           <InfoChip size="sm" color="var(--text-dim)">
             {done > 0 ? `${done}/${trades.length}` : trades.length}
           </InfoChip>
@@ -498,7 +498,7 @@ function FolderCard({
       {expanded && (
         <div className="px-1.5 pb-1.5 flex flex-col gap-0.5">
           {trades.length === 0 && (
-            <p className="p-2 text-center text-text-dim text-[11px]">{t('bookmarks_folder_empty')}</p>
+            <p className="p-2 text-center text-text-dim text-xs">{t('bookmarks_folder_empty')}</p>
           )}
           <ReorderList
             ids={trades.map((tr) => tr.id)}
@@ -511,7 +511,7 @@ function FolderCard({
               <div key={tr.id}>
                 <TradeRow trade={tr} menu={() => tradeMenu(tr)} writable={writable} game={game} />
                 {tr.id === replacedId && (
-                  <div className="flex items-center gap-2 mt-0.5 pl-3 pr-1.5 py-[5px] rounded bg-white/[0.06] text-[11px]">
+                  <div className="flex items-center gap-2 mt-0.5 pl-3 pr-1.5 py-[5px] rounded bg-white/[0.06] text-xs">
                     <span role="status" className="flex-1 min-w-0">
                       {t('trade_replaced')}
                     </span>
@@ -572,7 +572,7 @@ function TradeRow({
           e.preventDefault()
           env.open(target)
         }}
-        className={`flex-1 min-w-0 flex items-center gap-2 py-[3px] text-[11px] leading-4 ${
+        className={`flex-1 min-w-0 flex items-center gap-2 py-[3px] text-xs leading-5 ${
           done ? 'text-text-dim' : 'text-text'
         }`}
       >
@@ -583,7 +583,7 @@ function TradeRow({
           </span>
         )}
         <span className={`truncate ${done ? 'line-through decoration-white/20' : ''}`}>{trade.title}</span>
-        {trade.game !== game && <span className="shrink-0 text-[9px] text-text-dim">{t('bookmarks_other_game')}</span>}
+        {trade.game !== game && <span className="shrink-0 text-[10px] text-text-dim">{t('bookmarks_other_game')}</span>}
       </a>
       <MenuButton
         label={t('bookmarks_trade_menu')}

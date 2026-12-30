@@ -43,7 +43,7 @@ export function FromScalpelCard(): JSX.Element | null {
             {title}
           </div>
           {sub && (
-            <div className="truncate text-[10px] text-text-dim" title={sub}>
+            <div className="truncate text-[11px] text-text-dim" title={sub}>
               {sub}
             </div>
           )}
@@ -55,7 +55,7 @@ export function FromScalpelCard(): JSX.Element | null {
             const r = range(f)
             return (
               // eslint-disable-next-line react/no-array-index-key
-              <li key={i} className="flex items-center gap-1.5 text-[10px]">
+              <li key={i} className="flex items-center gap-1.5 text-[11px]">
                 <span className="flex-1 min-w-0 truncate" style={{ color: MOD_COLORS.explicit }} title={f.text}>
                   {f.text}
                 </span>

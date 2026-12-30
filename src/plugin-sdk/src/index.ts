@@ -23,6 +23,7 @@ export type {
   PluginTeardown,
   PriceEntry,
   PricesApi,
+  RadialMenuItem,
   RegisterHotkeyOptions,
   RegisterOverlayOptions,
   RegisterTabOptions,

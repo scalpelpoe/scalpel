@@ -456,6 +456,12 @@ describe('RadialMenuView', () => {
     expect(grown(0.6)).toEqual(['scale(1)', 'scale(1.25)'])
   })
 
+  it('draws the initial of a plugin item that has no icon to tell it apart', () => {
+    const slices = [{ ...payload.slices[0], icon: RADIAL_PLUGIN_ICON, label: 'Export', initial: true }]
+    render(<RadialMenuView payload={{ ...payload, slices }} onFire={() => {}} onCancel={() => {}} />)
+    expect(screen.getByTestId('regex-initial')).toHaveTextContent('E')
+  })
+
   it('Escape cancels', () => {
     const onCancel = vi.fn()
     render(<RadialMenuView payload={payload} onFire={() => {}} onCancel={onCancel} />)

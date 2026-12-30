@@ -14,6 +14,7 @@ It adds these to the PoE1 and PoE2 trade sites:
 - An option for the stat filter box, "Only mods the item can have": it hides the mods that the item in your search can't have. Type a backtick first to switch it for one search. It's off until you turn it on in the settings.
 - Tiers in the search form: type `t` in the min or max of a mod to pick from its tiers. `t2`, Tab, `t1`, Enter fills in tier 2 to tier 1. It's on until you turn it off in the settings.
 - `+`, `−` and Not on the mods of a listing: they add the mod to the search form, or take it out. It's on until you turn it off in the settings.
+- A text size for the sidebar, in the settings under Appearance. It scales the panel only, not the popup or what the extension adds to listings.
 - A link to the Scalpel app on the same computer: a search you open from Scalpel's price check shows the item and its filters in the sidebar. New listings from your live searches go to Scalpel too (the item, its price, and the seller's account and character name), and Scalpel shows them in game. You can mute a live search in the sidebar. Keep the live search tab open: if your browser puts the tab to sleep, the live search can stop. Turn it off in Scalpel under Settings, Trade, "Connect to the Scalpel Trade browser extension".
 
 ## Develop
