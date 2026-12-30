@@ -6,7 +6,7 @@ import { DEFAULT_THEME, THEME_CHOICES, type ThemeChoice } from './theme'
 
 export const FONT_SCALE_MIN = 0.75
 export const FONT_SCALE_MAX = 2
-export const FONT_SCALE_PRESETS = [1, 1.1, 1.25, 1.5, 2] as const
+export const FONT_SCALE_PRESETS = [1, 1.1, 1.25, 1.5] as const
 export const DEFAULT_FONT_SCALE = 1
 
 export interface Settings {

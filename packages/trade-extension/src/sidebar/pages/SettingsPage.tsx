@@ -314,7 +314,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
                   type="button"
                   aria-pressed={!isCustomFontScale && settings.fontScale === scale}
                   disabled={!status.writable}
-                  className={`${SMALL_BTN} ${!isCustomFontScale && settings.fontScale === scale ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
+                  className={`${SMALL_BTN} ${!isCustomFontScale && settings.fontScale === scale ? '!bg-accent text-bg-solid' : 'text-text-dim'}`}
                   onClick={() => {
                     setCustomFontScale(false)
                     attempt(() => env.settings.getState().update({ fontScale: scale }))
@@ -327,7 +327,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
                 type="button"
                 aria-pressed={isCustomFontScale}
                 disabled={!status.writable}
-                className={`${SMALL_BTN} ${isCustomFontScale ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
+                className={`${SMALL_BTN} ${isCustomFontScale ? '!bg-accent text-bg-solid' : 'text-text-dim'}`}
                 onClick={() => setCustomFontScale(true)}
               >
                 {t('settings_textSize_custom')}
