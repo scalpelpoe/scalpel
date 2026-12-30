@@ -22,11 +22,12 @@ vi.mock('@scalpel/platform', () => ({
 }))
 vi.mock('../diagnostics', () => ({ guardNativeListener: (_: string, fn: unknown) => fn }))
 vi.mock('./focus', () => ({ isInsideWindow: mock.isInside }))
-import { trackPointerOnly } from './pointer-only'
+import { installPointerOnlyListener, trackPointerOnly } from './pointer-only'
 
 const makePad = (left: number) => Object.assign(new EventEmitter(), { left }) as unknown as BrowserWindow
 const [left, right] = [makePad(0), makePad(200)]
 const platformName = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux')
+installPointerOnlyListener()
 trackPointerOnly(left)
 trackPointerOnly(right)
 

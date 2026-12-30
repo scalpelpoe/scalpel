@@ -19,7 +19,10 @@ export function relaunchArgs(env: PlatformEnv): string[] | null {
  *  `hyprctl -j version` output and is only called inside a Hyprland session.
  *  Hyprland is selected explicitly; other Wayland compositors are not treated
  *  as compatible with its IPC protocol and keep the X11 tracker. */
-export function selectBackend(env: PlatformEnv, hyprlandVersion: () => string): BackendId {
+export function selectBackend(
+  env: PlatformEnv,
+  hyprlandVersion: () => string,
+): Exclude<BackendId, 'layer-shell' | 'kwin-layer-shell' | 'window'> {
   if (env.platform === 'win32') return 'windows'
   if (env.platform === 'darwin') return 'macos'
   if (env.platform !== 'linux' || !env.env.HYPRLAND_INSTANCE_SIGNATURE) return 'x11'

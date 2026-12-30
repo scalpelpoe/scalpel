@@ -7,7 +7,7 @@ import { hideAllOnPoeBlur, isAnyScalpelBrowserWindowFocused, isAnyScalpelWindowF
 import { seedUserPinned } from './pin'
 import { prewarmSnapCanvas, type Rect, setSnapGhost } from './snap-canvas'
 import { type FlushEdges, nearestMountTarget } from './snap-mounts'
-import { trackPointerOnly } from './pointer-only'
+import { installPointerOnlyListener, trackPointerOnly } from './pointer-only'
 import { fireOnLeaveScalpel, type OverlayState, overlays } from './state'
 import { createOverlayWindow } from './window'
 import { onOverlayFailure } from './overlay-failure'
@@ -355,28 +355,37 @@ function scheduleSnapGhostSafetyClear(): void {
   snapGhostSafetyTimer = setTimeout(runSnapGhostSafetyClear, 300)
 }
 
-platform().input.on(
-  'mousedown',
-  guardNativeListener('mousedown-snap', (e) => {
-    if (e.button === 1) {
-      leftMouseHeld = true
-      cancelSnapGhostSafetyClear()
-    }
-  }),
-)
-platform().input.on(
-  'mouseup',
-  guardNativeListener('mouseup-snap', (e) => {
-    if (e.button === 1) {
-      leftMouseHeld = false
-      // Don't clear snapGhostActive here - the gridWin 'moved' event fires
-      // *after* this mouseup and needs the flag set to know whether to commit
-      // the snap. Clearing it here would silently break the snap. Schedule a
-      // fallback in case 'moved' never arrives.
-      scheduleSnapGhostSafetyClear()
-    }
-  }),
-)
+let inputListenersInstalled = false
+
+/** Called during startup. Listening selects the platform backend, so it must not
+ *  happen on import. */
+export function installWindowingInputListeners(): void {
+  if (inputListenersInstalled) return
+  inputListenersInstalled = true
+  installPointerOnlyListener()
+  platform().input.on(
+    'mousedown',
+    guardNativeListener('mousedown-snap', (e) => {
+      if (e.button === 1) {
+        leftMouseHeld = true
+        cancelSnapGhostSafetyClear()
+      }
+    }),
+  )
+  platform().input.on(
+    'mouseup',
+    guardNativeListener('mouseup-snap', (e) => {
+      if (e.button === 1) {
+        leftMouseHeld = false
+        // Don't clear snapGhostActive here - the gridWin 'moved' event fires
+        // *after* this mouseup and needs the flag set to know whether to commit
+        // the snap. Clearing it here would silently break the snap. Schedule a
+        // fallback in case 'moved' never arrives.
+        scheduleSnapGhostSafetyClear()
+      }
+    }),
+  )
+}
 
 export function registerSecondaryOverlay(spec: OverlaySpec): SecondaryOverlay {
   if (overlays.has(spec.id)) {

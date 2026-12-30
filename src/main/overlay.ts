@@ -294,114 +294,123 @@ let trackerPointerTimer: ReturnType<typeof setTimeout> | null = null
 /** The last mouse move was on the main overlay's panel. */
 let pointerOnPanel = false
 
-input.on(
-  'mousemove',
-  guardNativeListener('mousemove', function trackPointer(e) {
-    // A dialog owns input until explicitly dismissed. Hit-test updates can lag
-    // behind dragging; neither leaving a rect nor stale geometry may release it.
-    if (traits.compositorFocus && overlayVisible) return
-    if (traits.compositorFocus && desktop.hasInteractiveDialog()) {
-      setInteractiveWindow(null)
-      return
-    }
-    // No rects reported yet -- skip hit testing. (Whiteboard registers its own
-    // rects independently of the main overlay's `overlayVisible` flag.)
-    if (panelRectsBySender.size === 0) return
-    let point = e
-    if (traits.compositorFocus) {
-      // Limit compositor queries for high polling-rate gaming mice.
-      const elapsed = Date.now() - lastTrackerPointerCheck
-      if (elapsed < 32) {
-        // Sample once more after the last motion event, even if the pointer
-        // stops immediately upon entering a button or drag grip.
-        if (!trackerPointerTimer)
-          trackerPointerTimer = setTimeout(() => {
-            trackerPointerTimer = null
-            trackPointer(e)
-          }, 32 - elapsed)
+let inputListenersInstalled = false
+
+/** Called during startup. Listening selects the platform backend, so doing it on
+ *  import would select one before the diagnostics reporters and the relaunch check. */
+export function installOverlayInputListeners(): void {
+  if (inputListenersInstalled) return
+  inputListenersInstalled = true
+
+  input.on(
+    'mousemove',
+    guardNativeListener('mousemove', function trackPointer(e) {
+      // A dialog owns input until explicitly dismissed. Hit-test updates can lag
+      // behind dragging; neither leaving a rect nor stale geometry may release it.
+      if (traits.compositorFocus && overlayVisible) return
+      if (traits.compositorFocus && desktop.hasInteractiveDialog()) {
+        setInteractiveWindow(null)
         return
       }
-      lastTrackerPointerCheck = Date.now()
-      const trackerPoint = cursor.trackerPoint()
-      if (!trackerPoint) return
-      point = { ...e, ...trackerPoint }
-    }
-    const winUnder = windowAtPoint(point.x, point.y)
-    const onPanel = winUnder !== null && winUnder === overlayWindow
-    if (pointerOnPanel && !onPanel && overlayWindow && !overlayWindow.isDestroyed()) {
-      // The window turns click-through now, so the page may get no leave event of its own.
-      overlayWindow.webContents.send(IPC_CHANNELS.OVERLAY.POINTER_LEFT_EVENT)
-    }
-    pointerOnPanel = onPanel
-    if (winUnder) {
-      if (exitTimer) {
-        clearTimeout(exitTimer)
-        exitTimer = null
+      // No rects reported yet -- skip hit testing. (Whiteboard registers its own
+      // rects independently of the main overlay's `overlayVisible` flag.)
+      if (panelRectsBySender.size === 0) return
+      let point = e
+      if (traits.compositorFocus) {
+        // Limit compositor queries for high polling-rate gaming mice.
+        const elapsed = Date.now() - lastTrackerPointerCheck
+        if (elapsed < 32) {
+          // Sample once more after the last motion event, even if the pointer
+          // stops immediately upon entering a button or drag grip.
+          if (!trackerPointerTimer)
+            trackerPointerTimer = setTimeout(() => {
+              trackerPointerTimer = null
+              trackPointer(e)
+            }, 32 - elapsed)
+          return
+        }
+        lastTrackerPointerCheck = Date.now()
+        const trackerPoint = cursor.trackerPoint()
+        if (!trackerPoint) return
+        point = { ...e, ...trackerPoint }
       }
-      if (currentInteractiveWindow !== winUnder) {
-        mouseOverPanel = true
-        setInteractiveWindow(winUnder)
+      const winUnder = windowAtPoint(point.x, point.y)
+      const onPanel = winUnder !== null && winUnder === overlayWindow
+      if (pointerOnPanel && !onPanel && overlayWindow && !overlayWindow.isDestroyed()) {
+        // The window turns click-through now, so the page may get no leave event of its own.
+        overlayWindow.webContents.send(IPC_CHANNELS.OVERLAY.POINTER_LEFT_EVENT)
       }
-    } else if (currentInteractiveWindow && !exitTimer) {
-      exitTimer = setTimeout(() => {
-        exitTimer = null
-        mouseOverPanel = false
-        if (!interactiveLocked) setInteractiveWindow(null)
-      }, 50)
-    }
-  }),
-)
+      pointerOnPanel = onPanel
+      if (winUnder) {
+        if (exitTimer) {
+          clearTimeout(exitTimer)
+          exitTimer = null
+        }
+        if (currentInteractiveWindow !== winUnder) {
+          mouseOverPanel = true
+          setInteractiveWindow(winUnder)
+        }
+      } else if (currentInteractiveWindow && !exitTimer) {
+        exitTimer = setTimeout(() => {
+          exitTimer = null
+          mouseOverPanel = false
+          if (!interactiveLocked) setInteractiveWindow(null)
+        }, 50)
+      }
+    }),
+  )
 
-// Close overlay when clicking outside the panel
-// Use mousedown (not click) so the overlay hides immediately on press,
-// before PoE grabs focus and causes a flash.
-input.on(
-  'mousedown',
-  guardNativeListener('mousedown-overlay', (e) => {
-    if (!overlayVisible && !desktop.hasInteractiveDialog() && windowTracker.inputAllowed()) {
-      const point = traits.compositorFocus ? cursor.trackerPoint() : e
-      if (point && !windowAtPoint(point.x, point.y) && (windowTracker.targetHasFocus || traits.compositorFocus)) {
-        if (hideOverlaysOnGameClick()) {
-          setInteractiveWindow(null)
-          desktop.focusGame()
+  // Close overlay when clicking outside the panel
+  // Use mousedown (not click) so the overlay hides immediately on press,
+  // before PoE grabs focus and causes a flash.
+  input.on(
+    'mousedown',
+    guardNativeListener('mousedown-overlay', (e) => {
+      if (!overlayVisible && !desktop.hasInteractiveDialog() && windowTracker.inputAllowed()) {
+        const point = traits.compositorFocus ? cursor.trackerPoint() : e
+        if (point && !windowAtPoint(point.x, point.y) && (windowTracker.targetHasFocus || traits.compositorFocus)) {
+          if (hideOverlaysOnGameClick()) {
+            setInteractiveWindow(null)
+            desktop.focusGame()
+          }
         }
       }
-    }
-    if (!overlayVisible) return
-    if (!windowTracker.inputAllowed()) return
-    // Only process clicks if the overlay window is actually visible on screen
-    if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) return
-    // libuiohook's X11 coordinates are relative to the first CRTC, which XWayland
-    // can move off the origin when a monitor is re-enabled (#639). Compositor
-    // backends hit-test the compositor pointer instead, and leave the panel open
-    // when it can't be read rather than trust shifted hook coordinates -- the same
-    // fail-closed rule as the game-click check above.
-    const point = traits.compositorFocus ? cursor.trackerPoint() : e
-    if (!point) return
-    if (!isInsidePanel(point.x, point.y)) {
-      // A click on any visible Scalpel secondary overlay (cheat sheets etc.) is
-      // an interaction with our app, not a "click outside" - don't hide.
-      if (isInsideAnySecondaryOverlay(point.x, point.y)) return
-      // A native <select> dropdown is open -- its option list lives outside our reported
-      // panel rect, so every click on it looks like a click "outside". Bail so we don't
-      // disable interactivity (click-through to PoE) or close the overlay.
-      if (interactiveLocked) return
-      if (traits.compositorFocus) {
-        hideOverlay()
-        return
+      if (!overlayVisible) return
+      if (!windowTracker.inputAllowed()) return
+      // Only process clicks if the overlay window is actually visible on screen
+      if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) return
+      // libuiohook's X11 coordinates are relative to the first CRTC, which XWayland
+      // can move off the origin when a monitor is re-enabled (#639). Compositor
+      // backends hit-test the compositor pointer instead, and leave the panel open
+      // when it can't be read rather than trust shifted hook coordinates -- the same
+      // fail-closed rule as the game-click check above.
+      const point = traits.compositorFocus ? cursor.trackerPoint() : e
+      if (!point) return
+      if (!isInsidePanel(point.x, point.y)) {
+        // A click on any visible Scalpel secondary overlay (cheat sheets etc.) is
+        // an interaction with our app, not a "click outside" - don't hide.
+        if (isInsideAnySecondaryOverlay(point.x, point.y)) return
+        // A native <select> dropdown is open -- its option list lives outside our reported
+        // panel rect, so every click on it looks like a click "outside". Bail so we don't
+        // disable interactivity (click-through to PoE) or close the overlay.
+        if (interactiveLocked) return
+        if (traits.compositorFocus) {
+          hideOverlay()
+          return
+        }
+        // Ensure click-through is enabled so the click reaches the game
+        if (mouseOverPanel) {
+          mouseOverPanel = false
+          // hideOverlay hands focus back to PoE when the click closes the panel
+          setInteractive(false, !closeOnClickOutside)
+        }
+        if (closeOnClickOutside) {
+          hideOverlay()
+        }
       }
-      // Ensure click-through is enabled so the click reaches the game
-      if (mouseOverPanel) {
-        mouseOverPanel = false
-        // hideOverlay hands focus back to PoE when the click closes the panel
-        setInteractive(false, !closeOnClickOutside)
-      }
-      if (closeOnClickOutside) {
-        hideOverlay()
-      }
-    }
-  }),
-)
+    }),
+  )
+}
 
 /** The PoE version the overlay's native tracker bound to at createOverlayWindow
  *  time. In single-title (stable) mode electron-overlay-window attaches once per
