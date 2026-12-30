@@ -16,7 +16,7 @@ import { StoreBanners } from '../ui/StoreBanners'
 import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } from './ImportExportDialog'
 
 type EnhancerKey = keyof Settings['enhancers']
-const ALL_SECTIONS = ['enhancers', 'search', 'page', 'sidebar', 'backup'] as const
+const ALL_SECTIONS = ['enhancers', 'search', 'page', 'appearance', 'backup'] as const
 type SectionId = (typeof ALL_SECTIONS)[number]
 
 interface ToggleRow {
@@ -64,7 +64,6 @@ function Section({
   locked = false,
   onToggle,
   count,
-  hint,
   children,
 }: {
   title: string
@@ -72,7 +71,6 @@ function Section({
   locked?: boolean
   onToggle: () => void
   count?: number
-  hint?: string
   children: React.ReactNode
 }): JSX.Element {
   return (
@@ -98,12 +96,7 @@ function Section({
           )}
         </button>
       </h2>
-      {open && (
-        <div className="px-2.5 pb-2.5 pt-1 flex flex-col gap-2 border-t border-border/50">
-          {hint && <p className="text-[11px] text-text-dim mt-[2px]">{hint}</p>}
-          {children}
-        </div>
-      )}
+      {open && <div className="px-2.5 pb-2.5 pt-1 flex flex-col gap-2 border-t border-border/50">{children}</div>}
     </section>
   )
 }
@@ -281,12 +274,12 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
       {showSidebar && (
         <Section
           title={layoutTitle}
-          open={searching || expanded.has('sidebar')}
+          open={searching || expanded.has('appearance')}
           locked={searching}
-          onToggle={() => toggleSection('sidebar')}
+          onToggle={() => toggleSection('appearance')}
         >
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] text-text-dim">{themeTitle}</span>
+          <div className="rounded bg-black/30 px-3 py-2 flex flex-col gap-2">
+            <span className="font-mono text-xs text-text">{themeTitle}</span>
             <ThemePresetGrid
               presets={THEME_CHOICES.map((c) => ({
                 id: c,
@@ -297,20 +290,26 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
               onSelect={(id) => attempt(() => env.settings.getState().update({ theme: id as ThemeChoice }))}
             />
           </div>
-          <div role="radiogroup" aria-label={t('settings_side_label')} className="flex items-center gap-1.5">
-            <span className="text-[11px] text-text-dim mr-1">{t('settings_side_label')}</span>
-            {(['left', 'right'] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`${SMALL_BTN} ${side === s ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
-                role="radio"
-                aria-checked={side === s}
-                onClick={() => env.layout.getState().set({ side: s })}
-              >
-                {t(s === 'left' ? 'settings_side_left' : 'settings_side_right')}
-              </button>
-            ))}
+          <div
+            role="radiogroup"
+            aria-label={t('settings_side_label')}
+            className="rounded bg-black/30 px-3 py-2 flex items-center justify-between gap-2"
+          >
+            <span className="font-mono text-xs text-text">{t('settings_side_label')}</span>
+            <div className="flex items-center gap-1.5">
+              {(['left', 'right'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`${SMALL_BTN} ${side === s ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
+                  role="radio"
+                  aria-checked={side === s}
+                  onClick={() => env.layout.getState().set({ side: s })}
+                >
+                  {t(s === 'left' ? 'settings_side_left' : 'settings_side_right')}
+                </button>
+              ))}
+            </div>
           </div>
         </Section>
       )}
@@ -321,24 +320,26 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
           open={searching || expanded.has('backup')}
           locked={searching}
           onToggle={() => toggleSection('backup')}
-          hint={t('settings_backup_hint')}
         >
           <StoreBanners status={bookmarkStatus} />
           {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              className={SMALL_BTN}
-              disabled={!bookmarkStatus.writable}
-              onClick={() => setDialog('import')}
-            >
-              {t('settings_backup_import')}
-            </button>
-            <button type="button" className={SMALL_BTN} disabled={!hasBookmarks} onClick={() => setDialog('export')}>
-              {t('settings_backup_export')}
-            </button>
+          <div className="rounded bg-black/30 px-3 py-2 flex flex-col gap-2">
+            <p className="text-[11px] text-text-dim">{t('settings_backup_hint')}</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                className={SMALL_BTN}
+                disabled={!bookmarkStatus.writable}
+                onClick={() => setDialog('import')}
+              >
+                {t('settings_backup_import')}
+              </button>
+              <button type="button" className={SMALL_BTN} disabled={!hasBookmarks} onClick={() => setDialog('export')}>
+                {t('settings_backup_export')}
+              </button>
+            </div>
+            {!hasBookmarks && <p className="text-[10px] text-text-dim">{t('settings_backup_none')}</p>}
           </div>
-          {!hasBookmarks && <p className="text-[10px] text-text-dim">{t('settings_backup_none')}</p>}
         </Section>
       )}
 

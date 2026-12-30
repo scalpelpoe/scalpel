@@ -67,7 +67,7 @@ describe('SettingsPage sections and search', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     expect(screen.queryAllByRole('switch')).toHaveLength(0)
 
-    const sections = ['Trade listings', 'Search', 'Trade site', 'Sidebar', 'Backup']
+    const sections = ['Trade listings', 'Search', 'Trade site', 'Appearance', 'Backup']
     for (const name of sections) {
       expect(sectionBtn(name).getAttribute('aria-expanded')).toBe('false')
     }
@@ -108,7 +108,7 @@ describe('SettingsPage sections and search', () => {
     fireEvent.change(input, { target: { value: 'fuzzy' } })
     expect(screen.getAllByRole('switch')).toHaveLength(1)
     expect(screen.getByRole('switch', { name: 'Always fuzzy stat search' })).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Sidebar' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Appearance' })).toBeNull()
     expect((screen.getByRole('button', { name: 'Expand all' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Collapse all' }) as HTMLButtonElement).disabled).toBe(true)
     const matchedSearchBtn = sectionBtn('Search') as HTMLButtonElement
@@ -135,7 +135,7 @@ describe('SettingsPage sections and search', () => {
 
     fireEvent.change(input, { target: { value: 'Import' } })
     expect(screen.getByRole('button', { name: 'Import backup...' })).toBeTruthy()
-    expect(screen.queryByRole('region', { name: 'Sidebar' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Appearance' })).toBeNull()
 
     // No matches
     fireEvent.change(input, { target: { value: 'zzzz-no-match' } })
@@ -235,7 +235,7 @@ describe('SettingsPage theme', () => {
     const mem = createMemoryStorage()
     const env = makeStoryEnv({ page: 'settings', storage: mem })
     render(<Sidebar env={env} />)
-    expand('Sidebar')
+    expand('Appearance')
     expect(env.settings.getState().settings.theme).toBe('charcoal')
     const names = ['Charcoal', 'Game', 'Navy/Gold', 'Black/White']
     for (const name of names) expect(screen.getByRole('button', { name })).toBeTruthy()
@@ -250,7 +250,7 @@ describe('SettingsPage layout', () => {
     const mem = createMemoryStorage()
     const env = makeStoryEnv({ page: 'settings', storage: mem })
     render(<Sidebar env={env} />)
-    expand('Sidebar')
+    expand('Appearance')
     act(() => {
       fireEvent.click(screen.getByRole('radio', { name: 'Left' }))
     })
