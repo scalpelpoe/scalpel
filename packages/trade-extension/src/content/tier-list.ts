@@ -164,7 +164,8 @@ export function createTierList(doc: Document, { onPick }: { onPick(row: PickerRo
       if (!content || !row) return remove()
       made ??= create()
       const { host, body, typed } = made
-      if (host.parentElement !== row) row.append(host)
+      // Not at the end: the site draws the last button of a row 1px narrower, and the boxes would move.
+      if (host.parentElement !== row) row.insertBefore(host, row.lastElementChild)
 
       if ('note' in content) {
         built = null

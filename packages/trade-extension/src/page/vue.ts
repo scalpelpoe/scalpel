@@ -29,31 +29,34 @@ export function findStore(root: Element | null): Store | null {
 }
 
 /**
- * The first component drawn as `el` that `accept` takes. Vue leaves no handle on the element of a
- * production build, so this walks the tree from the root's vnode. A wrapper shares its child's
- * element, hence `accept`.
+ * Every component with props of the app mounted at `root`, with the element it is drawn as. Vue leaves no handle on the
+ * element of a production build, so this walks the tree from the root's vnode.
  */
+export function* components(root: Element | null): Generator<{ component: Component; el: unknown }> {
+  const stack = [field(root, '_vnode')]
+  while (stack.length) {
+    const vnode = stack.pop()
+    const component = field(vnode, 'component')
+    if (component) {
+      const subTree = field(component, 'subTree')
+      const props = field(component, 'props')
+      if (typeof props === 'object' && props) yield { component: component as Component, el: field(subTree, 'el') }
+      stack.push(subTree)
+    } else {
+      const children = field(vnode, 'children')
+      if (Array.isArray(children)) for (const child of children) stack.push(child)
+    }
+  }
+}
+
+/** The first component drawn as `el` that `accept` takes. A wrapper shares its child's element, hence `accept`. */
 export function findComponent(
   root: Element | null,
   el: Element,
   accept: (component: Component) => boolean = () => true,
 ): Component | null {
   try {
-    const stack = [field(root, '_vnode')]
-    while (stack.length) {
-      const vnode = stack.pop()
-      const component = field(vnode, 'component')
-      if (component) {
-        const subTree = field(component, 'subTree')
-        const props = field(component, 'props')
-        if (field(subTree, 'el') === el && typeof props === 'object' && props && accept(component as Component))
-          return component as Component
-        stack.push(subTree)
-      } else {
-        const children = field(vnode, 'children')
-        if (Array.isArray(children)) for (const child of children) stack.push(child)
-      }
-    }
+    for (const found of components(root)) if (found.el === el && accept(found.component)) return found.component
     return null
   } catch {
     return null

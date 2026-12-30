@@ -219,7 +219,6 @@ export const messages = {
   item_mods_no_data: 'No mod data for {item}',
   item_mods_unavailable: 'No mod data right now',
   item_mods_behind: 'Mod data is behind the new patch',
-  tier_entry_hint: 'T: tiers',
   tier_entry_loading: 'Loading tiers',
   tier_entry_none: 'No tiers for this mod',
   tier_entry_unique: 'Uniques have no tiers',
@@ -253,8 +252,9 @@ export const messages = {
   settings_itemMods: 'Only mods the item can have',
   settings_itemMods_desc:
     "Hides mods your item can't have in the stat filter box. Type ` first to switch this for one search.",
-  settings_tierEntry: 'Type t for tiers',
-  settings_tierEntry_desc: 'In the min or max of a mod, type t to pick a tier.',
+  settings_tierEntry: 'Search by tiers (when applicable)',
+  settings_tierEntry_desc:
+    'Adds a dropdown that you open via an arrow or by pressing t that lets you filter that mod by tier.',
   settings_wheelNumbers: 'Scroll to change numbers',
   settings_wheelNumbers_desc: 'Hover over an input and scroll to change it.',
   settings_scrubNumbers: 'Drag to change numbers',

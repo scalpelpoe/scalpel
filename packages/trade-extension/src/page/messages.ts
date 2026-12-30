@@ -42,6 +42,22 @@ export interface StatFieldMessage {
 }
 
 /**
+ * Content script -> page script, on `document`: which stat is every min and max box for? The page script answers before
+ * the dispatch returns, with a `StatFieldsMessage` as JSON. No answer means that the form can't be read. After it was
+ * asked once, it also says when the answer may be another one.
+ */
+export const STAT_FIELDS_ASK_EVENT = 'scalpel-trade-stat-fields-ask'
+export const STAT_FIELDS_EVENT = 'scalpel-trade-stat-fields'
+export const STAT_FIELDS_CHANGED_EVENT = 'scalpel-trade-stat-fields-changed'
+
+export interface StatFieldsMessage {
+  /** For each `input.minmax` of the page; null where it is not a stat's. */
+  stats: Array<string | null>
+  /** The selected item. */
+  item: ItemRef
+}
+
+/**
  * Content script -> page script, on `document`: look at the site's search form, or change it. `detail` is a `FormAsk`
  * as JSON. The page script answers before the dispatch returns, with a `FormAnswer` as JSON. No answer means that the
  * form can't be used.
