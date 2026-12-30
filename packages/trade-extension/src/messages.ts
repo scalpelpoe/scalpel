@@ -244,8 +244,7 @@ export const messages = {
   settings_tierBadges_desc: 'Fades the weaker mod tiers. Hover a tier to see how good the roll is.',
   settings_itemLinks_desc: 'Adds links to each listing that open the item on the wiki and on PoEDB.',
   settings_magebloodLegacies_desc: 'Shows what each Legacy of mod does on PoE2 Mageblood listings.',
-  settings_addMods_desc:
-    'Point at a mod on a listing and click + to add it to your search. Click − to take it out. You still press Search yourself.',
+  settings_addMods_desc: 'Adds Add and Remove buttons when hovering mods on a listing to adjust your search.',
   settings_oneLine_desc: 'Really, really compact.',
   settings_search_title: 'Search',
   settings_fuzzyStats: 'Always fuzzy stat search',
@@ -255,7 +254,7 @@ export const messages = {
   settings_itemMods_desc:
     "Hides mods your item can't have in the stat filter box. Type ` first to switch this for one search.",
   settings_tierEntry: 'Type t for tiers',
-  settings_tierEntry_desc: 'In the min or max of a mod, type t to pick a tier. t2 and Enter fills in tier 2.',
+  settings_tierEntry_desc: 'In the min or max of a mod, type t to pick a tier.',
   settings_wheelNumbers: 'Scroll to change numbers',
   settings_wheelNumbers_desc: 'Hover over an input and scroll to change it.',
   settings_scrubNumbers: 'Drag to change numbers',
