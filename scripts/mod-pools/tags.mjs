@@ -34,13 +34,31 @@ export const liveTags = (mod) => (mod.spawn_weights ?? []).filter(({ weight }) =
 export const fitsDomain = (game, mod, base) =>
   mod.domain === base.domain || !!GUEST_DOMAINS[game][base.domain]?.includes(mod.domain)
 
+const DAMAGE_TYPES = ['physical', 'fire', 'cold', 'lightning', 'chaos']
+/** In itemTags: the item rolls no mod that RePoE gives this tag in `implicit_tags`. */
+const barred = (tag) => `barred ${tag}`
+/** The tags of the mods that an implicit rules out: "Cannot roll Caster Modifiers". */
+function barredTags({ text } = {}) {
+  const [, family] = /^Cannot roll (\w+) Modifiers$/im.exec(plain(text ?? '')) ?? []
+  if (family) return [family.toLowerCase()]
+  const [, type] = /^Cannot roll Modifiers of Non-(\w+) Damage Types$/im.exec(plain(text ?? '')) ?? []
+  return type ? DAMAGE_TYPES.filter((tag) => tag !== type.toLowerCase()) : []
+}
+const isBarred = ({ domain, generation_type: type, implicit_tags: families = [] }, tags) =>
+  domain === 'item' && AFFIX.test(type) && families.some((family) => tags.has(barred(family)))
+
 /**
  * The first weight whose tag the item has decides. `tags` is from itemTags: a tag the item only may have can allow a mod
  * but not rule it out.
+ *
+ * An implicit that rules mods out stops only what the item rolls by itself. Listings of 2026-12-30 have such mods from
+ * influence, unveiling, essences, the bench and corruption. None showed whether fossils and synthesis keep to it, so
+ * those mods stay too.
  */
 export function canSpawn(mod, tags) {
   const decides = ({ tag, weight }) => tags.has(tag) && (weight > 0 || tags.get(tag) === ALWAYS)
-  return (mod.spawn_weights?.find(decides)?.weight ?? 0) > 0
+  const { tag, weight = 0 } = mod.spawn_weights?.find(decides) ?? {}
+  return weight > 0 && !(tags.get(tag) === ALWAYS && isBarred(mod, tags))
 }
 
 /**
@@ -86,6 +104,9 @@ export function itemTags(base, sources) {
   const tags = new Map(base.tags.map((tag) => [tag, ALWAYS]))
   const add = (tag) => tags.has(tag) || tags.set(tag, MAYBE)
   const { veiled, runeTags, openers } = tagFacts(sources)
+  for (const id of base.implicits ?? []) {
+    for (const tag of barredTags(sources.mods[id])) tags.set(barred(tag), ALWAYS)
+  }
   if (base.domain === 'item') {
     const influenced = INFLUENCE_TAGS[base.item_class] ? [INFLUENCE_TAGS[base.item_class]] : base.tags
     for (const tag of influenced) for (const influence of INFLUENCES) add(`${tag}_${influence}`)

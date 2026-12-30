@@ -501,6 +501,76 @@ describe('PoE2 mods made from others', () => {
   })
 })
 
+describe('bases with an implicit that rules mods out', () => {
+  const noCaster = mod('unique', { text: 'Cannot roll Caster Modifiers', spawn_weights: [] })
+  const onlyCold = mod('unique', {
+    text: 'Cannot roll Modifiers of Non-Cold Damage Types\n+2% to maximum Cold Resistance',
+    spawn_weights: [],
+  })
+  const wand = (fields) => base('Wand', { tags: ['wand', 'default'], ...fields })
+  const kinetic = wand({ name: 'Kinetic Wand', implicits: ['NoCaster'] })
+  const rolling = (text, implicit_tags, fields) => mod('prefix', { text, implicit_tags, ...fields })
+
+  it('leaves out the ordinary mods with the tag it names, on that base only', () => {
+    const { rollable } = setup({
+      texts: { 'explicit.A': 'A', 'explicit.B': 'B' },
+      mods: { NoCaster: noCaster, Spell: rolling('A', ['damage', 'caster']), Attack: rolling('B', ['attack']) },
+    })
+    expect(rollable(kinetic)).toEqual(['explicit.B'])
+    expect(rollable(wand())).toEqual(['explicit.A', 'explicit.B'])
+  })
+
+  it('leaves out every other damage type when it names the one that stays', () => {
+    const { rollable } = setup({
+      texts: Object.fromEntries(
+        ['Cold', 'Fire', 'Lightning', 'Chaos', 'Physical', 'All', 'Life'].map((t) => [`explicit.${t}`, t]),
+      ),
+      mods: {
+        OnlyCold: onlyCold,
+        A: rolling('Cold', ['elemental', 'cold', 'resistance']),
+        B: rolling('Fire', ['elemental', 'fire', 'resistance']),
+        C: rolling('Lightning', ['elemental', 'lightning', 'resistance']),
+        D: rolling('Chaos', ['chaos', 'resistance']),
+        E: rolling('Physical', ['physical', 'attack']),
+        F: rolling('All', ['elemental', 'resistance']),
+        G: rolling('Life', ['life']),
+      },
+    })
+    expect(rollable(base('Ring', { implicits: ['OnlyCold'] }))).toEqual([
+      'explicit.All',
+      'explicit.Cold',
+      'explicit.Life',
+    ])
+  })
+
+  // Listings of 2026-12-30 have all of these on Kinetic Wands or Cryonic Rings
+  it('keeps what influence, unveiling, essences, the bench and corruption add', () => {
+    const caster = (text, fields) => rolling(text, ['caster'], fields)
+    const { rollable } = setup({
+      texts: {
+        'explicit.A': 'A',
+        'explicit.B': 'B',
+        'explicit.C': 'C',
+        'crafted.D': 'D',
+        'implicit.E': 'E',
+        'explicit.F': 'F',
+      },
+      mods: {
+        NoCaster: noCaster,
+        Shaper: caster('A', { spawn_weights: weights({ wand_shaper: 1 }) }),
+        Unveiled: caster('B', { domain: 'unveiled', spawn_weights: weights({ wand: 1 }) }),
+        Essence: caster('C'),
+        Bench: caster('D', { domain: 'crafted' }),
+        Corrupted: { ...caster('E'), generation_type: 'corrupted' },
+        Ordinary: caster('F'),
+      },
+      essences: { E: { mods: { Wand: 'Essence' } } },
+      bench: [{ item_classes: ['Wand'], actions: { add_explicit_mod: 'Bench' } }],
+    })
+    expect(rollable(kinetic)).toEqual(['crafted.D', 'explicit.A', 'explicit.B', 'explicit.C', 'implicit.E'])
+  })
+})
+
 describe('placedMods', () => {
   it('builds once for the same sources and index, and again for another index', () => {
     const { sources, index } = setup({ texts: { 'explicit.A': 'A' }, mods: { A: mod('prefix', { text: 'A' }) } })
