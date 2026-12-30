@@ -513,14 +513,12 @@ describe('closing without a pick', () => {
     on = false
     entry.settingsChanged()
     expect(host()).toBeNull()
-    expect(rows()[0].min.placeholder).toBe('min')
   })
 
   it('knows nothing of a box after the route went to the other game', async () => {
     await focus(rows()[0].min)
     game = 'poe1'
     entry.routeChanged()
-    expect(rows()[0].min.placeholder).toBe('min')
     type('t')
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ game: 'poe1' }))
   })
@@ -634,7 +632,6 @@ describe('the stat of the box', () => {
     says.clear()
     expect(press('t')).toBe(true)
     expect(host()).toBeNull()
-    expect(min.placeholder).toBe('min')
   })
 
   it('is asked for only on a t, in a box that can be ours, with the setting on', async () => {
@@ -721,8 +718,6 @@ describe('before the reply', () => {
     answer(REPLIES[FIRE])
     await tick()
     expect(host()).toBeNull()
-    expect(max.placeholder).toBe('T: tiers')
-    expect(min.placeholder).toBe('min')
     expect(request).toHaveBeenCalledOnce()
   })
 
@@ -734,7 +729,6 @@ describe('before the reply', () => {
     answer(REPLIES[FIRE])
     await tick()
     expect(host()).toBeNull()
-    expect(rows()[0].min.placeholder).toBe('min')
     expect(press('t')).toBe(true)
   })
 })
@@ -780,7 +774,6 @@ describe('other boxes', () => {
       expect(document.activeElement).toBe(box)
       expect(press('t')).toBe(true)
       expect(host()).toBeNull()
-      expect(box.placeholder).not.toBe('T: tiers')
     }
     // Only the real ones.
     expect(focusins).toEqual(boxes)
@@ -795,7 +788,6 @@ describe('other boxes', () => {
     await focus(rows()[0].min)
     expect(press('t')).toBe(true)
     expect(host()).toBeNull()
-    expect(rows()[0].min.placeholder).toBe('min')
     expect(request).not.toHaveBeenCalled()
   })
 })
@@ -870,7 +862,6 @@ describe('without tiers', () => {
   )('%s shows its note, and the next key closes it and does what it always does', async (_, reply, text) => {
     request.mockImplementation(reply)
     await focus(rows()[0].min)
-    expect(rows()[0].min.placeholder).toBe('min')
     expect(press('t')).toBe(false)
     expect(note()).toBe(text)
     expect(pageSaw).toEqual([])
@@ -881,7 +872,7 @@ describe('without tiers', () => {
 })
 
 describe('the replies', () => {
-  it('are kept for the last 20 stats, items and games, except a failed one', async () => {
+  it('are kept for the last 100 stats, items and games, except a failed one', async () => {
     const { min, max } = rows()[0]
     await focus(min)
     await focus(max)
@@ -896,36 +887,91 @@ describe('the replies', () => {
     expect(request).toHaveBeenCalledTimes(5)
 
     request.mockImplementation(async () => REPLIES[OTHER])
-    for (let i = 0; i < 20; i++) await focus(i % 2 ? min : max, `explicit.stat_${i}`)
-    expect(request).toHaveBeenCalledTimes(25)
+    for (let i = 0; i < 100; i++) await focus(i % 2 ? min : max, `explicit.stat_${i}`)
+    expect(request).toHaveBeenCalledTimes(105)
     await focus(min, 'explicit.stat_0')
-    expect(request).toHaveBeenCalledTimes(25)
+    expect(request).toHaveBeenCalledTimes(105)
     await focus(max, FIRE)
-    expect(request).toHaveBeenCalledTimes(26)
+    expect(request).toHaveBeenCalledTimes(106)
   })
 })
 
-describe('the placeholder', () => {
-  it('says T: tiers only in a focused, empty box with tiers', async () => {
+describe('a press on the chevron', () => {
+  /** The page script answers for the box from here on. */
+  const has = (box: HTMLInputElement, statId = FIRE) => says.set(box, { statId, item: ring })
+  const chevron = async (box: HTMLInputElement) => {
+    entry.press(box)
+    await tick()
+  }
+
+  it('gives the box the focus and opens its list, and a second press closes it', async () => {
+    const { min } = rows()[0]
+    has(min)
+    await chevron(min)
+    expect(document.activeElement).toBe(min)
+    expect(options()).toBe(3)
+    expect(selected()).toBeUndefined()
+    await chevron(min)
+    expect(host()).toBeNull()
+    await chevron(min)
+    expect(options()).toBe(3)
+  })
+
+  it('leaves the keyboard to the box, until t or an arrow', async () => {
+    const { min } = rows()[0]
+    has(min)
+    await chevron(min)
+    expect(press('5')).toBe(true)
+    expect(host()).toBeNull()
+
+    await chevron(min)
+    type('ArrowDown', 'Enter')
+    expect(min.value).toBe('32')
+
+    await chevron(min)
+    type('t', '3', 'Enter')
+    expect(min.value).toBe('20')
+  })
+
+  it('goes on to the other box after a pick, by its chevron too', async () => {
     const { min, max } = rows()[0]
-    min.focus()
-    expect(min.placeholder).toBe('min')
-    await focus(min)
-    expect(min.placeholder).toBe('T: tiers')
-    min.value = '5'
-    min.dispatchEvent(new Event('input', { bubbles: true }))
-    expect(min.placeholder).toBe('min')
-    min.value = ''
-    min.dispatchEvent(new Event('input', { bubbles: true }))
-    expect(min.placeholder).toBe('T: tiers')
-    await focus(max)
-    expect([min.placeholder, max.placeholder]).toEqual(['min', 'T: tiers'])
-    type('t', 'Enter')
-    expect(max.placeholder).toBe('max')
-    max.blur()
-    expect([min.placeholder, max.placeholder]).toEqual(['min', 'max'])
-    expect(min.getAttributeNames()).toEqual(max.getAttributeNames())
-    expect(min.getAttributeNames().filter((name) => name.startsWith('data-'))).toEqual([])
+    has(min)
+    has(max)
+    await chevron(min)
+    inList('[role="option"]')[1].click()
+    expect(min.value).toBe('26.5')
+    await chevron(max)
+    expect(options()).toBe(2)
+    inList('[role="option"]')[0].click()
+    expect([min.value, max.value]).toEqual(['26.5', '38.5'])
+  })
+
+  it('says why when no tier fits the other number', async () => {
+    const { min, max } = rows()[0]
+    has(max)
+    min.value = '99'
+    await chevron(max)
+    expect(note()).toBe('No tiers fit the other number')
+    await chevron(max)
+    expect(host()).toBeNull()
+  })
+
+  it('does nothing where the page script has no stat', async () => {
+    const { min } = rows()[0]
+    await chevron(min)
+    expect(host()).toBeNull()
+    expect(request).not.toHaveBeenCalled()
+  })
+})
+
+describe('has', () => {
+  it('says whether a stat has tiers on the item, and asks once', async () => {
+    expect(await entry.has(FIRE, ring)).toBe(true)
+    expect(await entry.has(FIRE, { ...ring })).toBe(true)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(await entry.has('explicit.unknown', ring)).toBe(false)
+    game = null
+    expect(await entry.has(FIRE, ring)).toBe(false)
   })
 })
 

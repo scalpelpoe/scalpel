@@ -1,5 +1,6 @@
 import { removeItemModsMarks } from './item-mods-chip'
-import { removeTierEntryMarks } from './tier-entry'
+import { removeTierChevrons } from './tier-chevron'
+import { removeTierLists } from './tier-list'
 
 /** A DOM event reaches the content script of another copy at once, before the new one adds anything. */
 const STARTED = 'scalpel-trade-item-mods-started'
@@ -14,7 +15,8 @@ const STARTED = 'scalpel-trade-item-mods-started'
 export function takeOverItemMods(doc: Document, stop: () => void): () => void {
   doc.dispatchEvent(new Event(STARTED))
   removeItemModsMarks(doc)
-  removeTierEntryMarks(doc)
+  removeTierLists(doc)
+  removeTierChevrons(doc)
   doc.addEventListener(STARTED, stop)
   return () => doc.removeEventListener(STARTED, stop)
 }

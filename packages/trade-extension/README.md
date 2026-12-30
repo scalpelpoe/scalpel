@@ -45,6 +45,22 @@ npm --prefix packages/trade-extension run build:dev
 
 Output lands in `.output/chrome-mv3-dev` (`run dev` writes there too, so don't run both). Load it like the other builds.
 
+## Where code lives
+
+- `src/entrypoints/` — WXT entrypoints: `background.ts` (service worker), `tap.content.ts` (`MAIN` world at `document_start`), `trade.content.ts` (isolated content script), `sidebar.ts` (lazy-injected React bundle), and `popup/`.
+- `src/tap/` — `MAIN`-world network tap that reads trade API responses and posts messages to the content script.
+- `src/page/` — `MAIN`-world hooks into the trade site's Vue store and form controls (`stat-box`, `stat-field`, `search-form`).
+- `src/content/` — isolated content script: mounts the sidebar shell, watches routes and listing rows, runs enhancers, and handles keyboard/field features (`item-mods`, `tier-entry`, `load-pace`, `tab-title`).
+- `src/enhancers/` — row-level listing decorations (price conversion, tier badges, stat highlights, copy item, add/remove mods, pins, links).
+- `src/sidebar/` — React UI (pages, components, Storybook stories) injected on demand via `scripting.executeScript` so the always-on content script stays React-free.
+- `src/background/` — service worker message handler, remote data caches (`prices`, `mod-pools`, `mod-tiers`, `remote-json`), `live-finds` list, and query rebuilding.
+- `src/link/` — local WebSocket bridge (`127.0.0.1`) to the Scalpel desktop app, live-search forwarding, and Firefox consent flow.
+- `src/site/` — trade-site URL/slug parsing and remote-updatable CSS selector table client.
+- `src/listings/`, `src/mod-pools/`, `src/mod-tiers/` — pure domain logic for listing normalization, search values, mod-pool filtering, and tier resolution.
+- `src/bookmarks/`, `src/history/`, `src/pins/`, `src/live-finds/`, `src/settings/`, `src/storage/` — feature stores and `chrome.storage.local` persistence/schema.
+- `src/config.ts`, `src/manifest-config.ts`, `src/messages.ts` — match patterns, Chrome/Firefox manifest settings, and cross-context message contracts.
+- `data/` — bundled selector table (`selectors.json`, `selectors-manifest.json`); `store/` holds store listings/screenshots; `test/fixtures/` holds PoE1/PoE2 test fixtures.
+
 ## Item mod filter
 
 The option "Only mods the item can have". A new patch or league needs no work.
@@ -99,11 +115,12 @@ To use `force`: Actions, Publish mod data, Run workflow, and tick "Publish even 
 
 ## Tiers in min and max
 
-The option "Type t for tiers". A new patch or league needs no work here either.
+The option "Search by tiers (when applicable)". A new patch or league needs no work here either.
 
 - The files `mod-tiers-poe1.json`, `mod-tiers-poe2.json` and `mod-tiers-manifest.json` come from the same daily job and `npm run build-mod-pools`. They have their own manifest, so a problem with them never holds back the item mod filter. `scripts/mod-pools/tiers.mjs` makes them and says at the top how tiers are counted.
 - The number of a tier is its place in the list of mods that give the same stats, from the same source, on that base. It is the number that the game and the trade site show. Unveiled, ducat, mercenary, desecrated and conqueror mods have no tiers here and don't count, and neither do implicits, crafted mods and essences.
 - The page script (`src/page/stat-field.ts`) says which stat a box is for, with an event that arrives before the next key does. The background knows the tiers (`src/background/mod-tiers.ts`), and `src/content/tier-entry.ts` handles the keys.
+- Boxes that have tiers get a chevron (`src/content/tier-chevron.ts`). It looks at the whole form after each change: the page script says which stat each box is for, and the background whether that has tiers on the selected item. It is a background of the site's own box, and a press at the start of the box counts as a press on it. The list then opens as after a pick: the keyboard stays with the box.
 - With a base picked, the list has that base's tiers. With a category or no item, it has a list for each item type. When several types have different numbers, nothing is highlighted until you pick one, because tier 2 is not the same number for each.
 - With a number in the other box, the list has only the tiers that make a range with it: in max those that reach min, in min those that start at max or lower. Where low numbers are best and the other number is of a tier, it has all of them, and a pick makes both boxes cover both tiers.
 - After a pick, going straight to the other box brings the list along. The keyboard stays with the box until `t` or an arrow key, so a typed number is a number and Enter searches.
@@ -175,7 +192,7 @@ If the upload comes first, every `t` in a min or max box says "Couldn't load the
 What it doesn't do:
 
 - It never reads cookies or session data, and never asks for the `cookies` permission.
-- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form when you ask for it: the numbers of a tier that you pick after typing `t` (Type t for tiers), a mod that you click `+` or `−` on (Add mods from listings), and, once you turn them on, the `~` in front of your stat search (Always fuzzy stat search) and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. After a `+` or `−` there is a second Search button near the listings, which presses the site's own. It can make the site ask less often, never more: the site loads more listings when you scroll near the end, and the extension keeps at least a second between those loads, and holds them after a 429 until the wait is over (`src/content/load-pace.ts`). One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
+- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form when you ask for it: the numbers of a tier that you pick from the list (Search by tiers (when applicable)), a mod that you click `+` or `−` on (Add mods from listings), and, once you turn them on, the `~` in front of your stat search (Always fuzzy stat search) and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. After a `+` or `−` there is a second Search button near the listings, which presses the site's own. It can make the site ask less often, never more: the site loads more listings when you scroll near the end, and the extension keeps at least a second between those loads, and holds them after a 429 until the wait is over (`src/content/load-pace.ts`). One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
 
 ## WXT version
 

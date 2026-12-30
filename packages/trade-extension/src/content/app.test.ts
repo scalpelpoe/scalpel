@@ -1009,7 +1009,6 @@ describe('content app lifecycle (R31)', () => {
       expect(lists()).toHaveLength(1)
       history.pushState({}, '', '/home')
       expect(lists()).toHaveLength(0)
-      expect(min.placeholder).toBe('min')
       expect(press(min, 't')).toBe(true)
 
       history.pushState({}, '', '/trade/search/poe2/Standard')
@@ -1026,7 +1025,6 @@ describe('content app lifecycle (R31)', () => {
       expect(lists()).toHaveLength(1)
       app?.stop()
       expect(lists()).toHaveLength(0)
-      expect(min.placeholder).toBe('min')
       expect(press(min, 't')).toBe(true)
       settings.dispose()
     })
@@ -1039,8 +1037,8 @@ describe('content app lifecycle (R31)', () => {
       old.stop()
       document.body.innerHTML = left
       const again = document.querySelector('input.minmax') as HTMLInputElement
+      again.setAttribute('data-st-tiers', '')
       expect(lists()).toHaveLength(1)
-      expect(again.placeholder).toBe('T: tiers')
 
       start(fakeBundle().load)
       expect(lists()).toHaveLength(0)
@@ -1053,19 +1051,16 @@ describe('content app lifecycle (R31)', () => {
       press(min, 't')
       const now = start(fakeBundle().load)
       expect(lists()).toHaveLength(0)
-      expect(min.placeholder).toBe('min')
       requestStatTiers.mockClear()
       min.blur()
       min.focus()
       await flush()
       expect(requestStatTiers).toHaveBeenCalledOnce()
-      expect(min.placeholder).toBe('T: tiers')
       press(min, 't')
       expect(lists()).toHaveLength(1)
       // The old one has nothing left to stop.
       old.stop()
       expect(lists()).toHaveLength(1)
-      expect(min.placeholder).toBe('T: tiers')
       press(min, 'Enter')
       expect(min.value).toBe('26.5')
       app = now

@@ -1,0 +1,16 @@
+/* The site's own min and max boxes that have tiers: a chevron at the start. The end has the site's arrows, or the icon
+   of number-fields.css. Where a press counts as one on the chevron is in tier-chevron.ts. */
+html input[type='number'].form-control.minmax[data-st-tiers]:enabled {
+  --st-tiers-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-opacity='.5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+  /* The site's own background for these boxes goes by an id. */
+  background-image: var(--st-tiers-icon), var(--st-scrub-icon, none) !important;
+  background-position:
+    left 4px center,
+    right 3px center !important;
+  background-repeat: no-repeat !important;
+  background-size: 10px !important;
+}
+html input[type='number'].form-control.minmax[data-st-tiers='over']:enabled {
+  --st-tiers-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+  cursor: pointer;
+}

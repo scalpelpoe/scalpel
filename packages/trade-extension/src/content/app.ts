@@ -49,6 +49,7 @@ import { startSearchBar } from './search-bar'
 import { askForm } from './search-form'
 import { startStatPrefix } from './stat-prefix'
 import { startTabTitle } from './tab-title'
+import { startTierChevrons } from './tier-chevron'
 import { startTierEntry } from './tier-entry'
 import { createTierList } from './tier-list'
 
@@ -344,7 +345,16 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   })
   routeListeners.add(tierEntry.routeChanged)
   const offTierEntry = settingsStore.subscribe(tierEntry.settingsChanged)
+  const tierChevrons = startTierChevrons(win, {
+    on: pageOption('tierEntry'),
+    has: tierEntry.has,
+    press: tierEntry.press,
+  })
+  routeListeners.add(tierChevrons.sync)
+  const offTierChevrons = settingsStore.subscribe(tierChevrons.sync)
   const stopTierEntry = () => {
+    offTierChevrons()
+    tierChevrons.stop()
     offTierEntry()
     tierEntry.stop()
   }

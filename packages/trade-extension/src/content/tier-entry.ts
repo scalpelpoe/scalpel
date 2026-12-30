@@ -1,11 +1,12 @@
 import { isStatTiersRequest, type StatTiersRequest } from '../background/mod-tiers'
 import { type MessageKey, t } from '../messages'
+import type { ItemRef } from '../mod-pools/resolve'
 import type { StatTiersReply, TierGroup } from '../mod-tiers/resolve'
 import { STAT_FIELD_EVENT, type StatFieldMessage } from '../page/messages'
 import type { Game } from '../site/location'
 import { knownFields } from './item-mods'
 import { minMax, setNumber } from './number-fields'
-import { removeTierLists, type TierList } from './tier-list'
+import type { TierList } from './tier-list'
 import {
   coverBoth,
   createTierPicker,
@@ -17,10 +18,9 @@ import {
 } from './tier-picker'
 
 /** What the page script counts by. */
-const MIN_MAX = 'input.minmax'
-/** On the box whose placeholder is ours: the site's own. A later copy of this script may have to put it back. */
-const HINT_ATTR = 'data-st-placeholder'
-const MAX_REPLIES = 20
+export const MIN_MAX = 'input.minmax'
+/** More than the stats of most searches: each of them is asked for, to know which boxes have tiers. */
+const MAX_REPLIES = 100
 
 /** Keys that do nothing by themselves. A French keyboard needs Shift for a digit. */
 const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'NumLock'])
@@ -46,6 +46,10 @@ export interface TierEntryDeps {
 export interface TierEntry {
   /** A click on a row of the list. */
   pick(row: PickerRow): void
+  /** A press on the chevron of a box: opens its list, or closes it. */
+  press(box: HTMLInputElement): void
+  /** Whether a stat has tiers on an item. */
+  has(statId: string, item: ItemRef): Promise<boolean>
   routeChanged(): void
   settingsChanged(): void
   stop(): void
@@ -76,13 +80,18 @@ interface Field {
   reply: StatTiersReply | null
   /** The last thing done here was to pick a tier. */
   picked: boolean
+  /** What to do when the reply comes, if not a `t`. */
+  opens: Opening | null
 }
+
+/** Without a `t`: the list comes along from the other box, or the chevron was pressed. */
+type Opening = 'along' | 'chevron'
 
 interface OpenList {
   kind: 'list'
   groups: TierGroup[]
   picker: TierPicker
-  /** It came along from the other box, not with a `t`: until one, or an arrow, the keyboard is for the box. */
+  /** It came without a `t`: until one, or an arrow, the keyboard is for the box. */
   isIdle: boolean
 }
 
@@ -123,23 +132,12 @@ const isT = ({ key, code }: KeyboardEvent): boolean =>
   key === 't' || key === 'T' || (code === 'KeyT' && !/\p{Script=Latin}/u.test(key))
 
 /** The group's own boxes are in its header, and item properties have a class. Whatever the page says of those, they stay. */
-const canBeOurs = (el: Element | null): el is HTMLInputElement =>
+export const canBeOurs = (el: Element | null): el is HTMLInputElement =>
   el !== null && el.matches(`.filter-group-body ${MIN_MAX}`) && !el.closest('.filter-property')
 
 const numberIn = (box: HTMLInputElement): number | null => {
   const value = Number(box.value)
   return box.value === '' || Number.isNaN(value) ? null : value
-}
-
-function restorePlaceholder(box: HTMLInputElement): void {
-  box.placeholder = box.getAttribute(HINT_ATTR) ?? ''
-  box.removeAttribute(HINT_ATTR)
-}
-
-/** Removes everything that any copy of this has put in the page. */
-export function removeTierEntryMarks(doc: Document): void {
-  removeTierLists(doc)
-  for (const box of doc.querySelectorAll<HTMLInputElement>(`[${HINT_ATTR}]`)) restorePlaceholder(box)
 }
 
 /**
@@ -153,8 +151,6 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
   let open: Open | null = null
   /** The page script has said what `field` is for since this was last set to false. */
   let answered = false
-  /** The box with our placeholder. */
-  let hinted: HTMLInputElement | null = null
   const memories = new WeakMap<Element, RowMemory>()
   const replies = new Map<string, Promise<StatTiersReply>>()
   /** Keys whose press was ours and that are still down. The page may not see the rest of that press either. */
@@ -163,18 +159,6 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
   let pressed: EventTarget | null = null
   /** The other box of the row, when the focus goes there straight from a list or a pick. */
   let next: HTMLInputElement | null = null
-
-  // --- The placeholder ---
-
-  const syncHint = () => {
-    const has = field?.reply?.status === 'tiers' && field.box.value === '' ? field.box : null
-    if (has === hinted) return
-    if (hinted) restorePlaceholder(hinted)
-    hinted = has
-    if (!has) return
-    has.setAttribute(HINT_ATTR, has.placeholder)
-    has.placeholder = t('tier_entry_hint')
-  }
 
   // --- The list ---
 
@@ -193,7 +177,6 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
   const leave = () => {
     close()
     field = null
-    syncHint()
   }
 
   const render = () => {
@@ -229,18 +212,18 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
   }
 
   /** Shows what the reply says, with these digits typed already. */
-  const show = (at: Field, reply: StatTiersReply, digits: string, isIdle = false) => {
+  const show = (at: Field, reply: StatTiersReply, digits: string, opening: Opening | null = null) => {
     const { box, memory } = at
     const groups = choices(at, reply)
     if (typeof groups === 'string') {
       // Nobody asked.
-      if (isIdle) return
+      if (opening === 'along') return
       open = { kind: 'note' }
       deps.list.render(box, { note: t(groups) })
       return
     }
     const picker = createTierPicker(groups, { last: memory.last, value: numberIn(box) })
-    open = { kind: 'list', groups, picker, isIdle }
+    open = { kind: 'list', groups, picker, isIdle: opening !== null }
     // All of it first: the side of the row that it opens on is chosen by its full height.
     render()
     if (!digits) return
@@ -248,8 +231,9 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     render()
   }
 
-  const start = (at: Field, isIdle = false) => {
-    if (at.reply) show(at, at.reply, '', isIdle)
+  const start = (at: Field, opening: Opening | null = null) => {
+    if (at.reply) show(at, at.reply, '', opening)
+    else if (opening) at.opens = opening
     else {
       open = { kind: 'loading', digits: '' }
       render()
@@ -271,7 +255,6 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     setNumber(box, String(values[end]))
     if (kept) setNumber(otherBox, String(values[other]))
     field.picked = true
-    syncHint()
   }
 
   // --- Keys ---
@@ -282,7 +265,7 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     e.stopImmediatePropagation()
   }
 
-  /** A key while the list is open that came along from the other box. */
+  /** A key while a list is open that came without a `t`. */
   const onIdleKey = (e: KeyboardEvent, now: OpenList) => {
     switch (e.key) {
       case 'ArrowUp':
@@ -393,7 +376,10 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     return { status: 'unavailable' }
   }
 
-  const ask = (key: string, question: StatTiersRequest): Promise<StatTiersReply> => {
+  const keyOf = ({ game, statId, item }: StatTiersRequest) => JSON.stringify([game, statId, item])
+
+  const ask = (question: StatTiersRequest): Promise<StatTiersReply> => {
+    const key = keyOf(question)
     const known = replies.get(key)
     if (known) return known
     const answer = load(question)
@@ -407,8 +393,8 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
   }
 
   const setField = (box: HTMLInputElement, question: StatTiersRequest) => {
-    const { game, statId, item } = question
-    const key = JSON.stringify([game, statId, item])
+    const { game } = question
+    const key = keyOf(question)
     if (field?.box === box && field.key === key) return
     leave()
     const isNext = next === box
@@ -418,14 +404,13 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     let memory = memories.get(row)
     const comesAlong = isNext && memory?.key === key
     if (memory?.key !== key) memories.set(row, (memory = { key, last: null, picks: [null, null] }))
-    const mine: Field = { box, game, key, memory, reply: null, picked: false }
+    const mine: Field = { box, game, key, memory, reply: null, picked: false, opens: comesAlong ? 'along' : null }
     field = mine
-    void ask(key, question).then((reply) => {
+    void ask(question).then((reply) => {
       if (field !== mine) return
       mine.reply = reply
       if (open?.kind === 'loading') show(mine, reply, open.digits)
-      else if (comesAlong && !open) start(mine, true)
-      syncHint()
+      else if (mine.opens && !open) start(mine, mine.opens)
     })
   }
 
@@ -439,6 +424,15 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     box.dispatchEvent(new FocusEvent('focusin'))
     if (!answered) leave()
     return field
+  }
+
+  const press = (box: HTMLInputElement) => {
+    if (open && field?.box === box) return close()
+    if (doc.activeElement !== box) box.focus()
+    // As after a click on the box with drag to change: a number that is typed now replaces the one there.
+    box.select()
+    const at = askPage(box)
+    if (at) start(at, 'chevron')
   }
 
   /** The page can forge these. */
@@ -483,7 +477,6 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     // The wheel, a paste: the player has gone on without the list.
     field.picked = false
     close()
-    syncHint()
   }
 
   const settingsChanged = () => {
@@ -500,6 +493,12 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
 
   return {
     pick,
+    press,
+    async has(statId, item) {
+      const question = { type: 'statTiers', game: deps.game(), statId, item }
+      if (!isStatTiersRequest(question)) return false
+      return (await ask({ ...question, item: knownFields(item) })).status === 'tiers'
+    },
     routeChanged() {
       close()
       settingsChanged()

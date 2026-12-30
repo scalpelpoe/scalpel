@@ -218,11 +218,11 @@ describe('SettingsPage options', () => {
     expect(persisted(mem)).toMatchObject({ [key]: true })
   })
 
-  it('Type t for tiers starts on, and saves when turned off', async () => {
+  it('Search by tiers (when applicable) starts on, and saves when turned off', async () => {
     const mem = createMemoryStorage()
     render(<Sidebar env={makeStoryEnv({ page: 'settings', storage: mem })} />)
     expand('Search')
-    const toggle = screen.getByRole('switch', { name: 'Type t for tiers' })
+    const toggle = screen.getByRole('switch', { name: 'Search by tiers (when applicable)' })
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(toggle)
     await tick()

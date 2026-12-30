@@ -286,6 +286,15 @@ it('a press on it keeps the focus in the box, and the site sees none of it', () 
   expect(document.activeElement).toBe(min)
 })
 
+it("leaves the last place in the row to the site's button, which has another width there", () => {
+  const button = document.createElement('span')
+  row.append(button)
+  show([{ label: null, sections: [section()] }])
+  expect(host()?.parentElement).toBe(row)
+  expect(row.lastElementChild).toBe(button)
+  expect(row.firstElementChild).not.toBe(host())
+})
+
 it('sits in the row of its box, once, and goes when it has nothing to show', () => {
   const groups = [{ label: null, sections: [section()] }]
   show(groups)

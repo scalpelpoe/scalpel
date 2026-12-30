@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ItemRef } from '../mod-pools/resolve'
-import { STAT_FIELD_EVENT } from './messages'
+import { STAT_FIELD_EVENT, STAT_FIELDS_ASK_EVENT, STAT_FIELDS_CHANGED_EVENT, STAT_FIELDS_EVENT } from './messages'
 import { FIELD_STOP_KEY, startStatField } from './stat-field'
 import { mountSite, type StatGroup } from './test-helpers'
 
@@ -184,6 +184,55 @@ describe('a page that is not as expected', () => {
     const site = mount({ store: false })
     focus(site.groups[0].rows[0].min)
     expect(posted).toEqual([])
+    expect(errors).toEqual([])
+  })
+})
+
+describe('all boxes at once', () => {
+  const ask = () => {
+    let answer: { stats: Array<string | null>; item: ItemRef } | null = null
+    const onFields = (event: Event) => {
+      answer = JSON.parse((event as CustomEvent<string>).detail)
+    }
+    document.addEventListener(STAT_FIELDS_EVENT, onFields)
+    document.dispatchEvent(new CustomEvent(STAT_FIELDS_ASK_EVENT))
+    document.removeEventListener(STAT_FIELDS_EVENT, onFields)
+    return answer as { stats: Array<string | null>; item: ItemRef } | null
+  }
+
+  it('gives the stat of each, and null for properties and the group itself', () => {
+    const { groups } = mount()
+    const { stats, item } = ask() ?? { stats: [] }
+    expect(item).toEqual(ring)
+    expect(stats).toHaveLength(document.querySelectorAll('input.minmax').length)
+    const [first, second] = groups
+    expect(stats[at(first.rows[0].min)]).toBe('explicit.stat_1')
+    expect(stats[at(first.rows[1].max)]).toBe('explicit.stat_2')
+    expect(stats[at(second.rows[2].min)]).toBe('explicit.stat_3|4')
+    expect(second.header.map((box) => stats[at(box)])).toEqual([null, null])
+    expect(stats.filter(Boolean)).toHaveLength(10)
+  })
+
+  it('says when the answer may be another one, once it was asked, until it is stopped', () => {
+    const changed = vi.fn()
+    document.addEventListener(STAT_FIELDS_CHANGED_EVENT, changed)
+    const site = mount()
+    site.change(() => {})
+    expect(changed).not.toHaveBeenCalled()
+    ask()
+    ask()
+    expect(site.watchers.size).toBe(1)
+    site.change(() => {})
+    expect(changed).toHaveBeenCalledTimes(1)
+    stop()
+    expect(site.watchers.size).toBe(0)
+    expect(ask()).toBeNull()
+    document.removeEventListener(STAT_FIELDS_CHANGED_EVENT, changed)
+  })
+
+  it('gives no answer and throws nothing without a store', () => {
+    mount({ store: false })
+    expect(ask()).toBeNull()
     expect(errors).toEqual([])
   })
 })
