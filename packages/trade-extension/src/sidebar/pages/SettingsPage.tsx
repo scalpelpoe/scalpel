@@ -58,6 +58,14 @@ const THEME_NAMES: Record<ThemeChoice, MessageKey> = {
   mono: 'settings_theme_mono',
 }
 
+/** A section's settings as full-width rows with alternating shades. Each one is a `setting-box`, whose own box would
+ *  be a card in the section's card. */
+const ROWS =
+  '[&>.setting-box]:mt-0 [&>.setting-box]:rounded-none [&>.setting-box]:bg-transparent [&>.setting-box:nth-child(even)]:bg-white/[0.025]'
+
+/** A row with its controls under the label. */
+const STACKED_ROW = 'setting-box flex-col items-stretch gap-2 !cursor-default'
+
 function Section({
   title,
   open,
@@ -74,14 +82,14 @@ function Section({
   children: React.ReactNode
 }): JSX.Element {
   return (
-    <section className="rounded border border-border bg-black/20" aria-label={title}>
+    <section className="rounded border border-border bg-black/20 overflow-hidden" aria-label={title}>
       <h2 className="m-0">
         <button
           type="button"
           aria-expanded={open}
           disabled={locked}
           onClick={onToggle}
-          className={`menu-row w-full flex items-center gap-2 px-2.5 py-2 text-left ${locked ? 'cursor-default' : ''}`}
+          className={`menu-row w-full flex items-center gap-2 px-3 py-2 text-left ${locked ? 'cursor-default' : ''}`}
         >
           <span className="settings-section-title flex-1 min-w-0 truncate">{title}</span>
           {count !== undefined && (
@@ -96,7 +104,7 @@ function Section({
           )}
         </button>
       </h2>
-      {open && <div className="px-2.5 pb-2.5 pt-1 flex flex-col gap-2 border-t border-border/50">{children}</div>}
+      {open && <div className={`flex flex-col border-t border-border ${ROWS}`}>{children}</div>}
     </section>
   )
 }
@@ -112,19 +120,19 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
   const [dialog, setDialog] = useState<'import' | 'export' | null>(initialDialog)
   const [imported, setImported] = useState<ImportResult | null>(null)
   const [query, setQuery] = useState('')
-  const [expanded, setExpanded] = useState<Set<SectionId>>(() => new Set())
+  // Kept in the layout: switching pages unmounts this one, and opening a bookmark loads a new page.
+  const openSections = useStore(env.layout, (s) => s.openSections)
+  const expanded = new Set(ALL_SECTIONS.filter((id) => openSections.includes(id)))
+  const setExpanded = (ids: Iterable<SectionId>) => env.layout.getState().set({ openSections: [...ids] })
 
   const q = query.trim().toLowerCase()
   const searching = q.length > 0
 
   const toggleSection = (id: SectionId) => {
     if (searching) return
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+    const next = new Set(expanded)
+    if (!next.delete(id)) next.add(id)
+    setExpanded(next)
   }
   const matches = (text: string) => text.toLowerCase().includes(q)
   const filterRows = <T extends { name: MessageKey; desc: MessageKey }>(title: string, rows: readonly T[]) => {
@@ -208,7 +216,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
             type="button"
             className={SMALL_BTN}
             disabled={searching || expanded.size === ALL_SECTIONS.length}
-            onClick={() => setExpanded(new Set(ALL_SECTIONS))}
+            onClick={() => setExpanded(ALL_SECTIONS)}
           >
             {t('settings_expand_all')}
           </button>
@@ -216,7 +224,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
             type="button"
             className={SMALL_BTN}
             disabled={searching || expanded.size === 0}
-            onClick={() => setExpanded(new Set())}
+            onClick={() => setExpanded([])}
           >
             {t('settings_collapse_all')}
           </button>
@@ -278,8 +286,8 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
           locked={searching}
           onToggle={() => toggleSection('appearance')}
         >
-          <div className="rounded bg-black/30 px-3 py-2 flex flex-col gap-2">
-            <span className="font-mono text-xs text-text">{themeTitle}</span>
+          <div className={STACKED_ROW}>
+            <span className="value">{themeTitle}</span>
             <ThemePresetGrid
               presets={THEME_CHOICES.map((c) => ({
                 id: c,
@@ -290,12 +298,8 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
               onSelect={(id) => attempt(() => env.settings.getState().update({ theme: id as ThemeChoice }))}
             />
           </div>
-          <div
-            role="radiogroup"
-            aria-label={t('settings_side_label')}
-            className="rounded bg-black/30 px-3 py-2 flex items-center justify-between gap-2"
-          >
-            <span className="font-mono text-xs text-text">{t('settings_side_label')}</span>
+          <div role="radiogroup" aria-label={t('settings_side_label')} className="setting-box gap-2 !cursor-default">
+            <span className="value">{t('settings_side_label')}</span>
             <div className="flex items-center gap-1.5">
               {(['left', 'right'] as const).map((s) => (
                 <button
@@ -321,9 +325,9 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
           locked={searching}
           onToggle={() => toggleSection('backup')}
         >
-          <StoreBanners status={bookmarkStatus} />
-          {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
-          <div className="rounded bg-black/30 px-3 py-2 flex flex-col gap-2">
+          <div className={STACKED_ROW}>
+            <StoreBanners status={bookmarkStatus} />
+            {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
             <p className="text-[11px] text-text-dim">{t('settings_backup_hint')}</p>
             <div className="flex flex-wrap items-center gap-1.5">
               <button

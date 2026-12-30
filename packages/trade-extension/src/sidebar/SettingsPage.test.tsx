@@ -100,6 +100,26 @@ describe('SettingsPage sections and search', () => {
     expect(collapseBtn.disabled).toBe(true)
   })
 
+  it('keeps sections open when you switch pages and come back', () => {
+    const env = makeStoryEnv({ page: 'settings' })
+    render(<Sidebar env={env} />)
+    expand('Search')
+    act(() => env.layout.getState().set({ page: 'bookmarks' }))
+    expect(screen.queryAllByRole('switch')).toHaveLength(0)
+    act(() => env.layout.getState().set({ page: 'settings' }))
+    expect(sectionBtn('Search').getAttribute('aria-expanded')).toBe('true')
+    expect(sectionBtn('Appearance').getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('ignores saved sections it does not know', () => {
+    const env = makeStoryEnv({ page: 'settings' })
+    env.layout.getState().set({ openSections: ['gone', 'appearance'] })
+    render(<Sidebar env={env} />)
+    expect(sectionBtn('Appearance').getAttribute('aria-expanded')).toBe('true')
+    expandAll()
+    expect((screen.getByRole('button', { name: 'Expand all' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('filters by label, description, and section title, auto-expands matches, and restores state on clear', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     const input = screen.getByRole('textbox', { name: 'Search settings...' })
