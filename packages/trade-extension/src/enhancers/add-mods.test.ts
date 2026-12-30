@@ -21,8 +21,12 @@ const KNOWN = {
 const listings = { poe1: poe1.result, poe2: poe2.result } as unknown as Record<'poe1' | 'poe2', RawListing[]>
 const line = (row: Element, statId: string) =>
   row.querySelector(`[data-field="stat.${statId}"]`)?.closest('.item-mod') as HTMLElement
-const buttonOf = (el: Element) =>
-  el.querySelector('[data-st-add-mod]')?.shadowRoot?.querySelector('button') as HTMLButtonElement
+const buttonsOf = (el: Element) => [
+  ...(el.querySelector('[data-st-add-mod]')?.shadowRoot?.querySelectorAll('button') ?? []),
+]
+const labels = (el: Element) => buttonsOf(el).map((button) => button.textContent)
+const buttonOf = (el: Element, label?: string) =>
+  buttonsOf(el).find((button) => !label || button.textContent === label) as HTMLButtonElement
 /** + or −, from the picture: only the + has an upright line. */
 const signOf = (el: Element) => {
   const path = buttonOf(el)?.querySelector('path')?.getAttribute('d')
@@ -73,7 +77,7 @@ describe('add mods', () => {
     const { rows } = decorate([and(LIFE)])
     point(line(rows[0], LIFE))
     expect(signOf(line(rows[0], LIFE))).toBe('−')
-    expect(buttonOf(line(rows[0], LIFE)).textContent).toBe('Remove')
+    expect(labels(line(rows[0], LIFE))).toEqual(['Remove'])
     expect(line(rows[0], LIFE).querySelector('[data-field]')?.nextElementSibling?.hasAttribute('data-st-add-mod')).toBe(
       true,
     )
@@ -86,7 +90,7 @@ describe('add mods', () => {
     point(line(rows[0], STR))
     expect(buttonOf(line(rows[0], LIFE))).toBeUndefined()
     expect(signOf(line(rows[0], STR))).toBe('+')
-    expect(buttonOf(line(rows[0], STR)).textContent).toBe('Add')
+    expect(labels(line(rows[0], STR))).toEqual(['Add', 'Not'])
     rows[0].dispatchEvent(new Event('pointerleave'))
     expect(look(rows[0]).replaceAll('|', '')).toBe('')
   })
@@ -107,7 +111,7 @@ describe('add mods', () => {
     point(line(rows[0], LIFE))
     buttonOf(line(rows[0], LIFE)).click()
     expect(stats[0].filters).toEqual([{ id: LIFE, value: { min: 40 }, disabled: false }])
-    expect(deps.changed.mock.calls).toEqual([[LIFE, 'added']])
+    expect(deps.changed.mock.calls).toEqual([[LIFE, 'out', 'in']])
     expect(signOf(line(rows[0], LIFE))).toBe('−')
   })
 
@@ -155,8 +159,33 @@ describe('add mods', () => {
     point(line(rows[0], LIFE))
     buttonOf(line(rows[0], LIFE)).click()
     expect(stats[0].filters.map((f) => f.id)).toEqual([STR])
-    expect(deps.changed.mock.calls).toEqual([[LIFE, 'removed']])
+    expect(deps.changed.mock.calls).toEqual([[LIFE, 'in', 'out']])
     expect(signOf(line(rows[0], LIFE))).toBe('+')
+  })
+
+  it('puts the mod in a Not group, and takes it out again', () => {
+    const { rows, stats } = decorate([and(STR)])
+    const el = line(rows[0], LIFE)
+    point(el)
+    buttonOf(el, 'Not').click()
+    expect(stats[1]).toEqual({ type: 'not', filters: [{ id: LIFE, value: {}, disabled: false }] })
+    expect(labels(el)).toEqual(['Remove'])
+    buttonOf(el, 'Remove').click()
+    expect(stats).toEqual([and(STR)])
+    expect(labels(el)).toEqual(['Add', 'Not'])
+    expect(deps.changed.mock.calls).toEqual([
+      [LIFE, 'out', 'not'],
+      [LIFE, 'not', 'out'],
+    ])
+  })
+
+  it('takes a mod out of a Not group', () => {
+    const { rows, stats } = decorate([and(), { type: 'not', filters: [{ id: LIFE }, { id: STR }] }])
+    const el = line(rows[0], LIFE)
+    point(el)
+    buttonOf(el, 'Remove').click()
+    expect(stats[1].filters.map((f) => f.id)).toEqual([STR])
+    expect(labels(el)).toEqual(['Add', 'Not'])
   })
 
   it('keeps the click and the mousedown from the site', () => {
@@ -177,7 +206,7 @@ describe('add mods', () => {
     apply()
     point(line(rows[0], STR))
     expect(signOf(line(rows[0], STR))).toBe('−')
-    expect(deps.check).toHaveBeenLastCalledWith(new Set([STR]))
+    expect(deps.check).toHaveBeenLastCalledWith({ on: [STR], not: [], known: false })
   })
 
   it('does nothing on a page that is not as expected', () => {

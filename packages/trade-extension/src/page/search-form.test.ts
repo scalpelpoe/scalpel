@@ -28,12 +28,13 @@ const life = (value: Record<string, unknown> = {}, disabled = false) => ({ id: L
 const add = (statId = LIFE, low = 40) =>
   askForm(document, { kind: 'add', statId, text: '+60 to maximum Life', rolls: [[{ min: low, max: 70 }]] })
 const remove = (statId = LIFE) => askForm(document, { kind: 'remove', statId })
-const searched = (on?: string[]) => askForm(document, { kind: 'searched', on })
+const not = (statId = LIFE) => askForm(document, { kind: 'not', statId })
+const searched = (on?: string[], not: string[] = []) => askForm(document, { kind: 'searched', ...(on && { on, not }) })
 
 describe('adding a mod to the search form', () => {
   it('adds it with its min, and saves the form once', () => {
     const { stats, saves } = mount(and())
-    expect(add()).toEqual({ on: [LIFE], known: true })
+    expect(add()).toEqual({ on: [LIFE], not: [], known: true })
     expect(stats).toEqual([and(life({ min: 40 }))])
     expect(saves).toEqual([stats])
   })
@@ -52,7 +53,7 @@ describe('adding a mod to the search form', () => {
 
   it('never adds a stat twice', () => {
     const { stats, saves } = mount({ type: 'count', filters: [life({ min: 90 })] }, and())
-    expect(add()).toEqual({ on: [LIFE], known: true })
+    expect(add()).toEqual({ on: [LIFE], not: [], known: true })
     expect(stats[1].filters).toEqual([])
     expect(saves).toEqual([])
   })
@@ -73,7 +74,7 @@ describe('adding a mod to the search form', () => {
 
   it('moves it out of a Not group', () => {
     const { stats, saves } = mount({ type: 'not', filters: [{ id: STR }, life()] }, and())
-    expect(add()).toEqual({ on: [LIFE], known: true })
+    expect(add()).toEqual({ on: [LIFE], not: [STR], known: true })
     expect(stats).toEqual([{ type: 'not', filters: [{ id: STR }] }, and(life({ min: 40 }))])
     expect(saves).toHaveLength(1)
   })
@@ -100,7 +101,7 @@ describe('taking a mod out of the search form', () => {
       { type: 'not', filters: [life()] },
       { type: 'weight', filters: [life({ min: 1, weight: 2 }), { id: STR }] },
     )
-    expect(remove()).toEqual({ on: [STR], known: true })
+    expect(remove()).toEqual({ on: [STR], not: [LIFE], known: true })
     expect(stats.map((group) => group.filters.map((f) => f.id))).toEqual([[STR], [LIFE], [STR]])
     expect(saves).toHaveLength(1)
   })
@@ -139,14 +140,27 @@ describe('taking a mod out of the search form', () => {
     expect(saves).toHaveLength(2)
   })
 
-  it.each([
-    ['a Not group', { type: 'not', filters: [life({ min: 5 })] }],
-    ['a switched-off filter', and(life({ min: 90 }, true))],
-  ])('puts a + back as it was: %s', (_name, group: SiteGroup) => {
+  it('puts a + back as it was: a switched-off filter', () => {
+    const group = and(life({ min: 90 }, true))
     const { stats } = mount(and(), structuredClone(group))
     add()
     expect(remove()?.on).toEqual([])
     expect(stats).toEqual([and(), group])
+  })
+
+  it('puts it back at its place in the group', () => {
+    const before = [
+      and({ id: STR }, life({ min: 1 }), { id: 'pseudo.room' }, life({ min: 2 }), { id: 'explicit.last' }),
+    ]
+    const { stats } = mount(...structuredClone(before))
+    remove()
+    add()
+    expect(stats).toEqual(before)
+    not()
+    // The player took one out in between.
+    stats[0].filters.splice(0, 2)
+    add()
+    expect(stats[0].filters.map((f) => f.id)).toEqual(['explicit.last', LIFE, LIFE])
   })
 
   it('takes the And group when the old group is no longer the same', () => {
@@ -199,8 +213,113 @@ describe('taking a mod out of the search form', () => {
 
   it('does nothing when it is not there', () => {
     const { commits, saves } = mount(and())
-    expect(remove()).toEqual({ on: [], known: true })
+    expect(remove()).toEqual({ on: [], not: [], known: true })
     expect([...commits, ...saves]).toEqual([])
+  })
+})
+
+describe('leaving out items with a mod', () => {
+  const notGroup = (...filters: SiteGroup['filters']): SiteGroup => ({ type: 'not', filters })
+
+  it('moves it from every group to a new Not group, without numbers', () => {
+    const { stats, saves } = mount(and(life({ min: 40 }), { id: STR }), { type: 'count', filters: [life({ max: 9 })] })
+    expect(not()).toEqual({ on: [STR], not: [LIFE], known: true })
+    expect(stats).toEqual([and({ id: STR }), { type: 'count', filters: [] }, notGroup(life())])
+    expect(saves).toHaveLength(1)
+  })
+
+  it('takes the first Not group that is on', () => {
+    const { stats } = mount(and(life()), { ...notGroup(), disabled: true }, notGroup({ id: STR }))
+    not()
+    expect(stats).toEqual([and(), { ...notGroup(), disabled: true }, notGroup({ id: STR }, life())])
+  })
+
+  it('switches a switched-off filter of a Not group on', () => {
+    const { stats } = mount(and(life()), notGroup(life({ min: 5 }, true)))
+    not()
+    expect(stats).toEqual([and(), notGroup(life({ min: 5 }))])
+  })
+
+  it('does nothing when the form leaves it out already', () => {
+    const { commits } = mount(and(), notGroup(life()))
+    expect(not()?.not).toEqual([LIFE])
+    expect(commits).toEqual([])
+  })
+
+  it('goes to a Not group and out again, and leaves nothing', () => {
+    const off = and(life({ min: 90 }, true))
+    const { stats } = mount(structuredClone(off))
+    not()
+    expect(stats).toEqual([off, notGroup(life())])
+    expect(remove()).toEqual({ on: [], not: [], known: true })
+    expect(stats).toEqual([off])
+  })
+
+  it('puts it back as it was with a +, without the new group', () => {
+    const count = { type: 'count', filters: [life({ min: 90 })] }
+    const { stats } = mount(and(), structuredClone(count))
+    not()
+    expect(add()).toEqual({ on: [LIFE], not: [], known: true })
+    expect(stats).toEqual([and(), count])
+  })
+
+  it('puts a + from a Not group back as it was', () => {
+    const { stats } = mount(notGroup(life({ min: 5 })))
+    add()
+    expect(stats).toEqual([notGroup(), and(life({ min: 40 }))])
+    not()
+    expect(stats).toEqual([notGroup(life({ min: 5 }))])
+  })
+
+  it('takes it out of a Not group too, and leaves what is off', () => {
+    const off = life({ min: 1 }, true)
+    const { stats } = mount(and(), notGroup(life({ min: 5 }), { id: STR }, structuredClone(off)))
+    expect(remove()).toEqual({ on: [], not: [STR], known: true })
+    expect(stats).toEqual([and(), notGroup({ id: STR }, off)])
+  })
+
+  it('leaves no empty group after +, Not and -', () => {
+    const { stats } = mount(and())
+    add()
+    not()
+    expect(stats).toEqual([and(), notGroup(life())])
+    remove()
+    expect(stats).toEqual([and()])
+  })
+
+  it('keeps the new group while it has another mod', () => {
+    const { stats } = mount(and(life(), { id: STR }))
+    not()
+    not(STR)
+    add()
+    expect(stats).toEqual([and(life()), notGroup({ id: STR, value: {}, disabled: false })])
+    add(STR)
+    expect(stats.map((group) => group.type)).toEqual(['and'])
+  })
+
+  it("never removes the player's own empty group", () => {
+    const { stats } = mount(and(life()), notGroup())
+    not()
+    add()
+    expect(stats).toEqual([and(life()), notGroup()])
+  })
+
+  it("gives the player's numbers back after a search", () => {
+    const { stats } = mount(and(life({ min: 90 })))
+    not()
+    searched([], [LIFE])
+    add()
+    // The group stays, as Not would put the mod back in it.
+    expect(stats).toEqual([and(life({ min: 90 })), notGroup()])
+  })
+
+  it('goes by the form when the player changed it after a click', () => {
+    const { stats } = mount(and(life({ min: 90 })))
+    remove()
+    stats.push(notGroup(life({ min: 5 })))
+    add()
+    not()
+    expect(stats).toEqual([and(), notGroup(life({ min: 5 }))])
   })
 })
 
@@ -212,15 +331,15 @@ describe('asking about the form', () => {
       { type: 'count', filters: [{ id: STR }, life()] },
       { ...and({ id: 'explicit.other' }), disabled: true },
     )
-    expect(askForm(document, { kind: 'state' })).toEqual({ on: [LIFE, STR], known: false })
+    expect(askForm(document, { kind: 'state' })).toEqual({ on: [LIFE, STR], not: [STR], known: false })
     expect(askForm(document, { kind: 'state', statId: STR })?.known).toBe(true)
     expect(commits).toEqual([])
   })
 
   it('does not add a stat that the site does not know', () => {
     const { commits } = mount(and())
-    expect(add('explicit.unknown')).toEqual({ on: [], known: false })
-    expect(add('constructor')).toEqual({ on: [], known: false })
+    expect(add('explicit.unknown')).toEqual({ on: [], not: [], known: false })
+    expect(add('constructor')).toEqual({ on: [], not: [], known: false })
     expect(commits).toEqual([])
   })
 

@@ -26,15 +26,20 @@ export function normalizeModText(s: string): string {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 
 /** Enabled stat filter ids of the captured query (the POST body's `query`); null when no query is known. */
-export function searchedStatIds(q: unknown): Set<string> | null {
+export const searchedStatIds = (q: unknown) => statIds(q, false)
+/** The same for its Not groups. */
+export const excludedStatIds = (q: unknown) => statIds(q, true)
+
+function statIds(q: unknown, not: boolean): Set<string> | null {
   if (!isObj(q)) return null
   // Tolerate the whole body too.
   const query = isObj(q.query) ? q.query : q
   const out = new Set<string>()
   if (!Array.isArray(query.stats)) return out
   for (const group of query.stats) {
-    // A "not" group excludes its stats, and one that is switched off does nothing.
-    if (!isObj(group) || group.type === 'not' || group.disabled === true || !Array.isArray(group.filters)) continue
+    // A group that is switched off does nothing.
+    if (!isObj(group) || (group.type === 'not') !== not || group.disabled === true || !Array.isArray(group.filters))
+      continue
     for (const f of group.filters) if (isObj(f) && typeof f.id === 'string' && f.disabled !== true) out.add(f.id)
   }
   return out

@@ -1,5 +1,6 @@
 import { createButton } from '../enhancers/row-ui'
 import { t } from '../messages'
+import { type StatIds, type StatUse, statUse } from '../page/messages'
 import { createShadowHost } from './shadow'
 
 /** Also in add-mods.css. */
@@ -8,22 +9,23 @@ const SITE_SEARCH = '.search-btn'
 const RESULTS = '.results'
 
 export interface SearchBar {
-  /** A + or - changed the search form. */
-  changed(statId: string, change: 'added' | 'removed'): void
+  /** A button on a mod changed the search form. */
+  changed(statId: string, from: StatUse, to: StatUse): void
   /** What the form searches for now. A change that the player has undone there no longer counts. */
-  check(on: ReadonlySet<string>): void
+  check(form: StatIds): void
   /** A search was sent, for these stats. Null when they aren't known. */
-  searched(on: ReadonlySet<string> | null): void
+  searched(ids: StatIds | null): void
   /** Nothing left to search for. */
   clear(): void
 }
 
 /**
- * After a + or - on a listing: says what changed, with a button that presses the site's own Search button. That one is
+ * After a click on a listing's mod: says what changed, with a button that presses the site's own Search button. That one is
  * at the top of the page, so the bar hides while it is in view.
  */
 export function startSearchBar(doc: Document): SearchBar {
-  const changes = new Map<string, 'added' | 'removed'>()
+  /** What the last search did with the stat, and what the form does now. */
+  const changes = new Map<string, { from: StatUse; to: StatUse }>()
   let made: { host: HTMLElement; text: HTMLElement } | null = null
   let watcher: IntersectionObserver | null = null
   let watched: Element | null = null
@@ -65,10 +67,11 @@ export function startSearchBar(doc: Document): SearchBar {
     const results = doc.querySelector(RESULTS)
     if (!changes.size || !search || !results) return clear()
     made ??= create()
-    const count = (kind: 'added' | 'removed') => [...changes.values()].filter((change) => change === kind).length
-    const [added, removed] = [count('added'), count('removed')]
+    const count = (use: StatUse) => [...changes.values()].filter(({ to }) => to === use).length
+    const [added, excluded, removed] = [count('in'), count('not'), count('out')]
     made.text.textContent = [
       added && t(added === 1 ? 'search_bar_added_one' : 'search_bar_added_many', { count: added }),
+      excluded && t(excluded === 1 ? 'search_bar_excluded_one' : 'search_bar_excluded_many', { count: excluded }),
       removed && t(removed === 1 ? 'search_bar_removed_one' : 'search_bar_removed_many', { count: removed }),
     ]
       .filter(Boolean)
@@ -86,20 +89,21 @@ export function startSearchBar(doc: Document): SearchBar {
   }
 
   return {
-    changed(statId, change) {
-      // A + and a - on the same mod leave the search as it was (page/search-form.ts).
-      if (changes.has(statId) && changes.get(statId) !== change) changes.delete(statId)
-      else changes.set(statId, change)
+    changed(statId, before, to) {
+      const from = changes.get(statId)?.from ?? before
+      // Back to what it was leaves the search as it was (page/search-form.ts).
+      if (from === to) changes.delete(statId)
+      else changes.set(statId, { from, to })
       render()
     },
-    check(on) {
+    check(form) {
       if (!changes.size) return
-      for (const [statId, change] of changes) if (on.has(statId) !== (change === 'added')) changes.delete(statId)
+      for (const [statId, { to }] of changes) if (statUse(form, statId) !== to) changes.delete(statId)
       if (made) render()
     },
-    searched(on) {
+    searched(ids) {
       // What was clicked while the search ran is not in it.
-      for (const [statId, change] of changes) if (!on || on.has(statId) === (change === 'added')) changes.delete(statId)
+      for (const [statId, { to }] of changes) if (!ids || statUse(ids, statId) === to) changes.delete(statId)
       if (changes.size) render()
       else hide()
     },

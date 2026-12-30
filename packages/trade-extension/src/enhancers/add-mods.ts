@@ -6,6 +6,7 @@ import { createShadowHost } from '../content/shadow'
 import { rollsOf } from '../listings/search-value'
 import type { Listing } from '../listings/types'
 import { t } from '../messages'
+import { type StatUse, statUse } from '../page/messages'
 import { lineStatId, normalizeModText } from './highlight-stats'
 import { removeHosts } from './row-ui'
 
@@ -14,6 +15,10 @@ const ATTR = 'data-st-add-mod'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const SIGN = { add: 'M4 0v8M0 4h8', remove: 'M0 4h8' }
+
+type Kind = 'add' | 'not' | 'remove'
+/** The buttons for what the search does with the mod. */
+const BUTTONS: Record<StatUse, Kind[]> = { out: ['add', 'not'], in: ['remove'], not: ['remove'] }
 
 /** A drawn sign: the one of a font is not in the middle of its line. */
 function createSign(doc: Document, kind: keyof typeof SIGN): SVGElement {
@@ -34,7 +39,7 @@ interface Row {
 }
 
 /**
- * A + on the mod under the pointer, or a - when the search has it. They change the site's search form
+ * On the mod under the pointer: a + and a Not for the search, or a - when the search has it. They change the site's search form
  * (page/search-form.ts) and never search. The site's gold line already shows what the search has, so nothing is there
  * without the pointer.
  */
@@ -60,38 +65,44 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
     return { text, rolls: mod ? rollsOf(mod) : [] }
   }
 
-  const click = (line: HTMLElement, statId: string, kind: 'add' | 'remove', row: Row) => {
+  const click = (line: HTMLElement, statId: string, kind: Kind, from: StatUse, row: Row) => {
     const answer = askForm(
       line.ownerDocument,
-      kind === 'remove' ? { kind, statId } : { kind, statId, ...modOf(line, statId, row) },
+      kind === 'add' ? { kind, statId, ...modOf(line, statId, row) } : { kind, statId },
     )
-    if (answer?.on.includes(statId) !== (kind === 'add')) {
+    const to = answer && statUse(answer, statId)
+    if (!to || to === from) {
       featureHealth.getState().report(NAME, "the site's search form didn't take the change")
       return
     }
     featureHealth.getState().clear(NAME)
-    changed(statId, kind === 'add' ? 'added' : 'removed')
+    changed(statId, from, to)
     unhover()
     hover(line, row)
   }
 
-  const addButton = (line: HTMLElement, statId: string, kind: 'add' | 'remove', row: Row) => {
+  const addButtons = (line: HTMLElement, statId: string, use: StatUse, row: Row) => {
     const doc = line.ownerDocument
     // Not a div: the site moves the text of a mercenary's mod when a div follows it.
     const { host, root } = createShadowHost(doc, undefined, 'add-mods', 'span')
-    host.setAttribute(ATTR, kind)
-    const button = doc.createElement('button')
-    button.type = 'button'
-    button.className = 'st-mod'
-    const pill = doc.createElement('span')
-    pill.className = 'st-pill'
-    const label = doc.createElement('span')
-    label.textContent = t(kind === 'add' ? 'add_mod_add_label' : 'add_mod_remove_label')
-    pill.append(createSign(doc, kind), label)
-    button.append(pill)
-    button.title = t(kind === 'add' ? 'add_mod_add' : 'add_mod_remove')
-    button.setAttribute('aria-label', button.title)
-    root.append(button)
+    host.setAttribute(ATTR, use)
+    for (const kind of BUTTONS[use]) {
+      const button = doc.createElement('button')
+      button.type = 'button'
+      button.className = 'st-mod'
+      button.dataset.kind = kind
+      const pill = doc.createElement('span')
+      pill.className = 'st-pill'
+      const label = doc.createElement('span')
+      label.textContent = t(`add_mod_${kind}_label`)
+      if (kind !== 'not') pill.append(createSign(doc, kind))
+      pill.append(label)
+      button.append(pill)
+      button.title = t(`add_mod_${kind}`)
+      button.setAttribute('aria-label', button.title)
+      button.addEventListener('click', () => click(line, statId, kind, use, row))
+      root.append(button)
+    }
     // The site sorts by a mod that is clicked. The mousedown would also drop a selection.
     host.addEventListener('mousedown', (event) => {
       event.preventDefault()
@@ -101,7 +112,6 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
       event.preventDefault()
       event.stopPropagation()
     })
-    button.addEventListener('click', () => click(line, statId, kind, row))
     line.querySelector(`[${row.ctx.selectors.modStatAttr}]`)?.after(host)
   }
 
@@ -111,7 +121,7 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
     hovered = line
     const statId = lineStatId(line, row.ctx.selectors.modStatAttr)
     const form = statId ? askForm(line.ownerDocument, { kind: 'state', statId }) : null
-    if (statId && form?.known) addButton(line, statId, form.on.includes(statId) ? 'remove' : 'add', row)
+    if (statId && form?.known) addButtons(line, statId, statUse(form, statId), row)
   }
 
   const cleanup = (el: HTMLElement) => {
@@ -127,7 +137,7 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
     name: NAME,
     prepare() {
       const form = askForm(document, { kind: 'state' })
-      if (form) check(new Set(form.on))
+      if (form) check(form)
     },
     apply(el, listing, ctx) {
       cleanup(el)

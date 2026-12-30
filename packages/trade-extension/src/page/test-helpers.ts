@@ -170,6 +170,7 @@ export function mountForm(stats: SiteGroup[], known: Record<string, { text: stri
     },
     removeStatFilter: ({ group, index }) => void stats[group].filters.splice(index as number, 1),
     pushStatGroup: ({ type, filters }) => void stats.push({ type, filters }),
+    removeStatGroup: ({ group }) => void stats.splice(group, 1),
   }
   const commits: string[] = []
   const $store = {

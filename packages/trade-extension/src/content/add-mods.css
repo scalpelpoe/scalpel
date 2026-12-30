@@ -4,6 +4,8 @@
 :host([data-st-add-mod]) {
   position: absolute;
   z-index: 2;
+  /* Not flex, which would start a line of its own. */
+  display: inline-flex;
   user-select: none;
 }
 /* Scalpel's own green and red (--match and --danger in the app): dark in the pill, full in the text. */
@@ -17,8 +19,16 @@
   cursor: pointer;
   --own: #4caf50;
 }
-:host([data-st-add-mod='remove']) .st-mod {
+.st-mod[data-kind='remove'],
+.st-mod[data-kind='not'] {
   --own: #ef5350;
+}
+/* 4px between two pills, and no dead spot. */
+.st-mod:not(:last-child) {
+  padding-right: 2px;
+}
+.st-mod + .st-mod {
+  padding-left: 2px;
 }
 .st-pill {
   display: flex;

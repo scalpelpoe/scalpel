@@ -2,7 +2,7 @@
 
 ## 0.2.1
 
-- Added + and − to the mods on listings. Point at a mod and click + to add it to your search, with the lowest roll of its tier as the min. Click − to take it out. You can turn it off in the settings
+- Added + and − to the mods on listings. Point at a mod and click + to add it to your search, with the lowest roll of its tier as the min, or Not to leave out items that have it. Click − to take it out. You can turn it off in the settings
 - Added tiers to the search form. Click the arrow in the min or max of a mod to pick one, or type t. For tier 2, type t2 and press Enter. You can turn it off in the settings
 - Added a Live page to the sidebar. It lists new listings from all your open live searches, and takes you to the tab that found them
 - Tabs are now named after their search, or its bookmark. Live searches get a ⚡. You can turn it off in the settings

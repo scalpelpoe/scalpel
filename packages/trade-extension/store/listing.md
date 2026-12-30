@@ -46,7 +46,7 @@ SEE MORE ON EACH LISTING
 You can turn off everything here but the copy button.
 
 FIND THE MOD YOU NEED
-• Add a mod from a listing: point at it and click +. Click − to take it out of your search.
+• Add a mod from a listing: point at it and click +, or Not to leave out items that have it. Click − to take it out of your search.
 • Set the min and max of a mod by tier: click the arrow in the box and pick one, or type t2 for tier 2.
 • Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search. With it on, ` switches back to the full list.
 • In a challenge league, when your search results have a mod that the filter hid, the filter shows it after that.

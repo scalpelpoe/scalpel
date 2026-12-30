@@ -7,7 +7,7 @@ import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
 import { createBookmarksStore } from '../bookmarks/store'
 import { createAllEnhancers } from '../enhancers'
-import { filterLabelPatterns, searchedStatIds } from '../enhancers/highlight-stats'
+import { excludedStatIds, filterLabelPatterns, searchedStatIds } from '../enhancers/highlight-stats'
 import { showDeadGroups } from '../enhancers/regroup-similars'
 import { createHistoryStore } from '../history/store'
 import type { PagePort } from '../link/client'
@@ -244,9 +244,10 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       search.setFromTap(q ?? null, msg.response.id)
       live?.onSearch(msg.response.result)
       logSearch(msg)
-      const searched = searchedStatIds(q)
+      const [on, not] = [searchedStatIds(q), excludedStatIds(q)]
+      const searched = on && not ? { on: [...on], not: [...not] } : null
       searchBar.searched(searched)
-      askForm(win.document, { kind: 'searched', ...(searched ? { on: [...searched] } : {}) })
+      askForm(win.document, { kind: 'searched', ...searched })
       tabTitle.onSearch(q ?? null)
     },
     () => mount?.routeChanged(),

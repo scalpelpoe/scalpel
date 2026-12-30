@@ -69,14 +69,27 @@ export type FormAsk =
   | { kind: 'state'; statId?: string }
   /** `text` and `rolls` are of the mod on the item, for the min. */
   | { kind: 'add'; statId: string; text: string; rolls: Roll[][] }
+  /** Search for items without it. */
+  | { kind: 'not'; statId: string }
   | { kind: 'remove'; statId: string }
   /** A search was sent, for these stats. Clicks before it can't be undone as such. */
-  | { kind: 'searched'; on?: string[] }
+  | ({ kind: 'searched' } & Partial<StatIds>)
+
+export interface StatIds {
+  /** The stats that are searched for. */
+  on: string[]
+  /** Those of the Not groups. */
+  not: string[]
+}
+
+/** What a search does with a stat: it wants it, leaves out the items that have it, or neither. */
+export type StatUse = 'in' | 'not' | 'out'
+
+export const statUse = ({ on, not }: StatIds, statId: string): StatUse =>
+  on.includes(statId) ? 'in' : not.includes(statId) ? 'not' : 'out'
 
 /** The form after what was asked. */
-export interface FormAnswer {
-  /** The stats it searches for. */
-  on: string[]
+export interface FormAnswer extends StatIds {
   /** Whether the site can search for `statId`. */
   known: boolean
 }
