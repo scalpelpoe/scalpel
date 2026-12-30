@@ -86,7 +86,7 @@ export function PinnedPage(): JSX.Element {
         <Notice icon={<Pin {...IP} size={32} />} title={t('pinned_empty_title')} body={t('pinned_empty_body')} />
       )}
       {pins.length > 0 && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="settings-section-title">{t('pinned_heading')}</div>
           <InfoChip size="sm" color="var(--text-dim)">
             {t('pinned_count', { count: pins.length, cap: PINS_CAP })}

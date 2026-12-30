@@ -12,7 +12,7 @@ module.exports = {
       '../../src/renderer/src/components/{Toggle,RemoveButton}.tsx',
       '../../src/renderer/src/components/primitives/{Label,ScrubInput,SettingToggleBox}.tsx',
       '../../src/renderer/src/overlay/Notice.tsx',
-      '../../src/renderer/src/shared/{InfoChip,Tip}.tsx',
+      '../../src/renderer/src/shared/{InfoChip,ThemePresetGrid,Tip}.tsx',
       '../../src/renderer/src/shared/trade-results/ModLine.tsx',
     ],
   },

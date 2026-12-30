@@ -251,17 +251,17 @@ export function BookmarksPage({
       )}
 
       {(showArchived || active.length > 0 || archived.length > 0) && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="settings-section-title flex-1">
             {t(showArchived ? 'bookmarks_archived_heading' : 'bookmarks_folders_heading')}
           </div>
           {showArchived ? (
-            <button type="button" className={SMALL_ICON_BTN} onClick={() => setShowArchived(false)}>
+            <button type="button" className={`${SMALL_ICON_BTN} ml-auto`} onClick={() => setShowArchived(false)}>
               <Return {...IP} size={12} />
               {t('bookmarks_hide_archived')}
             </button>
           ) : (
-            <>
+            <div className="flex items-center gap-1.5 ml-auto">
               <button
                 type="button"
                 className={SMALL_ICON_BTN}
@@ -293,7 +293,7 @@ export function BookmarksPage({
                   },
                 ]}
               />
-            </>
+            </div>
           )}
         </div>
       )}

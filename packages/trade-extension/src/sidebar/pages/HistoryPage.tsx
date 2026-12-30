@@ -39,11 +39,11 @@ export function HistoryPage(): JSX.Element {
         <Notice icon={<History {...IP} size={32} />} title={t('history_empty_title')} body={t('history_empty_body')} />
       )}
       {usable.length > 0 && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="settings-section-title flex-1">{t('history_heading')}</div>
           <button
             type="button"
-            className={`${SMALL_BTN} text-text-dim`}
+            className={`${SMALL_BTN} text-text-dim ml-auto`}
             disabled={!status.writable}
             onClick={() => setConfirming(true)}
           >
