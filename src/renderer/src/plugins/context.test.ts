@@ -26,6 +26,7 @@ const baseDeps = () => ({
   copyAndEvaluateItem: vi.fn(async () => null),
   captureGameWindow: vi.fn(async () => null),
   getCursorPosition: vi.fn(async () => null),
+  openRadialMenu: vi.fn(async () => null),
   registerOverlay: vi.fn(),
   openOverlay: vi.fn(),
   closeOverlay: vi.fn(),
@@ -301,6 +302,16 @@ describe('createPluginContext captureGameWindow', () => {
     const region = { x: 1, y: 2, width: 3, height: 4 }
     await ctx.captureGameWindow(region)
     expect(captureGameWindow).toHaveBeenCalledWith(region)
+  })
+})
+
+describe('createPluginContext openRadialMenu', () => {
+  it('forwards the items with the plugin id and returns the pick', async () => {
+    const openRadialMenu = vi.fn().mockResolvedValue('map')
+    const ctx = createPluginContext({ ...baseDeps(), openRadialMenu })
+    const items = [{ id: 'map', label: 'Map', run: () => {} }]
+    await expect(ctx.openRadialMenu(items)).resolves.toBe('map')
+    expect(openRadialMenu.mock.calls).toStrictEqual([['test', [{ id: 'map', label: 'Map', icon: undefined }]]])
   })
 })
 

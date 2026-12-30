@@ -106,6 +106,16 @@ export interface RegisterOverlayOptions {
   mode?: 'window' | 'annotation'
 }
 
+export interface RadialMenuItem {
+  /** What `openRadialMenu` resolves with when this item is picked. Unique within the menu, not empty. */
+  id: string
+  /** Shown while the cursor is on the item. */
+  label: string
+  /** Inline SVG markup or a data URL. A single item without one gets the plugin's
+   *  own icon; several get their label's first letter. */
+  icon?: string
+}
+
 export interface PluginStorage {
   get<T = unknown>(key: string): Promise<T | null>
   set<T = unknown>(key: string, value: T): Promise<void>
@@ -445,6 +455,17 @@ export interface ScalpelPluginContext {
    * outside the game window. One-shot: call it from your hotkey handler.
    */
   getCursorPosition(): Promise<{ x: number; y: number } | null>
+
+  /**
+   * Open Scalpel's radial menu at the cursor with this plugin's own items (at
+   * most 8; extra ones are dropped). Resolves with the picked item's id shortly
+   * after Scalpel hands focus back to the game and, on Windows, returns the
+   * cursor to where the menu opened.
+   * Resolves null when nothing was picked: the user dismissed the menu, was in
+   * another app, had the cursor outside the game window, or already had a radial
+   * menu open, which this call closes. That makes a hotkey bound to it a toggle.
+   */
+  openRadialMenu(items: RadialMenuItem[]): Promise<string | null>
 
   /**
    * Switch the overlay to this plugin's tab. No-op if the tab isn't

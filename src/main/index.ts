@@ -29,6 +29,7 @@ import Store from 'electron-store'
 import { currentEnv, platform, relaunchArgs, setBreadcrumbReporter, setDiagnosticReporter } from '@scalpel/platform'
 import {
   hideOverlay,
+  isGameActive,
   showOverlay,
   getOverlayWindow,
   installOverlayInputListeners,
@@ -667,6 +668,7 @@ app.whenReady().then(() => {
     isDev: () => store.get('developerMode') === true,
     getGameCursor: getGameCursorPosition,
     getScreenCursor: () => desktop.getCursorScreenPoint(),
+    isGameActive,
     // Tab icon, else the manifest's - see pluginSliceIcon. Resolved at open
     // rather than stored, so an install or an in-place update is picked up
     // without anything having to invalidate a cache.

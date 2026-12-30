@@ -18,6 +18,8 @@ export interface RadialSlice {
   iconSvg?: string
   /** Saved preset colour on the dynamically built regex ring. */
   color?: string
+  /** Draw the label's first letter or number instead of an icon. */
+  initial?: boolean
   label: string
   action: RadialAction
 }

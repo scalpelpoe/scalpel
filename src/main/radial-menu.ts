@@ -3,6 +3,8 @@ import {
   clampRadialScale,
   pluginIdFromAction,
   RADIAL_BACKDROP_HALF_PX,
+  RADIAL_MAX_SLICES,
+  RADIAL_PLUGIN_ICON,
   REGEX_RADIAL_BACKDROP_HALF_PX,
   type RadialBackdropEvent,
   type RadialBackdropResult,
@@ -28,6 +30,9 @@ export interface RadialMenuDeps {
   getGameCursor: () => { x: number; y: number } | null
   /** Live cursor in screen DIP px, captured at open as the warp-back target. */
   getScreenCursor: () => { x: number; y: number } | null
+  /** The user is in the game or in a Scalpel window. Only plugin menus ask: the
+   *  others open from hotkeys, which are already checked. Absent = yes. */
+  isGameActive?: () => boolean
   warpTo: (dip: { x: number; y: number }) => void
   focusGame: () => void
   /** Fire after focus settles (real wiring: setTimeout 50ms; tests: sync). */
@@ -77,6 +82,9 @@ let lastPayload: RadialOpenPayload | null = null
  *  first load. Without it the first menu of a session drew a plain disc whenever
  *  the capture beat the renderer's first paint. */
 let lastBackdrop: RadialBackdropEvent | null = null
+/** Answers the plugin that opened the live menu. Null when the menu is the tools
+ *  ring or the regex ring. */
+let answerPlugin: ((pickedId: string | null) => void) | null = null
 /** Reentrancy guard: closeRadialMenu hides, the hide fires the spec's
  *  onVisibilityChange, and that calls back in here. */
 let closing = false
@@ -165,13 +173,69 @@ export function toggleRadialMenu(regex?: RegexRing): void {
     cancelRadialMenu()
     return
   }
-  const slices = regex ? regexSlices(regex) : deps.getSlices()
-  if (!regex && slices.length === 0) return
-  const center = deps.getGameCursor()
-  if (!center) return
-  warpTarget = deps.getScreenCursor()
-  if (!warpTarget) return
+  if (regex) {
+    openRing(regexSlices(regex), regex.mode)
+    return
+  }
+  const slices = deps.getSlices()
   const getIcon = deps.getPluginIcon
+  if (slices.length) openRing(slices.map((s) => withPluginIcon(s, getIcon)))
+}
+
+/** Items come from plugin code, so only well-formed ones reach the ring. */
+function pluginSlices(pluginId: string, items: unknown): RadialSlice[] {
+  if (!Array.isArray(items)) return []
+  const seen = new Set<string>()
+  const slices: RadialSlice[] = []
+  for (const item of items) {
+    if (slices.length === RADIAL_MAX_SLICES) break
+    if (typeof item?.id !== 'string' || !item.id || typeof item.label !== 'string' || seen.has(item.id)) continue
+    seen.add(item.id)
+    slices.push({
+      id: item.id,
+      label: item.label,
+      icon: RADIAL_PLUGIN_ICON,
+      iconSvg: typeof item.icon === 'string' && item.icon ? item.icon : undefined,
+      action: { kind: 'appmacro', action: `plugin:${pluginId}` },
+    })
+  }
+  // One item can stand under the plugin's own icon. Several would all look the
+  // same, so they get their initials instead.
+  const bare = slices.filter((s) => !s.iconSvg)
+  if (bare.length === 1) bare[0].iconSvg = deps?.getPluginIcon?.(pluginId)
+  else for (const s of bare) s.initial = true
+  return slices
+}
+
+/** Open the menu with a plugin's own items and resolve with the picked id, or
+ *  null when nothing was picked. Toggles like the other two rings. */
+export function openPluginRadialMenu(pluginId: string, items: unknown): Promise<string | null> {
+  if (!deps || !overlay) return Promise.resolve(null)
+  if (overlay.isVisible()) {
+    cancelRadialMenu()
+    return Promise.resolve(null)
+  }
+  // A plugin can call this from a timer or after a slow request, when the user
+  // may be in another app. Opening would take the focus and capture its pixels.
+  if (deps.isGameActive?.() === false) return Promise.resolve(null)
+  const slices = pluginSlices(pluginId, items)
+  if (!slices.length || !openRing(slices)) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    answerPlugin = resolve
+  })
+}
+
+/** Show the menu at the cursor. False when the cursor is outside the game. */
+function openRing(slices: RadialSlice[], regexMode?: RegexRadialMode): boolean {
+  if (!deps || !overlay) return false
+  const center = deps.getGameCursor()
+  if (!center) return false
+  warpTarget = deps.getScreenCursor()
+  if (!warpTarget) return false
+  // The last menu can still be waiting for its pick here, because a window that
+  // is loading does not count as visible. Its plugin must not get this one's.
+  answerPlugin?.(null)
+  answerPlugin = null
   const nonce = ++openSeq
   // Belt and braces with the close path: the previous menu's answer is game
   // pixels from wherever the cursor used to be, and it must never be served to
@@ -179,15 +243,16 @@ export function toggleRadialMenu(regex?: RegexRing): void {
   lastBackdrop = null
   lastPayload = {
     center,
-    slices: regex ? slices : slices.map((s) => withPluginIcon(s, getIcon)),
-    regexMode: regex?.mode,
+    slices,
+    regexMode,
     scale: clampRadialScale(deps.getScale?.()),
     nonce,
     dev: deps.isDev?.() === true,
   }
   overlay.show()
   overlay.send(IPC_CHANNELS.RADIAL.OPEN_EVENT, lastPayload)
-  if (slices.length) requestBackdrop(center, nonce, regex ? REGEX_RADIAL_BACKDROP_HALF_PX : RADIAL_BACKDROP_HALF_PX)
+  if (slices.length) requestBackdrop(center, nonce, regexMode ? REGEX_RADIAL_BACKDROP_HALF_PX : RADIAL_BACKDROP_HALF_PX)
+  return true
 }
 
 /** Kick off the backdrop grab and forget about it. Deliberately NOT awaited by
@@ -251,6 +316,9 @@ function requestBackdrop(center: { x: number; y: number }, nonce: number, half: 
 function closeRadialMenu(): void {
   if (closing) return
   const wasOpen = lastPayload !== null || warpTarget !== null
+  const answer = answerPlugin
+  answerPlugin = null
+  answer?.(null)
   closing = true
   try {
     lastPayload = null
@@ -271,14 +339,18 @@ export function cancelRadialMenu(): void {
 
 export function fireRadialSlice(sliceId: string): void {
   if (!deps || !overlay) return
-  // The generated ring has no entry in settings. Only accept a preset id
-  // offered by this open, even if the filter or the preset order has changed.
-  const slices = lastPayload?.regexMode ? lastPayload.slices : deps.getSlices()
+  // The generated rings have no entry in settings. Only accept an id offered
+  // by this open, even if the filter or the preset order has changed.
+  const generated = lastPayload?.regexMode || answerPlugin
+  const slices = (generated ? lastPayload?.slices : deps.getSlices()) ?? []
   const slice = slices.find((s) => s.id === sliceId)
   // Read before the close clears it. Clearing on fire is deliberate: the warp
   // point belongs to one open, so a stray second fire can't yank the cursor
   // back to where a menu stood minutes ago.
   const target = warpTarget
+  // Taken before the close, which would answer the plugin with null.
+  const answer = slice ? answerPlugin : null
+  if (answer) answerPlugin = null
   closeRadialMenu()
   if (!slice) return
   deps.focusGame()
@@ -286,6 +358,10 @@ export function fireRadialSlice(sliceId: string): void {
   const d = deps
   const action = slice.action
   d.defer(() => {
+    if (answer) {
+      answer(slice.id)
+      return
+    }
     switch (action.kind) {
       case 'filter':
         d.fire.filter()

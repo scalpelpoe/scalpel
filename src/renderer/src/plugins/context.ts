@@ -87,6 +87,12 @@ export function createPluginContext(deps: PluginContextFactoryDeps): ScalpelPlug
     copyAndEvaluateItem: (opts) => deps.copyAndEvaluateItem(opts),
     captureGameWindow: (region) => deps.captureGameWindow(region),
     getCursorPosition: () => deps.getCursorPosition(),
+    // Plugins may keep a callback beside each item, which can't cross IPC.
+    openRadialMenu: (items) =>
+      deps.openRadialMenu(
+        deps.pluginId,
+        items.map(({ id, label, icon }) => ({ id, label, icon })),
+      ),
     log: (...args: unknown[]) => {
       if (DEBUG()) {
         // biome-ignore lint/suspicious/noConsole: gated behind DEBUG() debug logging
