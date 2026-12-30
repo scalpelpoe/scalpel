@@ -16,9 +16,8 @@ import { StoreBanners } from '../ui/StoreBanners'
 import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } from './ImportExportDialog'
 
 type EnhancerKey = keyof Settings['enhancers']
-type SectionId = 'enhancers' | 'search' | 'page' | 'theme' | 'layout' | 'backup'
-
-const ALL_SECTIONS: readonly SectionId[] = ['enhancers', 'search', 'page', 'theme', 'layout', 'backup']
+const ALL_SECTIONS = ['enhancers', 'search', 'page', 'sidebar', 'backup'] as const
+type SectionId = (typeof ALL_SECTIONS)[number]
 
 interface ToggleRow {
   key: 'fuzzyStats' | 'itemMods' | 'tierEntry' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader' | 'tabTitle'
@@ -150,10 +149,11 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
   const enhancerRows = filterRows(enhancersTitle, ENHANCER_ROWS)
   const searchRows = filterRows(searchTitle, SEARCH_ROWS)
   const pageRows = filterRows(pageTitle, PAGE_ROWS)
-  const showTheme = !searching || matches(themeTitle) || THEME_CHOICES.some((c) => matches(t(THEME_NAMES[c])))
-  const showLayout =
+  const showSidebar =
     !searching ||
     matches(layoutTitle) ||
+    matches(themeTitle) ||
+    THEME_CHOICES.some((c) => matches(t(THEME_NAMES[c]))) ||
     matches(t('settings_side_label')) ||
     matches(t('settings_side_left')) ||
     matches(t('settings_side_right'))
@@ -165,7 +165,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
     matches(t('settings_backup_export'))
 
   const anyVisible =
-    enhancerRows.length > 0 || searchRows.length > 0 || pageRows.length > 0 || showTheme || showLayout || showBackup
+    enhancerRows.length > 0 || searchRows.length > 0 || pageRows.length > 0 || showSidebar || showBackup
 
   const setEnhancer = (key: EnhancerKey, value: boolean) =>
     attempt(() => env.settings.getState().update({ enhancers: { [key]: value } }))
@@ -278,32 +278,25 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         </Section>
       )}
 
-      {showTheme && (
-        <Section
-          title={themeTitle}
-          open={searching || expanded.has('theme')}
-          locked={searching}
-          onToggle={() => toggleSection('theme')}
-        >
-          <ThemePresetGrid
-            presets={THEME_CHOICES.map((c) => ({
-              id: c,
-              name: t(THEME_NAMES[c]),
-              palette: paletteOf(themeFor(c, game)),
-            }))}
-            selectedId={settings.theme}
-            onSelect={(id) => attempt(() => env.settings.getState().update({ theme: id as ThemeChoice }))}
-          />
-        </Section>
-      )}
-
-      {showLayout && (
+      {showSidebar && (
         <Section
           title={layoutTitle}
-          open={searching || expanded.has('layout')}
+          open={searching || expanded.has('sidebar')}
           locked={searching}
-          onToggle={() => toggleSection('layout')}
+          onToggle={() => toggleSection('sidebar')}
         >
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] text-text-dim">{themeTitle}</span>
+            <ThemePresetGrid
+              presets={THEME_CHOICES.map((c) => ({
+                id: c,
+                name: t(THEME_NAMES[c]),
+                palette: paletteOf(themeFor(c, game)),
+              }))}
+              selectedId={settings.theme}
+              onSelect={(id) => attempt(() => env.settings.getState().update({ theme: id as ThemeChoice }))}
+            />
+          </div>
           <div role="radiogroup" aria-label={t('settings_side_label')} className="flex items-center gap-1.5">
             <span className="text-[11px] text-text-dim mr-1">{t('settings_side_label')}</span>
             {(['left', 'right'] as const).map((s) => (
