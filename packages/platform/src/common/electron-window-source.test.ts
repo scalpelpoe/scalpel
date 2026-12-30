@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { matchBestGameWindowSource, matchGameWindowSource } from './electron-window-source'
+import { matchGameWindowSource } from './electron-window-source'
 
 describe('matchGameWindowSource', () => {
   it('prefers an exact title match', () => {
@@ -41,7 +41,6 @@ describe('matchGameWindowSource', () => {
   it('never streams a browser tab about the game when the game window is missing', () => {
     for (const name of ['poe.ninja - Google Chrome', 'Path of Exile 2 - Google Chrome', 'Path of Exile - Reddit']) {
       expect(matchGameWindowSource([{ id: 'window:1', name }], 'Path of Exile')).toBeNull()
-      expect(matchBestGameWindowSource([{ id: 'window:1', name }], ['Path of Exile', 'Path of Exile 2'])).toBeNull()
     }
   })
 
@@ -56,13 +55,5 @@ describe('matchGameWindowSource', () => {
   it('returns null when nothing matches', () => {
     const sources = [{ id: 'window:4', name: 'Notepad' }]
     expect(matchGameWindowSource(sources, 'Path of Exile')).toBeNull()
-  })
-})
-
-describe('matchBestGameWindowSource', () => {
-  it('rejects utility sources without an active title', () => {
-    expect(
-      matchBestGameWindowSource([{ id: 'window:1', name: 'Path of Exile Wiki' }], ['Path of Exile', 'Path of Exile 2']),
-    ).toBeNull()
   })
 })
