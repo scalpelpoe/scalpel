@@ -371,6 +371,91 @@ describe('RadialMenuView', () => {
     expect(root.style.cursor).toBe('none')
   })
 
+  it('names the hovered item once, after every icon so none can cover it', () => {
+    render(<RadialMenuView payload={payload} onFire={() => {}} onCancel={() => {}} />)
+    expect(screen.queryByTestId('radial-label')).toBeNull()
+    fireEvent.pointerMove(screen.getByTestId('radial-root'), { clientX: 460, clientY: 300 })
+    const label = screen.getByTestId('radial-label')
+    expect(label).toHaveTextContent('Price Check')
+    for (const icon of screen.getAllByTestId('radial-slice'))
+      expect(icon.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  describe('opened against a screen edge', () => {
+    const edge = { ...payload, center: { x: window.innerWidth - 5, y: 300 } }
+    const setup = () => {
+      const onFire = vi.fn()
+      const onCancel = vi.fn()
+      const onRecenter = vi.fn()
+      render(<RadialMenuView payload={edge} onFire={onFire} onCancel={onCancel} onRecenter={onRecenter} />)
+      return { onFire, onCancel, onRecenter, root: screen.getByTestId('radial-root') }
+    }
+
+    it('reports how far it moved, and a twitch then a click cancels', () => {
+      const { onFire, onCancel, onRecenter, root } = setup()
+      expect(onRecenter.mock.calls).toEqual([[{ x: 5 - RING_RADIUS - ICON_HALO, y: 0 }]])
+      expect(root.style.cursor).not.toBe('none')
+      fireEvent.pointerMove(root, { clientX: edge.center.x - 1, clientY: 300 })
+      expect(screen.getAllByTestId('radial-slice').some((s) => s.dataset.hovered === 'true')).toBe(false)
+      fireEvent.click(root)
+      vi.advanceTimersByTime(200)
+      expect(onCancel).toHaveBeenCalledOnce()
+      expect(onFire).not.toHaveBeenCalled()
+    })
+
+    it('picks again once the pointer reaches the bubble, or has moved a bubble away', () => {
+      const { root } = setup()
+      const x = window.innerWidth - RING_RADIUS - ICON_HALO
+      fireEvent.pointerMove(root, { clientX: x, clientY: 300 })
+      expect(root.style.cursor).toBe('none')
+      fireEvent.pointerMove(root, { clientX: x, clientY: 240 })
+      expect(screen.getByTestId('radial-label')).toHaveTextContent('Filter Check')
+    })
+
+    it('holds for the names of the regex ring too', () => {
+      const onFire = vi.fn()
+      const onCancel = vi.fn()
+      const regex = { ...edge, regexMode: 'all' as const }
+      render(<RadialMenuView payload={regex} onFire={onFire} onCancel={onCancel} />)
+      const name = screen.getByText('Price Check')
+      fireEvent.pointerMove(name, { clientX: edge.center.x - 1, clientY: 300 })
+      fireEvent.click(name)
+      expect(onCancel).toHaveBeenCalledOnce()
+
+      const bubble = screen.getByTestId('radial-bubble')
+      const at = { clientX: Number(bubble.getAttribute('cx')), clientY: Number(bubble.getAttribute('cy')) }
+      fireEvent.pointerMove(screen.getByTestId('radial-root'), at)
+      fireEvent.pointerMove(name, { clientX: edge.center.x - 1, clientY: 300 })
+      fireEvent.click(name)
+      vi.advanceTimersByTime(200)
+      expect(onFire).toHaveBeenCalledWith('s1')
+    })
+
+    it('works without the cursor being moved for it', () => {
+      const { root } = setup()
+      fireEvent.pointerMove(root, { clientX: edge.center.x, clientY: 300 - CENTER_RADIUS })
+      expect(screen.getByTestId('radial-label')).toHaveTextContent('Price Check')
+    })
+  })
+
+  it('stops a badge growing over the puck on the smallest ring', () => {
+    const slices = [{ ...payload.slices[0], icon: RADIAL_PLUGIN_ICON, iconSvg: '<svg></svg>' }, payload.slices[1]]
+    const grown = (scale: number): string[] => {
+      const { unmount } = render(
+        <RadialMenuView payload={{ ...payload, slices, scale }} onFire={() => {}} onCancel={() => {}} />,
+      )
+      const root = screen.getByTestId('radial-root')
+      const sizes = [240, 360].map((clientY, i) => {
+        fireEvent.pointerMove(root, { clientX: 400, clientY })
+        return (screen.getAllByTestId('radial-slice')[i].firstElementChild as HTMLElement).style.transform
+      })
+      unmount()
+      return sizes
+    }
+    expect(grown(1)).toEqual(['scale(1.25)', 'scale(1.25)'])
+    expect(grown(0.6)).toEqual(['scale(1)', 'scale(1.25)'])
+  })
+
   it('Escape cancels', () => {
     const onCancel = vi.fn()
     render(<RadialMenuView payload={payload} onFire={() => {}} onCancel={onCancel} />)
@@ -683,6 +768,7 @@ function installApi(pending: Promise<RadialPendingState> = Promise.resolve({ pay
     }),
     radialFire: vi.fn(),
     radialCancel: vi.fn(),
+    radialRecenter: vi.fn(),
   }
   // @ts-expect-error test shim
   window.api = api

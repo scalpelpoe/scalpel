@@ -163,6 +163,9 @@ export const IPC_CHANNELS = {
     FIRE: 'radial:fire',
     /** radial window -> main: cancel/hide */
     CANCEL: 'radial:cancel',
+    /** radial window -> main: the ring was pushed in from a screen edge, so
+     *  bring the cursor to its centre */
+    RECENTER: 'radial:recenter',
     /** radial window -> main (invoke): pending payload, for the mount race on
      *  the very first open (window created lazily; the OPEN_EVENT send can land
      *  before the renderer subscribes). */

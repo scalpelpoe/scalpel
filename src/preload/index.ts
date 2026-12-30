@@ -983,6 +983,8 @@ export const api = {
   radialPending: (): Promise<RadialPendingState> => ipcRenderer.invoke(IPC_CHANNELS.RADIAL.PENDING),
   radialFire: (sliceId: string): void => ipcRenderer.send(IPC_CHANNELS.RADIAL.FIRE, sliceId),
   radialCancel: (): void => ipcRenderer.send(IPC_CHANNELS.RADIAL.CANCEL),
+  radialRecenter: (nonce: number, offset: { x: number; y: number }): void =>
+    ipcRenderer.send(IPC_CHANNELS.RADIAL.RECENTER, nonce, offset),
   // Plugins
   listInstalledPlugins: (): Promise<
     Array<{

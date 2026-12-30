@@ -150,6 +150,70 @@ export function pickSlice(center: Pt, mouse: Pt, count: number, deadzone = DEADZ
   return ((idx % count) + count) % count
 }
 
+/** Space kept between an item's name and the window edge. */
+const LABEL_MARGIN = 4
+/** Covering the bubble costs less than covering an icon: while an item is
+ *  hovered, the bubble has nothing on it to read. */
+const BUBBLE_COST = 0.25
+/** Half-extent of a resting icon, badges included. */
+const ICON_HALF = 12
+
+/** Centre point for the hovered item's name. Outward from the ring is the first
+ *  choice, because nothing else is drawn there. Near a window edge that can run
+ *  off screen, so it falls back to whichever side of the icon covers the least.
+ *  `clearance` keeps the name off the puck behind its own icon. */
+export function placeLabel(
+  icons: Pt[],
+  index: number,
+  center: Pt,
+  size: { width: number; height: number },
+  win: { width: number; height: number },
+  clearance: number,
+  bubbleRadius: number,
+): Pt {
+  const icon = icons[index]
+  const halfW = size.width / 2
+  const halfH = size.height / 2
+  const minX = halfW + LABEL_MARGIN
+  const maxX = win.width - minX
+  const minY = halfH + LABEL_MARGIN
+  const maxY = win.height - minY
+  const slideX = (x: number): number => Math.max(minX, Math.min(maxX, x))
+  const slideY = (y: number): number => Math.max(minY, Math.min(maxY, y))
+  const dx = icon.x - center.x
+  const dy = icon.y - center.y
+  const reachX = clearance + halfW
+  const reachY = clearance + halfH
+  const outward =
+    Math.abs(dx) < 1
+      ? { x: icon.x, y: icon.y + Math.sign(dy) * reachY }
+      : { x: icon.x + Math.sign(dx) * reachX, y: icon.y + (dy / Math.hypot(dx, dy)) * reachY }
+  // Sliding along the icon's side keeps clear of the icon itself.
+  const spots = [
+    outward,
+    { x: slideX(icon.x), y: icon.y + reachY },
+    { x: slideX(icon.x), y: icon.y - reachY },
+    { x: icon.x + reachX, y: slideY(icon.y) },
+    { x: icon.x - reachX, y: slideY(icon.y) },
+  ]
+  const covered = (spot: Pt, at: Pt, half: number): number =>
+    Math.max(0, halfW + half - Math.abs(spot.x - at.x)) * Math.max(0, halfH + half - Math.abs(spot.y - at.y))
+  let best = { x: slideX(outward.x), y: slideY(outward.y) }
+  let least = Infinity
+  for (const spot of spots) {
+    if (spot.x < minX || spot.x > maxX || spot.y < minY || spot.y > maxY) continue
+    const cost = icons.reduce(
+      (sum, other, i) => (i === index ? sum : sum + covered(spot, other, ICON_HALF)),
+      covered(spot, center, bubbleRadius) * BUBBLE_COST,
+    )
+    if (cost < least) {
+      least = cost
+      best = spot
+    }
+  }
+  return best
+}
+
 /** Clamp the menu's drawn center so the full ring fits inside the window.
  *  The warp target keeps the ORIGINAL open point; this only moves the drawing. */
 export function clampCenter(

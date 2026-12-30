@@ -29,6 +29,7 @@ import Store from 'electron-store'
 import { currentEnv, platform, relaunchArgs, setBreadcrumbReporter, setDiagnosticReporter } from '@scalpel/platform'
 import {
   hideOverlay,
+  isGameActive,
   showOverlay,
   getOverlayWindow,
   installOverlayInputListeners,
@@ -126,6 +127,7 @@ import {
   toggleRadialMenu,
   fireRadialSlice,
   cancelRadialMenu,
+  recenterRadialCursor,
   getPendingRadialState,
 } from './radial-menu'
 import { captureRadialBackdrop } from './radial-backdrop'
@@ -667,6 +669,7 @@ app.whenReady().then(() => {
     isDev: () => store.get('developerMode') === true,
     getGameCursor: getGameCursorPosition,
     getScreenCursor: () => desktop.getCursorScreenPoint(),
+    isGameActive,
     // Tab icon, else the manifest's - see pluginSliceIcon. Resolved at open
     // rather than stored, so an install or an in-place update is picked up
     // without anything having to invalidate a cache.
@@ -693,6 +696,9 @@ app.whenReady().then(() => {
   })
   ipcMain.on(IPC_CHANNELS.RADIAL.FIRE, (_event, sliceId: string) => fireRadialSlice(String(sliceId)))
   ipcMain.on(IPC_CHANNELS.RADIAL.CANCEL, () => cancelRadialMenu())
+  ipcMain.on(IPC_CHANNELS.RADIAL.RECENTER, (_event, nonce: number, offset: { x: number; y: number }) =>
+    recenterRadialCursor(nonce, offset),
+  )
   ipcMain.handle(IPC_CHANNELS.RADIAL.PENDING, () => getPendingRadialState())
   registerPinnedZoneOverlay({
     storedAnchor: () => getProfileBackedSetting(store, 'cheatSheets')?.pinnedAnchor,
