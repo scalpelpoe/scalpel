@@ -19,9 +19,10 @@ export function Toggle({
       }}
     >
       <div
-        className="w-3 h-3 rounded-full bg-white absolute top-0.5 transition-[left] duration-150"
+        className="w-3 h-3 rounded-full absolute top-0.5 transition-[left,background] duration-150"
         style={{
           left: checked ? 14 : 2,
+          background: checked ? 'var(--bg-solid)' : '#ffffff',
           boxShadow: '0 1px 2px rgba(0,0,0,0.3)',
         }}
       />
