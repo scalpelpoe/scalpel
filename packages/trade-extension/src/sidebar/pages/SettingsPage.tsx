@@ -62,6 +62,7 @@ const THEME_NAMES: Record<ThemeChoice, MessageKey> = {
 function Section({
   title,
   open,
+  locked = false,
   onToggle,
   count,
   hint,
@@ -69,6 +70,7 @@ function Section({
 }: {
   title: string
   open: boolean
+  locked?: boolean
   onToggle: () => void
   count?: number
   hint?: string
@@ -80,8 +82,9 @@ function Section({
         <button
           type="button"
           aria-expanded={open}
+          disabled={locked}
           onClick={onToggle}
-          className="menu-row w-full flex items-center gap-2 px-2.5 py-2 text-left"
+          className={`menu-row w-full flex items-center gap-2 px-2.5 py-2 text-left ${locked ? 'cursor-default' : ''}`}
         >
           <span className="settings-section-title flex-1 min-w-0 truncate">{title}</span>
           {count !== undefined && (
@@ -89,9 +92,11 @@ function Section({
               {count}
             </InfoChip>
           )}
-          <span className={`text-text-dim transition-transform duration-150 ${open ? 'rotate-180' : ''}`} aria-hidden>
-            <Down {...IP} size={12} />
-          </span>
+          {!locked && (
+            <span className={`text-text-dim transition-transform duration-150 ${open ? 'rotate-180' : ''}`} aria-hidden>
+              <Down {...IP} size={12} />
+            </span>
+          )}
         </button>
       </h2>
       {open && (
@@ -117,16 +122,18 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Set<SectionId>>(() => new Set())
 
-  const toggleSection = (id: SectionId) =>
+  const q = query.trim().toLowerCase()
+  const searching = q.length > 0
+
+  const toggleSection = (id: SectionId) => {
+    if (searching) return
     setExpanded((prev) => {
       const next = new Set(prev)
       if (next.has(id)) next.delete(id)
       else next.add(id)
       return next
     })
-
-  const q = query.trim().toLowerCase()
-  const searching = q.length > 0
+  }
   const matches = (text: string) => text.toLowerCase().includes(q)
   const filterRows = <T extends { name: MessageKey; desc: MessageKey }>(title: string, rows: readonly T[]) => {
     if (!searching || matches(title)) return rows
@@ -229,6 +236,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         <Section
           title={enhancersTitle}
           open={searching || expanded.has('enhancers')}
+          locked={searching}
           onToggle={() => toggleSection('enhancers')}
           count={enhancerRows.length}
         >
@@ -250,6 +258,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         <Section
           title={searchTitle}
           open={searching || expanded.has('search')}
+          locked={searching}
           onToggle={() => toggleSection('search')}
           count={searchRows.length}
         >
@@ -261,6 +270,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         <Section
           title={pageTitle}
           open={searching || expanded.has('page')}
+          locked={searching}
           onToggle={() => toggleSection('page')}
           count={pageRows.length}
         >
@@ -269,7 +279,12 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
       )}
 
       {showTheme && (
-        <Section title={themeTitle} open={searching || expanded.has('theme')} onToggle={() => toggleSection('theme')}>
+        <Section
+          title={themeTitle}
+          open={searching || expanded.has('theme')}
+          locked={searching}
+          onToggle={() => toggleSection('theme')}
+        >
           <ThemePresetGrid
             presets={THEME_CHOICES.map((c) => ({
               id: c,
@@ -286,6 +301,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         <Section
           title={layoutTitle}
           open={searching || expanded.has('layout')}
+          locked={searching}
           onToggle={() => toggleSection('layout')}
         >
           <div role="radiogroup" aria-label={t('settings_side_label')} className="flex items-center gap-1.5">
@@ -310,6 +326,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
         <Section
           title={backupTitle}
           open={searching || expanded.has('backup')}
+          locked={searching}
           onToggle={() => toggleSection('backup')}
           hint={t('settings_backup_hint')}
         >

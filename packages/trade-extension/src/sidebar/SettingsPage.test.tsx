@@ -104,11 +104,16 @@ describe('SettingsPage sections and search', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     const input = screen.getByRole('textbox', { name: 'Search settings...' })
 
-    // Label match
+    // Label match; toolbar buttons disabled and header click does not mutate saved open state
     fireEvent.change(input, { target: { value: 'fuzzy' } })
     expect(screen.getAllByRole('switch')).toHaveLength(1)
     expect(screen.getByRole('switch', { name: 'Always fuzzy stat search' })).toBeTruthy()
     expect(screen.queryByRole('region', { name: 'Theme' })).toBeNull()
+    expect((screen.getByRole('button', { name: 'Expand all' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Collapse all' }) as HTMLButtonElement).disabled).toBe(true)
+    const matchedSearchBtn = sectionBtn('Search') as HTMLButtonElement
+    expect(matchedSearchBtn.disabled).toBe(true)
+    fireEvent.click(matchedSearchBtn)
 
     // Description match
     fireEvent.change(input, { target: { value: 'poe.ninja' } })
@@ -119,14 +124,29 @@ describe('SettingsPage sections and search', () => {
     fireEvent.change(input, { target: { value: 'trade site' } })
     expect(screen.getAllByRole('switch')).toHaveLength(2)
 
+    // Non-toggle sections match by their content
+    fireEvent.change(input, { target: { value: 'Charcoal' } })
+    expect(screen.getByRole('button', { name: 'Charcoal' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Backup' })).toBeNull()
+
+    fireEvent.change(input, { target: { value: 'Left' } })
+    expect(screen.getByRole('radio', { name: 'Left' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Theme' })).toBeNull()
+
+    fireEvent.change(input, { target: { value: 'Import' } })
+    expect(screen.getByRole('button', { name: 'Import backup...' })).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Sidebar' })).toBeNull()
+
     // No matches
     fireEvent.change(input, { target: { value: 'zzzz-no-match' } })
     expect(screen.getByText('No matching settings.')).toBeTruthy()
     expect(screen.queryAllByRole('switch')).toHaveLength(0)
 
-    // Clearing restores collapsed state
+    // Clearing restores collapsed state (even after clicking matched header while searching)
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(screen.queryAllByRole('switch')).toHaveLength(0)
+    expect(sectionBtn('Search').getAttribute('aria-expanded')).toBe('false')
+    expect((sectionBtn('Search') as HTMLButtonElement).disabled).toBe(false)
   })
 })
 
