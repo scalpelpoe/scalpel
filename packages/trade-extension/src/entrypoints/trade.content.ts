@@ -1,6 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script'
 import { PAGE_MATCHES } from '../config'
 import { startContentApp } from '../content/app'
+import '../content/add-mods-line.css'
 import '../content/compact-header.css'
 import '../content/highlight.css'
 import '../content/item-mods.css'

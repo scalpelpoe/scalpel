@@ -1,0 +1,5 @@
+/* Keep the hovered mod line as the containing block for add-mods.css (bottom: 100%; right: 0). */
+.item-mod:has(> [data-st-add-mod]) {
+  position: relative;
+  overflow: visible;
+}

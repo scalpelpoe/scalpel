@@ -1,11 +1,14 @@
 /* The + and - of enhancers/add-mods.ts and the bar of search-bar.ts, on top of row.css. */
 
-/* Right after the mod's text. With no left or top it stays where the text ends, and it takes no room there. */
+/* Top-right above the mod line, out of the mod text, tier badge, and right-side affix name. */
 :host([data-st-add-mod]) {
   position: absolute;
-  z-index: 2;
+  right: 0;
+  bottom: 100%;
+  z-index: 10;
   /* Not flex, which would start a line of its own. */
   display: inline-flex;
+  padding-bottom: 2px;
   user-select: none;
 }
 /* Scalpel's own green and red (--match and --danger in the app): dark in the pill, full in the text. */
