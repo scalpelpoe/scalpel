@@ -25,24 +25,24 @@ export function Changelog({ source = changelogSource }: { source?: string }): JS
         // The list is positional and static, so the index is a stable key.
         if (b.kind === 'heading')
           return b.level === 2 ? (
-            <h3 key={i} className="mt-2 text-xs font-semibold text-text">
+            <h3 key={i} className="mt-2 text-[13px] font-semibold text-text">
               {b.text}
             </h3>
           ) : (
-            <h4 key={i} className="text-[11px] font-semibold text-text-dim">
+            <h4 key={i} className="text-xs font-semibold text-text-dim">
               {b.text}
             </h4>
           )
         if (b.kind === 'list')
           return (
-            <ul key={i} className="list-disc pl-[16px] text-[11px] text-text-dim">
+            <ul key={i} className="list-disc pl-[16px] text-xs text-text-dim">
               {b.items.map((item, j) => (
                 <li key={j}>{item}</li>
               ))}
             </ul>
           )
         return (
-          <p key={i} className="text-[11px] text-text-dim">
+          <p key={i} className="text-xs text-text-dim">
             {b.text}
           </p>
         )
@@ -57,7 +57,7 @@ export function AboutPage(): JSX.Element {
       <Brand version={extensionVersion()} />
       <div>
         <h2 className="settings-section-title mb-1">{t('about_scalpel_title')}</h2>
-        <p className="text-text-dim text-[11px]">{t('about_scalpel')}</p>
+        <p className="text-text-dim text-xs">{t('about_scalpel')}</p>
         <a
           href={SCALPEL_SITE_URL}
           target="_blank"
@@ -69,13 +69,13 @@ export function AboutPage(): JSX.Element {
       </div>
       <div>
         <h2 className="settings-section-title mb-1">{t('about_credit_title')}</h2>
-        <p className="text-text-dim text-[11px]">{t('about_credit')}</p>
+        <p className="text-text-dim text-xs">{t('about_credit')}</p>
       </div>
       <a
         href={GITHUB_REPO_URL}
         target="_blank"
         rel="noreferrer noopener"
-        className="text-accent text-[11px] hover:underline"
+        className="text-accent text-xs hover:underline"
       >
         {t('about_source')}
       </a>

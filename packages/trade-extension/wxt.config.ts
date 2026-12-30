@@ -2,10 +2,9 @@ import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import react from '@vitejs/plugin-react'
 import autoprefixer from 'autoprefixer'
-import type { Plugin as PostcssPlugin } from 'postcss'
 import tailwindcss from 'tailwindcss'
 import { defineConfig } from 'wxt'
-import { shadowScope } from './postcss-shadow'
+import { fontScale, remToPx, shadowScope } from './postcss-shadow'
 import { manifestFor } from './src/manifest-config'
 
 /** Item name -> art URL, both games. Too big for a bundle: the background reads it on demand. */
@@ -14,18 +13,6 @@ const ITEM_ICONS = resolve(__dirname, '../../node_modules/@scalpel/item-data')
 const FOLDER_ICONS = resolve(__dirname, 'src/assets/folder-icons')
 
 const DATA = resolve(__dirname, 'data')
-
-/**
- * Our CSS lives in Shadow DOM on someone else's page, where `rem` follows the page's root
- * font size. Pin every rem to the 16px Tailwind assumes.
- */
-const remToPx = (): PostcssPlugin => ({
-  postcssPlugin: 'scalpel-trade-rem-to-px',
-  Declaration(decl) {
-    if (!decl.value.includes('rem')) return
-    decl.value = decl.value.replace(/(-?\d*\.?\d+)rem\b/g, (_, n: string) => `${Number(n) * 16}px`)
-  },
-})
 
 export default defineConfig({
   srcDir: 'src',
@@ -68,6 +55,7 @@ export default defineConfig({
           tailwindcss({ config: resolve(__dirname, 'tailwind.config.cjs') }),
           autoprefixer(),
           remToPx(),
+          fontScale(),
           shadowScope({ dropFonts: true }),
         ],
       },

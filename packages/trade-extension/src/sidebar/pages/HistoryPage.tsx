@@ -39,11 +39,11 @@ export function HistoryPage(): JSX.Element {
         <Notice icon={<History {...IP} size={32} />} title={t('history_empty_title')} body={t('history_empty_body')} />
       )}
       {usable.length > 0 && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="settings-section-title flex-1">{t('history_heading')}</div>
           <button
             type="button"
-            className={`${SMALL_BTN} text-text-dim`}
+            className={`${SMALL_BTN} text-text-dim ml-auto`}
             disabled={!status.writable}
             onClick={() => setConfirming(true)}
           >
@@ -75,15 +75,15 @@ export function HistoryPage(): JSX.Element {
                     size={24}
                   />
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className={`truncate text-[11px] leading-4 ${isCurrent ? 'text-accent' : 'text-text'}`}>
+                    <span className={`truncate text-xs leading-5 ${isCurrent ? 'text-accent' : 'text-text'}`}>
                       {e.title}
                     </span>
                     {e.mods && (
-                      <span className="truncate text-[11px] leading-4 text-text-dim" title={e.mods.join('\n')}>
+                      <span className="truncate text-xs leading-5 text-text-dim" title={e.mods.join('\n')}>
                         {e.mods.join(', ')}
                       </span>
                     )}
-                    <span className="truncate text-[9px] text-text-dim mt-px">
+                    <span className="truncate text-[10px] text-text-dim mt-px">
                       {e.location.league} · {relativeTime(e.createdAt, now)}
                     </span>
                   </span>

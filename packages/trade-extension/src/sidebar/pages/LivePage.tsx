@@ -26,7 +26,7 @@ function FindCard({ find }: { find: LiveFind }): JSX.Element {
       onRemove={() => env.dropFinds(find.id)}
       footer={
         <>
-          <span className="flex-1 min-w-0 truncate text-[10px] text-text-dim">
+          <span className="flex-1 min-w-0 truncate text-[11px] text-text-dim">
             {relativeTime(find.foundAt, env.now())}
           </span>
           <button type="button" className={`${SMALL_BTN} shrink-0`} onClick={() => env.showFind(find.id)}>
@@ -55,7 +55,7 @@ export function LivePage(): JSX.Element {
     )
   return (
     <div className="flex flex-col gap-[8px]">
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <div className="settings-section-title">{t('live_heading')}</div>
         <InfoChip size="sm" color="var(--text-dim)">
           {String(finds.length)}

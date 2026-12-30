@@ -6,6 +6,9 @@
 .st-sidebar-root {
   height: 100%;
 }
+.st-sidebar {
+  font-size: 13px;
+}
 /* The app hides focus rings (it is mouse-driven); a web page needs them. */
 .st-sidebar :focus-visible {
   outline: 1px solid var(--accent);

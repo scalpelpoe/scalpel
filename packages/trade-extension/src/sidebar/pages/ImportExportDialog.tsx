@@ -129,7 +129,7 @@ export function ImportDialog({
         </>
       }
     >
-      <p className="text-[11px] text-text-dim">{t('import_hint')}</p>
+      <p className="text-xs text-text-dim">{t('import_hint')}</p>
       <textarea
         className={`${FIELD} font-mono resize-y`}
         rows={5}
@@ -174,7 +174,7 @@ export function ExportDialog({ title, text, onClose }: { title: string; text: st
         </>
       }
     >
-      <p className="text-[11px] text-text-dim">{t('export_hint')}</p>
+      <p className="text-xs text-text-dim">{t('export_hint')}</p>
       <textarea
         className={`${FIELD} font-mono resize-y`}
         rows={5}

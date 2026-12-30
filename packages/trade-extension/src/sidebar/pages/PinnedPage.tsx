@@ -48,7 +48,7 @@ function PinCard({ pin, writable }: { pin: PinnedItem; writable: boolean }): JSX
       onRemove={() => attempt(() => env.pins.getState().unpin(pin.listingId))}
       footer={
         <>
-          <span className="flex-1 min-w-0 truncate text-[10px] text-text-dim">
+          <span className="flex-1 min-w-0 truncate text-[11px] text-text-dim">
             {relativeTime(pin.pinnedAt, env.now())}
           </span>
           {target && (
@@ -86,7 +86,7 @@ export function PinnedPage(): JSX.Element {
         <Notice icon={<Pin {...IP} size={32} />} title={t('pinned_empty_title')} body={t('pinned_empty_body')} />
       )}
       {pins.length > 0 && (
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <div className="settings-section-title">{t('pinned_heading')}</div>
           <InfoChip size="sm" color="var(--text-dim)">
             {t('pinned_count', { count: pins.length, cap: PINS_CAP })}
