@@ -228,6 +228,62 @@ describe('add mods', () => {
     expect(deps.changed).not.toHaveBeenCalled()
   })
 
+  describe('the affix name', () => {
+    /** Points at a line that is 700px wide, with 100px of buttons. `text` is where its text ends. */
+    const place = ({ text, name, tier = [0, 80] }: { text: number; name: number; tier?: [number, number] }) => {
+      const { rows, enhancer } = decorate([and()])
+      const el = line(rows[0], LIFE)
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+        if (this === el) return new DOMRect(0, 0, 700, 17)
+        if (this.matches('[data-st-add-mod]')) return new DOMRect(600, 0, 100, 17)
+        if (this.matches('.lc.r')) return new DOMRect(0, 0, name, 17)
+        if (this.matches('.lc.l')) return new DOMRect(tier[0], 0, tier[1], 17)
+        return new DOMRect(0, 0, text, 17)
+      })
+      point(el)
+      const css = (prop: string) => el.style.getPropertyValue(`--st-mod-${prop}`)
+      return { el, css, enhancer, row: rows[0], where: el.getAttribute('data-st-mod-name') }
+    }
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    })
+
+    it('goes left of the buttons', () => {
+      const { where, css } = place({ text: 450, name: 120 })
+      expect([where, css('buttons'), css('name-right')]).toEqual(['beside', '100px', '100px'])
+    })
+
+    it('goes left of the tier when that is at the right', () => {
+      const { where, css } = place({ text: 300, name: 120, tier: [510, 90] })
+      expect([where, css('name-right')]).toEqual(['beside', '190px'])
+    })
+
+    it('scrolls when it is too long, and ends clear of the fade', () => {
+      const { where, css } = place({ text: 450, name: 200 })
+      expect([where, css('name-room'), css('name-scroll')]).toEqual(['scroll', '142px', '-78px'])
+    })
+
+    it('goes under the buttons when there is no room, or for a user who wants no motion', () => {
+      expect(place({ text: 580, name: 120 }).where).toBe('under')
+      vi.restoreAllMocks()
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      expect(place({ text: 450, name: 200 }).where).toBe('under')
+    })
+
+    it('is as the site had it after the pointer leaves, and after a cleanup', () => {
+      const left = place({ text: 450, name: 200 })
+      left.row.dispatchEvent(new Event('pointerleave'))
+      vi.restoreAllMocks()
+      const cleaned = place({ text: 450, name: 200 })
+      cleaned.enhancer.cleanup?.(cleaned.row)
+      for (const { el } of [left, cleaned]) {
+        expect(el.hasAttribute('data-st-mod-name')).toBe(false)
+        expect(el.hasAttribute('style')).toBe(false)
+      }
+    })
+  })
+
   it('leaves nothing behind', () => {
     const { rows, enhancer } = decorate([and(LIFE)])
     point(line(rows[0], STR))

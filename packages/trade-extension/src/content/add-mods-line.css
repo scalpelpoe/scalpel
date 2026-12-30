@@ -1,0 +1,48 @@
+/* The mod line under the pointer, while it has buttons at its right end. enhancers/add-mods.ts sets the attribute:
+ * where the affix name goes, which the site shows on hover in the same place. */
+.item-mod[data-st-mod-name] {
+  position: relative;
+}
+/* The compact layouts have the tier at the right. In the default one it is at the left, and stays there. */
+.item-mod[data-st-mod-name] .lc.l {
+  right: var(--st-mod-buttons) !important;
+}
+.item-mod[data-st-mod-name] .lc.r {
+  right: var(--st-mod-name-right) !important;
+  padding: 0 !important;
+  white-space: nowrap;
+}
+
+/* Too long for its room: it fades at both ends and scrolls. The padding keeps its ends out of the fade. */
+.item-mod[data-st-mod-name='scroll'] .lc.r {
+  box-sizing: border-box;
+  width: var(--st-mod-name-room) !important;
+  padding: 0 10px !important;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+}
+.item-mod[data-st-mod-name='scroll'] .lc.r > .d {
+  animation: st-mod-name var(--st-mod-name-time) linear infinite alternate;
+}
+@keyframes st-mod-name {
+  0%,
+  25% {
+    transform: none;
+  }
+  75%,
+  100% {
+    transform: translateX(var(--st-mod-name-scroll));
+  }
+}
+
+/* No room on the line: a label under the buttons. The pointer goes through it to the next mod. */
+.item-mod[data-st-mod-name='under'] .lc.r {
+  top: 100%;
+  right: 0 !important;
+  z-index: 3;
+  padding: 1px 4px !important;
+  border-radius: 3px;
+  background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15);
+  pointer-events: none;
+}

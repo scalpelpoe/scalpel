@@ -138,6 +138,7 @@ The option "Add mods from listings".
 - Not is on mods that the search doesn't have. It puts the mod in the first Not group that is on, or a new one, without numbers, so the search leaves out every item with the mod, whatever its roll. A group that the buttons added goes away again when it is empty.
 - The way back to what the last search had, before the next one, puts the form back exactly. After a search, `+` still gives back the numbers that you set yourself, until you reload the page.
 - The button is made when the pointer is on a line (`src/enhancers/add-mods.ts`): a page has hundreds of mods, and the highlight already shows which ones the search has.
+- The buttons are at the right end of the line, where the site shows the affix name on hover. The name goes to their left (and left of the tier in the compact layouts). It scrolls when it is too long, and goes under the buttons when there is hardly any room. The rules are in `src/content/add-mods-line.css`.
 - The bar with the second Search button (`src/content/search-bar.ts`) hides while the site's own is in view.
 
 ## Load unpacked

@@ -12,6 +12,16 @@ import { removeHosts } from './row-ui'
 
 const NAME = 'addMods'
 const ATTR = 'data-st-add-mod'
+/** On the line, for add-mods-line.css: `beside` the buttons, `scroll` when it is too long for that, or `under` them. */
+const NAME_ATTR = 'data-st-mod-name'
+const NAME_VARS = ['buttons', 'name-right', 'name-room', 'name-scroll', 'name-time'].map((name) => `--st-mod-${name}`)
+/** The affix name, which the site shows on hover. */
+const AFFIX_NAME = '.lc.r'
+const NAME_GAP = 8
+/** Less than this shows too little of a name to scroll it. */
+const NAME_MIN_ROOM = 80
+/** Both ends of a name that scrolls: the fade in add-mods-line.css. */
+const NAME_FADE = 10
 
 const SVG = 'http://www.w3.org/2000/svg'
 const SIGN = { add: 'M4 0v8M0 4h8', remove: 'M0 4h8' }
@@ -29,6 +39,45 @@ function createSign(doc: Document, kind: keyof typeof SIGN): SVGElement {
   sign.setAttribute('d', SIGN[kind])
   svg.append(sign)
   return svg
+}
+
+/** Makes room at the right end of the line: the affix name goes left of the buttons, or under them. */
+function placeName(line: HTMLElement, host: HTMLElement, { selectors }: EnhancerContext): void {
+  const set = (name: string, value: string) => line.style.setProperty(`--st-mod-${name}`, value)
+  line.setAttribute(NAME_ATTR, 'beside')
+  set('buttons', `${host.getBoundingClientRect().width}px`)
+  const field = line.querySelector(`[${selectors.modStatAttr}]`)
+  const name = line.querySelector(AFFIX_NAME)
+  if (!field || !name) return
+
+  const box = line.getBoundingClientRect()
+  const text = field.getBoundingClientRect()
+  const tier = line.querySelector(selectors.nativeTier)?.getBoundingClientRect()
+  const width = name.getBoundingClientRect().width
+  // The compact layouts have the tier between the text and the buttons.
+  const end = tier?.width && tier.left > box.left + 1 ? tier.left : host.getBoundingClientRect().left
+  const room = end - text.right - NAME_GAP
+  set('name-right', `${box.right - end}px`)
+  if (width <= room || width === 0) return
+
+  const still = line.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (room < NAME_MIN_ROOM || still) {
+    line.setAttribute(NAME_ATTR, 'under')
+    return
+  }
+  const scroll = width + 2 * NAME_FADE - room
+  set('name-room', `${room}px`)
+  set('name-scroll', `${-scroll}px`)
+  // Half of the time it stands still at an end. The rest is 30px a second.
+  set('name-time', `${Math.max(2.5, scroll / 15)}s`)
+  line.setAttribute(NAME_ATTR, 'scroll')
+}
+
+function clearLine(line: HTMLElement): void {
+  removeHosts(line, ATTR)
+  line.removeAttribute(NAME_ATTR)
+  for (const name of NAME_VARS) line.style.removeProperty(name)
+  if (!line.getAttribute('style')) line.removeAttribute('style')
 }
 
 export type AddModsDeps = Pick<SearchBar, 'changed' | 'check'>
@@ -51,7 +100,7 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
   let last: HTMLElement | null = null
 
   const unhover = () => {
-    if (hovered) removeHosts(hovered, ATTR)
+    if (hovered) clearLine(hovered)
     hovered = null
   }
 
@@ -113,6 +162,7 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
       event.stopPropagation()
     })
     line.querySelector(`[${row.ctx.selectors.modStatAttr}]`)?.after(host)
+    placeName(line, host, row.ctx)
   }
 
   const hover = (line: HTMLElement, row: Row) => {
@@ -127,8 +177,8 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
   const cleanup = (el: HTMLElement) => {
     stops.get(el)?.()
     stops.delete(el)
-    removeHosts(el, ATTR)
     if (!hovered || !el.contains(hovered)) return
+    clearLine(hovered)
     last = hovered
     hovered = null
   }
