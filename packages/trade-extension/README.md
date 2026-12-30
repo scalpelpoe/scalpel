@@ -45,6 +45,22 @@ npm --prefix packages/trade-extension run build:dev
 
 Output lands in `.output/chrome-mv3-dev` (`run dev` writes there too, so don't run both). Load it like the other builds.
 
+## Where code lives
+
+- `src/entrypoints/` — WXT entrypoints: `background.ts` (service worker), `tap.content.ts` (`MAIN` world at `document_start`), `trade.content.ts` (isolated content script), `sidebar.ts` (lazy-injected React bundle), and `popup/`.
+- `src/tap/` — `MAIN`-world network tap that reads trade API responses and posts messages to the content script.
+- `src/page/` — `MAIN`-world hooks into the trade site's Vue store and form controls (`stat-box`, `stat-field`, `search-form`).
+- `src/content/` — isolated content script: mounts the sidebar shell, watches routes and listing rows, runs enhancers, and handles keyboard/field features (`item-mods`, `tier-entry`, `load-pace`, `tab-title`).
+- `src/enhancers/` — row-level listing decorations (price conversion, tier badges, stat highlights, copy item, add/remove mods, pins, links).
+- `src/sidebar/` — React UI (pages, components, Storybook stories) injected on demand via `scripting.executeScript` so the always-on content script stays React-free.
+- `src/background/` — service worker message handler, remote data caches (`prices`, `mod-pools`, `mod-tiers`, `remote-json`), `live-finds` list, and query rebuilding.
+- `src/link/` — local WebSocket bridge (`127.0.0.1`) to the Scalpel desktop app, live-search forwarding, and Firefox consent flow.
+- `src/site/` — trade-site URL/slug parsing and remote-updatable CSS selector table client.
+- `src/listings/`, `src/mod-pools/`, `src/mod-tiers/` — pure domain logic for listing normalization, search values, mod-pool filtering, and tier resolution.
+- `src/bookmarks/`, `src/history/`, `src/pins/`, `src/live-finds/`, `src/settings/`, `src/storage/` — feature stores and `chrome.storage.local` persistence/schema.
+- `src/config.ts`, `src/manifest-config.ts`, `src/messages.ts` — match patterns, Chrome/Firefox manifest settings, and cross-context message contracts.
+- `data/` — bundled selector table (`selectors.json`, `selectors-manifest.json`); `store/` holds store listings/screenshots; `test/fixtures/` holds PoE1/PoE2 test fixtures.
+
 ## Item mod filter
 
 The option "Only mods the item can have". A new patch or league needs no work.
