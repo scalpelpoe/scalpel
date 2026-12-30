@@ -60,7 +60,8 @@ function clamp(v: number, lo: number, hi: number): number {
  *  the grab return null more often than not, with nothing in the payload to say
  *  why. The privacy invariant holds without it: this can only be reached from
  *  inside a radial open, which only happens on a hotkey the app-macro dispatch
- *  already gated on the game being the active context. */
+ *  already gated on the game being the active context, or from a plugin, which
+ *  openPluginRadialMenu gates the same way. */
 export async function captureRadialBackdrop(
   center: { x: number; y: number },
   half: number,

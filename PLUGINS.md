@@ -191,6 +191,10 @@ interface ScalpelPluginContext {
   // space as setInteractiveRegion, so annotation overlays can place against it.
   getCursorPosition(): Promise<{ x: number; y: number } | null>
 
+  // Scalpel's radial menu with your own items. Resolves with the picked id, or
+  // null. See "Radial menu" below.
+  openRadialMenu(items: RadialMenuItem[]): Promise<string | null>
+
   // Utilities
   fetch: typeof fetch                  // standard browser fetch
   openExternal(url: string): void      // open URL in system browser
@@ -624,6 +628,26 @@ ctx.registerOverlay({ title: 'Value labels', mode: 'annotation' }, (container) =
 })
 ```
 
+### Radial menu
+
+A plugin has one action hotkey. If yours does more than one thing, open a radial menu from it instead of asking users to bind several keys:
+
+```tsx
+ctx.registerHotkey({ label: 'Tracker menu' }, async () => {
+  const picked = await ctx.openRadialMenu([
+    { id: 'window', label: 'Show or hide the tracker', icon: WINDOW_SVG },
+    { id: 'reset', label: 'Start a new session', icon: RESET_SVG },
+  ])
+  if (picked === 'window') ctx.openOverlay()
+  if (picked === 'reset') resetSession()
+})
+```
+
+- A pick resolves shortly after Scalpel hands focus back to the game and, on Windows, returns the cursor to where the menu opened, so a handler can read the item or screen under the cursor.
+- It resolves `null` when the user picks nothing, is in another app, or has the cursor outside the game window. Call it from your hotkey handler, not on a timer. Calling it while a radial menu is open closes that menu, so the hotkey works as a toggle.
+- Up to 8 items; extra ones are dropped. Give each its own `icon`: a single item without one gets your plugin's icon, and several get their label's first letter. It is inline SVG starting with `<svg`, or a data URL, cropped to a 24px circle. Draw SVG with `currentColor`.
+- Older Scalpel versions don't have it. Set `scalpelMinVersion`, or check `ctx.openRadialMenu` before calling it.
+
 ## Forwarded helpers, hooks, and components
 
 The SDK re-exports utilities Scalpel uses internally so you don't have to reimplement them. Import any of these from `@scalpelpoe/plugin-sdk`:
@@ -747,6 +771,7 @@ These render the standard Scalpel settings-row chrome (label on the left, contro
 - `RegisterTabOptions`, `RegisterHotkeyOptions`, `PluginStorage`
 - `PoeItem`, `Zone`, `RelatedRef`, `RelatedEntry`, `GameFeatures`, `TrendDirection`
 - `ModTier`, `TierLadder`, `TierStat` - data shape for an affix's tier ladder (tier number, roll range, required level)
+- `RadialMenuItem` - one entry of `ctx.openRadialMenu`
 - `GameRect`, `GameCapture` - geometry and pixel-data shapes for `captureGameWindow`
 - `MediaSession`, `MediaApi` - the now-playing shapes for `ctx.media`
 - `AppEvent` - what `ctx.onAppEvent` reports

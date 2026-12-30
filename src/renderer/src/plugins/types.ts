@@ -63,6 +63,10 @@ export type PluginContextFactoryDeps = {
     region?: import('../../../plugin-sdk/src/types').GameRect,
   ) => Promise<import('../../../plugin-sdk/src/types').GameCapture | null>
   getCursorPosition: () => Promise<{ x: number; y: number } | null>
+  openRadialMenu: (
+    pluginId: string,
+    items: import('../../../plugin-sdk/src/types').RadialMenuItem[],
+  ) => Promise<string | null>
   media: {
     getSession: () => Promise<import('../../../plugin-sdk/src/types').MediaSession | null>
     onChange: (handler: (session: import('../../../plugin-sdk/src/types').MediaSession | null) => void) => () => void

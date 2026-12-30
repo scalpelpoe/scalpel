@@ -35,6 +35,7 @@ import { deleteValue, getValue, listKeys, setValue } from '../plugins/storage'
 import { uninstallPlugin } from '../plugins/uninstall'
 import { getUnpackedSourceDir } from '../plugins/unpacked-list'
 import { type UnpackedFlowDeps, installUnpackedAndNotify, reloadUnpackedPlugin } from '../plugins/unpacked-flow'
+import { openPluginRadialMenu } from '../radial-menu'
 
 export interface InstalledPluginIpc {
   manifest: PluginManifest
@@ -287,6 +288,11 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
   ipcMain.handle('plugins:overlay-visible', (_evt, pluginId: string): boolean => {
     if (!PLUGIN_ID_PATTERN.test(pluginId)) throw new Error('invalid plugin id')
     return isPluginOverlayVisible(pluginId)
+  })
+
+  ipcMain.handle('plugins:open-radial-menu', (_evt, pluginId: string, items: unknown): Promise<string | null> => {
+    if (!PLUGIN_ID_PATTERN.test(pluginId)) throw new Error('invalid plugin id')
+    return openPluginRadialMenu(pluginId, items)
   })
 
   ipcMain.handle('plugins:uninstall', async (_evt, pluginId: string) => {
