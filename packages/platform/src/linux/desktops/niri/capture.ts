@@ -9,7 +9,7 @@ import { matchNiriWindow, type NiriWindow } from './policy'
 
 const exec = promisify(execFile)
 
-/** Longest captured side. Captures retain up to 2160 pixels of vertical
+/** Maximum captured height. Captures retain up to 2160 pixels of vertical
  *  resolution for OCR; anything taller is scaled down rather than dropped. */
 const MAX_CAPTURE_HEIGHT = 2160
 
