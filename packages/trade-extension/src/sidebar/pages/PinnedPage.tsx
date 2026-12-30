@@ -48,7 +48,7 @@ function PinCard({ pin, writable }: { pin: PinnedItem; writable: boolean }): JSX
       onRemove={() => attempt(() => env.pins.getState().unpin(pin.listingId))}
       footer={
         <>
-          <span className="flex-1 min-w-0 truncate text-[10px] text-text-dim">
+          <span className="flex-1 min-w-0 truncate text-[11px] text-text-dim">
             {relativeTime(pin.pinnedAt, env.now())}
           </span>
           {target && (

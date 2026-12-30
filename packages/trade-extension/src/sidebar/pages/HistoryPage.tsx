@@ -75,15 +75,15 @@ export function HistoryPage(): JSX.Element {
                     size={24}
                   />
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className={`truncate text-[11px] leading-4 ${isCurrent ? 'text-accent' : 'text-text'}`}>
+                    <span className={`truncate text-xs leading-5 ${isCurrent ? 'text-accent' : 'text-text'}`}>
                       {e.title}
                     </span>
                     {e.mods && (
-                      <span className="truncate text-[11px] leading-4 text-text-dim" title={e.mods.join('\n')}>
+                      <span className="truncate text-xs leading-5 text-text-dim" title={e.mods.join('\n')}>
                         {e.mods.join(', ')}
                       </span>
                     )}
-                    <span className="truncate text-[9px] text-text-dim mt-px">
+                    <span className="truncate text-[10px] text-text-dim mt-px">
                       {e.location.league} · {relativeTime(e.createdAt, now)}
                     </span>
                   </span>

@@ -121,7 +121,7 @@ function Panel({ page, bookmarks }: { page: SidebarPage; bookmarks?: BookmarksPa
   return (
     <section className="relative flex-1 min-w-0 flex flex-col">
       <header className="flex items-center h-[44px] shrink-0 px-4 border-b border-border">
-        <h1 id="st-panel-title" className="flex-1 min-w-0 truncate text-xs font-semibold text-text">
+        <h1 id="st-panel-title" className="flex-1 min-w-0 truncate text-[13px] font-semibold text-text">
           {title}
         </h1>
       </header>

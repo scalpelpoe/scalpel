@@ -8,7 +8,7 @@ import { useState } from 'react'
 import { useStore } from 'zustand'
 import { serializeAll } from '../../bookmarks/bt-format'
 import { type MessageKey, t } from '../../messages'
-import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALES, type Settings } from '../../settings/store'
+import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_PRESETS, type Settings } from '../../settings/store'
 import { paletteOf, THEME_CHOICES, type ThemeChoice, themeFor } from '../../settings/theme'
 import { useEnv } from '../env'
 import { attempt, usePage, useStoreStatus } from '../hooks'
@@ -57,6 +57,12 @@ const THEME_NAMES: Record<ThemeChoice, MessageKey> = {
   game: 'settings_theme_game',
   navy: 'settings_theme_navy',
   mono: 'settings_theme_mono',
+}
+
+const FONT_SCALE_NAMES: Record<(typeof FONT_SCALE_PRESETS)[number]['id'], MessageKey> = {
+  compact: 'settings_textSize_compact',
+  default: 'settings_textSize_default',
+  large: 'settings_textSize_large',
 }
 
 /** A section's settings as full-width rows with alternating shades. Each one is a `setting-box`, whose own box would
@@ -126,7 +132,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
   const expanded = new Set(ALL_SECTIONS.filter((id) => openSections.includes(id)))
   const setExpanded = (ids: Iterable<SectionId>) => env.layout.getState().set({ openSections: [...ids] })
   const [customFontScale, setCustomFontScale] = useState(false)
-  const isCustomFontScale = customFontScale || !(FONT_SCALES as readonly number[]).includes(settings.fontScale)
+  const isCustomFontScale = customFontScale || !FONT_SCALE_PRESETS.some((p) => p.scale === settings.fontScale)
 
   const q = query.trim().toLowerCase()
   const searching = q.length > 0
@@ -159,6 +165,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
     matches(themeTitle) ||
     THEME_CHOICES.some((c) => matches(t(THEME_NAMES[c]))) ||
     matches(t('settings_textSize_label')) ||
+    FONT_SCALE_PRESETS.some((p) => matches(t(FONT_SCALE_NAMES[p.id]))) ||
     matches(t('settings_textSize_custom')) ||
     matches(t('settings_side_label')) ||
     matches(t('settings_side_left')) ||
@@ -306,9 +313,9 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
           <div role="group" aria-label={t('settings_textSize_label')} className={STACKED_ROW}>
             <span className="value">{t('settings_textSize_label')}</span>
             <div className="flex flex-wrap items-center gap-1.5">
-              {FONT_SCALES.map((scale) => (
+              {FONT_SCALE_PRESETS.map(({ id, scale }) => (
                 <button
-                  key={scale}
+                  key={id}
                   type="button"
                   aria-pressed={!isCustomFontScale && settings.fontScale === scale}
                   disabled={!status.writable}
@@ -318,7 +325,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
                     attempt(() => env.settings.getState().update({ fontScale: scale }))
                   }}
                 >
-                  {Math.round(scale * 100)}%
+                  {t(FONT_SCALE_NAMES[id])}
                 </button>
               ))}
               <button
@@ -375,7 +382,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
           <div className={STACKED_ROW}>
             <StoreBanners status={bookmarkStatus} />
             {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
-            <p className="text-[11px] text-text-dim">{t('settings_backup_hint')}</p>
+            <p className="text-xs text-text-dim">{t('settings_backup_hint')}</p>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
@@ -389,7 +396,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
                 {t('settings_backup_export')}
               </button>
             </div>
-            {!hasBookmarks && <p className="text-[10px] text-text-dim">{t('settings_backup_none')}</p>}
+            {!hasBookmarks && <p className="text-[11px] text-text-dim">{t('settings_backup_none')}</p>}
           </div>
         </Section>
       )}

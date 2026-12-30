@@ -26,7 +26,7 @@ function FindCard({ find }: { find: LiveFind }): JSX.Element {
       onRemove={() => env.dropFinds(find.id)}
       footer={
         <>
-          <span className="flex-1 min-w-0 truncate text-[10px] text-text-dim">
+          <span className="flex-1 min-w-0 truncate text-[11px] text-text-dim">
             {relativeTime(find.foundAt, env.now())}
           </span>
           <button type="button" className={`${SMALL_BTN} shrink-0`} onClick={() => env.showFind(find.id)}>

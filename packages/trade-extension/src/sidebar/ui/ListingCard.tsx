@@ -53,7 +53,7 @@ function ItemArt({ game, icon, title }: { game: Game; icon: string | null; title
 function PricePill({ game, price }: Pick<ListingCardProps, 'game' | 'price'>): JSX.Element {
   if (!price)
     return (
-      <span className="shrink-0 text-text-dim text-[11px] bg-black/30 rounded-full px-[10px] py-[3px]">
+      <span className="shrink-0 text-text-dim text-xs bg-black/30 rounded-full px-[10px] py-[3px]">
         {t('listing_no_price')}
       </span>
     )
@@ -67,7 +67,7 @@ function PricePill({ game, price }: Pick<ListingCardProps, 'game' | 'price'>): J
       {icon ? (
         <img src={icon} alt={price.currency} className="w-[18px] h-[18px] object-contain" />
       ) : (
-        <span className="text-[10px] font-normal text-text-dim">{price.currency}</span>
+        <span className="text-[11px] font-normal text-text-dim">{price.currency}</span>
       )}
     </span>
   )
@@ -101,7 +101,7 @@ export function ListingCard({
             {title}
           </div>
           {sub && (
-            <div className="truncate text-[11px] leading-tight text-text-dim" title={sub}>
+            <div className="truncate text-xs leading-tight text-text-dim" title={sub}>
               {sub}
             </div>
           )}
@@ -125,7 +125,7 @@ export function ListingCard({
             </div>
           ))}
           {corrupted && (
-            <div className="text-[10px] font-semibold text-center text-danger">{t('listing_corrupted')}</div>
+            <div className="text-[11px] font-semibold text-center text-danger">{t('listing_corrupted')}</div>
           )}
         </div>
       )}
