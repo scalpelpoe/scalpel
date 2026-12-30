@@ -19,21 +19,35 @@ describe('per-tab layout', () => {
   it('the next page load in the tab picks up where the last one was', () => {
     make(sessionStorage)
       .getState()
-      .set({ collapsed: false, page: 'history', openFolders: ['a', 'b'] })
+      .set({ collapsed: false, page: 'history', openFolders: ['a', 'b'], openSections: ['appearance'] })
     expect(make(sessionStorage).getState()).toMatchObject({
       collapsed: false,
       page: 'history',
       openFolders: ['a', 'b'],
+      openSections: ['appearance'],
     })
   })
 
   it('ignores anything malformed', () => {
-    for (const raw of ['{nope', 'null', '7', '{"collapsed":"no","page":"evil","openFolders":"x"}']) {
+    for (const raw of ['{nope', 'null', '7', '{"collapsed":"no","page":"evil","openFolders":"x","openSections":"x"}']) {
       sessionStorage.setItem(LAYOUT_SESSION_KEY, raw)
-      expect(make(sessionStorage).getState()).toMatchObject({ collapsed: true, page: 'bookmarks', openFolders: [] })
+      expect(make(sessionStorage).getState()).toMatchObject({
+        collapsed: true,
+        page: 'bookmarks',
+        openFolders: [],
+        openSections: [],
+      })
     }
-    sessionStorage.setItem(LAYOUT_SESSION_KEY, '{"collapsed":false,"openFolders":["a",1,null]}')
-    expect(make(sessionStorage).getState()).toMatchObject({ collapsed: false, page: 'bookmarks', openFolders: ['a'] })
+    sessionStorage.setItem(
+      LAYOUT_SESSION_KEY,
+      '{"collapsed":false,"openFolders":["a",1,null],"openSections":["appearance",1,null]}',
+    )
+    expect(make(sessionStorage).getState()).toMatchObject({
+      collapsed: false,
+      page: 'bookmarks',
+      openFolders: ['a'],
+      openSections: ['appearance'],
+    })
   })
 
   it('still works when session storage throws', () => {

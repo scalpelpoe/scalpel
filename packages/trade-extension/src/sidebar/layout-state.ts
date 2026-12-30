@@ -16,19 +16,21 @@ export interface LayoutState {
   page: SidebarPage
   /** Ids of the expanded bookmark folders. Per tab. */
   openFolders: readonly string[]
+  /** Ids of the expanded sections on the Settings page. Per tab. */
+  openSections: readonly string[]
   /**
    * Updates the layout now. Side and width persist to settings (and so reach every tab) unless
    * `persist: false` (a resize drag in progress). The per-tab fields go to session storage instead.
    */
   set(
-    patch: Partial<Pick<LayoutState, 'side' | 'width' | 'collapsed' | 'page' | 'openFolders'>>,
+    patch: Partial<Pick<LayoutState, 'side' | 'width' | 'collapsed' | 'page' | 'openFolders' | 'openSections'>>,
     opts?: { persist?: boolean },
   ): void
 }
 
 export const LAYOUT_SESSION_KEY = 'scalpel-trade:sidebar'
 
-type TabState = Pick<LayoutState, 'collapsed' | 'page' | 'openFolders'>
+type TabState = Pick<LayoutState, 'collapsed' | 'page' | 'openFolders' | 'openSections'>
 
 /** What this tab's last page left behind. The trade site can write here too, so check every field. */
 function readTab(session: Storage | undefined): Partial<TabState> {
@@ -39,6 +41,7 @@ function readTab(session: Storage | undefined): Partial<TabState> {
     if (typeof v.collapsed === 'boolean') out.collapsed = v.collapsed
     if (SIDEBAR_PAGES.includes(v.page as SidebarPage)) out.page = v.page as SidebarPage
     if (Array.isArray(v.openFolders)) out.openFolders = v.openFolders.filter((id) => typeof id === 'string')
+    if (Array.isArray(v.openSections)) out.openSections = v.openSections.filter((id) => typeof id === 'string')
     return out
   } catch {
     return {}
@@ -63,6 +66,7 @@ export function createLayoutState(settings: PersistedStore<SettingsState>, sessi
     collapsed: true,
     page: 'bookmarks',
     openFolders: [],
+    openSections: [],
     ...readTab(session),
     set(patch, opts = {}) {
       const next = { ...patch, ...(patch.width !== undefined ? { width: clampSidebarWidth(patch.width) } : {}) }
@@ -78,10 +82,16 @@ export function createLayoutState(settings: PersistedStore<SettingsState>, sessi
     },
   }))
   store.subscribe((s, prev) => {
-    if (s.collapsed === prev.collapsed && s.page === prev.page && s.openFolders === prev.openFolders) return
-    const { collapsed, page, openFolders } = s
+    if (
+      s.collapsed === prev.collapsed &&
+      s.page === prev.page &&
+      s.openFolders === prev.openFolders &&
+      s.openSections === prev.openSections
+    )
+      return
+    const { collapsed, page, openFolders, openSections } = s
     try {
-      session?.setItem(LAYOUT_SESSION_KEY, JSON.stringify({ collapsed, page, openFolders }))
+      session?.setItem(LAYOUT_SESSION_KEY, JSON.stringify({ collapsed, page, openFolders, openSections }))
     } catch {
       // storage full or blocked: the next page starts collapsed
     }

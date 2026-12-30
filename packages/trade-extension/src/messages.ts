@@ -232,6 +232,11 @@ export const messages = {
   tier_list_with: '{affix} with {mods}',
   tier_list_ilvl: 'ilvl {level}',
 
+  settings_search_placeholder: 'Search settings...',
+  settings_search_clear: 'Clear search',
+  settings_search_empty: 'No matching settings.',
+  settings_expand_all: 'Expand all',
+  settings_collapse_all: 'Collapse all',
   settings_enhancers_title: 'Trade listings',
   settings_equivalentPricing_desc:
     'Shows what a price is worth in divines, chaos and exalts. Rates come from poe.ninja.',
@@ -269,8 +274,8 @@ export const messages = {
   settings_theme_game: 'Game',
   settings_theme_navy: 'Navy/Gold',
   settings_theme_mono: 'Black/White',
-  settings_layout_title: 'Sidebar',
-  settings_side_label: 'Show it on the',
+  settings_layout_title: 'Appearance',
+  settings_side_label: 'Sidebar side',
   settings_side_left: 'Left',
   settings_side_right: 'Right',
   settings_backup_title: 'Backup',

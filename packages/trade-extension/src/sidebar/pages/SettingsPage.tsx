@@ -1,4 +1,7 @@
+import { CloseSmall, Down, Search } from '@icon-park/react'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
+import { IP } from '@renderer/shared/icon-config'
+import { InfoChip } from '@renderer/shared/InfoChip'
 import { ThemePresetGrid } from '@renderer/shared/ThemePresetGrid'
 import { useState } from 'react'
 import { useStore } from 'zustand'
@@ -8,11 +11,13 @@ import type { Settings } from '../../settings/store'
 import { paletteOf, THEME_CHOICES, type ThemeChoice, themeFor } from '../../settings/theme'
 import { useEnv } from '../env'
 import { attempt, usePage, useStoreStatus } from '../hooks'
-import { SMALL_BTN } from '../ui/classes'
+import { FIELD, GHOST_ICON_BTN, SMALL_BTN } from '../ui/classes'
 import { StoreBanners } from '../ui/StoreBanners'
 import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } from './ImportExportDialog'
 
 type EnhancerKey = keyof Settings['enhancers']
+const ALL_SECTIONS = ['enhancers', 'search', 'page', 'appearance', 'backup'] as const
+type SectionId = (typeof ALL_SECTIONS)[number]
 
 interface ToggleRow {
   key: 'fuzzyStats' | 'itemMods' | 'tierEntry' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader' | 'tabTitle'
@@ -53,12 +58,53 @@ const THEME_NAMES: Record<ThemeChoice, MessageKey> = {
   mono: 'settings_theme_mono',
 }
 
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }): JSX.Element {
+/** A section's settings as full-width rows with alternating shades. Each one is a `setting-box`, whose own box would
+ *  be a card in the section's card. */
+const ROWS =
+  '[&>.setting-box]:mt-0 [&>.setting-box]:rounded-none [&>.setting-box]:bg-transparent [&>.setting-box:nth-child(even)]:bg-white/[0.025]'
+
+/** A row with its controls under the label. */
+const STACKED_ROW = 'setting-box flex-col items-stretch gap-2 !cursor-default'
+
+function Section({
+  title,
+  open,
+  locked = false,
+  onToggle,
+  count,
+  children,
+}: {
+  title: string
+  open: boolean
+  locked?: boolean
+  onToggle: () => void
+  count?: number
+  children: React.ReactNode
+}): JSX.Element {
   return (
-    <section>
-      <h2 className="settings-section-title">{title}</h2>
-      {hint && <p className="text-[11px] text-text-dim mt-[2px]">{hint}</p>}
-      <div className="flex flex-col gap-2 mt-[6px]">{children}</div>
+    <section className="rounded border border-border bg-black/20 overflow-hidden" aria-label={title}>
+      <h2 className="m-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          disabled={locked}
+          onClick={onToggle}
+          className={`menu-row w-full flex items-center gap-2 px-3 py-2 text-left ${locked ? 'cursor-default' : ''}`}
+        >
+          <span className="settings-section-title flex-1 min-w-0 truncate">{title}</span>
+          {count !== undefined && (
+            <InfoChip size="sm" color="var(--text-dim)">
+              {count}
+            </InfoChip>
+          )}
+          {!locked && (
+            <span className={`text-text-dim transition-transform duration-150 ${open ? 'rotate-180' : ''}`} aria-hidden>
+              <Down {...IP} size={12} />
+            </span>
+          )}
+        </button>
+      </h2>
+      {open && <div className={`flex flex-col border-t border-border ${ROWS}`}>{children}</div>}
     </section>
   )
 }
@@ -73,6 +119,54 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
   const data = useStore(env.bookmarks, (s) => s.data)
   const [dialog, setDialog] = useState<'import' | 'export' | null>(initialDialog)
   const [imported, setImported] = useState<ImportResult | null>(null)
+  const [query, setQuery] = useState('')
+  // Kept in the layout: switching pages unmounts this one, and opening a bookmark loads a new page.
+  const openSections = useStore(env.layout, (s) => s.openSections)
+  const expanded = new Set(ALL_SECTIONS.filter((id) => openSections.includes(id)))
+  const setExpanded = (ids: Iterable<SectionId>) => env.layout.getState().set({ openSections: [...ids] })
+
+  const q = query.trim().toLowerCase()
+  const searching = q.length > 0
+
+  const toggleSection = (id: SectionId) => {
+    if (searching) return
+    const next = new Set(expanded)
+    if (!next.delete(id)) next.add(id)
+    setExpanded(next)
+  }
+  const matches = (text: string) => text.toLowerCase().includes(q)
+  const filterRows = <T extends { name: MessageKey; desc: MessageKey }>(title: string, rows: readonly T[]) => {
+    if (!searching || matches(title)) return rows
+    return rows.filter((r) => matches(t(r.name)) || matches(t(r.desc)))
+  }
+
+  const enhancersTitle = t('settings_enhancers_title')
+  const searchTitle = t('settings_search_title')
+  const pageTitle = t('settings_page_title')
+  const themeTitle = t('settings_theme_title')
+  const layoutTitle = t('settings_layout_title')
+  const backupTitle = t('settings_backup_title')
+
+  const enhancerRows = filterRows(enhancersTitle, ENHANCER_ROWS)
+  const searchRows = filterRows(searchTitle, SEARCH_ROWS)
+  const pageRows = filterRows(pageTitle, PAGE_ROWS)
+  const showSidebar =
+    !searching ||
+    matches(layoutTitle) ||
+    matches(themeTitle) ||
+    THEME_CHOICES.some((c) => matches(t(THEME_NAMES[c]))) ||
+    matches(t('settings_side_label')) ||
+    matches(t('settings_side_left')) ||
+    matches(t('settings_side_right'))
+  const showBackup =
+    !searching ||
+    matches(backupTitle) ||
+    matches(t('settings_backup_hint')) ||
+    matches(t('settings_backup_import')) ||
+    matches(t('settings_backup_export'))
+
+  const anyVisible =
+    enhancerRows.length > 0 || searchRows.length > 0 || pageRows.length > 0 || showSidebar || showBackup
 
   const setEnhancer = (key: EnhancerKey, value: boolean) =>
     attempt(() => env.settings.getState().update({ enhancers: { [key]: value } }))
@@ -90,75 +184,168 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
   const hasBookmarks = data.folders.length > 0
 
   return (
-    <div className="flex flex-col gap-5 pb-2">
+    <div className="flex flex-col gap-2.5 pb-2">
       <StoreBanners status={status} />
 
-      <Section title={t('settings_enhancers_title')}>
-        {ENHANCER_ROWS.map((r) => (
-          <SettingToggleBox
-            key={r.key}
-            inlineLabel
-            label={t(r.name)}
-            hint={t(r.desc)}
-            checked={settings.enhancers[r.key]}
-            disabled={!status.writable}
-            onChange={(v) => setEnhancer(r.key, v)}
+      <div className="flex flex-col gap-2">
+        <div className="relative flex items-center">
+          <span className="absolute left-2 text-text-dim pointer-events-none flex items-center" aria-hidden>
+            <Search {...IP} size={12} />
+          </span>
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('settings_search_placeholder')}
+            aria-label={t('settings_search_placeholder')}
+            className={`${FIELD} pl-7 pr-7`}
           />
-        ))}
-      </Section>
-
-      <Section title={t('settings_search_title')}>{SEARCH_ROWS.map(toggle)}</Section>
-
-      <Section title={t('settings_page_title')}>{PAGE_ROWS.map(toggle)}</Section>
-
-      <Section title={t('settings_theme_title')}>
-        <ThemePresetGrid
-          presets={THEME_CHOICES.map((c) => ({
-            id: c,
-            name: t(THEME_NAMES[c]),
-            palette: paletteOf(themeFor(c, game)),
-          }))}
-          selectedId={settings.theme}
-          onSelect={(id) => attempt(() => env.settings.getState().update({ theme: id as ThemeChoice }))}
-        />
-      </Section>
-
-      <Section title={t('settings_layout_title')}>
-        <div role="radiogroup" aria-label={t('settings_side_label')} className="flex items-center gap-1.5">
-          <span className="text-[11px] text-text-dim mr-1">{t('settings_side_label')}</span>
-          {(['left', 'right'] as const).map((s) => (
+          {query && (
             <button
-              key={s}
               type="button"
-              className={`${SMALL_BTN} ${side === s ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
-              role="radio"
-              aria-checked={side === s}
-              onClick={() => env.layout.getState().set({ side: s })}
+              aria-label={t('settings_search_clear')}
+              onClick={() => setQuery('')}
+              className={`${GHOST_ICON_BTN} absolute right-1`}
             >
-              {t(s === 'left' ? 'settings_side_left' : 'settings_side_right')}
+              <CloseSmall {...IP} size={12} />
             </button>
-          ))}
+          )}
         </div>
-      </Section>
-
-      <Section title={t('settings_backup_title')} hint={t('settings_backup_hint')}>
-        <StoreBanners status={bookmarkStatus} />
-        {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             className={SMALL_BTN}
-            disabled={!bookmarkStatus.writable}
-            onClick={() => setDialog('import')}
+            disabled={searching || expanded.size === ALL_SECTIONS.length}
+            onClick={() => setExpanded(ALL_SECTIONS)}
           >
-            {t('settings_backup_import')}
+            {t('settings_expand_all')}
           </button>
-          <button type="button" className={SMALL_BTN} disabled={!hasBookmarks} onClick={() => setDialog('export')}>
-            {t('settings_backup_export')}
+          <button
+            type="button"
+            className={SMALL_BTN}
+            disabled={searching || expanded.size === 0}
+            onClick={() => setExpanded([])}
+          >
+            {t('settings_collapse_all')}
           </button>
         </div>
-        {!hasBookmarks && <p className="text-[10px] text-text-dim">{t('settings_backup_none')}</p>}
-      </Section>
+      </div>
+
+      {!anyVisible && <p className="p-4 text-center text-text-dim text-xs">{t('settings_search_empty')}</p>}
+
+      {enhancerRows.length > 0 && (
+        <Section
+          title={enhancersTitle}
+          open={searching || expanded.has('enhancers')}
+          locked={searching}
+          onToggle={() => toggleSection('enhancers')}
+          count={enhancerRows.length}
+        >
+          {enhancerRows.map((r) => (
+            <SettingToggleBox
+              key={r.key}
+              inlineLabel
+              label={t(r.name)}
+              hint={t(r.desc)}
+              checked={settings.enhancers[r.key]}
+              disabled={!status.writable}
+              onChange={(v) => setEnhancer(r.key, v)}
+            />
+          ))}
+        </Section>
+      )}
+
+      {searchRows.length > 0 && (
+        <Section
+          title={searchTitle}
+          open={searching || expanded.has('search')}
+          locked={searching}
+          onToggle={() => toggleSection('search')}
+          count={searchRows.length}
+        >
+          {searchRows.map(toggle)}
+        </Section>
+      )}
+
+      {pageRows.length > 0 && (
+        <Section
+          title={pageTitle}
+          open={searching || expanded.has('page')}
+          locked={searching}
+          onToggle={() => toggleSection('page')}
+          count={pageRows.length}
+        >
+          {pageRows.map(toggle)}
+        </Section>
+      )}
+
+      {showSidebar && (
+        <Section
+          title={layoutTitle}
+          open={searching || expanded.has('appearance')}
+          locked={searching}
+          onToggle={() => toggleSection('appearance')}
+        >
+          <div className={STACKED_ROW}>
+            <span className="value">{themeTitle}</span>
+            <ThemePresetGrid
+              presets={THEME_CHOICES.map((c) => ({
+                id: c,
+                name: t(THEME_NAMES[c]),
+                palette: paletteOf(themeFor(c, game)),
+              }))}
+              selectedId={settings.theme}
+              onSelect={(id) => attempt(() => env.settings.getState().update({ theme: id as ThemeChoice }))}
+            />
+          </div>
+          <div role="radiogroup" aria-label={t('settings_side_label')} className="setting-box gap-2 !cursor-default">
+            <span className="value">{t('settings_side_label')}</span>
+            <div className="flex items-center gap-1.5">
+              {(['left', 'right'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`${SMALL_BTN} ${side === s ? 'bg-accent text-bg-solid' : 'text-text-dim'}`}
+                  role="radio"
+                  aria-checked={side === s}
+                  onClick={() => env.layout.getState().set({ side: s })}
+                >
+                  {t(s === 'left' ? 'settings_side_left' : 'settings_side_right')}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {showBackup && (
+        <Section
+          title={backupTitle}
+          open={searching || expanded.has('backup')}
+          locked={searching}
+          onToggle={() => toggleSection('backup')}
+        >
+          <div className={STACKED_ROW}>
+            <StoreBanners status={bookmarkStatus} />
+            {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
+            <p className="text-[11px] text-text-dim">{t('settings_backup_hint')}</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                className={SMALL_BTN}
+                disabled={!bookmarkStatus.writable}
+                onClick={() => setDialog('import')}
+              >
+                {t('settings_backup_import')}
+              </button>
+              <button type="button" className={SMALL_BTN} disabled={!hasBookmarks} onClick={() => setDialog('export')}>
+                {t('settings_backup_export')}
+              </button>
+            </div>
+            {!hasBookmarks && <p className="text-[10px] text-text-dim">{t('settings_backup_none')}</p>}
+          </div>
+        </Section>
+      )}
 
       {dialog === 'import' && (
         <ImportDialog
