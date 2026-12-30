@@ -71,6 +71,27 @@ describe('matchGameWindow', () => {
     })
   })
 
+  it.each([
+    'steam_app_default',
+    'steam_app_0',
+    'steam_proton',
+    'PathOfExileEGS.exe',
+    'PathOfExile_x64.exe',
+    'PathOfExile_x64Steam.exe',
+  ])('accepts the game when its window is named %s', (appId) => {
+    expect(matchGameWindow({ title: 'Path of Exile', appId, className: appId }, both)).toMatchObject({
+      accepted: true,
+      variant: 1,
+    })
+    expect(matchGameWindow({ title: 'Path of Exile 2', appId, className: appId }, both)).toMatchObject({
+      accepted: true,
+      variant: 2,
+    })
+    if (appId.startsWith('steam')) {
+      expect(matchGameWindow({ title: 'Counter-Strike 2', appId }, both).accepted).toBe(false)
+    }
+  })
+
   it('does not treat an untitled or unrelated Steam game as PoE', () => {
     expect(matchGameWindow({ appId: 'steam_app_2694490' }, both)).toMatchObject({
       accepted: false,

@@ -158,16 +158,18 @@ function appVariant(value: string | null | undefined): AppVariant | null {
   if (!value) return null
   const app = compact(value)
   if (/pathofexile2|poe2|pathofexileii/.test(app)) return { variant: 2, strength: 4 }
-  // Steam's `pathofexilesteam.exe` is shared by PoE1 and PoE2. It proves the
-  // window is the game, but only the window title can say which variant.
-  if (/pathofexilesteam/.test(app)) return { variant: null, strength: 4, requiresTitle: true }
+  // Store builds such as `PathOfExileSteam.exe` and `PathOfExile_x64EGS.exe` are
+  // shared by PoE1 and PoE2. They prove the window is the game, but only the
+  // window title can say which variant.
+  if (/pathofexile(?:x64)?(?:steam|egs|kg)/.test(app)) return { variant: null, strength: 4, requiresTitle: true }
   if (/pathofexile1|poe1/.test(app)) return { variant: 1, strength: 4 }
-  // Native Steam games expose `steam_app_<id>`. This is the game process, not
-  // the Steam client; the title decides which PoE variant it is.
-  if (/^steamapp\d+$/.test(app)) return { variant: null, strength: 4, requiresTitle: true }
+  // Proton names every game window `steam_app_<id>`, or `steam_proton` without
+  // an id. umu (Lutris, Heroic) passes ids like `default`. This is the game
+  // process, not the Steam client; the title decides which PoE variant it is.
+  if (/^steam(?:app[a-z0-9]+|proton)$/.test(app)) return { variant: null, strength: 4, requiresTitle: true }
   // Bare `pathofexile-exe` is used by both PoE1 and PoE2 native Wayland builds.
   // It proves the window is the game, but the title must decide the variant.
-  if (/^(?:pathofexile|pathofexileexe)$/.test(app)) return { variant: null, strength: 2 }
+  if (/^pathofexile(?:x64)?(?:exe)?$/.test(app)) return { variant: null, strength: 2 }
   // Generic ids used by wrapper launches identify PoE, not a specific game.
   if (/^(?:com)?poe(?:game|client)?$/.test(app)) return { variant: null, strength: 1 }
   return null
