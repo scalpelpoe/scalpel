@@ -46,6 +46,7 @@ import {
   fireRadialSlice,
   getPendingRadialPayload,
   getPendingRadialState,
+  recenterRadialCursor,
   openPluginRadialMenu,
   registerRadialMenuOverlay,
   toggleRadialMenu,
@@ -510,6 +511,66 @@ describe('fireRadialSlice', () => {
     fireRadialSlice('a')
     expect(deps.fired).toEqual(['filter', 'filter'])
     expect(deps.warpTo).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('recenterRadialCursor', () => {
+  const open = (overrides?: Partial<RadialMenuDeps>) => {
+    const deps = makeDeps(overrides)
+    registerRadialMenuOverlay(deps)
+    toggleRadialMenu()
+    recenterRadialCursor(getPendingRadialPayload()?.nonce ?? -1, { x: -77, y: 10 })
+    return deps
+  }
+
+  it('brings the cursor to a shifted ring, and back when nothing is picked', () => {
+    const deps = open()
+    expect(deps.warpTo).toHaveBeenLastCalledWith({ x: 1023, y: 1210 })
+    cancelRadialMenu()
+    expect(deps.warpTo).toHaveBeenLastCalledWith({ x: 1100, y: 1200 })
+    expect(deps.warpTo).toHaveBeenCalledTimes(2)
+  })
+
+  it('goes back to the open point once on a pick', () => {
+    const deps = open()
+    fireRadialSlice('a')
+    expect(vi.mocked(deps.warpTo).mock.calls).toEqual([[{ x: 1023, y: 1210 }], [{ x: 1100, y: 1200 }]])
+  })
+
+  it('leaves the cursor alone after an alt-tab, and in a ring that did not move', () => {
+    const away = open({ isGameActive: () => false })
+    captured.poeLeave?.()
+    expect(away.warpTo).toHaveBeenCalledTimes(1)
+
+    const deps = makeDeps()
+    registerRadialMenuOverlay(deps)
+    toggleRadialMenu()
+    cancelRadialMenu()
+    expect(deps.warpTo).not.toHaveBeenCalled()
+  })
+
+  it('rounds to whole pixels, because only the 100% ring has a whole centre', () => {
+    const deps = makeDeps()
+    registerRadialMenuOverlay(deps)
+    toggleRadialMenu()
+    const nonce = getPendingRadialPayload()?.nonce ?? -1
+    recenterRadialCursor(nonce, { x: -53.4, y: Number.NaN })
+    expect(deps.warpTo).not.toHaveBeenCalled()
+    recenterRadialCursor(nonce, { x: -53.4, y: 0 })
+    expect(deps.warpTo).toHaveBeenLastCalledWith({ x: 1047, y: 1200 })
+    cancelRadialMenu()
+  })
+
+  it('ignores a report from an earlier menu', () => {
+    const deps = makeDeps()
+    registerRadialMenuOverlay(deps)
+    toggleRadialMenu()
+    const old = getPendingRadialPayload()?.nonce ?? -1
+    cancelRadialMenu()
+    toggleRadialMenu()
+    recenterRadialCursor(old, { x: 5, y: 5 })
+    expect(deps.warpTo).not.toHaveBeenCalled()
+    cancelRadialMenu()
   })
 })
 

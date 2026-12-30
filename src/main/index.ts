@@ -127,6 +127,7 @@ import {
   toggleRadialMenu,
   fireRadialSlice,
   cancelRadialMenu,
+  recenterRadialCursor,
   getPendingRadialState,
 } from './radial-menu'
 import { captureRadialBackdrop } from './radial-backdrop'
@@ -695,6 +696,9 @@ app.whenReady().then(() => {
   })
   ipcMain.on(IPC_CHANNELS.RADIAL.FIRE, (_event, sliceId: string) => fireRadialSlice(String(sliceId)))
   ipcMain.on(IPC_CHANNELS.RADIAL.CANCEL, () => cancelRadialMenu())
+  ipcMain.on(IPC_CHANNELS.RADIAL.RECENTER, (_event, nonce: number, offset: { x: number; y: number }) =>
+    recenterRadialCursor(nonce, offset),
+  )
   ipcMain.handle(IPC_CHANNELS.RADIAL.PENDING, () => getPendingRadialState())
   registerPinnedZoneOverlay({
     storedAnchor: () => getProfileBackedSetting(store, 'cheatSheets')?.pinnedAnchor,

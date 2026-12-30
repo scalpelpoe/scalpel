@@ -39,7 +39,9 @@ import {
   gooConnected,
   gooLanding,
   ICON_HALO,
+  type Pt,
   pickSlice,
+  placeLabel,
   RING_RADIUS,
   sliceAngle,
   slicePosition,
@@ -210,6 +212,14 @@ function deform(cx: number, cy: number, lx: number, ly: number, deg: number, k: 
   )
 }
 
+/** Diameter of the round plugin and regex badges, and the rim of puck that has
+ *  to stay visible around one. A badge is opaque, so on a small ring it stops
+ *  growing before it covers the only sign of what is selected. */
+const BADGE_PX = 24
+const PUCK_RIM = 3
+
+const reducedMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
 /** Readable glyph colour for a slice sitting on the accent-coloured puck.
  *
  *  Every other colour here is a live `var(--...)`, which is what keeps the ring
@@ -239,6 +249,30 @@ export interface RadialMenuViewProps {
   backdropFailure?: RadialBackdropFailure | null
   onFire: (sliceId: string) => void
   onCancel: () => void
+  /** The ring was pushed in from a window edge: how far its centre now is from
+   *  the point it was opened at. */
+  onRecenter?: (offset: { x: number; y: number }) => void
+}
+
+/** Name of the hovered item. Drawn after every icon, so none can cover it. */
+function HoverLabel({ text, place }: { text: string; place: (width: number, height: number) => Pt }): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const { x, y } = place(el.offsetWidth, el.offsetHeight)
+    el.style.left = `${x}px`
+    el.style.top = `${y}px`
+  })
+  return (
+    <div
+      ref={ref}
+      data-testid="radial-label"
+      className="absolute w-max max-w-[200px] -translate-x-1/2 -translate-y-1/2 truncate rounded border border-border bg-bg-solid px-2 py-1 text-[11px] leading-[14px] font-semibold text-text"
+    >
+      {text}
+    </div>
+  )
 }
 
 /** The ring itself: pure presentation, no IPC. Driven by pointer position
@@ -264,6 +298,7 @@ export function RadialMenuView({
   backdropFailure,
   onFire,
   onCancel,
+  onRecenter,
 }: RadialMenuViewProps): JSX.Element {
   const [page, setPage] = useState(0)
   const pages = payload.regexMode ? Math.ceil(payload.slices.length / RADIAL_MAX_SLICES) : 1
@@ -349,7 +384,18 @@ export function RadialMenuView({
   // Whether the cursor has drifted past the drawn disc. False at open - the
   // menu opens with the pointer at the centre, well inside it. See discRadius
   // below and the root's cursor style, which this gates.
-  const [cursorOutside, setCursorOutside] = useState(false)
+  const [cursorOutside, setCursorOutside] = useState(center.x !== payload.center.x || center.y !== payload.center.y)
+  // A ring pushed in from an edge opens with the pointer already on an item, so
+  // a twitch and a click would fire it. Nothing can be picked until the pointer
+  // reaches the bubble, where main sends it, or has clearly been moved. The
+  // second is for platforms where main can't move the cursor.
+  const armedRef = useRef(!cursorOutside)
+  const recenterRef = useRef(onRecenter)
+  useEffect(() => {
+    if (!armedRef.current && count > 0)
+      recenterRef.current?.({ x: center.x - payload.center.x, y: center.y - payload.center.y })
+    // Once per open: the developer panel's sliders move the centre too.
+  }, [])
 
   const rootRef = useRef<HTMLDivElement>(null)
   // Hold-open: while the panel is up, clicks on the ring do nothing, so the menu
@@ -390,10 +436,11 @@ export function RadialMenuView({
   // Liquid amplitude as a 0-1.5 factor. Mirrored into a ref because it must NOT
   // be in the animation effect's dependency list: remounting the loop on every
   // slider tick would restart the springs and reset the breathing phase.
-  const liquidRef = useRef(geometry.liquid / 100)
+  const liquid = useMemo(reducedMotion, []) ? 0 : geometry.liquid / 100
+  const liquidRef = useRef(liquid)
   useEffect(() => {
-    liquidRef.current = geometry.liquid / 100
-  }, [geometry.liquid])
+    liquidRef.current = liquid
+  }, [liquid])
   // Icon wrappers by slice index, plus the index currently wearing
   // `data-arrived`. Both exist so the rAF loop can flip one glyph's colour the
   // frame the puck reaches it without a render - see the arrival block below.
@@ -410,6 +457,14 @@ export function RadialMenuView({
     firingRef.current = firing
   }, [firing])
 
+  const pickAt = useCallback(
+    (el: EventTarget | null): number | null =>
+      armedRef.current
+        ? ((labels && labelIndex(el)) ?? pickSlice(center, mouseRef.current, count, centerRadius))
+        : null,
+    [center, count, centerRadius, labels],
+  )
+
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>): void => {
       mouseRef.current = { x: e.clientX, y: e.clientY }
@@ -418,14 +473,17 @@ export function RadialMenuView({
       // being an honest stand-in for the pointer and the OS cursor has to
       // take over. Set on every move - React bails out on an identical value,
       // so this costs nothing while the pointer stays on one side of the rim.
-      setCursorOutside(Math.hypot(e.clientX - center.x, e.clientY - center.y) > discRadius)
+      const fromCenter = Math.hypot(e.clientX - center.x, e.clientY - center.y)
+      const fromOpen = Math.hypot(e.clientX - payload.center.x, e.clientY - payload.center.y)
+      if (fromCenter < centerRadius || fromOpen >= centerRadius) armedRef.current = true
+      setCursorOutside(!armedRef.current || fromCenter > discRadius)
       // Selection is synchronous with the pointer - the rAF loop only animates.
       if (firingRef.current != null) return
       // Deadzone IS the drawn bubble's edge (see DEADZONE_PX), so it scales with
       // the bubble or the ring would pick before the cursor had left the goo.
-      setHovered((labels && labelIndex(e.target)) ?? pickSlice(center, mouseRef.current, count, centerRadius))
+      setHovered(pickAt(e.target))
     },
-    [center, count, centerRadius, discRadius, labels],
+    [center, centerRadius, discRadius, payload.center, pickAt],
   )
 
   const wheelPager = useRef(newWheelPager())
@@ -442,8 +500,8 @@ export function RadialMenuView({
     arrivedRef.current = null
     const pointer = mouseRef.current
     const underPointer = document.elementFromPoint?.(pointer.x, pointer.y)
-    setHovered(labelIndex(underPointer) ?? pickSlice(center, pointer, count, centerRadius))
-  }, [page, pages, count, center, centerRadius])
+    setHovered(pickAt(underPointer))
+  }, [page, pages, pickAt])
 
   const fireTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(
@@ -465,7 +523,7 @@ export function RadialMenuView({
       // which a passive effect only syncs after a commit: under concurrent
       // rendering a click can land before the pointermove's render lands, and
       // reading the ref there would cancel the menu instead of firing.
-      const target = (labels && labelIndex(e.target)) ?? pickSlice(center, mouseRef.current, count, centerRadius)
+      const target = pickAt(e.target)
       if (target == null) {
         onCancel()
         return
@@ -475,7 +533,7 @@ export function RadialMenuView({
       const id = slices[target].id
       fireTimer.current = setTimeout(() => onFire(id), SNAP_MS)
     },
-    [center, count, centerRadius, dev, labels, onCancel, onFire, slices],
+    [dev, onCancel, onFire, pickAt, slices],
   )
 
   useEffect(() => {
@@ -732,6 +790,8 @@ export function RadialMenuView({
   // room, so no glyph or label chip sits on the disc's edge. Same split as the
   // clamp margin - scaled ring, unscaled halo, because the glyphs keep their px.
   const discSize = 2 * discRadius
+  const badgeGrowth = Math.max(1, (2 * (blobRadius - PUCK_RIM)) / BADGE_PX)
+  const named = firing ?? hovered
   // Where the capture sits inside the disc's box. Shared by both passes of the
   // frosted glass below, which have to land on exactly the same pixels or the
   // cross-fade between them would read as a double image.
@@ -951,6 +1011,7 @@ export function RadialMenuView({
           const initial = labels || slice.initial ? presetInitial(slice.label) : null
           const lit = firing === i
           const on = hovered === i || lit
+          const growth = lit ? 1.4 : on ? 1.25 : 1
           return (
             <div
               key={slice.id}
@@ -974,9 +1035,14 @@ export function RadialMenuView({
                   iconRefs.current[i] = el
                 }}
                 className={`radial-icon relative flex items-center justify-center transition-all duration-150 ease-out ${
-                  lit ? 'scale-[1.4] opacity-100' : on ? 'scale-125 opacity-100' : 'scale-100 opacity-[0.85]'
+                  on ? 'opacity-100' : 'opacity-[0.85]'
                 }`}
-                style={{ '--radial-on-accent': onAccent } as React.CSSProperties}
+                style={
+                  {
+                    '--radial-on-accent': onAccent,
+                    transform: `scale(${initial || pluginArt ? Math.min(growth, badgeGrowth) : growth})`,
+                  } as React.CSSProperties
+                }
               >
                 {/* Plugin art only when the slice ASKED for it. The enrichment
                     used to win unconditionally, which meant a plugin slice could
@@ -993,23 +1059,30 @@ export function RadialMenuView({
                 {initial ? (
                   <RegexInitialBadge initial={initial} color={slice.color} />
                 ) : pluginArt ? (
-                  <PluginIconBadge icon={pluginArt} size={24} testId="radial-plugin-badge" />
+                  <PluginIconBadge icon={pluginArt} size={BADGE_PX} testId="radial-plugin-badge" />
                 ) : (
                   <Icon size={20} {...IP} />
                 )}
               </div>
-              {/* Outside the scaling wrapper so the type stays crisp, and a
-                  filled chip rather than bare text: the label can land on the
-                  accent goo (diagonal slices) or on any patch of the game, and
-                  bare text survives neither. */}
-              {on && !labels && (
-                <div className="absolute left-1/2 top-full mt-2 -translate-x-1/2 whitespace-nowrap rounded-[3px] border border-border bg-bg-solid px-1.5 py-[3px] text-[10px] leading-none text-text">
-                  {slice.label}
-                </div>
-              )}
             </div>
           )
         })}
+        {!labels && named != null && slices[named] && (
+          <HoverLabel
+            text={slices[named].label}
+            place={(width, height) =>
+              placeLabel(
+                slices.map((_, i) => slicePosition(center, i, count, ringRadius)),
+                named,
+                center,
+                { width, height },
+                { width: window.innerWidth, height: window.innerHeight },
+                blobRadius + 4,
+                centerRadius,
+              )
+            }
+          />
+        )}
         {labels && (
           <RegexRadialLabels layout={labels} slices={slices} selected={firing ?? hovered} page={page} pages={pages} />
         )}
@@ -1113,6 +1186,13 @@ export function RadialMenu(): JSX.Element | null {
     window.api.radialCancel()
     setPayload(null)
   }, [])
+  const nonce = payload?.nonce
+  const handleRecenter = useCallback(
+    (offset: { x: number; y: number }): void => {
+      if (nonce != null) window.api.radialRecenter(nonce, offset)
+    },
+    [nonce],
+  )
 
   if (!payload) return null
   // Nonce match, checked here rather than in the subscription: main sends the
@@ -1130,6 +1210,7 @@ export function RadialMenu(): JSX.Element | null {
       backdropFailure={failure}
       onFire={handleFire}
       onCancel={handleCancel}
+      onRecenter={handleRecenter}
     />
   )
 }

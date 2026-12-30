@@ -11,6 +11,7 @@ import {
   gooLanding,
   ICON_HALO,
   pickSlice,
+  placeLabel,
   RING_RADIUS,
   slicePosition,
 } from './geometry'
@@ -188,6 +189,44 @@ describe('clampCenter', () => {
   })
   it('degenerate window: centers instead of inverting', () => {
     expect(clampCenter({ x: 5, y: 5 }, { width: 100, height: 100 }, MARGIN)).toEqual({ x: 50, y: 50 })
+  })
+})
+
+describe('placeLabel', () => {
+  const win = { width: 1280, height: 720 }
+  const size = { width: 100, height: 22 }
+  const place = (center: { x: number; y: number }, index: number, count: number, scale = 1) => {
+    const ring = RING_RADIUS * scale
+    const bubble = CENTER_RADIUS * scale
+    const icons = Array.from({ length: count }, (_, i) => slicePosition(center, i, count, ring))
+    const at = placeLabel(icons, index, center, size, win, bubble + 4, bubble)
+    const overlaps = (p: { x: number; y: number }, half: number): boolean =>
+      Math.abs(p.x - at.x) < size.width / 2 + half && Math.abs(p.y - at.y) < size.height / 2 + half
+    return { at, hits: icons.filter((p, i) => i !== index && overlaps(p, 12)), onBubble: overlaps(center, bubble) }
+  }
+
+  it('covers no other icon and not the bubble away from the edges, for every item, count and size', () => {
+    for (const scale of [0.6, 1, 1.4])
+      for (let count = 1; count <= 8; count++)
+        for (let i = 0; i < count; i++) {
+          const { hits, onBubble } = place({ x: 640, y: 360 }, i, count, scale)
+          expect({ scale, count, i, hits, onBubble }).toEqual({ scale, count, i, hits: [], onBubble: false })
+        }
+  })
+
+  it('stays inside the window wherever the ring is clamped', () => {
+    for (const scale of [0.6, 1, 1.4]) {
+      const margin = RING_RADIUS * scale + ICON_HALO
+      for (const x of [margin, 640, win.width - margin])
+        for (const y of [margin, 360, win.height - margin])
+          for (let i = 0; i < 8; i++) {
+            const { at } = place({ x, y }, i, 8, scale)
+            expect(at.x - size.width / 2).toBeGreaterThanOrEqual(0)
+            expect(at.x + size.width / 2).toBeLessThanOrEqual(win.width)
+            expect(at.y - size.height / 2).toBeGreaterThanOrEqual(0)
+            expect(at.y + size.height / 2).toBeLessThanOrEqual(win.height)
+          }
+    }
   })
 })
 

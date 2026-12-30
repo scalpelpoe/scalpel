@@ -30,8 +30,7 @@ export interface RadialMenuDeps {
   getGameCursor: () => { x: number; y: number } | null
   /** Live cursor in screen DIP px, captured at open as the warp-back target. */
   getScreenCursor: () => { x: number; y: number } | null
-  /** The user is in the game or in a Scalpel window. Only plugin menus ask: the
-   *  others open from hotkeys, which are already checked. Absent = yes. */
+  /** The user is in the game or in a Scalpel window. Absent = yes. */
   isGameActive?: () => boolean
   warpTo: (dip: { x: number; y: number }) => void
   focusGame: () => void
@@ -71,6 +70,9 @@ let overlay: SecondaryOverlay | null = null
 let deps: RadialMenuDeps | null = null
 /** Screen-DIP point the cursor warps back to on fire (where the menu opened). */
 let warpTarget: { x: number; y: number } | null = null
+/** We moved the cursor to a ring that was pushed in from an edge, so closing
+ *  without a pick has to put it back. */
+let cursorMoved = false
 /** Last open payload, served over RADIAL.PENDING to cover the first-open race
  *  (window created lazily on first show; the OPEN_EVENT send can land while
  *  the renderer is still loading). */
@@ -241,6 +243,7 @@ function openRing(slices: RadialSlice[], regexMode?: RegexRadialMode): boolean {
   // pixels from wherever the cursor used to be, and it must never be served to
   // this open's pending pull.
   lastBackdrop = null
+  cursorMoved = false
   lastPayload = {
     center,
     slices,
@@ -316,6 +319,9 @@ function requestBackdrop(center: { x: number; y: number }, nonce: number, half: 
 function closeRadialMenu(): void {
   if (closing) return
   const wasOpen = lastPayload !== null || warpTarget !== null
+  // Not after an alt-tab: the cursor belongs to the other app by then.
+  if (cursorMoved && warpTarget && deps?.isGameActive?.() !== false) deps?.warpTo(warpTarget)
+  cursorMoved = false
   const answer = answerPlugin
   answerPlugin = null
   answer?.(null)
@@ -333,6 +339,17 @@ function closeRadialMenu(): void {
   }
 }
 
+/** Only the renderer knows where the ring ended up, so it reports how far that
+ *  is from the open point. */
+export function recenterRadialCursor(nonce: number, offset: { x: number; y: number }): void {
+  if (!deps || !warpTarget || lastPayload?.nonce !== nonce) return
+  const x = Math.round(warpTarget.x + offset?.x)
+  const y = Math.round(warpTarget.y + offset?.y)
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return
+  cursorMoved = true
+  deps.warpTo({ x, y })
+}
+
 export function cancelRadialMenu(): void {
   closeRadialMenu()
 }
@@ -348,6 +365,8 @@ export function fireRadialSlice(sliceId: string): void {
   // point belongs to one open, so a stray second fire can't yank the cursor
   // back to where a menu stood minutes ago.
   const target = warpTarget
+  // A pick warps back below, once the game has focus.
+  if (slice) cursorMoved = false
   // Taken before the close, which would answer the plugin with null.
   const answer = slice ? answerPlugin : null
   if (answer) answerPlugin = null

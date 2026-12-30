@@ -120,6 +120,8 @@ button.btn-bounce:active {
   }
   .readable-ui,
   .readable-ui *,
+  .radial-pop,
+  .radial-pop *,
   button.btn-bounce {
     /* Keep animationend and transitionend for panel cleanup. */
     animation-duration: 1ms !important;
