@@ -78,6 +78,13 @@ function magnitudesOf(v: unknown): { magnitudes?: Array<{ min: number; max: numb
   return { magnitudes: out }
 }
 
+/** For a line made of more than one mod. */
+function allMagnitudesOf(mods: unknown): { allMagnitudes?: Array<Array<{ min: number; max: number }>> } {
+  if (!Array.isArray(mods) || mods.length < 2) return {}
+  const all = mods.map((mod) => magnitudesOf(mod?.magnitudes).magnitudes)
+  return { allMagnitudes: all.every((ranges) => ranges !== undefined) ? all : [] }
+}
+
 function normalizeMods(item: RawListing['item']): ListingMod[] {
   const out: ListingMod[] = []
   const hashes = item.extended?.hashes ?? {}
@@ -106,6 +113,7 @@ function normalizeMods(item: RawListing['item']): ListingMod[] {
         affixName: typeof m?.name === 'string' ? m.name : null,
         tier: typeof m?.tier === 'string' ? m.tier : null,
         ...magnitudesOf(m?.magnitudes),
+        ...allMagnitudesOf(e.mods),
       })
     })
   }

@@ -144,3 +144,55 @@ export function mountSite(persistent: Persistent = {}, { boxes = 1, store = true
     },
   }
 }
+
+export interface SiteFilter {
+  id: string
+  value?: Record<string, unknown>
+  disabled?: boolean
+}
+export interface SiteGroup {
+  type: string
+  filters: SiteFilter[]
+  disabled?: boolean
+}
+
+/** The site's search form: the store with its own changes to `stats`, and the root component with `save`. */
+export function mountForm(stats: SiteGroup[], known: Record<string, { text: string; option?: unknown }>) {
+  const root = document.createElement('div')
+  root.setAttribute('data-v-app', '')
+  const toasts = root.cloneNode() as HTMLElement
+  Object.assign(toasts, { __vue_app__: { config: { globalProperties: {} } } })
+  const state = { persistent: { stats } }
+  const mutations: Record<string, (p: { group: number; index?: number; value: SiteFilter } & SiteGroup) => void> = {
+    setStatFilter({ group, index, value }) {
+      if (index === undefined) stats[group].filters.push(value)
+      else stats[group].filters.splice(index, 1, value)
+    },
+    removeStatFilter: ({ group, index }) => void stats[group].filters.splice(index as number, 1),
+    pushStatGroup: ({ type, filters }) => void stats.push({ type, filters }),
+  }
+  const commits: string[] = []
+  const $store = {
+    state,
+    watch: () => () => {},
+    commit(name: string, payload: never) {
+      commits.push(name)
+      mutations[name](payload)
+    },
+  }
+  /** What the form had at each save. */
+  const saves: SiteGroup[][] = []
+  const site = {
+    static_: { knownStatsFlat: known },
+    save(changed: boolean) {
+      if (changed) saves.push(structuredClone(stats))
+    },
+  }
+  const component = { proxy: site, props: {}, subTree: { el: root, children: ['text', null] } }
+  Object.assign(root, {
+    _vnode: { component: { proxy: {}, props: {}, subTree: { el: root, children: [null, { component }] } } },
+    __vue_app__: { config: { globalProperties: { $store } } },
+  })
+  document.body.append(toasts, root)
+  return { root, stats, site, commits, saves }
+}

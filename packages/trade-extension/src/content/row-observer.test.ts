@@ -352,7 +352,7 @@ describe('attribute observation', () => {
 })
 
 describe('createRowObserver', () => {
-  it('refresh() cleans every processed row, clears the marker, and re-applies with the current ctx', async () => {
+  it('refresh() makes every processed row anew with the current ctx, and none is empty before that', async () => {
     const { root, set } = buildResults(['a', 'b'])
     document.body.appendChild(root)
     const store = new ListingStore()
@@ -365,17 +365,20 @@ describe('createRowObserver', () => {
         seen.push(ctx.searchQuery)
         markEnhancer('x').apply(r, l, ctx)
       },
-      cleanup: markEnhancer('x').cleanup,
+      cleanup(r) {
+        seen.push('clean')
+        markEnhancer('x').cleanup?.(r)
+      },
     }
     const ro = createRowObserver(root, poe1Sel, store, [e], () => ({ ...makeCtx()(), searchQuery: q }))
     await settle()
     q = 2
     ro.refresh()
-    expect(set.querySelectorAll('[data-st-listing]').length).toBe(0)
-    expect(set.querySelectorAll('[data-test-deco]').length).toBe(0)
+    for (const r of set.children) expect(decos(r, 'x')).toBe(1)
     raf.flushRaf()
     for (const r of set.children) expect(decos(r, 'x')).toBe(1)
-    expect(seen).toEqual([1, 1, 2, 2])
+    // All are cleaned before the first one is made anew: some features look at several rows.
+    expect(seen).toEqual([1, 1, 'clean', 'clean', 2, 2])
   })
 
   it('rePrepare() re-runs prepare for every enhancer then refreshes', async () => {

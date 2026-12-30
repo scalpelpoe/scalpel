@@ -10,7 +10,7 @@ export const PREPARE_TIMEOUT_MS = 3000
 
 export interface RowObserver {
   stop(): void
-  /** Cleans every processed row, clears its marker and re-applies with the current ctx. */
+  /** Makes every processed row anew with the current ctx, in the next frame. Until then the rows keep what they have. */
   refresh(): void
   /** Re-runs the prepare of every enhancer (or only the named ones), then refresh(). */
   rePrepare(names?: readonly string[]): Promise<void>
@@ -36,6 +36,8 @@ export function createRowObserver(
   const queue = new Set<HTMLElement>()
   /** Rows whose listing has not reached the store yet. */
   const pending = new Set<HTMLElement>()
+  /** Decorated rows to make anew. They keep what they have until then: an empty row in between is a visible blink. */
+  const stale = new Set<HTMLElement>()
   const ready = new Map<Enhancer, boolean>()
   const tokens = new Map<Enhancer, number>()
   let raf = 0
@@ -62,6 +64,12 @@ export function createRowObserver(
     const usable = enhancers.filter((e) => ready.get(e) !== false)
     if (usable.length < enhancers.length) skipped = true
     prune()
+    // All of them before the first is made anew, as some features look at several rows.
+    for (const row of stale) {
+      runCleanup(enhancers, row)
+      row.removeAttribute(MARK)
+    }
+    stale.clear()
     // Reads first.
     const todo: Work[] = []
     for (const row of queue) {
@@ -156,8 +164,7 @@ export function createRowObserver(
     syncObserve()
     skipped = false
     for (const row of container.querySelectorAll<HTMLElement>(`[${MARK}]`)) {
-      runCleanup(enhancers, row)
-      row.removeAttribute(MARK)
+      stale.add(row)
       queue.add(row)
     }
     schedule()
@@ -232,6 +239,7 @@ export function createRowObserver(
       raf = 0
       queue.clear()
       pending.clear()
+      stale.clear()
     },
     refresh,
     async rePrepare(names) {

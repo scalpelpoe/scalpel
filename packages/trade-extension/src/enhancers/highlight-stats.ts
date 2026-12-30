@@ -33,8 +33,8 @@ export function searchedStatIds(q: unknown): Set<string> | null {
   const out = new Set<string>()
   if (!Array.isArray(query.stats)) return out
   for (const group of query.stats) {
-    // A "not" group excludes its stats; it must not highlight them.
-    if (!isObj(group) || group.type === 'not' || !Array.isArray(group.filters)) continue
+    // A "not" group excludes its stats, and one that is switched off does nothing.
+    if (!isObj(group) || group.type === 'not' || group.disabled === true || !Array.isArray(group.filters)) continue
     for (const f of group.filters) if (isObj(f) && typeof f.id === 'string' && f.disabled !== true) out.add(f.id)
   }
   return out
@@ -57,7 +57,7 @@ const lineText = (line: Element, attr: string): string => {
 }
 
 /** The site writes `stat.<kind>.stat_N` on the mod's text span (R27); null when the line has none. */
-const lineStatId = (line: Element, attr: string): string | null =>
+export const lineStatId = (line: Element, attr: string): string | null =>
   line
     .querySelector(`[${attr}]`)
     ?.getAttribute(attr)

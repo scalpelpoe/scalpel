@@ -5,6 +5,8 @@ import { createBookmarksStore } from '../bookmarks/store'
 import { createRegroupSimilars } from '../enhancers/regroup-similars'
 import type { PagePort } from '../link/client'
 import { STAT_FIELD_EVENT } from '../page/messages'
+import { startSearchForm } from '../page/search-form'
+import { mountForm } from '../page/test-helpers'
 import type { MountSidebar } from '../sidebar/contract'
 import { RAIL_WIDTH } from '../sidebar/layout'
 import { defaultSettings } from '../settings/store'
@@ -526,6 +528,65 @@ describe('content app lifecycle (R31)', () => {
     await flush()
     app?.stop()
     expect(compact()).toBe(false)
+    settings.dispose()
+  })
+
+  it('adds a mod from a listing, then searches with the bar, until the setting is off', async () => {
+    const storage = createMemoryStorage()
+    const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
+    await settings.hydrate()
+    history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
+    const raw = poe2Fetch.result[0]
+    const mod = raw.item.explicitMods[0]
+    const statId = mod.hash.replace('stat.', '')
+    const { root } = buildResults([])
+    const form = mountForm([{ type: 'and', filters: [] }], { [statId]: { text: '#% increased Physical Damage' } })
+    const search = document.createElement('button')
+    search.className = 'search-btn'
+    const pressed = vi.fn()
+    search.addEventListener('click', pressed)
+    document.body.append(root, search)
+    const stopForm = startSearchForm(window)
+    start(fakeBundle().load, storage, { enhancers: undefined })
+    await flush()
+    const { rows } = fixtureRows('poe2', 4)
+    const row = rows.find((r) => r.getAttribute('data-id') === raw.id) as HTMLElement
+    const post = (data: object) =>
+      window.dispatchEvent(new MessageEvent('message', { source: window, data: { source: TAP_SOURCE, ...data } }))
+    post({ kind: 'fetch', url: '/api/trade/fetch/a', response: { result: [raw] } })
+    root.querySelector('.resultset')?.append(row)
+    await flush()
+
+    const line = row.querySelector(`[data-field="${mod.hash}"]`)?.closest('.item-mod') as HTMLElement
+    const button = () => line.querySelector('[data-st-add-mod]')?.shadowRoot?.querySelector('button')
+    const bar = () => document.getElementById('st-search-bar')?.shadowRoot
+    line.dispatchEvent(new Event('pointerover', { bubbles: true }))
+    button()?.click()
+    expect(form.stats[0].filters).toEqual([{ id: statId, value: { min: 65 }, disabled: false }])
+    expect(bar()?.textContent).toContain('1 mod added')
+    expect(pressed).not.toHaveBeenCalled()
+    bar()?.querySelector('button')?.click()
+    expect(pressed).toHaveBeenCalledTimes(1)
+
+    const searched = (ids: string[]) =>
+      post({
+        kind: 'search',
+        url: '/api/trade/search',
+        request: { query: { stats: [{ type: 'and', filters: ids.map((id) => ({ id })) }] } },
+        response: { id: 'x', total: 0, result: [] },
+      })
+    searched([statId])
+    button()?.click()
+    expect(bar()?.textContent).toContain('1 mod removed')
+    searched([])
+    expect(bar()).toBeUndefined()
+
+    form.stats[0].filters.push({ id: statId })
+    settings.getState().update({ enhancers: { addMods: false } })
+    await flush()
+    line.dispatchEvent(new Event('pointerover', { bubbles: true }))
+    expect(button()).toBeUndefined()
+    stopForm()
     settings.dispose()
   })
 

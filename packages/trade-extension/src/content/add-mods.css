@@ -1,0 +1,98 @@
+/* The + and - of enhancers/add-mods.ts and the bar of search-bar.ts, on top of row.css. */
+
+/* Right after the mod's text. With no left or top it stays where the text ends, and it takes no room there. */
+:host([data-st-add-mod]) {
+  position: absolute;
+  z-index: 2;
+  user-select: none;
+}
+/* Scalpel's own green and red (--match and --danger in the app): dark in the pill, full in the text. */
+.st-mod {
+  all: unset;
+  display: block;
+  height: 17px;
+  /* Room around the pill, as a larger target. */
+  padding: 2px 8px 1px;
+  box-sizing: border-box;
+  cursor: pointer;
+  --own: #4caf50;
+}
+:host([data-st-add-mod='remove']) .st-mod {
+  --own: #ef5350;
+}
+.st-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* Even, as the capitals and the sign are 8px: the same room above and below. */
+  height: 14px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--own) 25%, var(--bg-solid));
+  color: var(--own);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* Centred on its capitals. A line also has room for a "g" below, which puts the word too low. */
+.st-pill span {
+  text-box: trim-both cap alphabetic;
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  .st-pill span {
+    position: relative;
+    top: -0.065em;
+  }
+}
+.st-pill svg {
+  width: 8px;
+  height: 8px;
+}
+.st-pill path {
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.st-mod:hover .st-pill {
+  background: color-mix(in srgb, var(--own) 45%, var(--bg-solid));
+  color: var(--text);
+}
+
+/* In view at the bottom of the window while the listings are. It takes no room among them. */
+:host(#st-search-bar) {
+  position: sticky;
+  bottom: 14px;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 0;
+  pointer-events: none;
+}
+:host(#st-search-bar[hidden]) {
+  display: none;
+}
+.st-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 6px;
+  background: var(--bg-solid);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 4px 14px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.st-bar .st-btn {
+  padding: 6px 14px;
+  background: var(--accent);
+  color: var(--bg-solid);
+  font-size: 12px;
+}
+.st-bar .st-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}

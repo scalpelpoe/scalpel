@@ -1,6 +1,7 @@
 import type { Enhancer } from '../content/enhancers'
 import type { PinsState } from '../pins/store'
 import type { PersistedStore } from '../storage/persist'
+import { type AddModsDeps, createAddMods } from './add-mods'
 import { createEquivalentPricing } from './equivalent-pricing'
 import { type CopyItemDeps, createCopyItem } from './copy-item'
 import { createHighlightStats } from './highlight-stats'
@@ -16,10 +17,11 @@ export interface EnhancerDeps {
   /** The content script's pins store, shared with the sidebar through storage. */
   pins: PersistedStore<PinsState>
   copy: CopyItemDeps
+  searchBar: AddModsDeps
 }
 
 /** Every row enhancer, in the order they decorate a row. Names match `Settings['enhancers']`. */
-export function createAllEnhancers({ pins, copy }: EnhancerDeps): Enhancer[] {
+export function createAllEnhancers({ pins, copy, searchBar }: EnhancerDeps): Enhancer[] {
   return [
     createEquivalentPricing(),
     createHighlightStats(),
@@ -30,6 +32,7 @@ export function createAllEnhancers({ pins, copy }: EnhancerDeps): Enhancer[] {
     createCopyItem(copy),
     createTierBadges(),
     magebloodLegacies,
+    createAddMods(searchBar),
     // Last, so its arrow ends the line.
     createOneLine(),
   ]

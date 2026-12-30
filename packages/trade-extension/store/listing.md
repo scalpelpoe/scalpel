@@ -46,6 +46,7 @@ SEE MORE ON EACH LISTING
 You can turn off everything here but the copy button.
 
 FIND THE MOD YOU NEED
+• Add a mod from a listing: point at it and click +. Click − to take it out of your search.
 • Set the min and max of a mod by tier: type t in the box and pick one, or type t2 for tier 2.
 • Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search. With it on, ` switches back to the full list.
 • In a challenge league, when your search results have a mod that the filter hid, the filter shows it after that.
@@ -72,7 +73,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 **Single purpose**
 
-> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, narrows the stat filter list to the mods an item can have, fills in min and max by tier, and adds price, tier and socket info to the results.
+> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, narrows the stat filter list to the mods an item can have, fills in min and max by tier, adds a mod from a listing to the search form, and adds price, tier and socket info to the results.
 
 **Permission reasons**
 

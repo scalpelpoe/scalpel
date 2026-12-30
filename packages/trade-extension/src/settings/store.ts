@@ -14,6 +14,8 @@ export interface Settings {
     tierBadges: boolean
     itemLinks: boolean
     magebloodLegacies: boolean
+    /** + and - on the mods of a listing, to change the search. */
+    addMods: boolean
     oneLine: boolean
   }
   /** Puts a `~` (the site's fuzzy search) in front of what you type in the stat filter box. */
@@ -50,6 +52,7 @@ export const defaultSettings = (): Settings => ({
     tierBadges: true,
     itemLinks: true,
     magebloodLegacies: true,
+    addMods: true,
     oneLine: false,
   },
   fuzzyStats: false,

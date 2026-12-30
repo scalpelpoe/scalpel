@@ -6,6 +6,8 @@ export interface ListingMod {
   tier: string | null
   /** Per-stat roll ranges of the affix (API `mods[0].magnitudes`); absent for string mods and fixed-value affixes. */
   magnitudes?: Array<{ min: number; max: number }>
+  /** The ranges of each mod in the line, only when it has more than one ("P6 + P8"). Empty when one can't be read. */
+  allMagnitudes?: Array<Array<{ min: number; max: number }>>
 }
 
 export interface Listing {

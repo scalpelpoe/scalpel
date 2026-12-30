@@ -7,7 +7,7 @@ import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
 import { createBookmarksStore } from '../bookmarks/store'
 import { createAllEnhancers } from '../enhancers'
-import { filterLabelPatterns } from '../enhancers/highlight-stats'
+import { filterLabelPatterns, searchedStatIds } from '../enhancers/highlight-stats'
 import { showDeadGroups } from '../enhancers/regroup-similars'
 import { createHistoryStore } from '../history/store'
 import type { PagePort } from '../link/client'
@@ -45,6 +45,8 @@ import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
 import { showListing } from './show-listing'
 import { removeDeadSidebar, type SidebarController, startSidebar } from './sidebar-host'
+import { startSearchBar } from './search-bar'
+import { askForm } from './search-form'
 import { startStatPrefix } from './stat-prefix'
 import { startTabTitle } from './tab-title'
 import { startTierEntry } from './tier-entry'
@@ -225,6 +227,13 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   }
   routeListeners.add(syncTheme)
   const offTheme = settingsStore.subscribe(syncTheme)
+  const searchBar = startSearchBar(win.document)
+  routeListeners.add(() => {
+    if (parseTradeLocation(getUrl())?.type !== 'search') searchBar.clear()
+  })
+  const offSearchBar = settingsStore.subscribe((s) => {
+    if (!s.settings.enhancers.addMods) searchBar.clear()
+  })
   const loadPace = startLoadPace(win.document)
   const offTap = connectTap(
     win,
@@ -234,6 +243,9 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       search.setFromTap(q ?? null, msg.response.id)
       live?.onSearch(msg.response.result)
       logSearch(msg)
+      const searched = searchedStatIds(q)
+      searchBar.searched(searched)
+      askForm(win.document, { kind: 'searched', ...(searched ? { on: [...searched] } : {}) })
       tabTitle.onSearch(q ?? null)
     },
     () => mount?.routeChanged(),
@@ -261,7 +273,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     mount = startMount({
       win,
       store,
-      enhancers: (deps.enhancers ?? ((pins) => createAllEnhancers({ pins, copy })))(pinsStore),
+      enhancers: (deps.enhancers ?? ((pins) => createAllEnhancers({ pins, copy, searchBar })))(pinsStore),
       selectors: () => table,
       settings: () => settingsStore.getState().settings,
       search,
@@ -396,6 +408,8 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       offShowListing()
       offSettings()
       offTheme()
+      offSearchBar()
+      searchBar.clear()
       stopItemMods()
       stopTierEntry()
       for (const off of offTabTitle) off()

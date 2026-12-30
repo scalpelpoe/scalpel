@@ -13,6 +13,7 @@ It adds these to the PoE1 and PoE2 trade sites:
 - Tab names: the bookmark's name, or the item and mods you searched for
 - An option for the stat filter box, "Only mods the item can have": it hides the mods that the item in your search can't have. Type a backtick first to switch it for one search. It's off until you turn it on in the settings.
 - Tiers in the search form: type `t` in the min or max of a mod to pick from its tiers. `t2`, Tab, `t1`, Enter fills in tier 2 to tier 1. It's on until you turn it off in the settings.
+- `+` and `−` on the mods of a listing: they add the mod to the search form, or take it out. It's on until you turn it off in the settings.
 - A link to the Scalpel app on the same computer: a search you open from Scalpel's price check shows the item and its filters in the sidebar. New listings from your live searches go to Scalpel too (the item, its price, and the seller's account and character name), and Scalpel shows them in game. You can mute a live search in the sidebar. Keep the live search tab open: if your browser puts the tab to sleep, the live search can stop. Turn it off in Scalpel under Settings, Trade, "Connect to the Scalpel Trade browser extension".
 
 ## Develop
@@ -109,6 +110,16 @@ The option "Type t for tiers". A new patch or league needs no work here either.
 
 When the daily job ends with `The tier files look broken. The last ones stay.`, everything else was published and users keep the last tiers. The lines before it give the reason: `poe1 tiers: 40210 last time, 18000 now` is a loss (over 10% of the bases or stats, or over half of the tiers), and `force` takes it if it is real. Any other text is an error in `scripts/mod-pools`, which `force` doesn't get past.
 
+## Mods from listings
+
+The option "Add mods from listings".
+
+- The page script (`src/page/search-form.ts`) changes the form the way the site's own stat filters do: a commit on its store, then `save`, which updates the address. It looks at the form at that moment, never at what a listing showed, and it never searches. When the site has no such store or `save`, there are no buttons.
+- `src/listings/search-value.ts` works out the number: the lowest roll of the mod's tier, or the item's own number when that is lower or there is no range. The site's text of the stat says which numbers count. A negative mod gets a max. When it isn't certain, the mod is added without a number.
+- `+` goes to the first And group that is on. It switches a switched-off filter back on, and it moves a mod out of a Not group. `−` takes the mod out of every group that the search wants it in, so not out of a Not group or one that is off. The opposite click, before the next search, puts the form back as it was. After a search, `+` still gives back the numbers that you set yourself, until you reload the page.
+- The button is made when the pointer is on a line (`src/enhancers/add-mods.ts`): a page has hundreds of mods, and the highlight already shows which ones the search has.
+- The bar with the second Search button (`src/content/search-bar.ts`) hides while the site's own is in view.
+
 ## Load unpacked
 
 - Chrome / Edge: open `chrome://extensions` (`edge://extensions`), turn on Developer mode, choose Load unpacked, and pick `.output/chrome-mv3`. The unpacked build has a fixed id (the manifest `key` in `src/manifest-config.ts`), so Scalpel can recognize it. Chrome 116 or newer.
@@ -164,7 +175,7 @@ If the upload comes first, every `t` in a min or max box says "Couldn't load the
 What it doesn't do:
 
 - It never reads cookies or session data, and never asks for the `cookies` permission.
-- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form when you ask for it: the numbers of a tier that you pick after typing `t` (Type t for tiers), and, once you turn them on, the `~` in front of your stat search (Always fuzzy stat search) and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. It can make the site ask less often, never more: the site loads more listings when you scroll near the end, and the extension keeps at least a second between those loads, and holds them after a 429 until the wait is over (`src/content/load-pace.ts`). One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
+- It never does anything on the trade site for you. It doesn't whisper, travel to hideouts or send requests to the trade API. It only reads the results that the page already loaded. It only fills in the search form when you ask for it: the numbers of a tier that you pick after typing `t` (Type t for tiers), a mod that you click `+` or `−` on (Add mods from listings), and, once you turn them on, the `~` in front of your stat search (Always fuzzy stat search) and the numbers you scroll or drag (Scroll to change numbers, Drag to change numbers). You still press Search yourself. After a `+` or `−` there is a second Search button near the listings, which presses the site's own. It can make the site ask less often, never more: the site loads more listings when you scroll near the end, and the extension keeps at least a second between those loads, and holds them after a 429 until the wait is over (`src/content/load-pace.ts`). One thing happens with every setting off: a backtick at the start of the stat filter box is taken out, because it switches the item mod filter. While that filter is on, the box lists only the mods that the item can have.
 
 ## WXT version
 

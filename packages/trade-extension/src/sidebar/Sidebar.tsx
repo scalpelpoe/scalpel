@@ -36,6 +36,7 @@ const FEATURE_NAMES: Record<string, MessageKey> = {
   regroupSimilars: 'feature_regroup_similars',
   tierBadges: 'feature_tier_badges',
   magebloodLegacies: 'feature_mageblood_legacies',
+  addMods: 'feature_add_mods',
   oneLine: 'feature_one_line',
   itemLinks: 'feature_item_links',
   copyItem: 'feature_copy_item',

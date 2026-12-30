@@ -1,0 +1,6 @@
+/* A searched mod (enhancers/highlight-stats.ts) in the site's two compact layouts, where the text starts at the edge
+ * of its line. The line grows to the left, so its border gets room and the text stays level with the other mods. */
+.results.compact .row [data-st-highlight] {
+  margin-left: -8px;
+  padding-left: 8px;
+}

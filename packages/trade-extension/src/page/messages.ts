@@ -1,3 +1,4 @@
+import type { Roll } from '../listings/search-value'
 import type { ItemRef } from '../mod-pools/resolve'
 import type { TAP_SOURCE } from '../tap/messages'
 
@@ -38,4 +39,28 @@ export interface StatFieldMessage {
   statId: string
   /** The selected item. */
   item: ItemRef
+}
+
+/**
+ * Content script -> page script, on `document`: look at the site's search form, or change it. `detail` is a `FormAsk`
+ * as JSON. The page script answers before the dispatch returns, with a `FormAnswer` as JSON. No answer means that the
+ * form can't be used.
+ */
+export const FORM_ASK_EVENT = 'scalpel-trade-form-ask'
+export const FORM_ANSWER_EVENT = 'scalpel-trade-form-answer'
+
+export type FormAsk =
+  | { kind: 'state'; statId?: string }
+  /** `text` and `rolls` are of the mod on the item, for the min. */
+  | { kind: 'add'; statId: string; text: string; rolls: Roll[][] }
+  | { kind: 'remove'; statId: string }
+  /** A search was sent, for these stats. Clicks before it can't be undone as such. */
+  | { kind: 'searched'; on?: string[] }
+
+/** The form after what was asked. */
+export interface FormAnswer {
+  /** The stats it searches for. */
+  on: string[]
+  /** Whether the site can search for `statId`. */
+  known: boolean
 }

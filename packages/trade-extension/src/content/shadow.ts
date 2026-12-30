@@ -1,4 +1,5 @@
 import { THEME_CSS, type ThemeId } from '../settings/theme'
+import addModsCss from './add-mods.css?inline'
 import itemModsCss from './item-mods-chip.css?inline'
 import rowCss from './row.css?inline'
 import shellCss from './shell.css?inline'
@@ -6,14 +7,16 @@ import tierListCss from './tier-list.css?inline'
 
 /**
  * Which sheet a shadow root starts with (R24). Row decorations take the minimal `row` sheet;
- * the chip in the stat box and the tier list add their own few rules to that (`item-mods`, `tier-list`);
+ * the chip in the stat box, the tier list, and the + and - on mods add their own few rules to that
+ * (`item-mods`, `tier-list`, `add-mods`);
  * the sidebar host takes `shell` (tokens and the plain-DOM rail), and the sidebar bundle adds
  * its Tailwind sheet with `adoptCss` once React loads.
  */
-export type SheetKind = 'row' | 'item-mods' | 'tier-list' | 'shell'
+export type SheetKind = 'row' | 'add-mods' | 'item-mods' | 'tier-list' | 'shell'
 
 const CSS: Record<SheetKind, string> = {
   row: `${rowCss}\n${THEME_CSS}`,
+  'add-mods': `${rowCss}\n${addModsCss}\n${THEME_CSS}`,
   'item-mods': `${rowCss}\n${itemModsCss}\n${THEME_CSS}`,
   'tier-list': `${rowCss}\n${tierListCss}\n${THEME_CSS}`,
   shell: `${shellCss}\n${THEME_CSS}`,
@@ -79,8 +82,9 @@ export function createShadowHost(
   doc: Document,
   id?: string,
   kind: SheetKind = 'row',
+  tag: 'div' | 'span' = 'div',
 ): { host: HTMLElement; root: ShadowRoot } {
-  const host = doc.createElement('div')
+  const host = doc.createElement(tag)
   if (id) host.id = id
   host.setAttribute('data-st-host', '')
   host.dataset.theme = theme

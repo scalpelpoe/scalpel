@@ -42,6 +42,7 @@ const ENHANCER_ROWS: ReadonlyArray<{ key: EnhancerKey; name: MessageKey; desc: M
   { key: 'tierBadges', name: 'feature_tier_badges', desc: 'settings_tierBadges_desc' },
   { key: 'itemLinks', name: 'feature_item_links', desc: 'settings_itemLinks_desc' },
   { key: 'magebloodLegacies', name: 'feature_mageblood_legacies', desc: 'settings_magebloodLegacies_desc' },
+  { key: 'addMods', name: 'feature_add_mods', desc: 'settings_addMods_desc' },
   { key: 'oneLine', name: 'feature_one_line', desc: 'settings_oneLine_desc' },
 ]
 
