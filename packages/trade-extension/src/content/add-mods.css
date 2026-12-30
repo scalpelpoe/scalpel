@@ -6,8 +6,7 @@
   right: 0;
   bottom: 100%;
   z-index: 10;
-  /* Not flex, which would start a line of its own. */
-  display: inline-flex;
+  display: flex;
   padding-bottom: 2px;
   user-select: none;
 }

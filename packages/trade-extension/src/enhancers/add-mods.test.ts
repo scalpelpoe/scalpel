@@ -235,4 +235,28 @@ describe('add mods', () => {
     point(line(rows[0], STR))
     expect(rows[0].querySelector('[data-st-add-mod]')).toBeNull()
   })
+
+  it('holds the pills briefly when the pointer crosses the line above', () => {
+    vi.useFakeTimers()
+    try {
+      const { rows } = decorate([and()])
+      const el = line(rows[0], LIFE)
+      const above = el.previousElementSibling as HTMLElement
+      point(el)
+      expect(signOf(el)).toBe('+')
+
+      point(above)
+      expect(signOf(el)).toBe('+')
+
+      point(el.querySelector('[data-st-add-mod]') as HTMLElement)
+      vi.advanceTimersByTime(200)
+      expect(signOf(el)).toBe('+')
+
+      point(above)
+      vi.advanceTimersByTime(150)
+      expect(buttonOf(el)).toBeUndefined()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

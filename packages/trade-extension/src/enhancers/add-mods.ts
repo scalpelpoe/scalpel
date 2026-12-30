@@ -12,6 +12,7 @@ import { removeHosts } from './row-ui'
 
 const NAME = 'addMods'
 const ATTR = 'data-st-add-mod'
+const SWITCH_DELAY_MS = 120
 
 const SVG = 'http://www.w3.org/2000/svg'
 const SIGN = { add: 'M4 0v8M0 4h8', remove: 'M0 4h8' }
@@ -49,8 +50,17 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
   let hovered: HTMLElement | null = null
   /** The one of a row that is cleaned up: the site's new address makes every row anew, under a pointer that didn't move. */
   let last: HTMLElement | null = null
+  let pending: ReturnType<typeof setTimeout> | null = null
+
+  const cancelPending = () => {
+    if (pending !== null) {
+      clearTimeout(pending)
+      pending = null
+    }
+  }
 
   const unhover = () => {
+    cancelPending()
     if (hovered) removeHosts(hovered, ATTR)
     hovered = null
   }
@@ -129,6 +139,7 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
     stops.delete(el)
     removeHosts(el, ATTR)
     if (!hovered || !el.contains(hovered)) return
+    cancelPending()
     last = hovered
     hovered = null
   }
@@ -143,7 +154,22 @@ export function createAddMods({ changed, check }: AddModsDeps): Enhancer {
       cleanup(el)
       const row = { listing, ctx }
       const onOver = (event: Event) => {
-        const over = (event.target as Element).closest<HTMLElement>(ctx.selectors.modLine)
+        const target = event.target as Element
+        const over = target.closest<HTMLElement>(ctx.selectors.modLine)
+        if (over === hovered) {
+          cancelPending()
+          return
+        }
+        // Moving diagonally up-right toward the top-right pills crosses the line or separator directly above.
+        if (hovered && (over ?? target) === hovered.previousElementSibling && hovered.querySelector(`[${ATTR}]`)) {
+          cancelPending()
+          pending = setTimeout(() => {
+            pending = null
+            if (over) hover(over, row)
+            else unhover()
+          }, SWITCH_DELAY_MS)
+          return
+        }
         if (over) hover(over, row)
         else unhover()
       }
