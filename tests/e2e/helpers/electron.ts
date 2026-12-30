@@ -17,6 +17,8 @@ export interface ScalpelE2EOptions {
   /** Extra files written under userData before launch, keyed by relative path
    *  (e.g. `plugins/installed.json`). Parent directories are created. */
   seedFiles?: Record<string, string>
+  /** Chromium switches, e.g. `--force-device-scale-factor=1.5`. */
+  switches?: string[]
 }
 
 const CONFIG_FILE = 'config.json'
@@ -33,7 +35,7 @@ export async function launchScalpelE2E(opts?: ScalpelE2EOptions): Promise<Scalpe
       writeFileSync(target, contents)
     }
     const app = await electron.launch({
-      args: [join(process.cwd(), 'out/main/index.js')],
+      args: [...(opts?.switches ?? []), join(process.cwd(), 'out/main/index.js')],
       env: {
         ...process.env,
         NODE_ENV: 'test',

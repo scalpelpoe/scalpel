@@ -257,9 +257,12 @@ export function CategoryBar({
         className={`shrink-0 mx-[-14px] -mb-[10px] text-[12px] ${categories.length > 0 ? 'sticky top-0 z-20' : 'relative'} ${heading ? '' : 'h-0'}`}
         style={heading ? { marginTop: -TOP_PX } : undefined}
       >
+        {/* On a scaled display the bar can land a pixel below the list's edge, and the listings show
+            through there. The strip above it covers that, and the list clips the rest. Not a shadow:
+            that costs the labels their subpixel text smoothing. */}
         <div
           ref={surface}
-          className={`group/dock flex items-center min-h-6 bg-bg-solid overflow-x-clip ${heading ? 'relative' : 'absolute inset-x-0 top-0'}`}
+          className={`group/dock flex items-center min-h-6 bg-bg-solid overflow-x-clip before:content-[''] before:absolute before:inset-x-0 before:bottom-full before:h-[3px] before:bg-bg-solid ${heading ? 'relative' : 'absolute inset-x-0 top-0'}`}
           style={{ paddingTop: TOP_PX }}
         >
           {heading && (

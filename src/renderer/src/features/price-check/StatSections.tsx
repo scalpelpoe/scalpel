@@ -122,8 +122,9 @@ export function SectionLabel({
         data-dock-label
         tabIndex={-1}
         // Capitals sit below the middle of their line box, so lift them onto the line.
-        // Above the bar, so it stays in sight while it crosses into it.
-        className="relative z-30 -top-[0.06em] min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider text-text-dim"
+        // Above the bar, so it stays in sight while it slides into it. With nothing active, or with reduced
+        // motion, it doesn't slide there, so it goes behind.
+        className={`relative ${count > 0 ? 'z-30 motion-reduce:z-auto' : ''} -top-[0.06em] min-w-0 break-words text-[12px] font-semibold uppercase tracking-wider text-text-dim`}
         style={{ transform: 'translateX(var(--dock-x, 0))', opacity: 'var(--dock-label, 1)' }}
       >
         {label}
