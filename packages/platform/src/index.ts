@@ -21,6 +21,7 @@ export type {
   InputMouseEvent,
   InputWheelEvent,
   MoveresizeEvent,
+  OverlayViewport,
   Platform,
   PlatformEnv,
   TrackerEventMap,

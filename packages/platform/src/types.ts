@@ -198,6 +198,16 @@ export interface TrackerEvents {
   on<K extends keyof TrackerEventMap>(event: K, listener: TrackerEventMap[K]): void
 }
 
+/** Rectangle, in Electron DIP and relative to the game window's top-left, that
+ *  the main overlay actually draws into. Reported by the renderer, which is the
+ *  only side that knows where the panel, its sister and any portalled menu landed. */
+export interface OverlayViewport {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 /** Finds the game window, follows its bounds and focus, and keeps the attached
  *  main overlay window over it. */
 export interface WindowTracker {
@@ -212,8 +222,13 @@ export interface WindowTracker {
   /** Game window bounds in Electron DIP, or null without a game window. */
   gameBounds(win?: BrowserWindow | null): Rectangle | null
   /** Attaches the main overlay window to the first game window matching one of
-   *  `titles`. Call once. */
-  attach(win: BrowserWindow, titles: string[]): void
+   *  `titles`. Call once. `getViewport` returns the sub-rectangle of the game the
+   *  overlay draws into, or null to cover the whole game; backends that cannot
+   *  shrink the window ignore it. */
+  attach(win: BrowserWindow, titles: string[], getViewport?: () => OverlayViewport | null): void
+  /** Reconciles the main overlay's geometry now, after its viewport changed.
+   *  Absent where the window always matches the game. */
+  refreshOverlayGeometry?(): void
   setTargetTitles(titles: string[]): void
   focusTarget(): void
   /** Gives the attached main overlay window input focus. */

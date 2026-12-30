@@ -11,6 +11,7 @@ import {
   getHyprlandPointerPhysical,
   hyprlandInputAllowed,
   nameHyprlandOverlay,
+  refreshHyprlandGeometry,
   warpHyprlandCursor,
 } from './tracker'
 
@@ -27,7 +28,7 @@ export function createHyprlandBackend(): Backend {
     },
     windowTracker: controllerTracker({
       gameBounds: getHyprlandGameBounds,
-      attach: (win, titles) => {
+      attach: (win, titles, getViewport) => {
         win.setAlwaysOnTop(true, 'screen-saver')
         // The native tracker hides its attached window on blur and detach itself.
         const hide = () => {
@@ -35,8 +36,9 @@ export function createHyprlandBackend(): Backend {
         }
         OverlayController.events.on('blur', hide)
         OverlayController.events.on('detach', hide)
-        attachHyprlandOverlay(win, titles)
+        attachHyprlandOverlay(win, titles, getViewport)
       },
+      refreshOverlayGeometry: refreshHyprlandGeometry,
       focusOverlay: focusHyprlandPanel,
       inputAllowed: hyprlandInputAllowed,
       // XWayland utility windows float on their first map. Floating a normal

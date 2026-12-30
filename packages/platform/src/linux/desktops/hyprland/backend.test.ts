@@ -1,15 +1,19 @@
 import { expect, it, vi } from 'vitest'
-const mock = vi.hoisted(() => ({ bounds: vi.fn(), capture: vi.fn() }))
-vi.mock('electron-overlay-window', () => ({ OVERLAY_WINDOW_OPTS: { transparent: true }, OverlayController: {} }))
+const mock = vi.hoisted(() => ({ bounds: vi.fn(), capture: vi.fn(), attach: vi.fn(), refresh: vi.fn() }))
+vi.mock('electron-overlay-window', () => ({
+  OVERLAY_WINDOW_OPTS: { transparent: true },
+  OverlayController: { events: { on: vi.fn() } },
+}))
 vi.mock('electron', () => ({}))
 vi.mock('./tracker', () => ({
-  attachHyprlandOverlay: vi.fn(),
+  attachHyprlandOverlay: mock.attach,
   focusHyprlandPanel: vi.fn(),
   getHyprlandCursorDip: vi.fn(),
   getHyprlandGameBounds: mock.bounds,
   getHyprlandPointerPhysical: vi.fn(),
   hyprlandInputAllowed: vi.fn(),
   nameHyprlandOverlay: vi.fn(),
+  refreshHyprlandGeometry: mock.refresh,
   warpHyprlandCursor: vi.fn(),
 }))
 vi.mock('./capture', () => ({ captureHyprlandGame: mock.capture }))
@@ -36,4 +40,14 @@ it('advertises a floating overlay before its first map', () => {
 it('captures through the compositor, keeping the caller options', async () => {
   await createHyprlandBackend().capture.captureGame({ skipFocusGate: true })
   expect(mock.capture).toHaveBeenCalledWith({ skipFocusGate: true })
+})
+
+it('hands the overlay viewport to the tracker and lets the app refresh it', () => {
+  const win = { setAlwaysOnTop: vi.fn(), isDestroyed: () => false, hide: vi.fn() }
+  const getViewport = () => ({ x: 10, y: 20, width: 300, height: 400 })
+  const tracker = createHyprlandBackend().windowTracker
+  tracker.attach(win as never, ['Path of Exile 2'], getViewport)
+  expect(mock.attach).toHaveBeenCalledWith(win, ['Path of Exile 2'], getViewport)
+  tracker.refreshOverlayGeometry?.()
+  expect(mock.refresh).toHaveBeenCalledOnce()
 })

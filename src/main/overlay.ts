@@ -22,11 +22,21 @@ import { POE_SIDEBAR_RATIO } from '@shared/poe-geometry'
 import { GAME_TITLES } from '@shared/contracts/game-variant'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
 import { platform } from '@scalpel/platform'
+import {
+  IDLE_OVERLAY_VIEWPORT,
+  type OverlayViewport,
+  nextOverlayViewport,
+  parseOverlayViewport,
+} from './overlay-viewport'
 
 const { cursor, input, traits, windowTracker } = platform()
 
 let overlayWindow: BrowserWindow | null = null
 let unmapMainOverlay: (() => void) | null = null
+/** Sub-rectangle of the game the overlay window covers, in DIP relative to the
+ *  game's top-left. Null off the Hyprland path, where the native X11 tracker
+ *  owns the window geometry and always matches the game. */
+let overlayViewport: OverlayViewport | null = null
 let overlayVisible = false
 let rendererFailed = false
 let mouseOverPanel = false
@@ -137,18 +147,43 @@ ipcMain.on('report-panel-rect', (event, payload: unknown) => {
   const tb = windowTracker.targetBounds
   if (!tb?.width) return
   const sf = getScaleFactor()
+  const win = BrowserWindow.fromWebContents(event.sender)
+  if (!win) return
+  // Client coordinates are window-relative. Only the main overlay is shrunk to
+  // a sub-rectangle of the game; secondary windows still start at its origin.
+  const origin = win === overlayWindow && overlayViewport ? overlayViewport : { x: 0, y: 0 }
   const phys = rects
     .filter((r) => r.width > 0 && r.height > 0)
     .map((r) => ({
-      left: tb.x + r.left * sf,
-      top: tb.y + r.top * sf,
-      right: tb.x + (r.left + r.width) * sf,
-      bottom: tb.y + (r.top + r.height) * sf,
+      left: tb.x + (origin.x + r.left) * sf,
+      top: tb.y + (origin.y + r.top) * sf,
+      right: tb.x + (origin.x + r.left + r.width) * sf,
+      bottom: tb.y + (origin.y + r.top + r.height) * sf,
     }))
-  const win = BrowserWindow.fromWebContents(event.sender)
-  if (!win) return
   panelRectsBySender.set(event.sender.id, { win, rects: phys })
   if (phys.length === 0 && currentInteractiveWindow === win) setInteractiveWindow(null)
+})
+
+/** The renderer measures where the panel, sisters and portalled menus actually
+ *  landed; it is the only side that can size the window to them. Reports arrive
+ *  every 100 ms, so nextOverlayViewport absorbs the ones not worth acting on. */
+ipcMain.on('report-overlay-viewport', (event, payload: unknown) => {
+  if (!traits.compositorFocus) return
+  if (!overlayWindow || overlayWindow.isDestroyed() || event.sender !== overlayWindow.webContents) return
+  // A null payload is the renderer saying it draws nothing right now.
+  const requested = parseOverlayViewport(payload) ?? IDLE_OVERLAY_VIEWPORT
+  const next = nextOverlayViewport(overlayViewport, requested)
+  if (next === overlayViewport) return
+  const from = overlayViewport
+  overlayViewport = next
+  recordMainBreadcrumb(
+    `overlay viewport ${from ? `${from.width}x${from.height}+${from.x}+${from.y}` : 'game'} -> ` +
+      `${next.width}x${next.height}+${next.x}+${next.y}`,
+  )
+  // Tell the renderer where its window now sits before the compositor moves it,
+  // so the frame it paints next is already drawn at the new offset.
+  sendGameBoundsFromTarget()
+  windowTracker.refreshOverlayGeometry?.()
 })
 
 ipcMain.on('clear-panel-rect', (event) => {
@@ -178,6 +213,9 @@ ipcMain.handle('get-overlay-state', (event) => {
           gameWidth: Math.round(tb.width / sf),
           gameHeight: Math.round(tb.height / sf),
           sidebarWidth: Math.round((tb.height / sf) * POE_SIDEBAR_RATIO),
+          // Where this window starts inside the game, so the renderer can undo
+          // the offset and keep laying out in game coordinates.
+          ...overlayOrigin(),
         }
       : null,
   }
@@ -387,6 +425,7 @@ input.on(
       // disable interactivity (click-through to PoE) or close the overlay.
       if (interactiveLocked) return
       if (traits.compositorFocus) {
+        recordMainBreadcrumb(`overlay hidden by click outside panel at ${Math.round(point.x)},${Math.round(point.y)}`)
         hideOverlay()
         return
       }
@@ -483,6 +522,9 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
   windowTracker.adoptOverlay(overlayWindow)
   rendererFailed = false
   onOverlayFailure(overlayWindow, releaseFailedOverlay)
+  // Seeded before the first map, so the overlay never exists at game size.
+  // Off the Hyprland path the native tracker owns geometry -- leave it null.
+  overlayViewport = traits.compositorFocus ? IDLE_OVERLAY_VIEWPORT : null
 
   if (process.env.ELECTRON_RENDERER_URL) {
     overlayWindow.loadURL(process.env.ELECTRON_RENDERER_URL)
@@ -496,6 +538,9 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
   overlayWindow.on('closed', () => {
     overlayWindow = null
     unmapMainOverlay = null
+    // A new window starts from the idle box again; a stale viewport would seed
+    // it at the last panel's position on a game that may have changed size.
+    overlayViewport = null
   })
 
   // Prevent Windows show/hide animation by using opacity instead of hide/show.
@@ -566,7 +611,12 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
   // In multi-title mode (experimental), pass both titles so the native tracker
   // can find either PoE1 or PoE2 without a restart. In single-title mode
   // (stable), attach to the specific game version only.
-  windowTracker.attach(overlayWindow, multiTitleMode ? [GAME_TITLES[1], GAME_TITLES[2]] : [GAME_TITLES[version]])
+  windowTracker.attach(
+    overlayWindow,
+    multiTitleMode ? [GAME_TITLES[1], GAME_TITLES[2]] : [GAME_TITLES[version]],
+    // Only the Hyprland backend uses it; others keep the window at game size.
+    () => overlayViewport,
+  )
 
   windowTracker.events.on('attach', (ev) => {
     lastAttachAt = Date.now()
@@ -683,6 +733,13 @@ export function createOverlayWindow(version: 1 | 2 = 1, options?: CreateOverlayO
   return overlayWindow
 }
 
+/** Where the overlay window starts inside the game. Left out where the window
+ *  always matches the game, so the renderer keeps its normal page layout. */
+function overlayOrigin(): { originX?: number; originY?: number } {
+  if (!traits.compositorFocus) return {}
+  return { originX: overlayViewport?.x ?? 0, originY: overlayViewport?.y ?? 0 }
+}
+
 function sendGameBounds(physWidth: number, physHeight: number): void {
   if (!overlayWindow || overlayWindow.isDestroyed()) return
   const sf = getScaleFactor()
@@ -693,7 +750,15 @@ function sendGameBounds(physWidth: number, physHeight: number): void {
     gameWidth,
     gameHeight,
     sidebarWidth,
+    ...overlayOrigin(),
   })
+}
+
+/** Re-send the current game bounds after a viewport change, which moves the
+ *  origin without the game itself having moved or resized. */
+function sendGameBoundsFromTarget(): void {
+  const tb = windowTracker.targetBounds
+  if (tb?.width) sendGameBounds(tb.width, tb.height)
 }
 
 /** Switch overlay attachment to a different PoE version in-process.
@@ -745,6 +810,16 @@ export function showOverlay(): void {
   overlayVisible = true
   closeWatch.cancel('reopened')
   lastShowTime = Date.now()
+  // Cover the game again before the window is mapped and focused. The renderer
+  // shrinks it back on its first report, ~100 ms later. Showing and focusing a
+  // window the size of the idle box would hand keyboard focus to something the
+  // user cannot see, and the game would stop receiving the very keystrokes the
+  // price check is about to send it.
+  if (traits.compositorFocus && overlayViewport) {
+    overlayViewport = null
+    recordMainBreadcrumb('overlay viewport reset to game bounds for show')
+    windowTracker.refreshOverlayGeometry?.()
+  }
   // Call the overridden showInactive() to properly reset opacityHidden and restore visibility.
   // Direct setOpacity(1) alone doesn't reset the closure flag, so the next hide/show cycle
   // from electron-overlay-window can re-zero the opacity.

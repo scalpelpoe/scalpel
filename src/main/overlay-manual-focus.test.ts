@@ -81,6 +81,7 @@ vi.mock('@scalpel/platform', () => {
       focusTarget: mock.focus,
       captureKeyboard: mock.captureKeyboard,
       focusOverlay: mock.panelFocus,
+      refreshOverlayGeometry: vi.fn(),
       inputAllowed: () => mock.allowed,
       gameBounds: () => targetBounds,
       overlayWindowOptions: () => ({}),

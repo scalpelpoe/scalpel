@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
 import type { RegexTradeMod } from '@shared/contracts/regex'
 import type { FilterSyncStatus } from '@shared/filter-sync'
+import type { OverlayGameBounds, OverlayViewportRequest } from '@shared/contracts/overlay'
 import type { BugReportResult, RendererDiagnosticPayload } from '@shared/diagnostics'
 import type {
   AppSettings,
@@ -239,7 +240,7 @@ export const api = {
   closeOverlay: (): void => ipcRenderer.send('close-overlay'),
   getOverlayState: (): Promise<{
     poeVersion: 1 | 2
-    gameBounds: { gameWidth: number; gameHeight: number; sidebarWidth: number } | null
+    gameBounds: OverlayGameBounds | null
   }> => ipcRenderer.invoke('get-overlay-state'),
   getIconCache: (): Promise<Record<string, string>> => ipcRenderer.invoke('get-icon-cache'),
   onIconCacheUpdated: (cb: (added: Record<string, string>) => void): (() => void) => {
@@ -252,6 +253,10 @@ export const api = {
       | { left: number; top: number; width: number; height: number }
       | Array<{ left: number; top: number; width: number; height: number }>,
   ): void => ipcRenderer.send('report-panel-rect', rects),
+  // Union of what the overlay draws, so the main process can shrink the window
+  // to it instead of covering the whole game.
+  reportOverlayViewport: (viewport: OverlayViewportRequest | null): void =>
+    ipcRenderer.send('report-overlay-viewport', viewport),
   lockInteractive: (): void => ipcRenderer.send('lock-interactive'),
   unlockInteractive: (): void => ipcRenderer.send('unlock-interactive'),
   suspendHotkeys: (): void => ipcRenderer.send('suspend-hotkeys'),
@@ -773,13 +778,8 @@ export const api = {
   poeCheckAuth: (): Promise<AuthResult> => ipcRenderer.invoke('poe-check-auth'),
   poeLogout: (): Promise<void> => ipcRenderer.invoke('poe-logout'),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('open-external', url),
-  onGameBounds: (
-    cb: (bounds: { gameWidth: number; gameHeight: number; sidebarWidth: number }) => void,
-  ): (() => void) => {
-    const handler = (
-      _: Electron.IpcRendererEvent,
-      bounds: { gameWidth: number; gameHeight: number; sidebarWidth: number },
-    ): void => cb(bounds)
+  onGameBounds: (cb: (bounds: OverlayGameBounds) => void): (() => void) => {
+    const handler = (_: Electron.IpcRendererEvent, bounds: OverlayGameBounds): void => cb(bounds)
     ipcRenderer.on('game-bounds', handler)
     return () => ipcRenderer.removeListener('game-bounds', handler)
   },
