@@ -31,7 +31,7 @@ export function ScryingOrbPriceChip({ area, chaosValue, divineRate }: ScryingOrb
         <span className="text-xs font-bold font-mono text-text inline-flex items-center gap-1 bg-black/40 rounded-tl-lg py-[3px] pl-1 pr-[6px] leading-none">
           <img src={SCRYING_ORB_ICON} alt="Scrying Orb" className="w-4 h-4 object-contain" />
           {text}
-          <CurrencyIcon name={currencyKey} className="w-[14px] h-[14px]" />
+          <CurrencyIcon name={currencyKey} size={14} />
         </span>
       </HoverTooltip>
     </div>

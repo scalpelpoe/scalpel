@@ -210,7 +210,7 @@ export function PriceCheck({
   const [modSearch, setModSearch] = useState<ModSearch>()
   const priceChipMinWidth = useMemo(() => {
     const maxDigits = listings.reduce((max, l) => Math.max(max, l.price ? String(l.price.amount).length : 0), 0)
-    return 38 + maxDigits * 9
+    return 44 + maxDigits * 9
   }, [listings])
   const [total, setTotal] = useState<number | null>(null)
   const [queryId, setQueryId] = useState<string | null>(null)
@@ -866,7 +866,7 @@ export function PriceCheck({
                       return (
                         <span className="relative flex items-center gap-[2px] text-[9px] font-[inherit] text-text-dim">
                           {formatPrice(useDivine ? c.chaosValue / chaosPerDivine : c.chaosValue)}
-                          <CurrencyIcon name={useDivine ? 'divine' : baselineKey} className="w-[10px] h-[10px]" />
+                          <CurrencyIcon name={useDivine ? 'divine' : baselineKey} size={12} />
                         </span>
                       )
                     })()}

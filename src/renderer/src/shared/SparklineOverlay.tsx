@@ -185,7 +185,7 @@ function MiniPriceChip({
       }}
     >
       <span>{display}</span>
-      <CurrencyIcon name={currencyKey} style={{ width: 8, height: 8 }} />
+      <CurrencyIcon name={currencyKey} size={10} />
     </div>
   )
 }

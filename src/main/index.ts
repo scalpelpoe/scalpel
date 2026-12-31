@@ -104,6 +104,7 @@ import {
   subscribeToPoeMoves,
 } from './windowing'
 import { initAppMacrosRefresh, withPluginHotkeys } from './app-macros'
+import { defaultOverlayScale } from './default-overlay-scale'
 import { runRadialPluginIconMigration, runRadialScaleMigration } from './radial-scale-migration'
 import { runRegexMacroMigration } from './regex-macro-migration'
 import {
@@ -301,9 +302,7 @@ if (store.get('onboardingCompleted') === undefined) store.set('onboardingComplet
 if (!IS_E2E)
   app.whenReady().then(() => {
     if (store.get('overlayScale') === 1 && !store.get('overlayScaleSet' as keyof AppSettings)) {
-      const height = screen.getPrimaryDisplay().workAreaSize.height
-      if (height >= 2160) store.set('overlayScale', 2)
-      else if (height >= 1440) store.set('overlayScale', 1.5)
+      store.set('overlayScale', defaultOverlayScale(screen.getPrimaryDisplay().size.height))
       store.set('overlayScaleSet' as keyof AppSettings, true)
     }
   })

@@ -50,7 +50,7 @@ function renderContent(status: Status, result: ScryingResult | null): JSX.Elemen
           title={formatPriceTooltip(result.price.amount, result.price.currency)}
         >
           {result.price.amount}
-          <CurrencyIcon name={result.price.currency} className="w-[10px] h-[10px]" />
+          <CurrencyIcon name={result.price.currency} size={12} />
         </span>
         <span className="text-text-dim font-normal">{m.scrying_listed({ count: result.total })}</span>
       </>

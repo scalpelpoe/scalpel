@@ -161,7 +161,7 @@ export function DustEntryRow({
             <img src={dustIcon} alt="" className="w-[10px] h-[10px]" />
             <span className="text-white font-semibold">{formatRatio(entry.dustPerChaos)}</span>
             <span className="text-text-dim text-[8px]">/</span>
-            <CurrencyIcon name="chaos" className="w-[10px] h-[10px]" />
+            <CurrencyIcon name="chaos" size={12} />
           </>
         ) : (
           <span className="text-text-dim text-[9px]">--</span>

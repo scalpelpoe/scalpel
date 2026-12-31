@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { CurrencyIcon } from './CurrencyIcon'
+import { scaledPx } from './font-scale'
 import { formatPrice } from './utils'
 import { formatPriceTooltip } from './currency-short-labels'
 import { HoverTooltip } from './HoverTooltip'
@@ -44,9 +45,9 @@ export function CurrencyChip({
   // currencyName takes precedence; both can be falsy only if the caller forgot
   // (TypeScript can't enforce "at least one" cleanly here, so accept either).
   const iconEl = currencyName ? (
-    <CurrencyIcon name={currencyName} style={{ width: iconSize, height: iconSize }} />
+    <CurrencyIcon name={currencyName} size={iconSize} />
   ) : (
-    <img src={icon} alt="" style={{ width: iconSize, height: iconSize }} />
+    <img src={icon} alt="" style={{ width: scaledPx(iconSize), height: scaledPx(iconSize) }} />
   )
   const valueEl = <span className="text-white font-semibold">{displayValue}</span>
 

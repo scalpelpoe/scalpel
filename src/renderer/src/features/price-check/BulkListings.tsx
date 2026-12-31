@@ -25,7 +25,7 @@ export function BulkListings({
             <HoverTooltip text={formatPriceTooltip(ratioText, l.pay.currency)} className="shrink-0">
               <span className="flex items-center justify-center gap-1 font-bold text-sm bg-black/30 rounded-full px-[10px] py-[3px]">
                 {ratioText}
-                <CurrencyIcon name={l.pay.currency} className="w-[18px] h-[18px]" />
+                <CurrencyIcon name={l.pay.currency} size={20} />
               </span>
             </HoverTooltip>
 

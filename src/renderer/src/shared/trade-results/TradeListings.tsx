@@ -9,6 +9,7 @@ import { RuneSocketOverlayPoe2 } from '../../components/sockets/RuneSocketOverla
 import { SocketOverlayPoe1 } from '../../components/sockets/SocketOverlay.poe1'
 import { usePoeVersion } from '../poe-version-context'
 import type { ResultsView } from '../trade-settings'
+import { scaledPx } from '../font-scale'
 import { zebraRowBg } from '../utils'
 import { CurrencyIcon } from '../CurrencyIcon'
 import { HoverTooltip } from '../HoverTooltip'
@@ -98,7 +99,7 @@ export function TradeListings({
       </div>
       <div
         className={`flex-1 rounded-none transition-opacity duration-150 ${inline ? 'overflow-x-clip' : 'overflow-hidden min-h-0 overflow-y-auto'}`}
-        style={{ opacity: loading ? 0.25 : stale ? 0.42 : 1 }}
+        style={{ opacity: loading ? 0.25 : 1 }}
       >
         {listings.map((l, i) => {
           const isExpanded = openAll || expandedListing === l.id
@@ -188,16 +189,16 @@ export function TradeListings({
                   <HoverTooltip text={priceTooltip(l.price.amount, l.price.currency, chaosRates)} className="shrink-0">
                     <span
                       className="flex items-center justify-center gap-1 font-bold text-sm font-[inherit] bg-black/30 rounded-full px-[10px] py-[3px]"
-                      style={{ minWidth: priceChipMinWidth }}
+                      style={{ minWidth: scaledPx(priceChipMinWidth) }}
                     >
                       {l.price.amount}
-                      <CurrencyIcon name={l.price.currency} className="w-[18px] h-[18px]" />
+                      <CurrencyIcon name={l.price.currency} size={20} />
                     </span>
                   </HoverTooltip>
                 ) : (
                   <span
                     className="flex items-center justify-center shrink-0 text-text-dim text-[11px] bg-black/30 rounded-full px-[10px] py-[3px]"
-                    style={{ minWidth: priceChipMinWidth }}
+                    style={{ minWidth: scaledPx(priceChipMinWidth) }}
                   >
                     {m.trade_no_price()}
                   </span>

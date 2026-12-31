@@ -58,7 +58,7 @@ function SplitLine({ state }: { state: AuditState }): JSX.Element {
         {mode !== 'dust' && (
           <span className="flex items-center gap-[3px]">
             {price.text}
-            <CurrencyIcon name={price.currency} className="w-3 h-3" />
+            <CurrencyIcon name={price.currency} size={14} />
           </span>
         )}
         {mode !== 'price' && (

@@ -60,7 +60,7 @@ export function PairSwitch({ currencies, active, onChange }: Props): JSX.Element
             transition: 'opacity 180ms ease',
           }}
         >
-          <CurrencyIcon name={currency} className="w-3 h-3" />
+          <CurrencyIcon name={currency} size={14} />
         </button>
       ))}
     </div>
