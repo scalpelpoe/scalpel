@@ -11,7 +11,7 @@ const fail = (why) => {
 
 if (!existsSync(at('index.json'))) fail('web/public/tree is missing.')
 const index = JSON.parse(readFileSync(at('index.json'), 'utf8'))
-if (!existsSync(at(index.data)) || !existsSync(at(index.art))) fail('web/public/tree is incomplete.')
+if (!existsSync(at(index.data)) || !existsSync(at(index.art)) || !index.images) fail('web/public/tree is incomplete.')
 
 const order = (version) => version.split('_').reduce((n, part) => n * 1000 + Number.parseInt(part, 10), 0)
 let live = null

@@ -2,8 +2,9 @@
 import type { StreamSnapshot } from '@scalpel/stream-contract'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TREE_BASE } from '../config'
 import { jsonResponse, sampleHead, sampleSnapshot } from '../test-helpers'
-import { loadClassNames } from '../tree/load'
+import { loadIndex } from '../tree/load'
 import { buildModel, type RawTree } from '../tree/model'
 import { GearPanel } from './GearPanel'
 import { keystonesIn } from './TreeTab'
@@ -42,13 +43,33 @@ describe('Tree tab', () => {
     expect(screen.getByText('Resonance')).toBeInTheDocument()
   })
 
-  it("names an ascendancy the streamer's Scalpel didn't know", async () => {
-    vi.stubGlobal('fetch', async () =>
-      jsonResponse({ schema: 1, version: '1_0', data: 'd', art: 'a', classes: { Shadow1: 'Assassin' } }),
+  // The index stays loaded for the tests after this one.
+  it("takes names and art from the hosted index, whatever the streamer's Scalpel sent", async () => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.endsWith('index.json')
+        ? jsonResponse({
+            schema: 1,
+            version: '1_0',
+            data: 'd',
+            art: 'a',
+            classes: { Shadow1: 'Assassin' },
+            images: {
+              classes: { Assassin: 'art/assassin.webp' },
+              keystones: { resonancekeystone: 'art/resonance.webp' },
+            },
+          })
+        : jsonResponse({}, 503),
     )
-    await loadClassNames()
-    show(withPassives())
+    await loadIndex()
+    const snapshot = withPassives()
+    snapshot.keystones[0].icon = 'https://assets.poe.ninja/poe2/tree/passives/resonancekeystone.webp'
+    const { container } = show(snapshot)
     expect(await screen.findByText('Level 92 Assassin')).toBeInTheDocument()
+    expect(screen.getByAltText('Assassin')).toHaveAttribute('src', `${TREE_BASE}/art/assassin.webp`)
+    fireEvent.click(screen.getByRole('tab', { name: 'Tree' }))
+    await screen.findByText('Resonance')
+    expect(container.querySelector(`img[src="${TREE_BASE}/art/resonance.webp"]`)).not.toBeNull()
+    expect(container.innerHTML).not.toContain('poe.ninja')
   })
 
   it("holds the tree's space while it loads, so the panel opens at its final height", () => {
@@ -80,7 +101,7 @@ it('lists allocated keystones from the tree files, once each', () => {
   } as unknown as RawTree
   const allocated = new Set([1, 2, 4, 999])
   expect(keystonesIn(buildModel(raw, 'Shadow1', allocated), allocated)).toEqual([
-    { id: 2, name: 'Ash', icon: 'https://assets.poe.ninja/poe2/tree/passives/keystonenew.webp', stats: ['Does it'] },
-    { id: 1, name: 'Zeal', icon: 'https://assets.poe.ninja/poe2/tree/passives/keystonenew.webp', stats: ['Does it'] },
+    { id: 2, name: 'Ash', icon: 'Art/2DArt/SkillIcons/passives/KeystoneNew.dds', stats: ['Does it'] },
+    { id: 1, name: 'Zeal', icon: 'Art/2DArt/SkillIcons/passives/KeystoneNew.dds', stats: ['Does it'] },
   ])
 })

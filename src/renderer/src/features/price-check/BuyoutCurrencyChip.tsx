@@ -4,12 +4,13 @@ import { m } from '@shared/paraglide/messages.js'
 
 const CYCLE: Record<1 | 2, readonly PriceOption[]> = {
   1: ['chaos_divine', 'chaos', 'divine'],
-  2: ['exalted_divine', 'exalted_equivalent', 'exalted', 'chaos', 'divine'],
+  2: ['exalted_divine', 'exalted_chaos_divine', 'exalted_equivalent', 'exalted', 'chaos', 'divine'],
 }
 
 const LABELS: Partial<Record<PriceOption, string>> = {
   chaos_divine: 'Chaos/Div',
   exalted_divine: 'Ex/Div',
+  exalted_chaos_divine: 'E/C/D',
   // Every currency, like the trade site's default "Exalted Orb Equivalent".
   exalted_equivalent: 'All',
   exalted: 'Ex',

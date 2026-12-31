@@ -1,4 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import {
+  entryAtScope,
+  type ItemOverrides,
+  type OverrideScope,
+  type OverrideScopeKind,
+  type OverrideTarget,
+} from '@shared/price-check-overrides'
 import type { PoeItem } from '@shared/types'
 import { PriceCheck } from './PriceCheck'
 import type { Listing, StatFilter } from './types'
@@ -73,6 +80,31 @@ const listings = (count: number): Listing[] =>
     indexed: new Date(Date.now() - i * 3_600_000).toISOString(),
   }))
 
+const SCOPES: OverrideScope[] = [
+  { kind: 'base', value: 'Twilight Regalia' },
+  { kind: 'class', value: 'Body Armours' },
+  { kind: 'all', value: '' },
+]
+
+/** Keeps overrides in memory, so right-clicking a filter works in the story. */
+function overridesApi(): object {
+  let current: ItemOverrides = { scopes: SCOPES, entries: [] }
+  const change = (kind: OverrideScopeKind, target: OverrideTarget, enabled?: boolean): ItemOverrides => {
+    const scope = SCOPES.find((s) => s.kind === kind)!
+    const old = entryAtScope(current.entries, scope, target)
+    const entries = current.entries.filter((e) => e !== old)
+    if (enabled !== undefined) entries.push({ ...target, scope: scope.kind, value: scope.value, enabled })
+    current = { scopes: SCOPES, entries }
+    return current
+  }
+  return {
+    getPriceCheckOverrides: async () => current,
+    setPriceCheckOverride: async (_: number, kind: OverrideScopeKind, target: OverrideTarget, enabled: boolean) =>
+      change(kind, target, enabled),
+    clearPriceCheckOverride: async (_: number, kind: OverrideScopeKind, target: OverrideTarget) => change(kind, target),
+  }
+}
+
 /** PriceCheck reads its search from the preload, so each story answers with its own results. */
 function stubApi(count: number): void {
   const off = (): void => undefined
@@ -82,6 +114,7 @@ function stubApi(count: number): void {
     checkBulkItem: async () => false,
     exchangeDetails: async () => null,
     uniqueTracker: async () => null,
+    ...overridesApi(),
     recordPrefObservation: off,
     tradeSearch: async () => ({
       total: count,

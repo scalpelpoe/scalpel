@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import type { ItemOverrides } from '@shared/price-check-overrides'
+import { applyBaseModeToFilters } from './base-mode'
 import { applyLearnedDecisions } from './learned-decisions'
+import { applyOverrides } from './overrides'
 import { setFractureConstraint, toggleFilterAt } from './toggle-filter'
 import { uncheckSection } from './StatSections'
 import { applyMemory, snapshotSession, type SessionSettings } from './filter-memory'
@@ -57,5 +60,43 @@ describe('Smart fracture overrides', () => {
     expect(applyMemory(defaults, saved)?.[1]).toMatchObject({ chipState: 'yes', autoFracture: false })
     delete saved.filters[1].autoFracture
     expect(applyMemory(defaults, saved)?.[1]).toMatchObject({ chipState: 'yes', autoFracture: false })
+  })
+})
+
+describe('Smart fractures with saved overrides', () => {
+  const saved = (choices: Record<string, boolean>): ItemOverrides => ({
+    scopes: [{ kind: 'all', value: '' }],
+    entries: Object.entries(choices).map(([id, enabled]) => ({ scope: 'all', value: '', id, enabled })),
+  })
+  const open = (rows: StatFilter[], choices: Record<string, boolean>) => applyOverrides(rows, saved(choices), rows)
+  const junk = [
+    { ...row, enabled: false },
+    { ...chip, chipState: undefined },
+  ]
+
+  it('moves the chip with a fractured row set Off or On', () => {
+    expect(open(defaults, { [row.id]: false })[1].chipState).toBeUndefined()
+    expect(open(junk, { [row.id]: true })[1].chipState).toBe('yes')
+  })
+
+  it('keeps an overridden chip where the player put it when rows change', () => {
+    const pinnedOn = open(defaults, { [chip.id]: true })
+    expect(toggleFilterAt(pinnedOn, 0)[1].chipState).toBe('yes')
+    const pinnedOff = open(defaults, { [chip.id]: false })
+    expect(pinnedOff[1].chipState).toBeUndefined()
+    expect(applyBaseModeToFilters(pinnedOff, 'Rare', false)[1].chipState).toBeUndefined()
+  })
+
+  it('leaves a chip the player set by hand alone when another filter is overridden', () => {
+    const byHand = [row, { ...chip, autoFracture: false }, { ...row, id: 'explicit.mana', type: 'explicit' }]
+    const rows = [{ ...row, enabled: false }, ...byHand.slice(1)]
+    expect(applyOverrides(rows, saved({ 'explicit.mana': false }), byHand)[1].chipState).toBe('yes')
+  })
+
+  it('never searches a fractured row together with a chip on No in Base', () => {
+    const no = setFractureConstraint(open(defaults, { [chip.id]: true }), 'no')
+    const base = applyBaseModeToFilters(no, 'Rare', false)
+    expect(base[0].enabled).toBe(true)
+    expect(base[1].chipState).toBe('yes')
   })
 })

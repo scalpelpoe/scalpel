@@ -138,6 +138,7 @@ describe('fractured rows of a price check', () => {
     return {
       fractured: (id: string) => ticked(id.replace('explicit.', 'fractured.')),
       normal: ticked,
+      unprioritized: (id: string) => rows.find((r) => r.id === id)?.unfracturedDefault,
       chip: rows.find((r) => r.id === 'misc.fractured')?.chipState,
     }
   }
@@ -167,7 +168,15 @@ describe('fractured rows of a price check', () => {
     const rows = check('Rare', mod('+30 to Strength', 2))
     expect(rows.fractured(STRENGTH)).toBe(false)
     expect(rows.normal(STRENGTH)).toBe(false)
-    expect(rows.normal('pseudo.pseudo_total_strength')).toBe(true)
+    expect(rows.normal('pseudo.pseudo_total_attributes')).toBe(true)
+  })
+
+  it('says what each mod does once fractures are not prioritized, with junk still left out', () => {
+    expect(check('Rare', mod('+400 to Accuracy Rating', 2)).unprioritized(ACCURACY)).toBe(true)
+    // A total already searches these.
+    expect(check('Rare', mod('+200 to maximum Life', 1)).unprioritized(LIFE)).toBe(false)
+    expect(check('Rare', mod('+30 to Strength', 2)).unprioritized(STRENGTH)).toBe(false)
+    expect(check('Rare', mod('60% reduced Ignite Duration on you', 1)).unprioritized(IGNITE)).toBe(false)
   })
 
   it('reads the fracture and its tier off a copied item', () => {

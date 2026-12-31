@@ -1,3 +1,4 @@
+import { toWords } from '@renderer/shared/search-words'
 import type { RegistryEntry } from '@shared/plugin-registry-types'
 import type { GameVariant } from '@shared/types'
 
@@ -6,19 +7,6 @@ type SearchableEntry = Pick<RegistryEntry, 'name' | 'description' | 'poeVersions
 /** Name hits always outrank description hits: the gap is wider than the whole
  *  range `scoreWord` can return. */
 const NAME_BONUS = 100
-
-/** Lowercase, accent-free words. The dotless i is folded by hand because it has
- *  no decomposition, and a Turkish keyboard types it for every plain "i". */
-function toWords(text: string): string[] {
-  return (
-    text
-      .normalize('NFKD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .replace(/ı/g, 'i')
-      .match(/[\p{L}\p{N}]+/gu) ?? []
-  )
-}
 
 /** Pull "poe1" / "poe 2" out of the query words. They name a game rather than
  *  text to look for: as plain terms "poe1" is one typo away from "PoE2". */

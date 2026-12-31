@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import sharp from 'sharp'
 
 const ART_INDEX = 'https://raw.githubusercontent.com/juddisjudd/pob-redux/main/trees/poe2/art.json'
 const ART_BASE = 'https://art.pobredux.com/tree'
@@ -113,6 +114,43 @@ await Promise.all(
   }),
 )
 
+// Small pictures for outside the tree: a portrait per class and an icon per keystone, cut from the
+// sheets above. poe.ninja has both, but refuses requests from other sites.
+const PICTURE_PX = 128
+/** The part of a class plate that frames its figure: half its width, a little above the middle. */
+const PORTRAIT_CROP = { left: 0.25, top: 0.15, size: 0.5 }
+async function picture(asset, crop = { left: 0, top: 0, size: 1 }) {
+  const r = manifest.assets[asset]
+  if (!r) return null
+  const bytes = await sharp(join(out, r.file))
+    .extract({
+      left: Math.round(r.x + r.w * crop.left),
+      top: Math.round(r.y + r.h * crop.top),
+      width: Math.round(r.w * crop.size),
+      height: Math.round(r.h * crop.size),
+    })
+    .resize(PICTURE_PX, PICTURE_PX)
+    .webp({ quality: 85 })
+    .toBuffer()
+  const file = `art/${sha256(bytes)}.webp`
+  writeFileSync(join(out, file), bytes)
+  return file
+}
+const images = { classes: {}, keystones: {} }
+for (const c of tree.classes.flatMap((c) => [c, ...c.ascendancies])) {
+  const file = c.background && (await picture(c.background.image, PORTRAIT_CROP))
+  if (file) images.classes[c.name] = file
+  else console.warn(`${c.name} has no portrait art`)
+}
+for (const n of Object.values(tree.nodes)) {
+  if (!n.isKeystone) continue
+  // The viewer looks these up with iconKey (src/tree/use-tree-index.ts).
+  const key = n.icon.slice(n.icon.lastIndexOf('/') + 1).replace(/\.\w+$/, '').toLowerCase()
+  const file = await picture(n.icon)
+  if (file) images.keystones[key] = file
+}
+const picturesOf = (i) => Object.values(i ?? {}).flatMap((byName) => Object.values(byName))
+
 const write = (kind, value) => {
   const json = JSON.stringify(value)
   const name = `${kind}.${sha256(json).slice(0, 16)}.json`
@@ -126,11 +164,17 @@ for (const c of tree.classes) {
   for (const a of c.ascendancies) classes[a.internalId] = a.name
 }
 const files = { data: write('data', trimTree(tree)), art: write('art', manifest) }
-const same = last?.data === files.data && last?.art === files.art
-const previous = (same ? last.previous : last && { data: last.data, art: last.art }) ?? null
-const index = { schema: 1, version: art.version, ...files, classes, previous }
+const same =
+  last?.data === files.data && last?.art === files.art && JSON.stringify(last.images) === JSON.stringify(images)
+const previous = (same ? last.previous : last && { data: last.data, art: last.art, images: last.images }) ?? null
+const index = { schema: 1, version: art.version, ...files, classes, images, previous }
 const keep = new Set([files.data, files.art, previous?.data, previous?.art])
-const keepArt = new Set([...wanted.keys(), ...(previous ? artOf(previous.art).map((f) => f.slice('art/'.length)) : [])])
+const keepArt = new Set([
+  ...wanted.keys(),
+  ...[...picturesOf(images), ...(previous ? [...artOf(previous.art), ...picturesOf(previous.images)] : [])].map((f) =>
+    f.slice('art/'.length),
+  ),
+])
 for (const name of readdirSync(out)) if (/^(data|art)\.[0-9a-f]+\.json$/.test(name) && !keep.has(name)) rmSync(join(out, name))
 for (const name of readdirSync(join(out, 'art'))) if (!keepArt.has(name)) rmSync(join(out, 'art', name))
 writeFileSync(join(out, 'index.json'), `${JSON.stringify(index, null, 2)}\n`)

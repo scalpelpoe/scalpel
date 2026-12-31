@@ -9,6 +9,8 @@ interface FilterChipProps {
   onChange?: (next: 'yes' | 'no' | 'min' | 'max' | undefined) => void
   color?: string
   icon?: string
+  /** A small dimmed glyph before the label. */
+  marker?: React.ReactNode
   /** Controls cycle behavior and badge labels. Defaults to 'yesno'. */
   mode?: 'yesno' | 'minmax'
   /** Render the inactive state with the prominent "action button" look (subtle
@@ -58,6 +60,7 @@ export function FilterChip({
   onChange,
   color = 'var(--accent)',
   icon,
+  marker,
   mode = 'yesno',
   solidInactive = false,
   compact = false,
@@ -146,7 +149,10 @@ export function FilterChip({
       {icon && <img src={icon} alt="" className="relative -ml-[3px]" style={{ width: 14, height: 14 }} />}
       {/* Compact badges sit inline, so they share the label's text baseline. */}
       <span className={compact ? 'relative flex items-baseline gap-1' : 'contents'}>
-        <span className="relative flex items-center gap-1">{label}</span>
+        <span className="relative flex items-center gap-1">
+          {marker && <span className="flex self-center opacity-60">{marker}</span>}
+          {label}
+        </span>
         {ternary && state && (
           <span
             className={

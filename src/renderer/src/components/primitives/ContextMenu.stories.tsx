@@ -17,8 +17,8 @@ export const Basic: Story = {
     x: 40,
     y: 40,
     items: [
-      { label: 'Set as Learned Preference', onClick: () => {} },
-      { label: 'Unset Learned Preference', onClick: () => {} },
+      { label: 'Copy', onClick: () => {} },
+      { label: 'Paste', onClick: () => {} },
     ],
     onClose: () => {},
   },
@@ -46,8 +46,26 @@ export const FixedNearRightEdge: Story = {
     x: 5000,
     y: 24,
     items: [
-      { label: 'Set as Learned Preference', onClick: () => {} },
-      { label: 'Unset Learned Preference', onClick: () => {} },
+      { label: 'Copy', onClick: () => {} },
+      { label: 'Paste', onClick: () => {} },
+    ],
+    onClose: () => {},
+  },
+}
+
+/** The price-check override menu. Toggles keep the menu open. */
+export const Overrides: Story = {
+  args: {
+    positioning: 'fixed',
+    x: 40,
+    y: 40,
+    items: [
+      { heading: 'Tick by default' },
+      { label: 'For all Rings', value: true, isDefault: false, onChange: () => {}, onReset: () => {} },
+      { label: 'For Two-Stone Ring', value: false, isDefault: false, onChange: () => {}, onReset: () => {} },
+      { label: 'For all items', value: true, isDefault: true, onChange: () => {}, onReset: () => {} },
+      { divider: true },
+      { label: 'Forget learned preference', onClick: () => {} },
     ],
     onClose: () => {},
   },

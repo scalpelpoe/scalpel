@@ -139,6 +139,15 @@ describe('pickMercenarySupportsToEnable', () => {
     expect(pickMercenarySupportsToEnable(filters, comps(10, 3), 600)).toEqual([])
   })
 
+  it('skips a support with an override', () => {
+    const filters = [
+      skill(BLADEFALL, 'Bladefall'),
+      { ...support('Greater Impale (Tier: 3)', BLADEFALL), override: { kind: 'all' as const, value: '' } },
+    ]
+
+    expect(pickMercenarySupportsToEnable(filters, comps(10, 0), 600)).toEqual([])
+  })
+
   it('picks nothing when no comp reports its kit', () => {
     const bare: Listing[] = [{ id: 'x', price: null, account: 'a', online: true, instantBuyout: false }]
 

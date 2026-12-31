@@ -42,14 +42,14 @@ export function computeLearnedDecisions(
 /** Records one session's final chip states. Runs in ALL modes (including off). */
 export function captureObservation(
   item: PoeItem,
-  chips: Array<{ id: string; type: string; enabled: boolean }>,
+  chips: Array<{ id: string; type: string; enabled: boolean; base?: boolean }>,
   store: CounterStore,
   now: number,
 ): void {
   const ctx = deriveLearningContext(item)
   for (const c of chips) {
     if (!isLearnable(c)) continue
-    store.recordObservation(ctx.rungKeys, c.id, c.enabled, now)
+    store.recordObservation(ctx.rungKeys, c.id, c.enabled, now, typeof c.base === 'boolean' ? c.base : undefined)
   }
   store.persist()
 }

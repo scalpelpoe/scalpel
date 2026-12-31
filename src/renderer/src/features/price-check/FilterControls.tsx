@@ -2,8 +2,12 @@ import { type Dispatch, type MouseEvent, type SetStateAction, useState } from 'r
 import { Down, Right } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
 import { FilterChip } from '../../components/primitives/FilterChip'
+import { isOverridable, type OverrideScope } from '@shared/price-check-overrides'
+import { type FilterContextMenu, openFilterMenu } from './override-menu'
+import { OverrideIcon } from './OverrideIcon'
+import { scopeLabel } from './overrides'
 import { getChipColor, INFLUENCE_ICONS, MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from './constants'
-import { adjustStatRange, isItemChip, setExactRoll } from './stat-ranges'
+import { adjustStatRange, exactState, isItemChip, isItemChipActive, setExactRoll } from './stat-ranges'
 import { setFractureConstraint, toggleFilterAt } from './toggle-filter'
 import type { StatFilter } from './types'
 
@@ -13,16 +17,8 @@ interface Props {
 }
 
 /** Whether any stat has a roll to snap to, and whether every checked one is on it. */
-function exactState(filters: StatFilter[]): { available: boolean; exact: boolean } {
-  const stats = filters.filter((f) => !isItemChip(f) && f.value != null)
-  return {
-    available: stats.length > 0,
-    exact: stats.every((f) => !f.enabled || (f.min ?? f.max) === f.value),
-  }
-}
-
 /** Exact as a chip-row chip, for when the nudger (which has its own) is off. */
-export function ExactChip({ filters, setFilters }: Props): JSX.Element | null {
+export function ExactChip({ filters, setFilters, override }: Props & { override?: OverrideScope }): JSX.Element | null {
   const { available, exact } = exactState(filters)
   if (!available) return null
   return (
@@ -31,17 +27,27 @@ export function ExactChip({ filters, setFilters }: Props): JSX.Element | null {
       label={m.price_check_exact_values()}
       active={exact}
       onClick={() => setFilters((prev) => prev.map(setExactRoll))}
+      {...overrideMarker(override)}
     />
   )
 }
 
 /** The nudger: -10% / Exact / +10%. */
-export function StatRangeButtons({ filters, setFilters }: Props): JSX.Element | null {
+export function StatRangeButtons({
+  filters,
+  setFilters,
+  override,
+  onExactContextMenu,
+}: Props & {
+  override?: OverrideScope
+  onExactContextMenu?: (e: MouseEvent<HTMLElement>) => void
+}): JSX.Element | null {
   const { available, exact } = exactState(filters)
   const canChange = (direction: -1 | 1): boolean => filters.some((f) => adjustStatRange(f, direction) !== f)
   const lower = canChange(-1)
   const raise = canChange(1)
   if (!available && !lower && !raise) return null
+  const marker = overrideMarker(override)
 
   const adjustButton = (direction: -1 | 1, enabled: boolean): JSX.Element => (
     <button
@@ -63,7 +69,10 @@ export function StatRangeButtons({ filters, setFilters }: Props): JSX.Element | 
           className="h-[18px] min-h-0 rounded-none px-1.5 py-0 text-[10px] leading-none font-semibold aria-pressed:text-accent hover:text-accent focus-visible:ring-inset focus-visible:ring-2 focus-visible:ring-accent"
           aria-pressed={exact}
           onClick={() => setFilters((prev) => prev.map(setExactRoll))}
+          onContextMenu={onExactContextMenu}
+          title={marker.title}
         >
+          {marker.marker && <span className="inline-block align-[-1px] mr-1 opacity-60">{marker.marker}</span>}
           {m.price_check_exact()}
         </button>
       )}
@@ -72,18 +81,31 @@ export function StatRangeButtons({ filters, setFilters }: Props): JSX.Element | 
   )
 }
 
-export function isItemChipActive(f: StatFilter): boolean {
-  // In particular, Corrupted: No is an active constraint with enabled=false.
-  return TERNARY_CHIP_IDS.has(f.id) || MINMAX_CHIP_IDS.has(f.id) ? f.chipState != null : f.enabled
-}
-
 /** Exact width in layout pixels. offsetWidth rounds, which can grow a chip and wrap
  *  its neighbours; getBoundingClientRect includes the overlay's scale. */
 function layoutWidth(el: HTMLElement): number {
   return Number.parseFloat(getComputedStyle(el).width) || 0
 }
 
-export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | null {
+/** The pin and its tooltip, for a chip that an override decides. */
+export function overrideMarker(scope: OverrideScope | undefined): { marker?: JSX.Element; title?: string } {
+  if (!scope) return {}
+  return {
+    marker: <OverrideIcon size={10} />,
+    title: m.price_check_override_tooltip({ scope: scopeLabel(scope) }),
+  }
+}
+
+export function ItemFilterChips({
+  filters,
+  setFilters,
+  onContextMenu,
+  menuIndex,
+}: Props & {
+  onContextMenu?: FilterContextMenu
+  /** The chip whose menu is open. It stays put, so the player sees what their choice did. */
+  menuIndex?: number
+}): JSX.Element | null {
   const [expanded, setExpanded] = useState(false)
   // The chip under the pointer stays put while it is cycled through its off state,
   // even when collapsed. Its width is held too: losing the badge would otherwise
@@ -95,7 +117,9 @@ export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | n
   const collapsible = chips.length > 2 && (active.length < chips.length || expanded)
 
   const visible =
-    collapsible && !expanded ? chips.filter(({ f, i }) => isItemChipActive(f) || held?.index === i) : chips
+    collapsible && !expanded
+      ? chips.filter(({ f, i }) => isItemChipActive(f) || held?.index === i || menuIndex === i)
+      : chips
 
   const holdProps = (index: number): React.HTMLAttributes<HTMLSpanElement> => ({
     className: 'flex [&>button]:flex-1',
@@ -141,7 +165,11 @@ export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | n
         </button>
       )}
       {visible.map(({ f, i }) => (
-        <span key={i} {...holdProps(i)}>
+        <span
+          key={i}
+          {...holdProps(i)}
+          onContextMenu={onContextMenu && isOverridable(f) ? (e) => openFilterMenu(e, i, onContextMenu) : undefined}
+        >
           {TERNARY_CHIP_IDS.has(f.id) || MINMAX_CHIP_IDS.has(f.id) ? (
             <FilterChip
               compact
@@ -149,6 +177,7 @@ export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | n
               mode={MINMAX_CHIP_IDS.has(f.id) ? 'minmax' : 'yesno'}
               state={f.chipState}
               onChange={(next) => cycle(i, next)}
+              {...overrideMarker(f.override)}
             />
           ) : (
             <FilterChip
@@ -158,6 +187,7 @@ export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | n
               onClick={() => setFilters((prev) => toggleFilterAt(prev, i))}
               color={getChipColor(f.id)}
               icon={INFLUENCE_ICONS[f.id]}
+              {...overrideMarker(f.override)}
             />
           )}
         </span>

@@ -1,10 +1,14 @@
 import type { Keystone } from '@scalpel/stream-contract'
 import { useState } from 'react'
+import { hostedUrl, iconKey, useTreeIndex } from '../tree/use-tree-index'
 
+/** `icon` only says which art it is; the picture comes from the hosted tree files. */
 export function KeystoneArt({ icon, size = 'w-10 h-10' }: { icon: string | null; size?: string }): JSX.Element {
   const [failed, setFailed] = useState(false)
-  if (!icon || failed) return <div className={`${size} shrink-0`} />
-  return <img className={`${size} shrink-0 object-contain`} src={icon} alt="" onError={() => setFailed(true)} />
+  const keystones = useTreeIndex()?.images?.keystones
+  const src = icon ? hostedUrl(keystones?.[iconKey(icon)]) : null
+  if (!src || failed) return <div className={`${size} shrink-0`} />
+  return <img className={`${size} shrink-0 object-contain`} src={src} alt="" onError={() => setFailed(true)} />
 }
 
 /** Keystone art, with the name and what it does beside it. */

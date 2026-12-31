@@ -4,6 +4,7 @@ import type { PriceCheckProps, StatFilter, Listing, BulkListing } from './types'
 import { searchSignature } from './search-signature'
 import { getTradeUrls } from '@shared/endpoints'
 import { getGameFeatures } from '@shared/game-features'
+import { TRADE_TOO_COMPLEX_ERROR } from '@shared/trade-errors'
 import type { ExchangeDetails } from '@shared/contracts/exchange'
 import type { UniqueTrackerDetails } from '@shared/contracts/unique-tracker'
 import { isVendorExchangeItem } from '@shared/data/trade/bulk-exchange-eligibility'
@@ -13,14 +14,15 @@ import { FaustusBanner } from './FaustusBanner'
 import { AngeBanner } from './AngeBanner'
 import { ExchangePanel } from './ExchangePanel'
 import { PriceTrackerPanel } from './PriceTrackerPanel'
+import { TradeLoginCard } from './TradeLoginCard'
 import { TradeTimeoutBanner } from './TradeTimeoutBanner'
 import { ItemHeader } from './ItemHeader'
 import { craftOfExileUrl } from './craft-of-exile'
 import { getDustInfo } from '../../shared/dust'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { CategoryBar, type DockCategory, returnToFirstResult } from './CategoryBar'
-import { ExactChip, ItemFilterChips, StatRangeButtons, isItemChipActive } from './FilterControls'
-import { isItemChip, loosenStatRange } from './stat-ranges'
+import { ExactChip, ItemFilterChips, StatRangeButtons, overrideMarker } from './FilterControls'
+import { isItemChip, isItemChipActive, loosenStatRange } from './stat-ranges'
 import { StatFilterRow } from './StatFilterRow'
 import { SectionLabel, type StatSection, groupBySection, statSection, uncheckSection } from './StatSections'
 import { type TradeActionStatus, TradeListings } from '../../shared/trade-results/TradeListings'
@@ -32,15 +34,12 @@ import { DismissibleTip } from '../../shared/DismissibleTip'
 import {
   BASE_DEFAULT_ITEM_CLASSES,
   CRAFTING_READY_EXCLUDED_CLASSES,
-  applyAllModsToFilters,
   applyBaseModeToFilters,
   applyCraftingReadyToFilters,
+  isBaseState,
   isCraftingReadyState,
-  isPerfectUniqueRoll,
-  resolveDefaultPreset,
   shouldIncludeImplicitsInBase,
 } from './base-mode'
-import { applyLearnedDecisions } from './learned-decisions'
 import { pickMercenarySupportsToEnable } from './mercenary-tighten'
 import { editBoundAt, toggleFilterAt } from './toggle-filter'
 import { shouldAutoBulkSearch, shouldShowExchangePanel } from './exchange-view'
@@ -59,7 +58,31 @@ import { SearchSettingDropdown } from './SearchSettingDropdown'
 import { zebraRowBg, stripIpcErrorWrapper } from '../../shared/utils'
 import { useAuth } from '../../shared/use-auth'
 import { ContextMenu, type ContextMenuEntry } from '../../components/primitives/ContextMenu'
-import { learnedMenuEntries, type SessionPref } from './learned-preference-menu'
+import {
+  applyChoice,
+  followsFracturedChoice,
+  isFracturedMod,
+  openingState,
+  prioritizesFractured,
+  onByDefault,
+  type OpeningOptions,
+} from './opening-state'
+import { type FilterContextMenu, openFilterMenu, overrideMenuEntries, scopeEntries } from './override-menu'
+import { applyOverrides, learnableChips, targetKey } from './overrides'
+import {
+  BASE_CHOICE,
+  CRAFTING_READY_CHOICE,
+  EXACT_CHOICE,
+  FRACTURED_MODS_CHOICE,
+  isChoice,
+  type ItemOverrides,
+  NO_OVERRIDES,
+  type OverrideScope,
+  type OverrideScopeKind,
+  type OverrideTarget,
+  overrideTarget,
+  winningOverride,
+} from '@shared/price-check-overrides'
 import {
   applyMemory,
   forgetItem,
@@ -78,6 +101,16 @@ import { NoListings } from './NoListings'
 
 /** How long the pointer rests on Search before a hover search. Passing over it on the way to the listings is quicker. */
 const HOVER_SEARCH_DELAY_MS = 180
+
+/** Filters that had an override at any point in a check, which learning must not record. Keyed by the check's
+ *  own filter list, so a trip to Settings (which rebuilds the panel) doesn't lose them. */
+const touchedByCheck = new WeakMap<StatFilter[], Set<string>>()
+
+function touchedIn(check: StatFilter[]): Set<string> {
+  const touched = touchedByCheck.get(check) ?? new Set<string>()
+  touchedByCheck.set(check, touched)
+  return touched
+}
 
 export function PriceCheck({
   item,
@@ -151,26 +184,33 @@ export function PriceCheck({
   }, [penaltyUntil])
 
   const [filters, setFilters] = useState<StatFilter[]>(initialFilters)
-  // Right-click learned-preference menu on a stat row: viewport coords + the
-  // ORIGINAL index into `filters` of the row that was clicked.
-  const [rowMenu, setRowMenu] = useState<{ x: number; y: number; scale: number; filterIdx: number } | null>(null)
-  // Mid-session pins/unpins; shadows the static learnedDecisions payload so
-  // menu entries stay correct when the menu is re-opened before a new check.
-  const [sessionPrefs, setSessionPrefs] = useState<Record<string, SessionPref>>({})
-
-  const setLearnedPreference = (filterIdx: number): void => {
-    const f = filters[filterIdx]
-    if (!f) return
-    window.api.setLearnedPreference(sessionId, f.id, f.enabled)
-    setSessionPrefs((p) => ({ ...p, [f.id]: 'set' }))
-    setFilters((fs) => fs.map((x, xi) => (xi === filterIdx ? { ...x, learned: true } : x)))
+  // Right-click override menu on a row or chip: viewport coords + the
+  // ORIGINAL index into `filters` of the row that was clicked, or a preset chip's choice id.
+  const [rowMenu, setRowMenu] = useState<{ x: number; y: number; scale: number; target: number | string } | null>(null)
+  const [overrides, setOverrides] = useState<ItemOverrides>(NO_OVERRIDES)
+  // The untouched producer list, which says what "On" means for a chip.
+  const openingRef = useRef(initialFilters)
+  // What decides the state this check opens in, besides overrides. Set once settings have loaded.
+  const optionsRef = useRef<OpeningOptions | null>(null)
+  // The opening state without learning, so the settings list can tell which preferences change anything.
+  const plainRef = useRef<StatFilter[]>([])
+  const touchedRef = useRef(touchedIn(initialFilters))
+  const touch = (rows: StatFilter[]): void => {
+    for (const f of rows) touchedRef.current.add(targetKey(overrideTarget(f)))
+  }
+  const touchOverridden = (rows: StatFilter[], saved: ItemOverrides): void => {
+    touch(rows.filter((f) => f.override))
+    if (!prioritizesFractured(saved)) touch(rows.filter(followsFracturedChoice))
   }
 
-  const unsetLearnedPreference = (filterIdx: number): void => {
+  const forgetLearnedPreference = (filterIdx: number): void => {
     const f = filters[filterIdx]
     if (!f) return
-    window.api.unsetLearnedPreference(sessionId, f.id)
-    setSessionPrefs((p) => ({ ...p, [f.id]: 'unset' }))
+    window.api.forgetLearnedPreference(sessionId, f.id)
+    if (optionsRef.current) {
+      const { [f.id]: _, ...learned } = optionsRef.current.learned ?? {}
+      optionsRef.current = { ...optionsRef.current, learned }
+    }
     setFilters((fs) => fs.map((x, xi) => (xi === filterIdx ? { ...x, learned: false } : x)))
   }
   const filtersRef = useRef(filters)
@@ -196,10 +236,8 @@ export function PriceCheck({
   useEffect(
     () => () => {
       if (!defaultsApplied.current) return
-      window.api.recordPrefObservation(
-        sessionIdRef.current,
-        filtersRef.current.map((f) => ({ id: f.id, type: f.type, enabled: f.enabled })),
-      )
+      const chips = learnableChips(filtersRef.current, touchedRef.current, plainRef.current)
+      window.api.recordPrefObservation(sessionIdRef.current, chips)
     },
     [],
   )
@@ -378,7 +416,10 @@ export function PriceCheck({
   const [settingsLoaded, setSettingsLoaded] = useState(false)
   useEffect(() => {
     if (baseModeApplied.current) return
-    window.api.getSettings().then((s) => {
+    Promise.all([
+      window.api.getSettings(),
+      window.api.getPriceCheckOverrides(sessionId).catch(() => NO_OVERRIDES),
+    ]).then(([s, saved]) => {
       if (baseModeApplied.current) return
       keepUncheckedVisible.current = !!s.tradeKeepUncheckedVisible
       neverAutoSearch.current = !!s.tradeNeverAutoSearch
@@ -410,31 +451,25 @@ export function PriceCheck({
         mercenaryTightened.current = true
       }
       if (s.tradeResultsView) setResultsView(s.tradeResultsView)
+      setOverrides(saved)
       setSettingsLoaded(true)
-      // Crafting Ready wins for eligible PoE2 white/magic items (it is a superset of
-      // Base that keeps the affixes on). Gated by the global setting (default on).
-      const craftingReadyDefault = craftingReadyEligible && (s.tradePoe2CraftingReadyDefault ?? true)
-      const { preset, keepRowsVisible } = resolveDefaultPreset({
+      const options: OpeningOptions = {
+        rarity: item.rarity,
+        corrupted: item.corrupted,
+        vestigial: item.vestigial,
         mode: s.tradeAffixesPrechecked ?? 'default',
-        craftingReadyDefault,
+        craftingReadyEligible,
+        craftingReadySetting: s.tradePoe2CraftingReadyDefault ?? true,
         isClassDefault: BASE_DEFAULT_ITEM_CLASSES.has(item.itemClass),
-        isUnique: item.rarity === 'Unique',
-      })
-      if (keepRowsVisible) {
-        // Keep rows visible that are enabled pre-preset OR that learning will enable.
-        baseModeExpandedIndices.current = new Set(
-          filters.map((f, i) => (f.enabled || learnedDecisions?.[f.id] === true ? i : -1)).filter((i) => i >= 0),
-        )
+        learned: learnedDecisions,
+        opening: openingRef.current,
       }
-      // Learning is the final layer: apply it on top of the (optionally preset) defaults.
+      optionsRef.current = options
+      plainRef.current = openingState(filters, saved, { ...options, learned: undefined }).filters
+      baseModeExpandedIndices.current = openingState(filters, saved, options).keepVisible
       setFilters((prev) => {
-        let seeded = prev
-        if (preset === 'crafting-ready') seeded = applyCraftingReadyToFilters(prev, item.rarity, item.corrupted)
-        else if (preset === 'base')
-          seeded = applyBaseModeToFilters(prev, item.rarity, item.corrupted, { vestigial: item.vestigial })
-        else if (preset === 'all')
-          seeded = applyAllModsToFilters(prev, item.rarity, item.corrupted, { vestigial: item.vestigial })
-        const settled = applyLearnedDecisions(seeded, learnedDecisions)
+        const settled = openingState(prev, saved, options).filters
+        touchOverridden(settled, saved)
         defaultFiltersRef.current = settled
         return (memory && applyMemory(settled, memory)) ?? settled
       })
@@ -632,10 +667,15 @@ export function PriceCheck({
       // unusual -- tick those and search again. Once per item: after this the
       // user owns the selection, including if they clear it.
       if (!mercenaryTightened.current) {
-        const picks = pickMercenarySupportsToEnable(active, result.listings, result.total)
+        // An override saved while the search was running decides its row here too.
+        const now = filtersRef.current
+        const candidates = active.map((f, i) =>
+          now[i]?.override ? { ...f, enabled: now[i].enabled, override: now[i].override } : f,
+        )
+        const picks = pickMercenarySupportsToEnable(candidates, result.listings, result.total)
         if (picks.length > 0) {
           mercenaryTightened.current = true
-          const tightened = active.map((f, i) => (picks.includes(i) ? { ...f, enabled: true } : f))
+          const tightened = candidates.map((f, i) => (picks.includes(i) ? { ...f, enabled: true } : f))
           // Scalpel picked these, not the user: they are part of the defaults the
           // filter memory diffs against.
           if (defaultFiltersRef.current) {
@@ -656,6 +696,12 @@ export function PriceCheck({
       setError(stripIpcErrorWrapper(e instanceof Error ? e.message : m.price_check_search_failed()))
     }
     setSearching(false)
+  }
+
+  // Closing the login window without logging in would only get the same answer, so don't search.
+  const loginAndSearch = async (): Promise<void> => {
+    await login()
+    if ((await window.api.poeCheckAuth()).loggedIn) void doSearch()
   }
 
   // Read when the wait is over, so it searches with the filters as they are then.
@@ -726,6 +772,71 @@ export function PriceCheck({
       }
     }
   }, [selectedUnique, isBulk, settingsLoaded, exchange])
+
+  const showFilterMenu: FilterContextMenu<number | string> = (target, x, y, scale) => {
+    // Overrides arrive with the defaults. Before that there is nothing to change.
+    if (defaultsApplied.current) setRowMenu({ target, x, y, scale })
+  }
+
+  // Answers come back in the order they were asked for, and each holds every earlier change.
+  const changeOverride = (target: OverrideTarget, request: Promise<ItemOverrides>): void => {
+    request.then(
+      (next) => {
+        const defaults = defaultFiltersRef.current
+        const options = optionsRef.current
+        if (!defaults || !options) return
+        const settled = openingState(openingRef.current, next, options).filters
+        const apply = (rows: StatFilter[]): StatFilter[] =>
+          isChoice(target.id)
+            ? applyChoice(rows, target.id, next, settled)
+            : applyOverrides(rows, next, openingRef.current, target)
+        touchOverridden(filtersRef.current, next)
+        if (target.id === FRACTURED_MODS_CHOICE) touch(filtersRef.current.filter(followsFracturedChoice))
+        else if (!isChoice(target.id)) touchedRef.current.add(targetKey(target))
+        setOverrides(next)
+        // Defaults first, so neither Reset nor the exact-item memory sees an override as an edit.
+        const nextDefaults = apply(defaults)
+        defaultFiltersRef.current = nextDefaults
+        setFilters(apply)
+        // A choice can tick rows that a search folded away.
+        if (isChoice(target.id)) {
+          setCollapsedVisibleIndices((prev) => prev && new Set([...prev, ...rowsAboveFold(nextDefaults)]))
+        }
+      },
+      () => {},
+    )
+  }
+
+  const scopeActions = (target: OverrideTarget, text: string) => ({
+    set: (scope: OverrideScopeKind, enabled: boolean) =>
+      changeOverride(target, window.api.setPriceCheckOverride(sessionId, scope, target, enabled, text)),
+    clear: (scope: OverrideScopeKind) =>
+      changeOverride(target, window.api.clearPriceCheckOverride(sessionId, scope, target)),
+  })
+
+  const menuEntries = (target: number | string): ContextMenuEntry[] => {
+    const options = optionsRef.current
+    if (!options) return []
+    if (typeof target === 'string') {
+      const byDefault = onByDefault({ id: target }, undefined, overrides, options)
+      return scopeEntries({ id: target }, overrides, byDefault, scopeActions({ id: target }, ''))
+    }
+    const f = filters[target]
+    if (!f) return []
+    const byDefault = onByDefault(overrideTarget(f), target, overrides, options)
+    const fractured = scopeActions({ id: FRACTURED_MODS_CHOICE }, '')
+    return overrideMenuEntries(f, overrides, filters.some(isFracturedMod), byDefault, {
+      ...scopeActions(overrideTarget(f), f.text),
+      forget: () => forgetLearnedPreference(target),
+      prioritizeFractured: (next) => (next ? fractured.clear('all') : fractured.set('all', false)),
+    })
+  }
+
+  /** The scope of the player's own default for a preset chip, if there is one. */
+  const choiceScope = (id: string): OverrideScope | undefined => {
+    const won = winningOverride(overrides, { id })
+    return won && { kind: won.scope, value: won.value }
+  }
 
   const toggleFilter = (idx: number): void => {
     setFilters((prev) => toggleFilterAt(prev, idx))
@@ -880,58 +991,42 @@ export function PriceCheck({
         {!isBulk && filters.some((f) => isItemChip(f) || f.value != null || f.min != null || f.max != null) && (
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-1">
-              {!showNudger && <ExactChip filters={filters} setFilters={setFilters} />}
+              {!showNudger && (
+                <span
+                  className="flex empty:hidden"
+                  onContextMenu={(e) => openFilterMenu(e, EXACT_CHOICE, showFilterMenu)}
+                >
+                  <ExactChip filters={filters} setFilters={setFilters} override={choiceScope(EXACT_CHOICE)} />
+                </span>
+              )}
               {/* Base chip -- hidden for mirrored items, which can't be crafted on.
                   Keyed off the item property, not the mirrored search chip's state,
                   so toggling that filter on a non-mirrored item doesn't drop the chip. */}
               {(() => {
                 if (item.mirrored) return null
 
-                // Base mode signature: basetype chip on, no mod-style filters
-                // active. ilvl is expected for non-uniques (rare crafting
-                // bases) but intentionally off for uniques -- whose roll pool
-                // is fixed per item -- so only check it when the rarity calls
-                // for it.
-                const isUnique = item.rarity === 'Unique'
-                const isBaseMode =
-                  filters.some((f) => f.id === 'misc.basetype' && f.enabled) &&
-                  (isUnique || filters.some((f) => f.id === 'misc.ilvl' && f.enabled)) &&
-                  (includeImplicits ||
-                    !filters.some((f) => (f.type === 'implicit' || f.type === 'enchant') && f.enabled)) &&
-                  filters.filter(
-                    (f) =>
-                      f.type !== 'socket' &&
-                      f.type !== 'misc' &&
-                      f.type !== 'timeless' &&
-                      f.type !== 'fractured' &&
-                      f.type !== 'currency' &&
-                      f.type !== 'heist' &&
-                      f.type !== 'implicit' &&
-                      f.type !== 'enchant' &&
-                      f.type !== 'rune' &&
-                      !f.foulborn &&
-                      !isPerfectUniqueRoll(f, item.rarity) &&
-                      !f.premium &&
-                      f.enabled,
-                  ).length === 0
+                const isBaseMode = isBaseState(filters, { rarity: item.rarity, includeImplicits })
 
                 return (
-                  <FilterChip
-                    compact
-                    label={m.price_check_base()}
-                    active={isBaseMode}
-                    onClick={() => {
-                      applyBaseMode()
-                      // Promote implicit/enchant filters into the visible set when we're enabling them
-                      if (includeImplicits && collapsedVisibleIndices) {
-                        const promoted = new Set(collapsedVisibleIndices)
-                        filters.forEach((f, i) => {
-                          if (f.type === 'implicit' || f.type === 'enchant') promoted.add(i)
-                        })
-                        setCollapsedVisibleIndices(promoted)
-                      }
-                    }}
-                  />
+                  <span className="flex" onContextMenu={(e) => openFilterMenu(e, BASE_CHOICE, showFilterMenu)}>
+                    <FilterChip
+                      compact
+                      label={m.price_check_base()}
+                      active={isBaseMode}
+                      {...overrideMarker(choiceScope(BASE_CHOICE))}
+                      onClick={() => {
+                        applyBaseMode()
+                        // Promote implicit/enchant filters into the visible set when we're enabling them
+                        if (includeImplicits && collapsedVisibleIndices) {
+                          const promoted = new Set(collapsedVisibleIndices)
+                          filters.forEach((f, i) => {
+                            if (f.type === 'implicit' || f.type === 'enchant') promoted.add(i)
+                          })
+                          setCollapsedVisibleIndices(promoted)
+                        }
+                      }}
+                    />
+                  </span>
                 )
               })()}
               {/* Crafting Ready chip -- PoE2 white/magic gear only. Base + ilvl + explicit affixes. */}
@@ -939,27 +1034,33 @@ export function PriceCheck({
                 (() => {
                   const active = isCraftingReadyState(filters, includeImplicits)
                   return (
-                    <FilterChip
-                      compact
-                      label={m.price_check_crafting_ready()}
-                      active={active}
-                      onClick={() => {
-                        applyCraftingReady()
-                        // Promote implicit/enchant and explicit rows into the visible set so
-                        // the affixes we just enabled aren't hidden behind "more filters".
-                        if (collapsedVisibleIndices) {
-                          const promoted = new Set(collapsedVisibleIndices)
-                          filters.forEach((f, i) => {
-                            if (
-                              f.type === 'explicit' ||
-                              (includeImplicits && (f.type === 'implicit' || f.type === 'enchant'))
-                            )
-                              promoted.add(i)
-                          })
-                          setCollapsedVisibleIndices(promoted)
-                        }
-                      }}
-                    />
+                    <span
+                      className="flex"
+                      onContextMenu={(e) => openFilterMenu(e, CRAFTING_READY_CHOICE, showFilterMenu)}
+                    >
+                      <FilterChip
+                        compact
+                        label={m.price_check_crafting_ready()}
+                        active={active}
+                        {...overrideMarker(choiceScope(CRAFTING_READY_CHOICE))}
+                        onClick={() => {
+                          applyCraftingReady()
+                          // Promote implicit/enchant and explicit rows into the visible set so
+                          // the affixes we just enabled aren't hidden behind "more filters".
+                          if (collapsedVisibleIndices) {
+                            const promoted = new Set(collapsedVisibleIndices)
+                            filters.forEach((f, i) => {
+                              if (
+                                f.type === 'explicit' ||
+                                (includeImplicits && (f.type === 'implicit' || f.type === 'enchant'))
+                              )
+                                promoted.add(i)
+                            })
+                            setCollapsedVisibleIndices(promoted)
+                          }
+                        }}
+                      />
+                    </span>
                   )
                 })()}
               <BuyoutCurrencyChip
@@ -984,7 +1085,12 @@ export function PriceCheck({
                 />
               )}
             </div>
-            <ItemFilterChips filters={filters} setFilters={setFilters} />
+            <ItemFilterChips
+              filters={filters}
+              setFilters={setFilters}
+              onContextMenu={showFilterMenu}
+              menuIndex={typeof rowMenu?.target === 'number' ? rowMenu.target : undefined}
+            />
           </div>
         )}
 
@@ -1055,7 +1161,7 @@ export function PriceCheck({
                             updateFilterMin={updateFilterMin}
                             updateFilterMax={updateFilterMax}
                             itemRarity={item.rarity}
-                            onRowContextMenu={(i2, x, y, scale) => setRowMenu({ filterIdx: i2, x, y, scale })}
+                            onRowContextMenu={showFilterMenu}
                           />
                           {/* This pseudo needs a Weighted Sum search, which the trade API
                         only allows for logged-in users; it was dropped this search. */}
@@ -1084,17 +1190,7 @@ export function PriceCheck({
                         queries only fit one. Shown once, on the first such row. */}
                           {loginRequiredMercenaryIds[0] === f.id && (
                             <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
-                              <DismissibleTip id="mercenary-support-login" dismissible={false}>
-                                {m.price_check_mercenary_login_prefix()}{' '}
-                                <span
-                                  className="font-bold underline cursor-pointer"
-                                  onClick={() => {
-                                    login().then(() => doSearch())
-                                  }}
-                                >
-                                  {m.price_check_login_dot()}
-                                </span>
-                              </DismissibleTip>
+                              <TradeLoginCard onLogin={loginAndSearch} />
                             </div>
                           )}
                         </Fragment>
@@ -1131,7 +1227,14 @@ export function PriceCheck({
                           </span>
                         </button>
                       )}
-                      {showNudger && <StatRangeButtons filters={filters} setFilters={setFilters} />}
+                      {showNudger && (
+                        <StatRangeButtons
+                          filters={filters}
+                          setFilters={setFilters}
+                          override={choiceScope(EXACT_CHOICE)}
+                          onExactContextMenu={(e) => openFilterMenu(e, EXACT_CHOICE, showFilterMenu)}
+                        />
+                      )}
                     </div>
                   </div>
                 )}
@@ -1272,7 +1375,7 @@ export function PriceCheck({
         ) : (
           error && (
             <div role="alert" className="text-[13px] text-danger px-1 break-words">
-              {error}
+              {error === TRADE_TOO_COMPLEX_ERROR ? <TradeLoginCard onLogin={loginAndSearch} /> : error}
             </div>
           )
         )}
@@ -1382,15 +1485,8 @@ export function PriceCheck({
       {searched && !searching && <RateLimitBar rateLimitTiers={rateLimitTiers} />}
       {rowMenu &&
         (() => {
-          const f = filters[rowMenu.filterIdx]
-          if (!f) return null
-          const entries = learnedMenuEntries(f, learnedDecisions ?? {}, sessionPrefs)
-          if (entries.length === 0) return null
-          const items: ContextMenuEntry[] = entries.map((en) => ({
-            label: en.label,
-            onClick: () =>
-              en.kind === 'set' ? setLearnedPreference(rowMenu.filterIdx) : unsetLearnedPreference(rowMenu.filterIdx),
-          }))
+          const items = menuEntries(rowMenu.target)
+          if (items.length === 0) return null
           // The panel wrapper always carries a CSS transform, which would hijack
           // position:fixed - portal to body escapes it (same reason as HoverTooltip).
           return createPortal(

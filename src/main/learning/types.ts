@@ -10,6 +10,9 @@ export interface CounterRecord {
   shownWeight: number
   /** Epoch ms of the last merge, used to decay on next update/read. */
   lastTs: number
+  /** The defaults this chip has had without learning. Tells a learned preference that changes something
+   *  from a filter the player leaves alone. Missing on records from before it was kept. */
+  bases?: boolean[]
 }
 
 /** The set of back-off context keys for an item, ordered GENERAL -> SPECIFIC. */

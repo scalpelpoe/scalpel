@@ -1,5 +1,6 @@
 import type { AppSettings, ProfileSettingValue, RuntimeSettings } from '@shared/types'
 import { PriceCheckBasics } from './PriceCheckBasics'
+import { PriceCheckOverrides } from './PriceCheckOverrides'
 import {
   getAdaptiveModeOptions,
   getAffixesPrecheckedOptions,
@@ -226,6 +227,8 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           </ul>
         )}
       </div>
+
+      <PriceCheckOverrides poeVersion={settings.poeVersion ?? 1} />
     </>
   )
 }

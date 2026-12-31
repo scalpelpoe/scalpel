@@ -39,6 +39,12 @@ describe('toggleFilterAt', () => {
     expect(toggleFilterAt(filters, 0)).toBe(filters)
   })
 
+  it('toggles an item level shown as a row', () => {
+    const out = toggleFilterAt([row({ id: 'misc.ilvl', type: 'gem', enabled: true })], 0)
+
+    expect(out[0].enabled).toBe(false)
+  })
+
   it('takes a mercenary skill’s supports down with it', () => {
     const filters = [
       row({ id: SKILL, text: 'Bladefall', type: 'mercenary', enabled: true }),

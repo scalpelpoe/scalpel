@@ -39,7 +39,7 @@ describe('loading the hosted tree', () => {
   it('shares one load between callers', async () => {
     const [a, b] = await Promise.all([load.loadTree(), load.loadTree()])
     expect(a).toBe(b)
-    expect(await load.loadClassNames()).toEqual({ Shadow1: 'Assassin' })
+    expect((await load.loadIndex()).classes).toEqual({ Shadow1: 'Assassin' })
     expect(fetched).toHaveBeenCalledTimes(3)
   })
 
@@ -57,7 +57,7 @@ describe('loading the hosted tree', () => {
   })
 
   it('asks for a fresh index when the cached one names files a deploy removed', async () => {
-    await load.loadClassNames()
+    await load.loadIndex()
     delete files['data.1.json']
     files['data.2.json'] = { nodes: {} }
     files['index.json'] = index('data.2.json')
