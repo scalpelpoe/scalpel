@@ -1,186 +1,236 @@
 import { app } from 'electron'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { GITHUB_REPO_URL } from '@shared/endpoints'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const MOCK_USER_DATA = vi.hoisted(() =>
-  require('node:path').join(require('node:os').tmpdir(), `scalpel-updater-${Date.now()}`),
-)
-// IS_DEV is captured at module load and gates every destructive handler off.
-vi.hoisted(() => {
-  delete process.env.ELECTRON_RENDERER_URL
-})
-
+const dir = vi.hoisted(() => require('node:path').join(require('node:os').tmpdir(), 'scalpel-update-' + process.pid))
 const HANDLERS = vi.hoisted(() => new Map<string, (...args: unknown[]) => unknown>())
-const SPAWN = vi.hoisted(() => vi.fn(() => ({ unref: vi.fn() })))
-const APP_EXIT = vi.hoisted(() => vi.fn())
-
-vi.mock('node:child_process', () => ({ spawn: SPAWN, execSync: vi.fn() }))
+const feed = vi.hoisted(() => vi.fn())
+const check = vi.hoisted(() => vi.fn())
+const download = vi.hoisted(() => vi.fn())
+const restart = vi.hoisted(() => vi.fn())
+const send = vi.fn()
+const once = vi.hoisted(() => vi.fn())
+const relaunch = vi.hoisted(() => vi.fn())
+const resourcesPath = Object.getOwnPropertyDescriptor(process, 'resourcesPath')
 vi.mock('electron', () => ({
   app: {
-    getPath: vi.fn(() => MOCK_USER_DATA),
-    getVersion: vi.fn(() => '1.0.2-rc4'),
-    exit: APP_EXIT,
-    relaunch: vi.fn(),
+    isPackaged: true,
+    getVersion: vi.fn(),
+    getAppPath: () => dir,
+    getPath: () => join(dir, 'profile'),
+    quit: vi.fn(),
   },
   ipcMain: {
-    handle: vi.fn((channel: string, fn: (...args: unknown[]) => unknown) => HANDLERS.set(channel, fn)),
+    handle: (name: string, handler: (...args: unknown[]) => unknown) => HANDLERS.set(name, handler),
     on: vi.fn(),
   },
 }))
-vi.mock('../diagnostics', () => ({ recordMainBreadcrumb: vi.fn(), registerDiagnosticProvider: vi.fn() }))
-vi.mock('../hotkeys', () => ({ stopHotkeyListener: vi.fn() }))
+vi.mock('electron-updater', () => {
+  class Updater {
+    setFeedURL = feed
+    checkForUpdates = check
+    downloadUpdate = download
+    quitAndInstall = restart
+    once = once
+    on(_event: string, handler: (progress: { percent: number }) => void) {
+      download.mockImplementation(async () => {
+        handler({ percent: 55 })
+        return [join(dir, 'downloaded')]
+      })
+    }
+  }
+  return { NsisUpdater: Updater, AppImageUpdater: Updater }
+})
+vi.mock('../diagnostics', () => ({ registerDiagnosticProvider: vi.fn() }))
+vi.mock('../relaunch', () => ({ relaunchApp: relaunch }))
 
-import { initUpdater } from './updater'
+const profile = join(dir, 'profile')
+const root = join(dir, 'Scalpel')
+const version = '1.1.2'
+const base = (v: string) => GITHUB_REPO_URL + '/releases/download/v' + v + '/'
+const assets = (v: string) =>
+  [
+    'latest.yml',
+    'Scalpel-Setup.exe',
+    'Scalpel-Portable.zip',
+    'Scalpel.AppImage',
+    'latest-linux.yml',
+    'Scalpel-arm64.dmg',
+  ].map((name) => ({
+    name,
+    browser_download_url: base(v) + name,
+  }))
+const release = { tag_name: 'v' + version, assets: assets(version) }
+const state = () => HANDLERS.get('get-update-state')?.()
+const window = { isDestroyed: () => false, webContents: { send } } as unknown as Electron.BrowserWindow
+const event = { sender: window.webContents, senderFrame: window.webContents.mainFrame }
+const request = (channel: string, ...args: unknown[]) => HANDLERS.get(channel)?.(event, ...args)
+const interval = 15 * 60_000
+const checked = (name: string, v = version) => ({
+  isUpdateAvailable: true,
+  updateInfo: { version: v, files: [{ url: name, sha512: createHash('sha512').update('new').digest('base64') }] },
+})
 
+beforeEach(() => {
+  vi.resetModules()
+  vi.clearAllMocks()
+  vi.useFakeTimers()
+  vi.stubEnv('ELECTRON_RENDERER_URL', undefined)
+  vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+  vi.spyOn(process, 'execPath', 'get').mockReturnValue(join(root, 'Scalpel.exe'))
+  vi.mocked(app.getVersion).mockReturnValue('1.1.1')
+  mkdirSync(profile, { recursive: true })
+  mkdirSync(join(root, 'resources', 'app.asar.unpacked'), { recursive: true })
+  for (const file of ['Scalpel.exe', 'resources/app.asar', 'Uninstall Scalpel.exe']) writeFileSync(join(root, file), '')
+  ;(process as { resourcesPath?: string }).resourcesPath = join(root, 'resources')
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json(release)))
+  check.mockResolvedValue(checked('Scalpel-Setup.exe'))
+})
 afterEach(() => {
+  if (resourcesPath) Object.defineProperty(process, 'resourcesPath', resourcesPath)
+  else Reflect.deleteProperty(process, 'resourcesPath')
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   vi.useRealTimers()
+  rmSync(dir, { force: true, recursive: true })
 })
 
-const STAGING = join(MOCK_USER_DATA, 'update-staging')
-const RESOURCES = join(MOCK_USER_DATA, 'resources')
-const BAT_PATH = join(MOCK_USER_DATA, 'apply-update.bat')
-const NATIVE = { 'electron-overlay-window': '4.1.0', 'uiohook-napi': '1.5.4' }
-
-/** Executables that allocate their own visible console when launched from the detached,
- *  console-less cmd the applier runs in. This list is the whole of #543. */
-const CONSOLE_ALLOCATING =
-  /\b(ping|timeout|xcopy|robocopy|powershell|pwsh|choice|waitfor|curl|certutil|forfiles|wmic)\b/i
-
-/** Quoted paths are data, not commands, and a user's directory could contain any word. */
-const commandsOnly = (bat: string): string[] => bat.split('\r\n').map((l) => l.replace(/"[^"]*"/g, '""'))
-
-function stage({ installedNative = NATIVE }: { installedNative?: Record<string, string> } = {}): void {
-  rmSync(MOCK_USER_DATA, { recursive: true, force: true })
-  mkdirSync(STAGING, { recursive: true })
-  mkdirSync(join(STAGING, 'app.asar.unpacked'), { recursive: true })
-  mkdirSync(join(RESOURCES, 'app.asar.unpacked'), { recursive: true })
-  writeFileSync(join(STAGING, 'app.asar.new'), 'asar bytes')
-  writeFileSync(join(STAGING, 'manifest.pending.json'), JSON.stringify({ version: '1.0.2-rc5', nativeModules: NATIVE }))
-  writeFileSync(
-    join(MOCK_USER_DATA, 'install-manifest.json'),
-    JSON.stringify({ version: '1.0.2-rc4', nativeModules: installedNative }),
-  )
-  // The handler derives the install layout from resourcesPath; point it at the temp tree
-  // so the unpacked-dir comparison has something real to look at.
-  ;(process as { resourcesPath?: string }).resourcesPath = RESOURCES
+async function start(channel = 'stable') {
+  const updater = await import('./updater')
+  updater.initUpdater([() => window], channel)
+  await vi.advanceTimersByTimeAsync(5000)
+  return updater
 }
 
-describe('install-update', () => {
-  beforeEach(() => {
-    vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
-    SPAWN.mockClear()
-    APP_EXIT.mockClear()
-    stage()
-  })
-
-  it('spawns the apply batch detached so it outlives app.exit', () => {
-    HANDLERS.get('install-update')?.()
-
-    // Regression guard for the rc4/rc5 dead-update bug: libuv puts every non-detached
-    // child into a job object with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, so dropping
-    // `detached` means Windows kills the batch the moment app.exit() runs and no update
-    // ever applies. `.unref()` does not substitute for it.
-    expect(SPAWN).toHaveBeenCalledTimes(1)
-    const [command, args, options] = SPAWN.mock.calls[0] as unknown as [string, string[], Record<string, unknown>]
-    expect(command).toBe('cmd.exe')
-    expect(args).toEqual(['/c', BAT_PATH])
-    expect(options.detached).toBe(true)
-    expect(options.stdio).toBe('ignore')
-    expect(options.windowsHide).toBe(true)
-  })
-
-  it('uses only cmd built-ins, so nothing flashes a console', () => {
-    HANDLERS.get('install-update')?.()
-
-    // The batch runs detached and so has no console of its own; any external executable
-    // it launches gets a fresh visible one (#543). Restoring `detached` made that the
-    // cost of a working update, and this is what keeps the cost at zero.
-    const offenders = commandsOnly(readFileSync(BAT_PATH, 'utf8')).filter((l) => CONSOLE_ALLOCATING.test(l))
-    expect(offenders).toEqual([])
-  })
-
-  it('retries the asar copy instead of sleeping, since the old process still holds it', () => {
-    HANDLERS.get('install-update')?.()
-
-    const bat = readFileSync(BAT_PATH, 'utf8')
-    expect(bat).toContain(join(STAGING, 'app.asar.new'))
-    expect(bat).toMatch(/goto asar_retry/)
-    // A dead end here would leave the user on an install that never comes back.
-    expect(bat).toContain(':giveup')
-    expect(APP_EXIT).toHaveBeenCalledWith(0)
-  })
-
-  it('skips the native-module copy when nothing about them changed', () => {
-    HANDLERS.get('install-update')?.()
-
-    expect(readFileSync(BAT_PATH, 'utf8')).not.toContain('xcopy')
-  })
-
-  it('copies native modules when a version moved', () => {
-    stage({ installedNative: { 'electron-overlay-window': '4.0.0', 'uiohook-napi': '1.5.4' } })
-    HANDLERS.get('install-update')?.()
-
-    expect(readFileSync(BAT_PATH, 'utf8')).toContain('xcopy')
-  })
-
-  it('records the pending version so the post-update banner can name it', () => {
-    HANDLERS.get('install-update')?.()
-
-    const justUpdated = JSON.parse(readFileSync(join(MOCK_USER_DATA, 'just-updated.json'), 'utf8'))
-    expect(justUpdated.version).toBe('1.0.2-rc5')
-  })
+it.each(['win32', 'linux'] as const)('shows download progress and waits for Restart on %s', async (platform) => {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform)
+  if (platform === 'linux') {
+    vi.stubEnv('APPIMAGE', join(dir, 'Scalpel.AppImage'))
+    writeFileSync(join(dir, 'Scalpel.AppImage'), 'old')
+    writeFileSync(join(dir, 'downloaded'), 'new')
+    check.mockResolvedValue(checked('Scalpel.AppImage'))
+  }
+  await start()
+  expect(state()).toMatchObject({ updateVersion: version, requiresInstaller: false, updateReady: false })
+  expect(download).not.toHaveBeenCalled()
+  await request('download-update')
+  expect(feed).toHaveBeenCalledWith(expect.objectContaining({ provider: 'generic', url: base(version) }))
+  expect(send).toHaveBeenCalledWith('update-state', expect.objectContaining({ updateProgress: 0 }))
+  expect(send).toHaveBeenCalledWith('update-state', expect.objectContaining({ updateProgress: 55 }))
+  expect(state()).toMatchObject({ updateReady: true })
+  expect(restart).not.toHaveBeenCalled()
+  await request('install-update')
+  if (platform === 'linux') {
+    expect(readFileSync(join(dir, 'Scalpel.AppImage'), 'utf8')).toBe('new')
+    expect(relaunch).toHaveBeenCalledOnce()
+    expect(app.quit).toHaveBeenCalledOnce()
+    expect(restart).not.toHaveBeenCalled()
+  } else expect(restart).toHaveBeenCalledWith(true, true)
 })
 
-describe('Linux manual updates', () => {
-  beforeEach(() => {
-    vi.spyOn(process, 'platform', 'get').mockReturnValue('linux')
-    SPAWN.mockClear()
-    APP_EXIT.mockClear()
-    stage()
-  })
+function bridge() {
+  writeFileSync(join(profile, 'just-updated.json'), JSON.stringify({ version: '1.1.1' }))
+  writeFileSync(
+    join(profile, 'install-manifest.json'),
+    JSON.stringify({ bridge: true, version: '1.1.1', electronVersion: process.versions.electron, continueTo: version }),
+  )
+}
 
-  it('does not apply staged updates or exit the app', () => {
-    HANDLERS.get('install-update')?.()
-    expect(SPAWN).not.toHaveBeenCalled()
-    expect(APP_EXIT).not.toHaveBeenCalled()
-    expect(existsSync(BAT_PATH)).toBe(false)
-    expect(existsSync(join(STAGING, 'app.asar.new'))).toBe(true)
-  })
+it('continues only the exact target selected before the Electron 32 bridge restart', async () => {
+  bridge()
+  await start()
+  expect(restart).toHaveBeenCalledWith(true, true)
+})
 
-  it('still announces releases but refuses the in-app download', async () => {
-    vi.useFakeTimers()
-    const remote = {
-      version: '1.0.2-rc5',
-      electronVersion: process.versions.electron,
-      nativeModules: NATIVE,
-    }
-    const fetchMock = vi
+it.each(['linux', 'darwin'] as const)('keeps the release link on managed or manual %s installs', async (platform) => {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform)
+  vi.stubEnv('APPIMAGE', '/opt/scalpel-poe/Scalpel.AppImage')
+  await start()
+  expect(send).toHaveBeenCalledWith(
+    'update-state',
+    expect.objectContaining({ updateVersion: version, requiresInstaller: true }),
+  )
+  await request('download-update')
+  await request('install-update')
+  expect(download).not.toHaveBeenCalled()
+  expect(restart).not.toHaveBeenCalled()
+})
+
+it('rejects metadata for a different version before downloading', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  check.mockResolvedValue(checked('Scalpel-Setup.exe', '1.1.3'))
+  await start()
+  await request('download-update')
+  expect(download).not.toHaveBeenCalled()
+  expect(state()).toMatchObject({ requiresInstaller: true, updateReady: false })
+})
+
+it('ignores a late check after switching channels', async () => {
+  let resolveStable!: (value: Response) => void
+  const fetchMock = vi
+    .fn()
+    .mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolveStable = resolve
+      }),
+    )
+    .mockResolvedValueOnce(Response.json([{ ...release, tag_name: 'v1.1.3-rc1', assets: assets('1.1.3-rc1') }]))
+  vi.stubGlobal('fetch', fetchMock)
+  const updater = await start()
+  updater.setUpdateChannel('beta')
+  await vi.advanceTimersByTimeAsync(0)
+  resolveStable(Response.json(release))
+  await vi.advanceTimersByTimeAsync(0)
+  expect(state()).toMatchObject({ updateVersion: '1.1.3-rc1' })
+})
+
+it('blocks downloads when there is a release advisory', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi
       .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => ({
-          tag_name: 'v1.0.2-rc5',
-          assets: [
-            { name: 'manifest.json', browser_download_url: 'https://example.com/manifest.json' },
-            { name: 'app.asar', browser_download_url: 'https://example.com/app.asar' },
-          ],
+      .mockResolvedValueOnce(
+        Response.json({
+          ...release,
+          assets: [...release.assets, { name: 'manifest.json', browser_download_url: base(version) + 'manifest.json' }],
         }),
-      })
-      .mockResolvedValueOnce({ ok: true, json: async () => remote })
-    vi.stubGlobal('fetch', fetchMock)
-    const send = vi.fn()
-    const win = { isDestroyed: () => false, webContents: { send } }
-    initUpdater([() => win as unknown as Electron.BrowserWindow], MOCK_USER_DATA, 'stable')
-    await vi.advanceTimersByTimeAsync(5000)
-    expect(send).toHaveBeenCalledWith('update-available', remote.version)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    await HANDLERS.get('download-update')?.()
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(SPAWN).not.toHaveBeenCalled()
-  })
+      )
+      .mockResolvedValueOnce(Response.json({ brickedReleases: ['1.1.1'] })),
+  )
+  await start()
+  expect(state()).toMatchObject({ updateVersion: null, brickedRelease: { version: '1.1.1' } })
+})
+
+it('rejects a corrupt portable download and keeps the original app running', async () => {
+  vi.useRealTimers()
+  const { downloadPortable, isPortableFolder } = await import('./portable')
+  rmSync(join(root, 'Uninstall Scalpel.exe'))
+  expect(isPortableFolder(root, profile)).toBe(true)
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response('wrong')))
+  await expect(
+    downloadPortable(
+      root,
+      profile,
+      {
+        name: 'Scalpel-Portable.zip',
+        browser_download_url: 'zip',
+        size: 5,
+        digest: 'sha256:' + createHash('sha256').update('right').digest('hex'),
+      },
+      new AbortController().signal,
+      vi.fn(),
+    ),
+  ).rejects.toThrow('checksum mismatch')
+  expect(app.quit).not.toHaveBeenCalled()
+  for (const file of ['notes.txt', 'data.bin', 'my-tools.dll', 'archive.pak', 'resources/unrelated.txt']) {
+    writeFileSync(join(root, file), '')
+    expect(isPortableFolder(root, profile)).toBe(false)
+    rmSync(join(root, file))
+  }
 })
 
 describe.each(['stable', 'beta', 'experimental'])('%s update version ordering', (channel) => {
@@ -195,42 +245,96 @@ describe.each(['stable', 'beta', 'experimental'])('%s update version ordering', 
     ['1.0.5', '1.0.5-rc2', false],
     ['1.0.5-rc2', '1.0.6-rc1', true],
   ])('running %s, remote %s: notify=%s', async (running, remoteVersion, notify) => {
-    vi.useFakeTimers()
-    stage()
     vi.mocked(app.getVersion).mockReturnValue(running)
     const release = {
       tag_name: `v${remoteVersion}`,
-      assets: [{ name: 'manifest.json', browser_download_url: 'https://example.com/manifest.json' }],
+      assets: assets(remoteVersion),
     }
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValueOnce({ ok: true, json: async () => (channel === 'stable' ? release : [release]) })
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({
-            version: remoteVersion,
-            electronVersion: process.versions.electron,
-            nativeModules: NATIVE,
-          }),
-        }),
-    )
-    // Each case represents a fresh app launch, with no pending update from another case.
-    vi.resetModules()
-    const { initUpdater: init } = await import('./updater')
-    const send = vi.fn()
-    const win = { isDestroyed: () => false, webContents: { send } }
-    init([() => win as unknown as Electron.BrowserWindow], MOCK_USER_DATA, channel)
-    await vi.advanceTimersByTimeAsync(5000)
-    if (notify) {
-      expect(send).toHaveBeenCalledWith('update-available', remoteVersion)
-    } else {
-      expect(send).not.toHaveBeenCalledWith('update-available', expect.anything())
-    }
-    expect(HANDLERS.get('get-update-state')?.()).toMatchObject({
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json(channel === 'stable' ? release : [release])))
+    await start(channel)
+    if (notify)
+      expect(send).toHaveBeenCalledWith('update-state', expect.objectContaining({ updateVersion: remoteVersion }))
+    else expect(send).not.toHaveBeenCalled()
+    expect(state()).toMatchObject({
       updateVersion: notify ? remoteVersion : null,
       updateReady: false,
     })
   })
+})
+
+it('withdraws a ready update on the next 15-minute check', async () => {
+  await start()
+  await request('download-update')
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ ...release, tag_name: 'v1.1.1' }))
+  await vi.advanceTimersByTimeAsync(interval - 1)
+  expect(fetch).toHaveBeenCalledOnce()
+  expect(state()).toMatchObject({ updateReady: true })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state()).toMatchObject({ updateReady: false, updateVersion: null })
+  await request('install-update')
+  expect(restart).not.toHaveBeenCalled()
+})
+
+it('recovers from a partial upload without restarting a bridge during later polls', async () => {
+  bridge()
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ...release, assets: release.assets.slice(0, 1) }))
+      .mockResolvedValueOnce(Response.json(release)),
+  )
+  await start()
+  expect(state()).toMatchObject({ requiresInstaller: true })
+  await vi.advanceTimersByTimeAsync(interval)
+  expect(state()).toMatchObject({ requiresInstaller: false, updateVersion: version })
+  expect(download).not.toHaveBeenCalled()
+  expect(restart).not.toHaveBeenCalled()
+})
+
+it('clears the restart marker on emitted installation errors and permits retry', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {})
+  await start()
+  await request('download-update')
+  const marker = join(profile, 'just-updated.json')
+  await request('install-update', { view: 'item' })
+  expect(JSON.parse(readFileSync(marker, 'utf8'))).toMatchObject({ version, state: { view: 'item' } })
+  expect(once).toHaveBeenCalledWith('error', expect.any(Function))
+  once.mock.calls[0][1](new Error('install failed'))
+  expect(existsSync(marker)).toBe(false)
+  expect(state()).toMatchObject({ requiresInstaller: true, installing: false, updateReady: false })
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json(release))
+  await vi.advanceTimersByTimeAsync(interval)
+  await request('download-update')
+  expect(state()).toMatchObject({ requiresInstaller: false, updateReady: true })
+})
+
+it('leaves the running AppImage intact if staging fails', async () => {
+  vi.useRealTimers()
+  const path = join(dir, 'Scalpel-1.1.1.AppImage')
+  vi.stubEnv('APPIMAGE', path)
+  writeFileSync(path, 'previous')
+  const { installAppImage } = await import('./appimage')
+  writeFileSync(join(dir, 'downloaded'), 'corrupt')
+  await expect(installAppImage(path, join(dir, 'downloaded'), 'expected')).rejects.toThrow('checksum mismatch')
+  expect(readFileSync(path, 'utf8')).toBe('previous')
+  expect(relaunch).not.toHaveBeenCalled()
+})
+
+it('only cleans up staging marked for this installation', async () => {
+  vi.useRealTimers()
+  const { cleanupPortable } = await import('./portable')
+  const stage = root + '.update-scalpel'
+  mkdirSync(stage)
+  await cleanupPortable(root)
+  expect(existsSync(stage)).toBe(true)
+  writeFileSync(join(stage, '.scalpel-update'), root)
+  await cleanupPortable(root)
+  expect(existsSync(stage)).toBe(false)
+})
+
+it('ignores a download request outside the app and overlay', async () => {
+  await start()
+  await HANDLERS.get('download-update')?.({ sender: {} })
+  expect(download).not.toHaveBeenCalled()
 })

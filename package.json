@@ -59,6 +59,8 @@
     "dbus-next": "^0.10.2",
     "electron-overlay-window": "https://github.com/scalpelpoe/electron-overlay-window/releases/download/v4.2.0/electron-overlay-window-4.2.0.tgz",
     "electron-store": "^8.2.0",
+    "electron-updater": "^6.8.12",
+    "extract-zip": "^2.0.1",
     "koffi": "^3.1.6",
     "konva": "^9.3.22",
     "node-gyp-build": "^4.8.4",
@@ -119,6 +121,12 @@
   "build": {
     "appId": "com.filterscalpel.app",
     "productName": "Scalpel",
+    "publish": {
+      "provider": "github",
+      "owner": "scalpelpoe",
+      "repo": "scalpel",
+      "channel": "latest"
+    },
     "directories": {
       "output": "dist"
     },
@@ -184,6 +192,7 @@
     ],
     "files": [
       "out/**/*",
+      "scripts/bridge-update.yml",
       "node_modules/**/*",
       "!node_modules/.cache",
       "!node_modules/*/{test,tests,__tests__}/**",

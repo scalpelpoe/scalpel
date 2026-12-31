@@ -99,9 +99,6 @@ export const GITHUB_NEW_ISSUE_URL = `${GITHUB_REPO_URL}/issues/new`
 /** GitHub API for update checks */
 export const GITHUB_RELEASES_API = 'https://api.github.com/repos/scalpelpoe/scalpel/releases/latest'
 
-/** GitHub for Electron binary downloads (only during full version upgrades) */
-export const ELECTRON_RELEASES = 'https://github.com/electron/electron/releases/download'
-
 /** Discord invite, opened alongside a generated bug report */
 export const DISCORD_INVITE_URL = 'https://discord.com/invite/nUNcrmEAP5'
 

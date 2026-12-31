@@ -64,7 +64,6 @@ import { resolvePresetRegex } from './trade/beast-preset'
 import { getBeastPrices, peekBeastPrices } from './trade/beast-prices'
 import { fetchJson } from './trade/prices'
 import { stopOnlineSync } from './online-sync'
-import { applyPendingUpdate } from './update/update-swap'
 import { getCurrentFilter, loadFilter, onFilterLoaded } from './filter-state'
 import {
   createHotkeyHandler,
@@ -374,8 +373,6 @@ registerScalpelPluginSchemePrivileges()
 // ---- App lifecycle ---------------------------------------------------------
 
 app.on('second-instance', showAppWindow)
-
-const installDir = IS_E2E ? process.cwd() : applyPendingUpdate()
 
 app.whenReady().then(() => {
   recordMainBreadcrumb('session-start')
@@ -748,7 +745,7 @@ app.whenReady().then(() => {
 
   setCloseOnClickOutside(store.get('closeOnClickOutside'))
 
-  if (!IS_E2E) startLiveServices({ store, installDir })
+  if (!IS_E2E) startLiveServices({ store })
 
   if (IS_E2E || !store.get('onboardingCompleted') || !store.get('startInTray')) {
     showAppWindow()

@@ -144,7 +144,6 @@ export const IPC_CHANNELS = {
     POE_VERSION_EVENT: 'poe-version',
     LEAGUE_UPDATED_EVENT: 'league-updated',
     SKIP_ANIMATION_EVENT: 'skip-animation',
-    SAVE_OVERLAY_STATE: 'save-overlay-state',
   },
 
   RADIAL: {
@@ -217,12 +216,8 @@ export const IPC_CHANNELS = {
     DOWNLOAD: 'download-update',
     INSTALL: 'install-update',
     GET_STATE: 'get-update-state',
-    UPDATE_AVAILABLE_EVENT: 'update-available',
-    DOWNLOAD_PROGRESS_EVENT: 'update-download-progress',
-    DOWNLOADED_EVENT: 'update-downloaded',
-    RESCINDED_EVENT: 'update-rescinded',
+    STATE_EVENT: 'update-state',
     APPLIED_EVENT: 'update-applied',
-    BRICKED_RELEASE_EVENT: 'bricked-release',
     DEV_FAKE_UPDATE: 'dev-fake-update',
   },
 
