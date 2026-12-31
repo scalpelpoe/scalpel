@@ -3,7 +3,7 @@
  * `trade_filters.price.option`, per game.
  *
  * Transcribed from the live `/api/trade/data/filters` and
- * `/api/trade2/data/filters` payloads (2026-08-08). The two lists are largely
+ * `/api/trade2/data/filters` payloads (2026-12-31). The two lists are largely
  * disjoint: Blessed/Chromatic/Gemcutter's/Fusing/Chance/Alteration/Scouring/
  * Regret/Jeweller's are PoE1-only, Augmentation/Transmutation/Annulment are
  * PoE2-only. Refresh with scripts/local/cloak/get-filters-poe{1,2}.mjs when GGG
@@ -16,12 +16,13 @@
  * round-trip through settings, and drop the filter at query time instead --
  * see TradeDialect.priceEquivalent in main/trade/trade.ts.
  *
- * Labels are GGG's own text, with one exception: the two synthetic aggregates
- * lose the redundant "Orb(s)" noun ("Chaos or Divine", not "Chaos or Divine
- * Orbs"). GGG's full strings are 121px wide and the price-check panel's compact
- * three-up dropdown gives each label ~108px, so the two most-used options -- the
- * per-game defaults -- would clip in the closed state. The real currency names
- * stay verbatim; only "Mirror of Kalandra" still overruns, and only by a pixel.
+ * Labels are GGG's own text, with one exception: the aggregates lose the
+ * redundant "Orb(s)" noun ("Chaos or Divine", not "Chaos or Divine Orbs"), and
+ * PoE2's three-way one also shortens Exalted to "Ex". GGG's full strings are
+ * 121px wide or more and the price-check panel's compact three-up dropdown gives
+ * each label ~108px, so the most-used options would clip in the closed state.
+ * The real currency names stay verbatim; only "Mirror of Kalandra" still
+ * overruns, and only by a pixel.
  *
  * This is the single source of truth for the option list AND for the
  * `TradePriceOption` type: contracts/core.ts re-exports the derived union
@@ -78,6 +79,7 @@ const POE1 = [
 
 const POE2 = [
   { value: 'exalted_divine', label: 'Exalted or Divine' },
+  { value: 'exalted_chaos_divine', label: 'Ex, Chaos or Divine' },
   { value: 'exalted_equivalent', label: 'Exalted Equivalent' },
   { value: 'exalted', label: 'Exalted Orb' },
   { value: 'divine', label: 'Divine Orb' },

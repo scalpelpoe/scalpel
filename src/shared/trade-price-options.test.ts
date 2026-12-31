@@ -64,6 +64,7 @@ describe('TRADE_PRICE_OPTIONS', () => {
     expect(new Set(TRADE_PRICE_OPTIONS[2].map((o) => o.value))).toEqual(
       new Set([
         'exalted_equivalent',
+        'exalted_chaos_divine',
         'exalted_divine',
         'aug',
         'transmute',
@@ -85,6 +86,7 @@ describe('normalizePriceOption', () => {
     expect(normalizePriceOption('mirror', 1)).toBe('mirror')
     expect(normalizePriceOption('chaos_equivalent', 1)).toBe('chaos_equivalent')
     expect(normalizePriceOption('annul', 2)).toBe('annul')
+    expect(normalizePriceOption('exalted_chaos_divine', 2)).toBe('exalted_chaos_divine')
   })
 
   it('falls back when an option belongs to the other game', () => {
@@ -95,6 +97,7 @@ describe('normalizePriceOption', () => {
     expect(normalizePriceOption('annul', 1)).toBe('chaos_divine')
     expect(normalizePriceOption('transmute', 1)).toBe('chaos_divine')
     expect(normalizePriceOption('exalted_divine', 1)).toBe('chaos_divine')
+    expect(normalizePriceOption('exalted_chaos_divine', 1)).toBe('chaos_divine')
   })
 
   it('falls back for missing or junk values', () => {

@@ -124,7 +124,7 @@ describe('PriceCheck waystone & tablet buyout currency memory', () => {
     )
 
     fireEvent.click(await screen.findByTitle(/Buyout currency: Exalted or Divine/))
-    expect(await screen.findByTitle(/Buyout currency: Exalted Equivalent/)).toBeTruthy()
+    expect(await screen.findByTitle(/Buyout currency: Ex, Chaos or Divine/)).toBeTruthy()
     expect(setProfileSettingForGame).not.toHaveBeenCalled()
     expect(screen.queryByText('Reset')).toBeNull()
     unmount()
@@ -141,7 +141,7 @@ describe('PriceCheck waystone & tablet buyout currency memory', () => {
         onClose={vi.fn()}
       />,
     )
-    expect(await screen.findByTitle(/Buyout currency: Exalted Equivalent/)).toBeTruthy()
+    expect(await screen.findByTitle(/Buyout currency: Ex, Chaos or Divine/)).toBeTruthy()
     anotherWaystone.unmount()
 
     // Tablets keep their own override, falling back to Settings default until changed.
@@ -157,7 +157,8 @@ describe('PriceCheck waystone & tablet buyout currency memory', () => {
       />,
     )
     const tabletChip = await screen.findByTitle(/Buyout currency: Exalted or Divine/)
-    // Ex/Div -> All -> Ex
+    // Ex/Div -> E/C/D -> All -> Ex
+    fireEvent.click(tabletChip)
     fireEvent.click(tabletChip)
     fireEvent.click(tabletChip)
     expect(await screen.findByTitle(/Buyout currency: Exalted Orb/)).toBeTruthy()
@@ -191,7 +192,8 @@ describe('PriceCheck waystone & tablet buyout currency memory', () => {
     )
 
     const chip = await screen.findByTitle(/Buyout currency: Exalted or Divine/)
-    // Ex/Div -> All -> Ex -> Chaos -> Div -> Ex/Div
+    // Ex/Div -> E/C/D -> All -> Ex -> Chaos -> Div -> Ex/Div
+    fireEvent.click(chip)
     fireEvent.click(chip)
     fireEvent.click(chip)
     fireEvent.click(chip)
@@ -233,7 +235,7 @@ describe('PriceCheck waystone & tablet buyout currency memory', () => {
     )
 
     fireEvent.click(await screen.findByTitle(/Buyout currency: Exalted or Divine/))
-    expect(await screen.findByTitle(/Buyout currency: Exalted Equivalent/)).toBeTruthy()
+    expect(await screen.findByTitle(/Buyout currency: Ex, Chaos or Divine/)).toBeTruthy()
     expect(await screen.findByText('Reset')).toBeTruthy()
     first.unmount()
 
@@ -264,7 +266,7 @@ describe('PriceCheck waystone & tablet buyout currency memory', () => {
         onClose={vi.fn()}
       />,
     )
-    expect(await screen.findByTitle(/Buyout currency: Exalted Equivalent/)).toBeTruthy()
+    expect(await screen.findByTitle(/Buyout currency: Ex, Chaos or Divine/)).toBeTruthy()
     fireEvent.click(await screen.findByText('Reset'))
     expect(await screen.findByTitle(/Buyout currency: Exalted or Divine/)).toBeTruthy()
   })
