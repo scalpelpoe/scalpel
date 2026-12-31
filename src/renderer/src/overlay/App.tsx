@@ -27,7 +27,7 @@ import { SnapGhosts } from './SnapGhosts'
 import { PanelResize } from './PanelResize'
 import { usePanelZoom } from './usePanelZoom'
 import { useReadingAnchor } from './useReadingAnchor'
-import { panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
+import { isCurrentHover, panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
 import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { UpdateBanner } from './UpdateBanner'
@@ -809,8 +809,7 @@ export default function App(): JSX.Element {
           !closing &&
           settings?.priceCheckMarker !== false &&
           priceHover &&
-          priceHover.width === bounds.gameWidth &&
-          priceHover.height === bounds.gameHeight && (
+          isCurrentHover(priceHover, bounds) && (
             <div
               aria-hidden="true"
               data-price-hover=""

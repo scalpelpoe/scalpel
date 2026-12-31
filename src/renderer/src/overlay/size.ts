@@ -1,4 +1,4 @@
-import type { AppSettings } from '@shared/types'
+import type { AppSettings, PriceHover } from '@shared/types'
 
 export type PanelSize = NonNullable<AppSettings['overlaySize']>
 export type GameBounds = { gameWidth: number; gameHeight: number; sidebarWidth: number }
@@ -16,6 +16,13 @@ const MIN_HEIGHT = 300
 const CORNER_DRIFT = 16
 
 const clamp = (n: number, min: number, max: number): number => Math.min(max, Math.max(min, n))
+
+/** Whether `hover` was read while the game window had its current size.
+ *  Electron rounds a window's DIP size up and the overlay's bounds are rounded to the nearest
+ *  pixel, so at fractional scaling the same window can measure one pixel apart. */
+export function isCurrentHover(hover: PriceHover, game: GameBounds): boolean {
+  return Math.abs(hover.width - game.gameWidth) <= 1 && Math.abs(hover.height - game.gameHeight) <= 1
+}
 
 /** Pointer coordinates and mount positions are in the game's CSS pixels.
  * Only panel dimensions are stored in unzoomed units. A temporary fit on a
