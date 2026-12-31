@@ -55,7 +55,8 @@ export function buildSocketFilters(
     if (effectiveRuneSockets > 0) {
       out.push({
         id: 'socket.rune_sockets',
-        text: `${effectiveRuneSockets} Rune Socket${effectiveRuneSockets === 1 ? '' : 's'}`,
+        // The trade site's name for this filter. Its "Total Augment Sockets" also counts special runes.
+        text: `${effectiveRuneSockets} Augmentable Socket${effectiveRuneSockets === 1 ? '' : 's'}`,
         value: effectiveRuneSockets,
         min: effectiveRuneSockets,
         max: null,

@@ -57,6 +57,17 @@ describe('stat filter row', () => {
     type: 'explicit',
   }
 
+  it('shows the rolls behind a summed row without hovering', () => {
+    // jsdom can't measure text, which the chip does to fit beside the label.
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList
+    const mergedRolls = [
+      { value: 178, tier: 1 },
+      { value: 71, tier: 2 },
+    ]
+    expect(renderRow({ mergedRolls }).container.textContent).toContain('T1 178 + T2 71')
+    expect(renderRow().container.textContent).not.toContain('T1')
+  })
+
   function renderRow(overrides: Partial<StatFilter> = {}, fadeUnchecked = true) {
     return render(
       <StatFilterRow

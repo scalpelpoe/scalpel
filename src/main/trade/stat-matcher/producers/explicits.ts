@@ -69,7 +69,9 @@ export function resolveTierDefault(args: {
 /** Merge rows that share the same stat id by summing their values.
  *  The trade index collapses duplicate explicit rolls (e.g. two "Rarity of Items found"
  *  prefix+suffix) into a single magnitude, so emitting two separate rows produces wrong
- *  price-check results. Single-id groups pass through unchanged.
+ *  price-check results. On PoE2 that sum includes a fractured roll (probed: maces with a
+ *  172% fractured and a 71% hybrid roll match explicit min 224, and none match on the
+ *  hybrid's value alone), which is why a fracture's explicit twin is summed in too. Single-id groups pass through unchanged.
  *  Merged rows occupy the position of the first occurrence in the output. */
 function mergeDuplicateStats(rows: StatFilter[], pct: number): StatFilter[] {
   // Map preserves insertion order, so grouping and then emitting map.values()
@@ -126,6 +128,7 @@ function mergeDuplicateStats(rows: StatFilter[], pct: number): StatFilter[] {
     if (first.value != null && sum != null) {
       mergedText = first.text.replace(String(Math.abs(first.value)), String(Math.abs(sum)))
     }
+    const rolls = group.flatMap((r) => (r.value == null || r.aggregated ? [] : [{ value: r.value, tier: r.modTier }]))
     result.push({
       ...first,
       value: sum,
@@ -133,6 +136,7 @@ function mergeDuplicateStats(rows: StatFilter[], pct: number): StatFilter[] {
       max: mergedMax,
       enabled: group.some((r) => r.enabled === true),
       text: mergedText,
+      mergedRolls: rolls.length === group.length ? rolls : undefined,
       modTier: undefined,
       modRange: undefined,
       tierLadder: undefined,

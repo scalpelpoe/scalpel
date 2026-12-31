@@ -1917,7 +1917,15 @@ describe('searchTrade filter-group dispatch', () => {
     setPoeVersion(2)
     const withRunes: StatFilter[] = [
       ...defenceFilters,
-      { id: 'socket.rune_sockets', text: '2 Rune Sockets', type: 'socket', enabled: true, value: 2, min: 2, max: null },
+      {
+        id: 'socket.rune_sockets',
+        text: '2 Augmentable Sockets',
+        type: 'socket',
+        enabled: true,
+        value: 2,
+        min: 2,
+        max: null,
+      },
     ]
     await searchTrade('Fate of the Vaal', bodyArmourItem, withRunes, {
       tradeStatus: 'any',

@@ -131,11 +131,13 @@ export function StatFilterRow({
   const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(decimals || 1))
   // Split the chip into the tier token (bolded) and the range (normal weight).
   const tierLabel = ladder ? `T${liveTier!.tier}` : hasTier ? `T${f.modTier}` : ''
+  // A summed row has no tier of its own, so show the rolls that make it up.
+  const rollsLabel = f.mergedRolls?.map((r) => (r.tier ? `T${r.tier} ${r.value}` : String(r.value))).join(' + ')
   const rangeLabel = ladder
     ? `(${fmt(liveTier!.range.min)}-${fmt(liveTier!.range.max)})`
     : hasRange
       ? `(${formatRange(f.modRange!)})`
-      : ''
+      : (rollsLabel ?? '')
   // Brighten the accent badge for better tiers: the worst tier in the ladder gets
   // 50% opacity, the best (lowest tier number) gets 100%, linear in between.
   const tierNums = ladder ? ladder.map((t) => t.tier) : []
@@ -143,7 +145,7 @@ export function StatFilterRow({
   const worstNum = tierNums.length ? Math.max(...tierNums) : 0
   const tierOpacity =
     ladder && liveTier && worstNum > bestNum ? 0.5 + (0.5 * (worstNum - liveTier.tier)) / (worstNum - bestNum) : 1
-  const showChip = (hovered || !!ladder) && (hasTier || hasRange || !!ladder)
+  const showChip = (hovered || !!ladder || !!rollsLabel) && (hasTier || hasRange || !!ladder || !!rollsLabel)
   // A chip that doesn't fit beside the text sits over the end of it, and the text fades out before it. Pointing
   // at the text swaps them. The chip keeps its place while hidden, so moving onto it brings it back.
   const labelRef = useRef<HTMLSpanElement>(null)
