@@ -7478,6 +7478,19 @@ describe('gem-level mod pinning (min=max=value)', () => {
     expect(row?.min).toBe(2)
     expect(row?.max).toBe(2)
   })
+
+  it('sums both ends of merged min-max rolls in the text, and keeps each average as a roll', () => {
+    _setStatEntriesForTests([{ id: 'explicit.stat_flat', text: 'Adds # to # Fire Damage', type: 'explicit' }])
+    const filters = matchItemMods(
+      ['Adds 40 to 80 Fire Damage', 'Adds 10 to 21 Fire Damage'],
+      [],
+      undefined,
+      makeItemInfo({ rarity: 'Rare', itemClass: 'Rings' }),
+    )
+    expect(filters.filter((f) => f.id === 'explicit.stat_flat')).toMatchObject([
+      { text: 'Adds 50 to 101 Fire Damage', value: 75.5, min: 67, mergedRolls: [{ value: 60 }, { value: 15.5 }] },
+    ])
+  })
 })
 
 // ─── Tablet class rule: drawback mods prefill max via lowerIsBetter ───────────

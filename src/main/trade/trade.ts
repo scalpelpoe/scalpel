@@ -269,6 +269,8 @@ export interface StatFilter {
    *  manifest). Force-enabled by default and preserved through Base mode like foulborn/perfectRoll. */
   premium?: boolean
   modTier?: number // mod tier if known (from advanced mod data)
+  /** The rolls summed into this row when several affixes share its stat. Display only. */
+  mergedRolls?: Array<{ value: number; tier?: number }>
   modRange?: { min: number; max: number } // possible roll range for this mod
   /** Where the mod came from (influence, delve, temple, eldritch altar) when it isn't
    *  an ordinary craftable affix. Display only - the trade query is unaffected. */

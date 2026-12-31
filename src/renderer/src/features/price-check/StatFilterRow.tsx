@@ -90,6 +90,17 @@ export function getSearchTint(
   return '#ff9800'
 }
 
+function TierBadge({ label, opacity = 1 }: { label: string; opacity?: number }): JSX.Element {
+  return (
+    <span
+      className="inline-block rounded-[2px] px-[2px] py-[1px] font-bold leading-none text-bg-solid"
+      style={{ background: 'var(--accent)', opacity }}
+    >
+      {label}
+    </span>
+  )
+}
+
 export function StatFilterRow({
   f,
   i,
@@ -134,6 +145,9 @@ export function StatFilterRow({
   const fmt = (n: number): string => (Number.isInteger(n) ? String(n) : n.toFixed(decimals || 1))
   // Split the chip into the tier token (bolded) and the range (normal weight).
   const tierLabel = ladder ? `T${liveTier!.tier}` : hasTier ? `T${f.modTier}` : ''
+  // A summed row has no tier of its own, so show the rolls that make it up.
+  const rolls = f.mergedRolls ?? []
+  const rollsLabel = rolls.map((r) => (r.tier ? `T${r.tier} ${r.value}` : String(r.value))).join(' + ')
   const rangeLabel = ladder
     ? `(${fmt(liveTier!.range.min)}-${fmt(liveTier!.range.max)})`
     : hasRange
@@ -146,13 +160,18 @@ export function StatFilterRow({
   const worstNum = tierNums.length ? Math.max(...tierNums) : 0
   const tierOpacity =
     ladder && liveTier && worstNum > bestNum ? 0.5 + (0.5 * (worstNum - liveTier.tier)) / (worstNum - bestNum) : 1
-  const showChip = (hovered || !!ladder) && (hasTier || hasRange || !!ladder)
+  const showChip = (hovered || !!ladder || !!rollsLabel) && (hasTier || hasRange || !!ladder || !!rollsLabel)
   // A chip that doesn't fit beside the text sits over the end of it, and the text fades out before it. Pointing
   // at the text swaps them. The chip keeps its place while hidden, so moving onto it brings it back.
   const labelRef = useRef<HTMLSpanElement>(null)
   const textRef = useRef<HTMLSpanElement>(null)
   const chipRef = useRef<HTMLSpanElement>(null)
-  const chipFit = useChipFit(labelRef, textRef, chipRef, showChip ? `${f.text} ${tierLabel} ${rangeLabel}` : '')
+  const chipFit = useChipFit(
+    labelRef,
+    textRef,
+    chipRef,
+    showChip ? `${f.text} ${tierLabel} ${rangeLabel} ${rollsLabel}` : '',
+  )
   const [textHovered, setTextHovered] = useState(false)
   const [scrubbing, setScrubbing] = useState(false)
   const chipOver = showChip && chipFit.over
@@ -299,17 +318,17 @@ export function StatFilterRow({
               {/* Tier + range share one inline run so they sit on the same text
                 baseline regardless of badge box height or font metrics. */}
               <span>
-                {tierLabel && (
-                  <span
-                    className="inline-block rounded-[2px] px-[2px] py-[1px] font-bold leading-none text-bg-solid"
-                    style={{ background: 'var(--accent)', opacity: ladder ? tierOpacity : 1 }}
-                  >
-                    {tierLabel}
-                  </span>
-                )}
+                {tierLabel && <TierBadge label={tierLabel} opacity={tierOpacity} />}
                 {rangeLabel && (
                   <span className={`relative -top-[1px]${tierLabel ? ' ml-[4px]' : ''}`}>{rangeLabel}</span>
                 )}
+                {rolls.map((r, n) => (
+                  <span key={n}>
+                    {n > 0 && <span className="relative -top-[1px]"> + </span>}
+                    {!!r.tier && <TierBadge label={`T${r.tier}`} />}
+                    <span className={`relative -top-[1px]${r.tier ? ' ml-[4px]' : ''}`}>{r.value}</span>
+                  </span>
+                ))}
               </span>
               {ladder && (
                 <SortFour

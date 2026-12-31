@@ -116,9 +116,12 @@ export function ItemFilterChips({
   const active = chips.filter(({ f }) => isItemChipActive(f))
   const collapsible = chips.length > 2 && (active.length < chips.length || expanded)
 
+  // PoE2 sockets start off when a buyer could add them, but have to be easy to find.
   const visible =
     collapsible && !expanded
-      ? chips.filter(({ f, i }) => isItemChipActive(f) || held?.index === i || menuIndex === i)
+      ? chips.filter(
+          ({ f, i }) => isItemChipActive(f) || held?.index === i || menuIndex === i || f.id === 'socket.rune_sockets',
+        )
       : chips
 
   const holdProps = (index: number): React.HTMLAttributes<HTMLSpanElement> => ({

@@ -24,6 +24,10 @@ beforeAll(() => {
 })
 
 describe('overrideName', () => {
+  it('names the PoE2 socket filter like its chip', () => {
+    expect(overrideName(entry('socket.rune_sockets'))).toBe('Augmentable Sockets')
+  })
+
   it('uses the catalog text for trade stats', () => {
     expect(overrideName(entry('explicit.stat_1', { text: '+87 to maximum Life' }))).toBe('+# to maximum Life')
   })

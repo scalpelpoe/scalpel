@@ -65,7 +65,7 @@ const FIXED_NAMES = new Map(
     'misc.veiled': 'Veiled',
     'misc.vestigial': 'Vestigial',
     'socket.links': 'Linked Sockets',
-    'socket.rune_sockets': 'Rune Sockets',
+    'socket.rune_sockets': 'Augmentable Sockets',
     'socket.white_sockets': 'White Sockets',
     'ultimatum.challenge': 'Challenge',
     'ultimatum.input': 'Sacrifice',

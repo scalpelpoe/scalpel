@@ -40,7 +40,7 @@ describe('buildSocketFilters - special rune deduction', () => {
     const runeChip = filters.find((f) => f.id === 'socket.rune_sockets')
     expect(runeChip).toBeDefined()
     expect(runeChip!.min).toBe(1)
-    expect(runeChip!.text).toBe('1 Rune Socket')
+    expect(runeChip!.text).toBe('1 Augmentable Socket')
   })
 
   it('handles the plural "Modifiers allowed" wording too', () => {
@@ -53,7 +53,7 @@ describe('buildSocketFilters - special rune deduction', () => {
     const runeChip = filters.find((f) => f.id === 'socket.rune_sockets')
     expect(runeChip).toBeDefined()
     expect(runeChip!.min).toBe(2)
-    expect(runeChip!.text).toBe('2 Rune Sockets')
+    expect(runeChip!.text).toBe('2 Augmentable Sockets')
   })
 
   it('subtracts one warping rune: 2 sockets + 1 warping rune -> chip min/value = 1', () => {
@@ -62,7 +62,7 @@ describe('buildSocketFilters - special rune deduction', () => {
     expect(runeChip).toBeDefined()
     expect(runeChip!.min).toBe(1)
     expect(runeChip!.value).toBe(1)
-    expect(runeChip!.text).toBe('1 Rune Socket')
+    expect(runeChip!.text).toBe('1 Augmentable Socket')
   })
 
   it('subtracts two warping runes: 2 sockets + 2 warping runes -> no rune-socket chip', () => {
@@ -79,7 +79,7 @@ describe('buildSocketFilters - special rune deduction', () => {
     expect(runeChip).toBeDefined()
     expect(runeChip!.min).toBe(2)
     expect(runeChip!.value).toBe(2)
-    expect(runeChip!.text).toBe('2 Rune Sockets')
+    expect(runeChip!.text).toBe('2 Augmentable Sockets')
   })
 
   // "Can roll Ring Modifiers" is an item implicit, not a rune, and uses a capital M.
@@ -90,7 +90,7 @@ describe('buildSocketFilters - special rune deduction', () => {
     expect(runeChip).toBeDefined()
     expect(runeChip!.min).toBe(2)
     expect(runeChip!.value).toBe(2)
-    expect(runeChip!.text).toBe('2 Rune Sockets')
+    expect(runeChip!.text).toBe('2 Augmentable Sockets')
   })
 
   it('sanity: single socket with no runes -> chip min/value = 1', () => {
@@ -99,7 +99,7 @@ describe('buildSocketFilters - special rune deduction', () => {
     expect(runeChip).toBeDefined()
     expect(runeChip!.min).toBe(1)
     expect(runeChip!.value).toBe(1)
-    expect(runeChip!.text).toBe('1 Rune Socket')
+    expect(runeChip!.text).toBe('1 Augmentable Socket')
   })
 
   it('runes field absent (undefined) treated as empty: 2 sockets -> chip min/value = 2', () => {

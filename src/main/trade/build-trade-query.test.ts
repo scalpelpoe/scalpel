@@ -149,6 +149,51 @@ describe('buildTradeQuery', () => {
   }
 })
 
+describe('a fractured mod and a hybrid sharing its stat', () => {
+  const mace = [
+    'Item Class: Two Hand Maces',
+    'Rarity: Rare',
+    'Fate Thresher',
+    'Massive Greathammer',
+    '--------',
+    'Sockets: S S ',
+    '--------',
+    'Item Level: 82',
+    '--------',
+    '{ Fractured Prefix Modifier "Merciless" (Tier: 1) — Damage, Physical, Attack }',
+    '178(170-179)% increased Physical Damage',
+    '{ Desecrated Prefix Modifier "Emperor\'s" (Tier: 2) — Damage, Physical, Attack }',
+    '71(65-74)% increased Physical Damage',
+    '+165(150-174) to Accuracy Rating',
+    '--------',
+    'Fractured Item',
+  ].join('\n')
+
+  it('searches the sum trade indexes, and keeps the rolls that make it up', () => {
+    const { item, filters } = filtersFor(mace)
+    expect(filters.find((f) => f.type === 'fractured')).toMatchObject({ value: 178, modTier: 1, enabled: true })
+    expect(filters.find((f) => f.id === 'explicit.stat_phys')).toMatchObject({
+      value: 249,
+      min: 224,
+      mergedRolls: [
+        { value: 178, tier: 1 },
+        { value: 71, tier: 2 },
+      ],
+    })
+    const query = JSON.stringify(buildTradeQuery(tradeItemFromPoeItem(item), filters, { loggedIn: false }).body)
+    expect(query).toContain('{"id":"fractured.stat_phys","value":{"min":160}}')
+    expect(query).toContain('{"id":"explicit.stat_phys","value":{"min":224}}')
+  })
+
+  it('can search its augmentable sockets', () => {
+    const { item, filters } = filtersFor(mace)
+    const rows = filters.map((f) => (f.id === 'socket.rune_sockets' ? { ...f, enabled: true } : f))
+    expect(rows.find((f) => f.id === 'socket.rune_sockets')?.text).toBe('2 Augmentable Sockets')
+    const query = JSON.stringify(buildTradeQuery(tradeItemFromPoeItem(item), rows, { loggedIn: false }).body)
+    expect(query).toContain('"rune_sockets":{"min":2}')
+  })
+})
+
 // 3.30 Viscera: trade indexes every tier of a part under the bare base ("Pocked
 // Leg") and answers "Unknown item base type" to the prefixed name, and the roll
 // lives on an implicit.* id.

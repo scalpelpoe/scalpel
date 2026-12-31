@@ -54,6 +54,21 @@ describe('price-check filter controls', () => {
     expect(JSON.parse(getByRole('status').textContent!)[1]).toMatchObject({ enabled: true, min: null, max: 82 })
   })
 
+  it('keeps augmentable sockets in view while they are off', () => {
+    const { getByRole, queryByText } = render(
+      <Controls
+        initial={[
+          row('socket.rune_sockets', '2 Augmentable Sockets', { value: 2, min: 2 }),
+          row('misc.corrupted', 'Corrupted', { chipState: 'no' }),
+          row('misc.rarity', 'Rare'),
+        ]}
+      />,
+    )
+    expect(queryByText('Rare')).toBeNull()
+    fireEvent.click(getByRole('button', { name: '2 Augmentable Sockets' }))
+    expect(JSON.parse(getByRole('status').textContent!)[0]).toMatchObject({ enabled: true, min: 2 })
+  })
+
   it('keeps a collapsed chip while hovered so it can cycle past off, then hides it', () => {
     const { getByRole, queryByRole } = render(
       <Controls

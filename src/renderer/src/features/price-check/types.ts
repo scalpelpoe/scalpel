@@ -29,6 +29,8 @@ export interface StatFilter {
    *  manifest); preserved through Base mode like foulborn/perfectRoll. */
   premium?: boolean
   modTier?: number
+  /** The rolls summed into this row when several affixes share its stat. */
+  mergedRolls?: Array<{ value: number; tier?: number }>
   modRange?: { min: number; max: number }
   /** Where the mod came from (influence, delve, temple, eldritch altar) when it isn't
    *  an ordinary craftable affix. Renders as a small symbol beside the mod text. */
