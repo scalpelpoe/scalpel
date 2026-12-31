@@ -527,6 +527,7 @@ export const api = {
   },
   onPriceCheck: (
     cb: (data: {
+      hover?: import('@shared/types').PriceHover
       item: import('@shared/types').PoeItem
       priceInfo?: import('@shared/types').PriceInfo
       statFilters: Array<{

@@ -1309,5 +1309,10 @@
   "onb_skip_all": "Kurulumu atla",
   "onb_use_defaults": "Varsayılanlarla bitir",
   "onb_wasd_tip": "İpucu: WASD ile oynuyorsanız bu harfleri içermeyen bir kısayol seçmeniz daha iyi olur.",
-  "onb_save_error": "Ayarlar kaydedilemedi. Tekrar dene."
+  "onb_save_error": "Ayarlar kaydedilemedi. Tekrar dene.",
+  "settings_price_marker": "Fiyat kontrolü yaptığım noktayı vurgula",
+  "settings_dock_inset": "Daha içeride sabitle (kontrolcü arayüzü)",
+  "settings_dock_inset_hint": "Kontrolcü arayüzünde zula ve envanter daha içeri uzanır. Scalpel üstlerinde değil yanlarında açılana kadar bu değerleri artır.",
+  "settings_dock_left": "Sol",
+  "settings_dock_right": "Sağ"
 }

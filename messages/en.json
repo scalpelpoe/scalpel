@@ -1309,5 +1309,10 @@
   "onb_skip_all": "Skip setup",
   "onb_use_defaults": "Use defaults and finish",
   "onb_wasd_tip": "Tip: If you play WASD, it's best to choose a hotkey combo without those letters.",
-  "onb_save_error": "Couldn't save setup. Try again."
+  "onb_save_error": "Couldn't save setup. Try again.",
+  "settings_price_marker": "Mark the spot of the price checked item",
+  "settings_dock_inset": "Dock further in (controller UI)",
+  "settings_dock_inset_hint": "The controller UI's stash and inventory reach further in. Raise these until Scalpel opens beside them, not on top.",
+  "settings_dock_left": "Left",
+  "settings_dock_right": "Right"
 }

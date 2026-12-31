@@ -1,10 +1,10 @@
 import { desktop } from './desktop'
-import { screen } from 'electron'
+import { toGameCursor } from './screen-capture/cursor'
 import { platform } from '@scalpel/platform'
 import type Store from 'electron-store'
 import { isTownOrHideout } from '@shared/is-town-or-hideout'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
-import type { AppSettings, ItemView, OverlayData, PoeItem } from '@shared/types'
+import type { AppSettings, ItemView, OverlayData, PoeItem, PriceHover } from '@shared/types'
 import { buildTierGroup } from './filter/tier-group'
 import { getCurrentZone } from './client-log'
 import { snapshotClipboard } from './clipboard-preserve'
@@ -30,10 +30,24 @@ import { beginSession, decisionsForSession } from './learning'
 
 // ---- Shared evaluation helper ----------------------------------------------
 
-let lastCursorX: number | null = null
+// Snapshot before clipboard polling or focus restoration can move the pointer.
+// Compositors without a reliable pointer should still be able to price check.
+function readHover(): PriceHover | undefined {
+  try {
+    const bounds = desktop.getGameBounds()
+    const cursor = desktop.getCursorScreenPoint()
+    if (!bounds || !cursor) return
+    const point = toGameCursor(cursor, bounds, bounds)
+    const { width, height } = bounds
+    if (point && point.x < width && point.y < height) return { ...point, width, height }
+  } catch {
+    return
+  }
+}
 
-export function getLastCursorX(): number | null {
-  return lastCursorX
+function sendSide(hover?: PriceHover): void {
+  const side = openSide === 'both' ? (hover && hover.x < hover.width / 2 ? 'left' : 'right') : openSide
+  getOverlayWindow()?.webContents.send('cursor-side', side)
 }
 
 let openSide: AppSettings['openSide'] = 'both'
@@ -136,24 +150,12 @@ export function evaluateAndSend(item: PoeItem, view?: ItemView): void {
     chaosPerDivine: divinePrice?.chaosValue,
     divineGraph: divinePrice?.graph,
   }
-  const win = getOverlayWindow()
-  if (win) {
-    const side: 'left' | 'right' =
-      openSide === 'left'
-        ? 'left'
-        : openSide === 'right'
-          ? 'right'
-          : lastCursorX != null && lastCursorX < screen.getPrimaryDisplay().workAreaSize.width / 2
-            ? 'left'
-            : 'right'
-    win.webContents.send('cursor-side', side)
-    win.webContents.send('overlay-data', payload, view)
-  }
+  getOverlayWindow()?.webContents.send('overlay-data', payload, view)
 }
 
 // ---- Preload price check ---------------------------------------------------
 
-export async function preloadPriceCheck(item: PoeItem, store: Store<AppSettings>): Promise<void> {
+export async function preloadPriceCheck(item: PoeItem, store: Store<AppSettings>, hover?: PriceHover): Promise<void> {
   const league = getProfileBackedSetting(store, 'league')
   await refreshPrices(league)
   const priceInfo = lookupItemPrice(item)
@@ -180,6 +182,7 @@ export async function preloadPriceCheck(item: PoeItem, store: Store<AppSettings>
   // PoE2's chaosValue counts exalted orbs, so its actual chaos rate comes off Chaos Orb.
   const chaosOrbInDivine = getPoeVersion() === 2 ? lookupPrice('Chaos Orb', 'Chaos Orb')?.divineValue : undefined
   getOverlayWindow()?.webContents.send(IPC_CHANNELS.OVERLAY.PRICE_CHECK_EVENT, {
+    hover,
     item,
     priceInfo,
     statFilters,
@@ -316,13 +319,15 @@ export async function runMainHotkeyFlow(
     }
   }
 
+  const hover = showOverlayFlag && dispatchFlag ? readHover() : undefined
   const item = await captureItemFromClipboard(isElevated, { showOverlay: showOverlayFlag, dispatch: dispatchFlag })
   if (!item) return null
 
   if (dispatchFlag) {
+    if (showOverlayFlag) sendSide(hover)
     // Without the overlay there is no view to pick: it must not appear on its own.
     evaluateAndSend(item, showOverlayFlag ? (opts?.view ?? 'item') : undefined)
-    preloadPriceCheck(item, store)
+    preloadPriceCheck(item, store, hover)
   }
   if (showOverlayFlag) showOverlay()
   return item
@@ -337,8 +342,6 @@ export function createHotkeyHandler(
     hotkeyProcessing = true
 
     try {
-      lastCursorX = desktop.getCursorScreenPoint()?.x ?? lastCursorX
-
       await runMainHotkeyFlow(store, isElevated, { view })
     } catch (err) {
       console.error('[hotkey] Error during hotkey processing:', err)
@@ -350,9 +353,9 @@ export function createHotkeyHandler(
 
 /** Switch the overlay into price-check view and populate it with `item`. Shared by the
  *  clipboard hotkey path and UI-triggered lookups (e.g. clicking a sister overlay row). */
-export async function runPriceCheck(item: PoeItem, store: Store<AppSettings>): Promise<void> {
+export async function runPriceCheck(item: PoeItem, store: Store<AppSettings>, hover?: PriceHover): Promise<void> {
   getOverlayWindow()?.webContents.send(IPC_CHANNELS.OVERLAY.PRICE_CHECK_OPEN_EVENT)
-  await preloadPriceCheck(item, store)
+  await preloadPriceCheck(item, store, hover)
   showOverlay()
   // No view: the event above already switched, and the user may have moved on since.
   if (getCurrentFilter()) evaluateAndSend(item)
@@ -364,12 +367,13 @@ export function createPriceCheckHandler(store: Store<AppSettings>, isElevated: (
     hotkeyProcessing = true
 
     try {
-      lastCursorX = desktop.getCursorScreenPoint()?.x ?? lastCursorX
+      const hover = readHover()
 
       const item = await captureItemFromClipboard(isElevated)
       if (!item) return
 
-      await runPriceCheck(item, store)
+      sendSide(hover)
+      await runPriceCheck(item, store, hover)
     } catch (err) {
       console.error('[hotkey] Error during price check processing:', err)
     } finally {

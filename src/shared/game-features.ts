@@ -8,6 +8,8 @@
  *  need a flag -- the renderer's existing "if the data is there, render it" checks
  *  already handle that case naturally. */
 export interface GameFeatures {
+  /** Setting to dock the overlay further in, for the controller UI's wider side panels. */
+  controllerDock: boolean
   /** Thaumaturgic dust explorer + the "Explore" chip shown next to dust values. */
   dustExplorer: boolean
   /** Divination card explorer + the "Explore" chip shown on div-card items. */
@@ -37,6 +39,7 @@ import type { GameVariant } from './types'
 
 const FEATURES_BY_VERSION: Record<GameVariant, GameFeatures> = {
   1: {
+    controllerDock: false,
     dustExplorer: true,
     divCards: true,
     socketRecolor: true,
@@ -48,6 +51,7 @@ const FEATURES_BY_VERSION: Record<GameVariant, GameFeatures> = {
     macFilterFolderHint: 'Path of Exile/Preferences/ItemFilters',
   },
   2: {
+    controllerDock: true,
     dustExplorer: false,
     divCards: false,
     socketRecolor: false,

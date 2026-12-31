@@ -1,8 +1,9 @@
 interface SnapGhostsProps {
   leftMountX: number
   rightMountX: number
+  leftWidth: number
+  rightWidth: number
   panelTop: number
-  panelWidth: number
   panelHeight: number
   snapTarget: 'left' | 'right' | null
 }
@@ -10,8 +11,9 @@ interface SnapGhostsProps {
 export function SnapGhosts({
   leftMountX,
   rightMountX,
+  leftWidth,
+  rightWidth,
   panelTop,
-  panelWidth,
   panelHeight,
   snapTarget,
 }: SnapGhostsProps): JSX.Element {
@@ -22,7 +24,7 @@ export function SnapGhosts({
         style={{
           top: panelTop,
           left: leftMountX,
-          width: panelWidth,
+          width: leftWidth,
           height: panelHeight,
           borderRadius: '0 10px 10px 0',
           opacity: snapTarget === 'left' ? 1 : 0,
@@ -33,7 +35,7 @@ export function SnapGhosts({
         style={{
           top: panelTop,
           left: rightMountX,
-          width: panelWidth,
+          width: rightWidth,
           height: panelHeight,
           borderRadius: '10px 0 0 10px',
           opacity: snapTarget === 'right' ? 1 : 0,

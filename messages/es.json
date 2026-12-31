@@ -480,5 +480,10 @@
   "onb_skip_all": "Omitir configuración",
   "onb_use_defaults": "Terminar con valores iniciales",
   "onb_wasd_tip": "Consejo: si juegas con WASD, es mejor elegir una combinación sin esas letras.",
-  "onb_save_error": "No se pudo guardar la configuración. Inténtalo de nuevo."
+  "onb_save_error": "No se pudo guardar la configuración. Inténtalo de nuevo.",
+  "settings_price_marker": "Resaltar dónde consulté el precio",
+  "settings_dock_inset": "Acoplar más adentro (interfaz de mando)",
+  "settings_dock_inset_hint": "El alijo y el inventario de la interfaz de mando ocupan más. Sube estos valores hasta que Scalpel se abra al lado y no encima.",
+  "settings_dock_left": "Izquierda",
+  "settings_dock_right": "Derecha"
 }

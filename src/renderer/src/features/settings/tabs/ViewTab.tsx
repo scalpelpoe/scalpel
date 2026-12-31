@@ -228,6 +228,34 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
         <OpenSideSelector value={settings.openSide} onChange={(v) => update('openSide', v)} />
       </section>
 
+      {features.controllerDock && (
+        <section>
+          <label>{m.settings_dock_inset()}</label>
+          <div className="flex flex-wrap gap-2 mt-[6px]">
+            {(['left', 'right'] as const).map((side) => (
+              <div key={side} className="flex items-center gap-2 text-[11px] text-text-dim">
+                <span aria-hidden="true">{side === 'left' ? m.settings_dock_left() : m.settings_dock_right()}</span>
+                <ScrubInput
+                  label={side === 'left' ? m.settings_dock_left() : m.settings_dock_right()}
+                  value={settings.poe2DockInset?.[side] ?? 0}
+                  onChange={(v) => update('poe2DockInset', { ...settings.poe2DockInset, [side]: v ?? 0 })}
+                  min={-100}
+                  max={400}
+                  allowZero
+                />
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-text-dim m-0 mt-1.5">{m.settings_dock_inset_hint()}</p>
+        </section>
+      )}
+
+      <SettingToggleBox
+        label={m.settings_price_marker()}
+        checked={settings.priceCheckMarker ?? true}
+        onChange={(val) => update('priceCheckMarker', val)}
+      />
+
       {/* Close on click outside */}
       {settings.platform !== 'linux' && (
         <SettingToggleBox

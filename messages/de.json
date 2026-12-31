@@ -480,5 +480,10 @@
   "onb_skip_all": "Einrichtung überspringen",
   "onb_use_defaults": "Mit Standardwerten fertigstellen",
   "onb_wasd_tip": "Tipp: Wenn du mit WASD spielst, wähle am besten eine Tastenkombination ohne diese Buchstaben.",
-  "onb_save_error": "Einrichtung konnte nicht gespeichert werden. Bitte erneut versuchen."
+  "onb_save_error": "Einrichtung konnte nicht gespeichert werden. Bitte erneut versuchen.",
+  "settings_price_marker": "Position der Preisabfrage hervorheben",
+  "settings_dock_inset": "Weiter innen andocken (Controller-Oberfläche)",
+  "settings_dock_inset_hint": "Truhe und Inventar der Controller-Oberfläche reichen weiter nach innen. Erhöhe die Werte, bis Scalpel daneben statt darüber öffnet.",
+  "settings_dock_left": "Links",
+  "settings_dock_right": "Rechts"
 }

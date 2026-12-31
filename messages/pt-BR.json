@@ -1309,5 +1309,10 @@
   "onb_skip_all": "Pular configuração",
   "onb_use_defaults": "Usar padrões e concluir",
   "onb_wasd_tip": "Dica: se você joga com WASD, é melhor escolher um atalho sem essas letras.",
-  "onb_save_error": "Não foi possível salvar. Tente novamente."
+  "onb_save_error": "Não foi possível salvar. Tente novamente.",
+  "settings_price_marker": "Destacar onde verifiquei o preço",
+  "settings_dock_inset": "Encaixar mais para dentro (interface de controle)",
+  "settings_dock_inset_hint": "O baú e o inventário da interface de controle ocupam mais espaço. Aumente até o Scalpel abrir ao lado, e não por cima.",
+  "settings_dock_left": "Esquerda",
+  "settings_dock_right": "Direita"
 }
