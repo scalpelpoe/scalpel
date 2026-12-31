@@ -239,12 +239,4 @@ describe('fractured rows of a price check', () => {
   it('leaves magic items alone', () => {
     expect(check('Magic', mod('60% reduced Ignite Duration on you', 1)).fractured(IGNITE)).toBe(true)
   })
-
-  it('still searches every fracture in PoE1', () => {
-    setPoeVersion(1)
-    const rows = check('Rare', mod('60% reduced Ignite Duration on you', 5))
-    expect(rows.fractured(IGNITE)).toBe(true)
-    expect(rows.normal(IGNITE)).toBe(false)
-    expect(rows.chip).toBe('yes')
-  })
 })

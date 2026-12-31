@@ -2,6 +2,7 @@ import { getPoeVersion } from '@main/game-state'
 import { SKILL_GEM_CLASSES } from '@shared/poe-item'
 import type { AdvancedMod } from '@shared/types'
 import type { StatFilter } from '../../trade'
+import { picksFractures } from '../fracture-worth'
 import { ITEM_CLASS_TO_CATEGORY } from '../item-classes'
 import { isBossInvitation } from './maps'
 
@@ -423,8 +424,8 @@ export function buildMiscFilters(
       max: null,
       enabled: false,
       chipState: hasFracturedMod ? 'yes' : undefined,
-      // Only PoE2 rares pick which fractures to search, so only there does the chip follow the rows.
-      autoFracture: (getPoeVersion() === 2 && itemInfo.rarity === 'Rare') || undefined,
+      // The chip follows the rows only where we pick which of them to search.
+      autoFracture: picksFractures(itemInfo) || undefined,
       type: 'misc',
     })
   }

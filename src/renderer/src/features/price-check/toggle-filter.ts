@@ -46,7 +46,7 @@ export function toggleFilterAt(prev: StatFilter[], idx: number): StatFilter[] {
  * Keep the row and its bounds available if the player changes their mind. */
 export function setFractureConstraint(rows: StatFilter[], state: StatFilter['chipState']): StatFilter[] {
   return rows.map((f) => {
-    // Unset means the chip never follows the rows (PoE1, non-rares), and has to stay that way.
+    // Unset means the chip never follows the rows (magic items, PoE1 jewels), and has to stay that way.
     if (f.id === 'misc.fractured') return { ...f, chipState: state, autoFracture: f.autoFracture && false }
     if (state === 'no' && f.type === 'fractured' && f.enabled) return { ...f, enabled: false }
     return f

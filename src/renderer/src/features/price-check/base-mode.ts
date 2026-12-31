@@ -65,7 +65,7 @@ export function isOverqualitiedRow(f: StatFilter): boolean {
  *   - implicits/enchants enabled only if useful (non-unique or corrupted unique)
  *   - foulborn mods enabled on uniques
  *   - perfect-or-over-rolled unique explicits enabled, pinned to their exact roll (issue #378)
- *   - fractured mods enabled where the smart default picks them (PoE2 rares), else unchanged
+ *   - fractured mods enabled where the smart default picks them (rares), else unchanged
  *   - socket/misc/timeless/currency/heist left unchanged
  *   - learned chips (set by the adaptive-defaults engine) and overridden chips preserved as-is
  *   - everything else disabled (explicit, pseudo, defence, weapon, etc)

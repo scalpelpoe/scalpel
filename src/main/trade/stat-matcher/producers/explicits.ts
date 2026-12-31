@@ -5,14 +5,16 @@ import { attachTierLadder } from './tier-attach'
 import { isBeneficialNegativeMod } from '@shared/data/trade/beneficial-negatives'
 import { isClusterJewel } from '@shared/poe-item'
 import type { ModTier } from '@shared/data/tiers/types'
-import { modSourceForAffix } from '@shared/data/tiers/mod-sources'
+import { type ModSource, modSourceForAffix } from '@shared/data/tiers/mod-sources'
+import type { AdvancedMod } from '@shared/types'
 import type { StatFilter } from '../../trade'
 import { resolvePoe2ClassTwinStatId, resolveStaffBlockAttackStatId } from '../../stat-exceptions'
 import { findAdvMod } from '../adv-mods'
 import { computeValueBounds } from '../bounds'
 import { isDefenseMod, isLocalMod, isLowPriority } from '../classification'
 import { getTierData } from '@main/tier-data'
-import { judgeFracture, worstPossibleTier } from '../fracture-worth'
+import { type FractureWorth, judgeFracture, picksFractures, worstPossibleTier } from '../fracture-worth'
+import { baseTier, judgePoe1Fracture } from '../fracture-worth-poe1'
 import { QUALIFIER_BY_ITEM_CLASS } from '../item-classes'
 import type { MatchContext } from '../context'
 import { INDEXABLE_SUPPORT_RE, matchModToStat } from '../mod-matcher'
@@ -247,6 +249,24 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
   // bench crafts are, so they're enabled by default. The crafted flag still drives the
   // display color; only trade matching/enablement diverge.
   const isPoe2 = getPoeVersion() === 2
+
+  // A fracture can land on any mod, good or bad, and explicit.* ids match fractured rolls too, so on
+  // a rare a fracture nobody pays for is searched as a normal mod.
+  const judge = (
+    text: string,
+    printedTier: number | undefined,
+    advMod: AdvancedMod | undefined,
+    source: ModSource | undefined,
+  ): FractureWorth => {
+    if (!itemInfo || !picksFractures(itemInfo)) return 'worth'
+    const { baseType, itemClass } = itemInfo
+    if (isPoe2) {
+      return judgeFracture({ text, isWeapon, tier: printedTier ?? worstPossibleTier(text, baseType, getTierData()) })
+    }
+    // A translated client prints a name the tier data doesn't have.
+    const tier = baseTier(text, baseType, getTierData(), advMod?.name) ?? printedTier
+    return judgePoe1Fracture({ text, itemClass, isWeapon, tier, lines: advMod?.lines, affix: advMod?.name, source })
+  }
 
   // Track which pseudos have at least one real (non-attribute-derived) contributor on this
   // item, so the post-loop pass can decide whether to activate deferred attribute contributions.
@@ -554,17 +574,7 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
         // Boss invitations roll the same monster-difficulty mods as a map; what they
         // sell on is the Atlas Drops / Rarity block, which buildMapFilters supplies.
         isBossInvitation(itemInfo?.itemClass)
-      // PoE2 fractures any mod, good or bad, and its explicit.* ids match fractured rolls too,
-      // so on a rare a fracture nobody pays for is searched as a normal mod. PoE1 always searches it.
-      const fracture = isFractured
-        ? isPoe2 && itemInfo?.rarity === 'Rare'
-          ? judgeFracture({
-              text: cleaned,
-              isWeapon,
-              tier: matchedTier ?? worstPossibleTier(cleaned, itemInfo.baseType, getTierData()),
-            })
-          : 'worth'
-        : null
+      const fracture = isFractured ? judge(cleaned, matchedTier, advMod, modSource) : null
       const forcedOn = fracture === 'worth' || isFoulborn
       // A detrimental negative roll (value < 0 and not a beneficial negative like
       // "reduced mana cost") is a downside, not a reason to buy. Default it off,
@@ -650,8 +660,11 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
     if (!allActive) continue
     accumulatePseudo(pseudoAccumulator, d.contributions, d.value, isWeapon)
     if (!d.contributions.some((c) => !c.keepSourceRow)) continue
-    if (!d.forced) d.row.enabled = false
     const twin = d.row.type === 'fractured' ? out[out.indexOf(d.row) + 1] : undefined
+    if (!d.forced) {
+      d.row.enabled = false
+      if (twin) twin.enabled = false
+    }
     if (twin) twin.unfracturedDefault = false
   }
 
