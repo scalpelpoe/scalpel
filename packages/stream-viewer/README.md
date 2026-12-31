@@ -33,6 +33,8 @@ npm run build:web --prefix packages/stream-viewer
 
 Then deploy the public site. `sync:tree` writes the gitignored `web/public/tree/` (about 25 MB, of which a viewer downloads well under 1 MB to see the whole tree). `build:web` stops if the folder is missing, because a deploy without it would remove the hosted files. Run `sync:tree` before Storybook to see the tree stories.
 
+The class portraits and keystone icons are cut from the same art and listed in `index.json`. Don't load them from `assets.poe.ninja`: it answers 403 to requests from other sites. The keystone icon address in a snapshot only names the icon.
+
 The streamer's app sends GGG's raw node and class ids and never looks them up. `src/tree/gl.ts` stays close to PoB Redux's copy so it can be synced again.
 
 ## Build
@@ -50,5 +52,5 @@ The extension build is unminified with relative paths, because Twitch review wan
   1. Zip the contents of `dist/extension/` (not the folder itself).
   2. Upload it as a new version in the Twitch developer console.
   3. Set the view paths: overlay `video_overlay.html`, mobile `mobile.html`, panel `panel.html` (height 500), config `config.html`.
-  4. Allowlist fetch `https://api.scalpel.fourth.party` and `https://live.scalpel.fourth.party` (passive tree), and images `https://web.poecdn.com` and `https://assets.poe.ninja`.
+  4. Allowlist fetch `https://api.scalpel.fourth.party` and `https://live.scalpel.fourth.party` (passive tree), and images `https://web.poecdn.com` and `https://live.scalpel.fourth.party` (class portraits and keystone icons).
 - **Public site:** `npx wrangler deploy` from this folder deploys `dist/web` as the `scalpel-stream-live` Worker (static assets with SPA fallback). Then add the `live.scalpel.fourth.party` custom domain.

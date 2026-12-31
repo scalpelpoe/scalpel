@@ -3,13 +3,20 @@ import { type AssetManifest, AssetStore } from './assets'
 import type { RawTree } from './model'
 
 /** tree/index.json: names the current files, which are otherwise cached for good. */
-interface TreeIndex {
+export interface TreeIndex {
   schema: 1
   version: string
   data: string
   art: string
   /** GGG's class or ascendancy id -> its name. */
   classes: Record<string, string>
+  /** Art the pages show outside the tree. Missing from an index cached before these existed. */
+  images?: {
+    /** Class or ascendancy name -> portrait file. */
+    classes: Record<string, string>
+    /** Keystone icon's file name, as `iconKey` gives it -> icon file. */
+    keystones: Record<string, string>
+  }
 }
 
 export interface LoadedTree {
@@ -60,10 +67,8 @@ function once<T>(load: () => Promise<T>): () => Promise<T> {
   }
 }
 
-const loadIndex = once(() => fetchIndex())
-
-/** GGG class id -> name, small enough to load with the gear. */
-export const loadClassNames = (): Promise<Record<string, string>> => loadIndex().then((i) => i.classes)
+/** Small enough to load with the gear. */
+export const loadIndex = once(() => fetchIndex())
 
 let loaded: LoadedTree | null = null
 
