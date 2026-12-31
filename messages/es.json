@@ -474,5 +474,6 @@
   "live_act_bad_answer": "El sitio de comercio envió una respuesta inesperada.",
   "live_act_no_answer": "El sitio de comercio no respondió.",
   "live_act_too_long": "El sitio de comercio tardó demasiado. Haz clic de nuevo para reintentarlo.",
-  "live_act_unknown": "Scalpel ya no tiene este listado. Búscalo en el sitio de comercio."
+  "live_act_unknown": "Scalpel ya no tiene este listado. Búscalo en el sitio de comercio.",
+  "trade_own_listing": "Tuyo"
 }

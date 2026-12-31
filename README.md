@@ -6,7 +6,7 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 
 - **Cross Game Support** - One tool, both games. Switch from PoE1 to PoE2 and back by using your hotkey. If you're in the wrong game it will prompt you to restart.
 - **Filter Editor** - Edit your loot filter in-game quickly and precisely (like a Scalpel, get it)
-- **Price Checker** - A price checker that works like you'd expect, when it works. But better. Sometimes.
+- **Price Checker** - A price checker that works like you'd expect, when it works. But better. Sometimes. Log in to the trade site and your own listings are marked in the results.
 - **Regex** - Generate, save and hotkey regex strings. Maps/Waystones, Flask & Custom for now. More coming. Powered by [poe.re](https://poe.re)
 - **Economy Audit** - Bulk retier items based on current market prices from poe.ninja
 - **Online Filter Sync** - Use and update your FilterBlade filter like you always do, with the speed of local edits.

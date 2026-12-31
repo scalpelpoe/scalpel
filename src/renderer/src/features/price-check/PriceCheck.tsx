@@ -111,6 +111,7 @@ export function PriceCheck({
   const heroIcon = selectedUnique ? (iconMap[selectedUnique] ?? getItemIcon(item)) : getItemIcon(item)
   const heroName = selectedUnique ?? item.name
   const { auth, loggedIn, login } = useAuth()
+  const ownAccount = auth?.loggedIn ? auth.accountName : undefined
   // Ids of pseudos the last search dropped because the user is not logged in
   // (Weighted Sum, e.g. added elemental damage on PoE2). Each drives an in-row
   // login tip under the matching filter.
@@ -1323,7 +1324,7 @@ export function PriceCheck({
         })()}
 
         {isBulk && searched && !searching && bulkListings.length > 0 && (
-          <BulkListings bulkListings={bulkListings} total={total} />
+          <BulkListings bulkListings={bulkListings} total={total} ownAccount={ownAccount} />
         )}
 
         {isBulk && searched && !searching && bulkListings.length === 0 && !error && (
@@ -1350,6 +1351,7 @@ export function PriceCheck({
             setExpandedListing={setExpandedListing}
             priceChipMinWidth={priceChipMinWidth}
             loggedIn={loggedIn}
+            ownAccount={ownAccount}
             actionStatus={actionStatus}
             setActionStatus={setActionStatus}
             queryId={queryId}

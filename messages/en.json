@@ -1303,5 +1303,6 @@
   "live_act_bad_answer": "The trade site sent an unexpected answer.",
   "live_act_no_answer": "The trade site didn't answer.",
   "live_act_too_long": "The trade site took too long. Click again to retry.",
-  "live_act_unknown": "Scalpel no longer has this listing. Look for it on the trade site."
+  "live_act_unknown": "Scalpel no longer has this listing. Look for it on the trade site.",
+  "trade_own_listing": "Yours"
 }

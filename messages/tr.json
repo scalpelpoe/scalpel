@@ -1303,5 +1303,6 @@
   "live_act_bad_answer": "Ticaret sitesi beklenmeyen bir yanıt gönderdi.",
   "live_act_no_answer": "Ticaret sitesi yanıt vermedi.",
   "live_act_too_long": "Ticaret sitesi çok uzun sürdü. Yeniden denemek için tekrar tıkla.",
-  "live_act_unknown": "Bu ilan artık Scalpel'de yok. Ticaret sitesinde ara."
+  "live_act_unknown": "Bu ilan artık Scalpel'de yok. Ticaret sitesinde ara.",
+  "trade_own_listing": "Sizin"
 }

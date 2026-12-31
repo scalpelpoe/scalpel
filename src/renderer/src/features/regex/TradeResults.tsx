@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useAuth } from '../../shared/use-auth'
 import { TradeListings } from '../../shared/trade-results/TradeListings'
 import { RateLimitBar } from '../../components/primitives/RateLimitBar'
 import type { Listing } from '../../shared/trade-types'
@@ -48,6 +49,7 @@ export function TradeResults({
   useEffect(() => {
     window.api.getSettings().then((s) => setPoeVersion(s.poeVersion ?? 1))
   }, [])
+  const { auth } = useAuth()
   const tradeUrls = getTradeUrls(poeVersion)
 
   return (
@@ -86,6 +88,7 @@ export function TradeResults({
         <div className="flex-1 min-h-0 px-[14px] pb-[10px] flex flex-col">
           <TradeListings
             listings={tradeListings}
+            ownAccount={auth?.loggedIn ? auth.accountName : undefined}
             total={tradeTotal}
             itemClass={itemClass}
             itemName=""

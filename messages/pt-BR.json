@@ -1303,5 +1303,6 @@
   "live_act_bad_answer": "O site de comércio enviou uma resposta inesperada.",
   "live_act_no_answer": "O site de comércio não respondeu.",
   "live_act_too_long": "O site de comércio demorou demais. Clique novamente para tentar de novo.",
-  "live_act_unknown": "O Scalpel não tem mais este anúncio. Procure-o no site de comércio."
+  "live_act_unknown": "O Scalpel não tem mais este anúncio. Procure-o no site de comércio.",
+  "trade_own_listing": "Seu"
 }

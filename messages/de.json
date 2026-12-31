@@ -474,5 +474,6 @@
   "live_act_bad_answer": "Die Handelsseite hat eine unerwartete Antwort gesendet.",
   "live_act_no_answer": "Die Handelsseite hat nicht geantwortet.",
   "live_act_too_long": "Die Handelsseite hat zu lange gebraucht. Klicke erneut, um es noch einmal zu versuchen.",
-  "live_act_unknown": "Scalpel hat dieses Angebot nicht mehr. Suche es auf der Handelsseite."
+  "live_act_unknown": "Scalpel hat dieses Angebot nicht mehr. Suche es auf der Handelsseite.",
+  "trade_own_listing": "Deins"
 }

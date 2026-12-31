@@ -3,14 +3,18 @@ import { zebraRowBg } from '../../shared/utils'
 import { CurrencyIcon } from '../../shared/CurrencyIcon'
 import { formatPriceTooltip } from '../../shared/currency-short-labels'
 import { HoverTooltip } from '../../shared/HoverTooltip'
+import { isOwnListing, OwnListingPill } from '../../shared/trade-results/OwnListingPill'
 import { m } from '@shared/paraglide/messages.js'
 
 export function BulkListings({
   bulkListings,
   total,
+  ownAccount,
 }: {
   bulkListings: BulkListing[]
   total: number | null
+  /** The logged-in account as trade spells it ("Name#1234"). */
+  ownAccount?: string
 }): JSX.Element {
   return (
     <div
@@ -18,14 +22,19 @@ export function BulkListings({
       style={{ margin: '0 -14px -10px -14px' }}
     >
       {bulkListings.map((l, i) => {
+        const isOwn = isOwnListing(l.account, ownAccount)
         const ratioText = l.ratio < 1 ? l.ratio.toFixed(3) : l.ratio.toFixed(1)
         return (
-          <div key={l.id} className="flex items-center gap-2 px-3 py-2 text-xs" style={{ background: zebraRowBg(i) }}>
+          <div
+            key={l.id}
+            className="flex items-center gap-2 px-3 py-2 text-xs"
+            style={{ background: isOwn ? 'color-mix(in srgb, var(--accent) 14%, transparent)' : zebraRowBg(i) }}
+          >
             {/* Ratio */}
             <HoverTooltip text={formatPriceTooltip(ratioText, l.pay.currency)} className="shrink-0">
               <span className="flex items-center justify-center gap-1 font-bold text-sm bg-black/30 rounded-full px-[10px] py-[3px]">
                 {ratioText}
-                <CurrencyIcon name={l.pay.currency} size={20} />
+                <CurrencyIcon name={l.pay.currency} size={24} />
               </span>
             </HoverTooltip>
 
@@ -35,12 +44,13 @@ export function BulkListings({
             </span>
 
             {/* Seller */}
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 min-w-0 flex items-center gap-1">
               <div className="text-[11px] text-text truncate">{l.account}</div>
+              {isOwn && <OwnListingPill />}
             </div>
 
             {/* Whisper button */}
-            {l.whisper && (
+            {l.whisper && !isOwn && (
               <button
                 onClick={async (e) => {
                   e.stopPropagation()
