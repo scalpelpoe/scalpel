@@ -4,6 +4,7 @@ import type { PriceCheckProps, StatFilter, Listing, BulkListing } from './types'
 import { searchSignature } from './search-signature'
 import { getTradeUrls } from '@shared/endpoints'
 import { getGameFeatures } from '@shared/game-features'
+import { TRADE_TOO_COMPLEX_ERROR } from '@shared/trade-errors'
 import type { ExchangeDetails } from '@shared/contracts/exchange'
 import type { UniqueTrackerDetails } from '@shared/contracts/unique-tracker'
 import { isVendorExchangeItem } from '@shared/data/trade/bulk-exchange-eligibility'
@@ -13,6 +14,7 @@ import { FaustusBanner } from './FaustusBanner'
 import { AngeBanner } from './AngeBanner'
 import { ExchangePanel } from './ExchangePanel'
 import { PriceTrackerPanel } from './PriceTrackerPanel'
+import { TradeLoginCard } from './TradeLoginCard'
 import { TradeTimeoutBanner } from './TradeTimeoutBanner'
 import { ItemHeader } from './ItemHeader'
 import { craftOfExileUrl } from './craft-of-exile'
@@ -657,6 +659,12 @@ export function PriceCheck({
     setSearching(false)
   }
 
+  // Closing the login window without logging in would only get the same answer, so don't search.
+  const loginAndSearch = async (): Promise<void> => {
+    await login()
+    if ((await window.api.poeCheckAuth()).loggedIn) void doSearch()
+  }
+
   // Read when the wait is over, so it searches with the filters as they are then.
   const hoverSearch = useRef(() => {})
   hoverSearch.current = () => {
@@ -1083,17 +1091,7 @@ export function PriceCheck({
                         queries only fit one. Shown once, on the first such row. */}
                           {loginRequiredMercenaryIds[0] === f.id && (
                             <div className="px-3 pt-2 pb-2" style={{ background: zebraRowBg(rowIdx) }}>
-                              <DismissibleTip id="mercenary-support-login" dismissible={false}>
-                                {m.price_check_mercenary_login_prefix()}{' '}
-                                <span
-                                  className="font-bold underline cursor-pointer"
-                                  onClick={() => {
-                                    login().then(() => doSearch())
-                                  }}
-                                >
-                                  {m.price_check_login_dot()}
-                                </span>
-                              </DismissibleTip>
+                              <TradeLoginCard onLogin={loginAndSearch} />
                             </div>
                           )}
                         </Fragment>
@@ -1271,7 +1269,7 @@ export function PriceCheck({
         ) : (
           error && (
             <div role="alert" className="text-[13px] text-danger px-1 break-words">
-              {error}
+              {error === TRADE_TOO_COMPLEX_ERROR ? <TradeLoginCard onLogin={loginAndSearch} /> : error}
             </div>
           )
         )}

@@ -23,6 +23,7 @@ import {
   type FetchItemMod,
   type ModCategory,
 } from '@shared/trade-mod-entry'
+import { TRADE_TOO_COMPLEX_ERROR } from '@shared/trade-errors'
 import { recordMainBreadcrumb } from '../diagnostics'
 import { getPoeVersion } from '../game-state'
 import { getOverlayWindow } from '../overlay'
@@ -1567,7 +1568,7 @@ export async function searchTrade(
   // anything else passes GGG's own message through.
   if (searchResult.error) {
     if (/too complex/i.test(searchResult.error.message ?? '')) {
-      throw new Error('This trade is too complicated for the API unless you are logged in. Blame Greg. Log in.')
+      throw new Error(TRADE_TOO_COMPLEX_ERROR)
     }
     throw new Error(
       `GGG's trade API rejected this search: ${searchResult.error.message?.replace(/\s+/g, ' ') ?? 'unknown error'}`,
