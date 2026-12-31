@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
-import type { AppSettings, PoeProfileSummary, ProfileSettingValue, RuntimeSettings } from '@shared/types'
+import type { AppSettings, PoeProfileSummary, RuntimeSettings } from '@shared/types'
 import {
   type Step,
   STEP_ORDER,
@@ -33,10 +33,12 @@ import {
   DoneStep,
 } from './app-window/steps'
 import { AppSettingsWrapper } from './app-window/AppSettingsWrapper'
+import type { LeagueChoices } from './app-window/steps/WelcomeStep'
 import { AppUpdateBanner } from './app-window/AppUpdateBanner'
 import { LinuxDisclaimerBanner } from './components/LinuxDisclaimerBanner'
 import { GameSwitchModal } from './components/GameSwitchModal'
 import { PoeVersionProvider } from './shared/poe-version-context'
+import { m } from '@shared/paraglide/messages.js'
 
 type ImportedOnline = { poe1: string | null; poe2: string | null }
 
@@ -159,18 +161,7 @@ export function AppWindow(): JSX.Element {
     setSettings((prev) => (prev ? { ...prev, ...patch } : prev))
   }
 
-  const updateProfileSettingForGame = async (game: 1 | 2, key: 'league', value: string): Promise<void> => {
-    setSettings(await window.api.setProfileSettingForGame(game, key, value))
-  }
-
   if (!settings) return <div />
-
-  const updateActiveProfileTradeOption = async <K extends 'tradePriceOption'>(
-    key: K,
-    value: ProfileSettingValue<K>,
-  ): Promise<void> => {
-    setSettings(await window.api.setProfileSettingForGame(settings.poeVersion ?? 1, key, value))
-  }
 
   const total = totalOnboardingSteps(selectedGames)
   const orderedGames = selectedGameOrder(selectedGames)
@@ -197,9 +188,27 @@ export function AppWindow(): JSX.Element {
     goTo('settings')
   }
 
-  const startFilterFlowFor = async (game: 1 | 2): Promise<void> => {
-    await switchOnboardingGame(game)
-    goTo(filterFolderStepFor(game))
+  /** Leave the welcome page: set up a profile and league for every picked game, then either go
+   *  through the steps or, with `quick`, straight to the last page. */
+  const startSetup = async (leagues: LeagueChoices, quick: boolean): Promise<void> => {
+    const first = orderedGames[0]
+    if (!first) return
+    for (const game of orderedGames) {
+      await window.api.ensureProfileForGame(game)
+      const league = leagues[game]
+      if (league) await window.api.setProfileSettingForGame(game, 'league', league)
+    }
+    // The steps go through the games in order. Without them, stay on the game Scalpel is running for.
+    const target = quick && orderedGames.includes(settings.poeVersion) ? settings.poeVersion : first
+    await switchOnboardingGame(target)
+    goTo(quick ? 'done' : filterFolderStepFor(target))
+  }
+
+  /** Leave the steps early with whatever is set so far. The filter steps
+   *  normally create each game's profile, so skipping them has to do it here. */
+  const skipSetup = async (): Promise<void> => {
+    for (const game of orderedGames) await window.api.ensureProfileForGame(game)
+    goTo('done')
   }
 
   const switchGameThenGoTo = async (game: 1 | 2, next: Step): Promise<void> => {
@@ -241,14 +250,26 @@ export function AppWindow(): JSX.Element {
         style={{ marginTop: step !== 'settings' ? -10 : undefined }}
       >
         <div className={`w-full max-w-[480px] px-6 py-8 ${step !== 'settings' ? 'flex flex-col select-none' : ''}`}>
+          {!revisitingOnboarding && step !== 'welcome' && step !== 'done' && step !== 'settings' && (
+            // Shares the line of the step count. The online filter step has none, so there it gets its own.
+            <button
+              onClick={() => void skipSetup()}
+              className={`btn-ghost relative z-10 self-end px-2 py-1 text-[11px] text-text-dim hover:text-text ${
+                step.startsWith('online-') ? '' : '-mt-[10px] -mb-[18px]'
+              }`}
+            >
+              {m.onb_skip_all()}
+            </button>
+          )}
           {step === 'welcome' && (
             <SlideIn stepKey="welcome" direction={direction}>
               <WelcomeStep
                 selectedGames={selectedGames}
                 onSelectedGamesChange={setSelectedGames}
-                onNext={() => {
-                  void startFilterFlowFor(orderedGames[0] ?? 1)
-                }}
+                settings={settings}
+                onStart={startSetup}
+                // Reopened from Settings there are no defaults left to use, only the player's own choices.
+                canUseDefaults={!revisitingOnboarding}
               />
             </SlideIn>
           )}
@@ -261,6 +282,10 @@ export function AppWindow(): JSX.Element {
             const onlineStep = onlineSetupStepFor(game)
             const importedKey = game === 1 ? 'poe1' : 'poe2'
             const importedName = importedOnline[importedKey]
+            const advanceAfterFilter = (next: Step): void => {
+              if (next === 'filter-folder-poe2') void switchGameThenGoTo(2, next)
+              else goTo(next)
+            }
             return (
               <Fragment key={game}>
                 {step === folderStep && (
@@ -269,6 +294,7 @@ export function AppWindow(): JSX.Element {
                       settings={settings}
                       onSettingsChange={setSettings}
                       onNext={() => goTo(filterStep)}
+                      onSkip={() => advanceAfterFilter(nextStepAfterOnlineSetup(game, selectedGames))}
                       onBack={() => {
                         const back = backStepFromFilterFolder(game, selectedGames, importedOnline)
                         if (game === 2 && selectedGames.poe1) {
@@ -288,14 +314,7 @@ export function AppWindow(): JSX.Element {
                     <FilterStep
                       settings={settings}
                       onSettingsChange={setSettings}
-                      onNext={() => {
-                        const next = nextStepAfterFilter(game, selectedGames, importedOnline)
-                        if (next === 'filter-folder-poe2') {
-                          void switchGameThenGoTo(2, next)
-                          return
-                        }
-                        goTo(next)
-                      }}
+                      onNext={() => advanceAfterFilter(nextStepAfterFilter(game, selectedGames, importedOnline))}
                       onBack={() => goTo(folderStep)}
                       onOnlineImport={(name) => setImportedOnline((prev) => ({ ...prev, [importedKey]: name }))}
                       game={showGameLabel ? game : null}
@@ -308,14 +327,7 @@ export function AppWindow(): JSX.Element {
                   <SlideIn stepKey={onlineStep} direction={direction}>
                     <OnlineFilterSetupStep
                       filterName={importedName}
-                      onNext={() => {
-                        const next = nextStepAfterOnlineSetup(game, selectedGames)
-                        if (next === 'filter-folder-poe2') {
-                          void switchGameThenGoTo(2, next)
-                          return
-                        }
-                        goTo(next)
-                      }}
+                      onNext={() => advanceAfterFilter(nextStepAfterOnlineSetup(game, selectedGames))}
                       onBack={() => {
                         setImportedOnline((prev) => ({ ...prev, [importedKey]: null }))
                         goTo(filterStep)
@@ -345,7 +357,6 @@ export function AppWindow(): JSX.Element {
               <TradeStep
                 settings={settings}
                 onUpdate={updateSetting}
-                onProfileUpdate={updateActiveProfileTradeOption}
                 onNext={() => goTo('preferences')}
                 onBack={() => goTo('hotkey')}
                 stepNum={sharedStepNum(selectedGames, 'trade')}
@@ -358,9 +369,7 @@ export function AppWindow(): JSX.Element {
             <SlideIn stepKey="preferences" direction={direction}>
               <PreferencesStep
                 settings={settings}
-                selectedGames={selectedGames}
                 onUpdate={updateSetting}
-                onProfileUpdateForGame={updateProfileSettingForGame}
                 onNext={() => goTo('plugins')}
                 onBack={() => goTo('trade')}
                 stepNum={sharedStepNum(selectedGames, 'preferences')}
@@ -394,6 +403,7 @@ export function AppWindow(): JSX.Element {
           {step === 'done' && (
             <SlideIn stepKey="done" direction={direction}>
               <DoneStep
+                settings={settings}
                 onOpenSettings={() => void completeOnboarding(() => goTo('settings'))}
                 onCloseWindow={() =>
                   void completeOnboarding(() => {

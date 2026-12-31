@@ -11,6 +11,7 @@ export function FilterFolderStep({
   settings,
   onSettingsChange,
   onNext,
+  onSkip,
   onBack,
   game,
   stepNum,
@@ -20,6 +21,8 @@ export function FilterFolderStep({
   settings: RuntimeSettings
   onSettingsChange: (s: RuntimeSettings) => void
   onNext: () => void
+  /** Without a folder there is no filter to pick, so this passes over the filter step too. */
+  onSkip: () => void
   onBack?: () => void
   game: 1 | 2 | null
   stepNum: number
@@ -27,7 +30,7 @@ export function FilterFolderStep({
   onBackToSettings?: () => void
 }): JSX.Element {
   const prefix = gameLabel(game)
-  const folderHint = getGameFeatures(game ?? 1)[isMac() ? 'macFilterFolderHint' : 'filterFolderHint']
+  const folderHint = getGameFeatures(game ?? settings.poeVersion)[isMac() ? 'macFilterFolderHint' : 'filterFolderHint']
   return (
     <div>
       <StepHeader
@@ -41,7 +44,7 @@ export function FilterFolderStep({
         onBack={onBack}
         onNext={onNext}
         secondaryLabel={m.onb_skip_for_now()}
-        onSecondary={onNext}
+        onSecondary={onSkip}
         onBackToSettings={onBackToSettings}
       />
     </div>

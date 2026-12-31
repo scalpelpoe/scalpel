@@ -1,7 +1,7 @@
-import type { AppSettings, ProfileSettingValue, RuntimeSettings } from '@shared/types'
+import type { AppSettings, RuntimeSettings } from '@shared/types'
 import { ErrorBanner } from '@renderer/components/ErrorBanner'
 import { createTryHotkey } from '@renderer/components/primitives/hotkey-collisions'
-import { PriceCheckTab } from '@renderer/features/settings/tabs/PriceCheckTab'
+import { PriceCheckBasics } from '@renderer/features/settings/tabs/PriceCheckBasics'
 import { m } from '@shared/paraglide/messages.js'
 import { NavButtons } from '../NavButtons'
 import { StepHeader } from '../StepHeader'
@@ -11,7 +11,6 @@ import { WasdHotkeyTip } from './shared'
 export function TradeStep({
   settings,
   onUpdate,
-  onProfileUpdate,
   onNext,
   onBack,
   stepNum,
@@ -21,7 +20,6 @@ export function TradeStep({
 }: {
   settings: RuntimeSettings
   onUpdate: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void
-  onProfileUpdate: <K extends 'tradePriceOption'>(key: K, value: ProfileSettingValue<K>) => Promise<void>
   onNext: () => void
   onBack: () => void
   stepNum: number
@@ -41,11 +39,8 @@ export function TradeStep({
         title={m.onb_trade_page_title()}
         subtitle={m.onb_trade_page_subtitle()}
       />
+      <PriceCheckBasics settings={settings} update={onUpdate} tryHotkey={tryHotkey} />
       <WasdHotkeyTip show={showWasdTip} />
-      {/* gap-6 matches SettingsPanel's spacing for this tab's section titles. */}
-      <div className="flex flex-col gap-6">
-        <PriceCheckTab settings={settings} update={onUpdate} updateProfile={onProfileUpdate} tryHotkey={tryHotkey} />
-      </div>
       <NavButtons
         onBack={onBack}
         onNext={onNext}
