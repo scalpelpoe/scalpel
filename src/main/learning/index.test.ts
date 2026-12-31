@@ -174,6 +174,18 @@ describe('learned preferences in the settings list', () => {
   })
 })
 
+describe('baseline', () => {
+  it('forgets the attribute totals once when their default has moved, and keeps the rest', () => {
+    const record = { enabledWeight: 3, shownWeight: 3, lastTs: Date.now() }
+    const bucket = { 'pseudo.pseudo_total_strength': record, 'explicit.life': record }
+    disk.set(STORE, { buckets: { g: bucket, 'Rare|Rings': bucket }, baselineVersion: 1 })
+    initLearning(settings, 1)
+    const total = { ...chip('pseudo.pseudo_total_strength', false), type: 'pseudo' }
+    expect(decisionsForSession([total, chip('explicit.life', false)], rareRing())).toEqual({ 'explicit.life': true })
+    expect(disk.get(STORE)?.baselineVersion).toBe(2)
+  })
+})
+
 describe('forgetLearned', () => {
   const observe = (item: PoeItem, chips: StatFilter[]): number => {
     let id = 0

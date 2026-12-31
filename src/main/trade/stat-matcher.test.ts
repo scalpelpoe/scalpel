@@ -7972,29 +7972,29 @@ describe('PoE2 attribute and total resistance pseudos (end to end)', () => {
     const total = filters.find((f) => f.id === TOTAL_ATTRS)
     expect(total?.value).toBe(12 + 3 * 15 + 20)
     expect(total?.type).toBe('pseudo')
-    expect(total?.enabled).toBe(false)
-    // Each attribute total is on, like Total Elemental Resistance.
-    expect(filters.find((f) => f.id === TOTAL_STR)).toMatchObject({ value: 35, enabled: true })
-    expect(filters.find((f) => f.id === TOTAL_DEX)).toMatchObject({ value: 27, enabled: true })
-    expect(filters.find((f) => f.id === TOTAL_INT)).toMatchObject({ value: 15, enabled: true })
-    // The explicit attribute rows stay listed but are replaced by the totals.
+    expect(total?.enabled).toBe(true)
+    // The single totals are there to tick, but the search is on the sum.
+    expect(filters.find((f) => f.id === TOTAL_STR)).toMatchObject({ value: 35, enabled: false })
+    expect(filters.find((f) => f.id === TOTAL_DEX)).toMatchObject({ value: 27, enabled: false })
+    expect(filters.find((f) => f.id === TOTAL_INT)).toMatchObject({ value: 15, enabled: false })
+    // The explicit attribute rows stay listed but are replaced by the sum.
     expect(filters.find((f) => f.id === 'explicit.stat_str')?.enabled).toBe(false)
     expect(filters.find((f) => f.id === 'explicit.stat_all_attrs')?.enabled).toBe(false)
     expect(filters.find((f) => f.id === 'implicit.stat_dex')).toBeDefined()
   })
 
-  it('replaces a single attribute roll with its total, as one resistance roll is', () => {
+  it('searches a single attribute roll as Total Attributes', () => {
     const filters = poe2Filters(['+18 to Intelligence'])
-    expect(filters.find((f) => f.id === TOTAL_INT)).toMatchObject({ value: 18, enabled: true })
+    expect(filters.find((f) => f.id === TOTAL_INT)).toMatchObject({ value: 18, enabled: false })
     expect(filters.find((f) => f.id === 'explicit.stat_int')?.enabled).toBe(false)
-    expect(filters.find((f) => f.id === TOTAL_ATTRS)).toMatchObject({ value: 18, enabled: false })
+    expect(filters.find((f) => f.id === TOTAL_ATTRS)).toMatchObject({ value: 18, enabled: true })
   })
 
   it('counts a hybrid toward both of its attributes', () => {
     const filters = poe2Filters(['+10 to Strength and Dexterity', '+7 to Dexterity'])
-    expect(filters.find((f) => f.id === TOTAL_ATTRS)?.value).toBe(27)
-    expect(filters.find((f) => f.id === TOTAL_DEX)).toMatchObject({ value: 17, enabled: true })
-    expect(filters.find((f) => f.id === TOTAL_STR)).toMatchObject({ value: 10, enabled: true })
+    expect(filters.find((f) => f.id === TOTAL_ATTRS)).toMatchObject({ value: 27, enabled: true })
+    expect(filters.find((f) => f.id === TOTAL_DEX)).toMatchObject({ value: 17, enabled: false })
+    expect(filters.find((f) => f.id === TOTAL_STR)).toMatchObject({ value: 10, enabled: false })
     expect(filters.find((f) => f.id === 'explicit.stat_str_dex')?.enabled).toBe(false)
     expect(filters.find((f) => f.id === 'explicit.stat_dex')?.enabled).toBe(false)
   })

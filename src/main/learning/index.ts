@@ -11,7 +11,7 @@ import Store from 'electron-store'
 import type { AppSettings, PoeItem } from '@shared/types'
 import type { StatFilter } from '../trade/trade'
 import type { AdaptiveMode, CounterRecord } from './types'
-import { LEARNING_BASELINE_VERSION, needsBaselineReset } from './baseline'
+import { LEARNING_BASELINE_VERSION, needsBaselineReset, rebaseline } from './baseline'
 import { deriveLearningContext, GLOBAL_KEY } from './context-key'
 import { CounterStore, type LearningPersistence } from './counter-store'
 import { captureObservation, computeLearnedDecisions } from './engine'
@@ -46,12 +46,13 @@ export function initLearning(settings: Store<AppSettings>, version: 1 | 2): void
     name: `scalpel-learning-poe${version}`,
     defaults: { buckets: {} },
   })
-  // One-time wipe when defaults shift (see learning/baseline.ts). Runs before
-  // CounterStore loads so the cleared buckets are what it reads. Wipes buckets
-  // ONLY - price-check overrides are explicit user intent and survive
+  // One-time reset when defaults shift (see learning/baseline.ts). Runs before
+  // CounterStore loads so the cleared buckets are what it reads. Touches
+  // buckets ONLY - price-check overrides are explicit user intent and survive
   // baseline shifts deliberately.
   if (needsBaselineReset(data.get('baselineVersion'), LEARNING_BASELINE_VERSION)) {
-    data.set('buckets', {})
+    const kept = rebaseline(data.get('buckets') ?? {}, data.get('baselineVersion'), LEARNING_BASELINE_VERSION)
+    data.set('buckets', kept)
     data.set('baselineVersion', LEARNING_BASELINE_VERSION)
   }
   const persistence: LearningPersistence = {
