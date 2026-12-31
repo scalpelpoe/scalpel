@@ -1,5 +1,6 @@
 import type { AppSettings, ProfileSettingValue, RuntimeSettings } from '@shared/types'
 import { PoeLoginButton } from './PoeLoginButton'
+import { PriceCheckOverrides } from './PriceCheckOverrides'
 import { HotkeyField } from '@renderer/components/primitives/HotkeyField'
 import {
   getAdaptiveModeOptions,
@@ -248,6 +249,8 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
           </ul>
         )}
       </div>
+
+      <PriceCheckOverrides poeVersion={settings.poeVersion ?? 1} />
     </>
   )
 }

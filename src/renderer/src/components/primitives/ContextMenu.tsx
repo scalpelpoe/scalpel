@@ -1,5 +1,9 @@
+import { Undo } from '@icon-park/react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useDismissOnOutside } from '../../shared/use-dismiss-on-outside'
+import { m } from '@shared/paraglide/messages.js'
+import { RemoveButton } from '../RemoveButton'
+import { ToggleSwitch } from './ToggleSwitch'
 
 const MENU_CHROME = 'bg-bg-card-translucent border border-border rounded-[22px] shadow-lg'
 
@@ -19,10 +23,35 @@ export interface ContextMenuDivider {
   divider: true
 }
 
-export type ContextMenuEntry = ContextMenuItem | ContextMenuDivider
+/** Dim, non-clickable text that titles the entries below it. As the first entry it gets a close button: toggles
+ *  keep the menu open, and in the overlay a click outside goes to the game. */
+export interface ContextMenuHeading {
+  heading: string
+}
+
+/** A label with a toggle. Flipping it keeps the menu open so the result stays in view. */
+export interface ContextMenuChoice {
+  label: string
+  value: boolean
+  /** True while nothing is saved and `value` is only what applies meanwhile. */
+  isDefault: boolean
+  onChange: (next: boolean) => void
+  /** Drops the saved value. */
+  onReset: () => void
+}
+
+export type ContextMenuEntry = ContextMenuItem | ContextMenuDivider | ContextMenuHeading | ContextMenuChoice
 
 function isDivider(e: ContextMenuEntry): e is ContextMenuDivider {
   return 'divider' in e
+}
+
+function isHeading(e: ContextMenuEntry): e is ContextMenuHeading {
+  return 'heading' in e
+}
+
+function isChoice(e: ContextMenuEntry): e is ContextMenuChoice {
+  return 'onReset' in e
 }
 
 interface Props {
@@ -108,10 +137,56 @@ export function ContextMenu({
         transformOrigin: 'top left',
       }}
     >
-      {items.map((entry, i) =>
-        isDivider(entry) ? (
-          <div key={`d${i}`} className="my-1 h-px bg-border" aria-hidden />
-        ) : (
+      {items.map((entry, i) => {
+        if (isDivider(entry)) return <div key={`d${i}`} className="my-1 h-px bg-border" aria-hidden />
+        if (isHeading(entry)) {
+          return (
+            <div
+              key={`h${i}`}
+              className={`flex items-center justify-between gap-3 text-xs text-text-dim ${
+                i === 0 ? '-mx-1 -mt-1 mb-1 pl-3 pr-2 py-1.5 bg-black/25' : 'px-2 py-1'
+              }`}
+              // The title bar runs to the menu's edges, inside its 1px border.
+              style={i === 0 ? { borderRadius: `${radius - 1}px ${radius - 1}px 0 0` } : undefined}
+            >
+              {entry.heading}
+              {i === 0 && <RemoveButton label={m.common_close()} onClick={onClose} />}
+            </div>
+          )
+        }
+        if (isChoice(entry)) {
+          return (
+            // A mouse shortcut for the switch, which stays the control for keyboard and screen readers.
+            <div
+              key={`c${entry.label}`}
+              className="flex items-center justify-between gap-3 text-xs px-2 py-1 rounded cursor-pointer select-none hover:bg-bg-hover"
+              onClick={() => entry.onChange(!entry.value)}
+            >
+              <span className="whitespace-nowrap">{entry.label}</span>
+              <span className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                {!entry.isDefault && (
+                  <button
+                    type="button"
+                    className="flex !p-0.5 !bg-transparent border-none rounded text-text-dim hover:text-text cursor-pointer"
+                    aria-label={`${entry.label}: ${m.price_check_override_reset()}`}
+                    title={m.price_check_override_reset()}
+                    onClick={entry.onReset}
+                  >
+                    <Undo size={12} theme="outline" fill="currentColor" className="flex" />
+                  </button>
+                )}
+                <ToggleSwitch
+                  label={entry.label}
+                  checked={entry.value}
+                  dimmed={entry.isDefault}
+                  title={entry.isDefault ? m.price_check_override_current_default() : undefined}
+                  onChange={entry.onChange}
+                />
+              </span>
+            </div>
+          )
+        }
+        return (
           <button
             key={entry.label}
             type="button"
@@ -128,8 +203,8 @@ export function ContextMenu({
           >
             {entry.label}
           </button>
-        ),
-      )}
+        )
+      })}
     </div>
   )
 }

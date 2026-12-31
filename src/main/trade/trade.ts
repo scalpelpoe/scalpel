@@ -307,6 +307,9 @@ export interface StatFilter {
    *  IS the item's price, so Base mode must keep the producer's enabled state instead
    *  of blanket-disabling it like an ordinary unique explicit (#564). */
   randomSupport?: boolean
+  /** On the plain row added beside a fractured mod: whether an ordinary mod like it would be
+   *  on by default. Used when the player doesn't prioritize fractured mods. */
+  unfracturedDefault?: boolean
 }
 
 /** Build a trade `{ min?, max? }` value object from a filter, dropping bounds

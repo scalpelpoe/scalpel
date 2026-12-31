@@ -3960,6 +3960,8 @@ Note: ~b/o 1 divine`)
       const fracturedRow = filters.find((f) => f.id === 'fractured.stat_3261801346')
       expect(fracturedRow).toBeDefined()
       expect(fracturedRow?.type).toBe('fractured')
+      // The pseudo covers it, so as an ordinary mod it would be off.
+      expect(filters.find((f) => f.id === 'explicit.stat_3261801346')?.unfracturedDefault).toBe(false)
     })
   })
 
@@ -7431,6 +7433,7 @@ describe('gem-level mod pinning (min=max=value)', () => {
     const companionRow = filters.find((f) => f.id === FIRE_SPELL_GEMS.id)
     expect(companionRow).toBeDefined()
     expect(companionRow?.enabled).toBe(false)
+    expect(companionRow?.unfracturedDefault).toBe(true)
     expect(companionRow?.value).toBe(1)
     expect(companionRow?.min).toBe(1)
     expect(companionRow?.max).toBe(1)

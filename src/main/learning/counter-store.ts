@@ -16,15 +16,24 @@ export class CounterStore {
     this.buckets = persistence.load() ?? {}
   }
 
-  recordObservation(rungKeys: string[], chipId: string, enabled: boolean, now: number): void {
+  recordObservation(rungKeys: string[], chipId: string, enabled: boolean, now: number, base?: boolean): void {
     for (const key of rungKeys) {
       const bucket = (this.buckets[key] ??= {})
-      bucket[chipId] = mergeObservation(bucket[chipId], enabled, now)
+      const bases = bucket[chipId]?.bases ?? []
+      const seen = base === undefined || bases.includes(base) ? bases : [...bases, base]
+      bucket[chipId] = {
+        ...mergeObservation(bucket[chipId], enabled, now),
+        ...(seen.length > 0 ? { bases: seen } : {}),
+      }
     }
   }
 
   sample(rungKey: string, chipId: string, now: number): { enabledWeight: number; shownWeight: number } {
     return decayedSample(this.buckets[rungKey]?.[chipId], now)
+  }
+
+  contexts(): Array<[string, Record<string, CounterRecord>]> {
+    return Object.entries(this.buckets)
   }
 
   persist(): void {

@@ -65,7 +65,7 @@ export function isOverqualitiedRow(f: StatFilter): boolean {
  *   - foulborn mods enabled on uniques
  *   - perfect-or-over-rolled unique explicits enabled, pinned to their exact roll (issue #378)
  *   - socket/misc/timeless/fractured/currency/heist left unchanged
- *   - learned chips (set by the adaptive-defaults engine) preserved as-is
+ *   - learned chips (set by the adaptive-defaults engine) and overridden chips preserved as-is
  *   - everything else disabled (explicit, pseudo, defence, weapon, etc)
  */
 export function applyBaseModeToFilters(
@@ -79,7 +79,8 @@ export function applyBaseModeToFilters(
   return filters.map((f) => {
     // Chips the adaptive-defaults engine deliberately set (learned) win over base mode;
     // otherwise base mode would clobber the user's learned default (e.g. dex on a unique).
-    if (f.learned) return f
+    // The player's own overrides win the same way.
+    if (f.learned || f.override) return f
     if (f.id === 'misc.basetype') return { ...f, enabled: true }
     // Over-20% quality goes with the basetype chip: a base search is a search for this
     // exact base, and quality above the cap is part of what that base is worth (#586).
@@ -147,7 +148,7 @@ export function applyAllModsToFilters(
   opts: { vestigial?: boolean } = {},
 ): StatFilter[] {
   return applyBaseModeToFilters(filters, rarity, corrupted, { ...opts, keepExplicits: true }).map((f, i) => {
-    if (f.learned) return f
+    if (f.learned || f.override) return f
     // Affix rows: "All" ticks them whatever Base decided.
     if (f.type === 'implicit' || f.type === 'enchant' || f.type === 'fractured') return { ...f, enabled: true }
     // Rows Base already resolved the way "All" wants them: explicits (via keepExplicits,
@@ -175,30 +176,60 @@ export function applyAllModsToFilters(
 export function applyCraftingReadyToFilters(filters: StatFilter[], rarity: string, corrupted: boolean): StatFilter[] {
   const openAffixId = higherOpenAffixId(filters)
   return applyBaseModeToFilters(filters, rarity, corrupted, { keepExplicits: true }).map((f) => {
-    if (f.learned) return f
+    if (f.learned || f.override) return f
     if (f.type === 'implicit') return { ...f, enabled: false }
     if (f.id === 'misc.rarity' || f.id === openAffixId) return { ...f, enabled: true }
     return f
   })
 }
 
+/** True when the filter set matches the Base preset: basetype chip on, no mod-style filters active.
+ *  ilvl is expected for non-uniques (rare crafting bases) but intentionally off for uniques, whose
+ *  roll pool is fixed per item. An overridden row counts as matching whatever its state, or one
+ *  "ilvl: Off" override would stop the chip from ever lighting. */
+export function isBaseState(filters: StatFilter[], opts: { rarity: string; includeImplicits: boolean }): boolean {
+  const { rarity, includeImplicits } = opts
+  const matches = (id: string): boolean => filters.some((f) => f.id === id && (f.enabled || !!f.override))
+  const own = filters.filter((f) => !f.override)
+  return (
+    matches('misc.basetype') &&
+    (rarity === 'Unique' || matches('misc.ilvl')) &&
+    (includeImplicits || !own.some((f) => (f.type === 'implicit' || f.type === 'enchant') && f.enabled)) &&
+    own.filter(
+      (f) =>
+        f.type !== 'socket' &&
+        f.type !== 'misc' &&
+        f.type !== 'timeless' &&
+        f.type !== 'fractured' &&
+        f.type !== 'currency' &&
+        f.type !== 'heist' &&
+        f.type !== 'implicit' &&
+        f.type !== 'enchant' &&
+        f.type !== 'rune' &&
+        !f.foulborn &&
+        !isPerfectUniqueRoll(f, rarity) &&
+        !f.premium &&
+        f.enabled,
+    ).length === 0
+  )
+}
+
 /** True when the filter set matches the Crafting Ready preset: basetype + ilvl + rarity on,
  *  every explicit affix on, implicits handled per `includeImplicits`, and no other
  *  mod-style filter (pseudo, weapon, defence...) enabled. Drives the chip highlight.
- *  Learned chips are carved out of every structural check because the preset preserves
- *  the adaptive engine's decisions (it defers to `learned`), so they must not flip the match. */
+ *  Learned and overridden chips are carved out of every structural check because the preset
+ *  preserves those decisions, so they must not flip the match. */
 export function isCraftingReadyState(filters: StatFilter[], includeImplicits: boolean): boolean {
   const rarityChip = filters.find((f) => f.id === 'misc.rarity')
-  const basetypeOn = filters.some((f) => f.id === 'misc.basetype' && f.enabled)
-  const ilvlOn = filters.some((f) => f.id === 'misc.ilvl' && f.enabled)
-  const rarityOk = !rarityChip || rarityChip.enabled || !!rarityChip.learned
-  const explicitsAllOn = filters.filter((f) => f.type === 'explicit' && !f.learned).every((f) => f.enabled)
-  const implicitsOk =
-    includeImplicits || !filters.some((f) => !f.learned && (f.type === 'implicit' || f.type === 'enchant') && f.enabled)
+  const basetypeOn = filters.some((f) => f.id === 'misc.basetype' && (f.enabled || !!f.override))
+  const ilvlOn = filters.some((f) => f.id === 'misc.ilvl' && (f.enabled || !!f.override))
+  const own = filters.filter((f) => !f.learned && !f.override)
+  const rarityOk = !rarityChip || rarityChip.enabled || !!rarityChip.learned || !!rarityChip.override
+  const explicitsAllOn = own.filter((f) => f.type === 'explicit').every((f) => f.enabled)
+  const implicitsOk = includeImplicits || !own.some((f) => (f.type === 'implicit' || f.type === 'enchant') && f.enabled)
   const noOtherModsOn =
-    filters.filter(
+    own.filter(
       (f) =>
-        !f.learned &&
         f.type !== 'socket' &&
         f.type !== 'misc' &&
         f.type !== 'timeless' &&

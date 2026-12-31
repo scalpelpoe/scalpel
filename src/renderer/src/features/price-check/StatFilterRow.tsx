@@ -3,6 +3,10 @@ import { SortFour, Star } from '@icon-park/react'
 import { ScrubInput } from '../../components/primitives/ScrubInput'
 import { scrubAccumulate, snapToStep } from '../../components/primitives/scrub-math'
 import { LearnedIcon } from './LearnedIcon'
+import { type FilterContextMenu, openFilterMenu } from './override-menu'
+import { OverrideIcon } from './OverrideIcon'
+import { scopeLabel } from './overrides'
+import { isOverridable } from '@shared/price-check-overrides'
 import { divCardArtMap, RARITY_COLORS } from '../../shared/constants'
 import { MOD_SOURCE_ICONS, getModSourceLabel } from '../../shared/item-display'
 import { m } from '@shared/paraglide/messages.js'
@@ -12,7 +16,6 @@ import { statDecimals, statLimit } from './stat-ranges'
 import { useChipFit } from './use-chip-fit'
 import { zebraRowBg } from '../../shared/utils'
 import { valueToTier } from '@shared/data/tiers/resolve'
-import { isLearnable } from '@shared/learning'
 
 /** Tint static-box text by the value's item type. Used by Ultimatum chips
  *  whose value is a literal item name - unique flasks for Sacrifice, unique
@@ -105,7 +108,7 @@ export function StatFilterRow({
   updateFilterMin: (i: number, val: string) => void
   updateFilterMax: (i: number, val: string) => void
   itemRarity: string
-  onRowContextMenu: (i: number, x: number, y: number, scale: number) => void
+  onRowContextMenu: FilterContextMenu
   /** False when the tradeNoFadeUnchecked accessibility setting is on. */
   fadeUnchecked?: boolean
 }): JSX.Element {
@@ -210,14 +213,7 @@ export function StatFilterRow({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onContextMenu={(e) => {
-        if (!isLearnable(f)) return
-        e.preventDefault()
-        e.stopPropagation()
-        // The overlay applies a CSS scale; rect is in scaled viewport pixels and
-        // offsetWidth is unscaled, so their ratio recovers the effective scale.
-        const el = e.currentTarget
-        const scale = el.offsetWidth > 0 ? el.getBoundingClientRect().width / el.offsetWidth : 1
-        onRowContextMenu(i, e.clientX, e.clientY, scale)
+        if (isOverridable(f)) openFilterMenu(e, i, onRowContextMenu)
       }}
     >
       <button
@@ -263,13 +259,17 @@ export function StatFilterRow({
           {f.type === 'temple-key' && (
             <Star size={12} theme="filled" fill="#ffd700" className="inline-block align-[-1px] mr-1" />
           )}
-          {f.learned && (
+          {(f.override || f.learned) && (
             <span
-              title={m.price_check_learned_tooltip()}
+              title={
+                f.override
+                  ? m.price_check_override_tooltip({ scope: scopeLabel(f.override) })
+                  : m.price_check_learned_tooltip()
+              }
               className="inline-block align-[-2px] mr-1"
               style={{ color: 'var(--accent)' }}
             >
-              <LearnedIcon size={12} />
+              {f.override ? <OverrideIcon size={12} /> : <LearnedIcon size={12} />}
             </span>
           )}
           {f.text}

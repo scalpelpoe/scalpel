@@ -1,6 +1,7 @@
 import type { ModHighlight, PoeItem, PriceInfo } from '@shared/types'
 import type { ModTier } from '@shared/data/tiers/types'
 import type { ModSource } from '@shared/data/tiers/mod-sources'
+import type { OverrideScope } from '@shared/price-check-overrides'
 
 export type { Listing, BulkListing } from '../../shared/trade-types'
 
@@ -50,6 +51,8 @@ export interface StatFilter {
   chipState?: 'yes' | 'no' | 'min' | 'max'
   /** Set true when the adaptive-defaults engine overrode this chip's enabled state. */
   learned?: boolean
+  /** The scope of the player's override that applies to this row, if any. */
+  override?: OverrideScope
   /** True when this mod has a fixed (non-rolled) value: advanced-mod range has min === max,
    *  or no ranges at all. Fixed mods are excluded from direction/bound math in overrides. */
   fixedRoll?: boolean
@@ -62,6 +65,9 @@ export interface StatFilter {
    *  on. Set by the main process; the renderer uses it to indent the row under
    *  its skill. */
   mercenarySkillId?: string
+  /** On the plain row added beside a fractured mod: whether an ordinary mod like it would be
+   *  on by default. Used when the player doesn't prioritize fractured mods. */
+  unfracturedDefault?: boolean
 }
 
 export interface PriceCheckProps {

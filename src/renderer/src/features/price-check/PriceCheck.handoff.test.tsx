@@ -94,8 +94,7 @@ function stubApi(settings: { tradeKeepUncheckedVisible?: boolean; tradeNeverAuto
       }),
     ),
     recordPrefObservation: noop,
-    setLearnedPreference: noop,
-    unsetLearnedPreference: noop,
+    getPriceCheckOverrides: async () => ({ scopes: [], entries: [] }),
     openExternal: vi.fn(),
     tradeLinkHandoff: vi.fn(),
   }

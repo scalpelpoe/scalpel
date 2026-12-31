@@ -132,6 +132,9 @@ function mergeDuplicateStats(rows: StatFilter[], pct: number): StatFilter[] {
       min: mergedMin,
       max: mergedMax,
       enabled: group.some((r) => r.enabled === true),
+      unfracturedDefault: group.some((r) => r.unfracturedDefault !== undefined)
+        ? group.some((r) => r.unfracturedDefault ?? r.enabled)
+        : undefined,
       text: mergedText,
       modTier: undefined,
       modRange: undefined,
@@ -533,18 +536,18 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
       // overriding the ordinary / low-priority / PoE2-rarity-on reasons. Premium and
       // fractured/foulborn still surface it.
       const isDetrimental = isNegative && !isBeneficialNegative
-      const baseEnabled = forcedOn || (!lowPriority && !structurallyOff && !isDetrimental)
       const isPremium = isPremiumMod(itemInfo, matched.statId)
-      const enabledFinal =
+      const ordinaryDefault =
         isPremium ||
-        (forcedOn || structurallyOff || isDetrimental
-          ? baseEnabled
-          : resolveTierDefault({
-              baseEnabled,
-              matchedTier,
-              tierLadder,
-              itemLevel: itemInfo?.itemLevel,
-            }))
+        (!structurallyOff &&
+          !isDetrimental &&
+          resolveTierDefault({
+            baseEnabled: !lowPriority,
+            matchedTier,
+            tierLadder,
+            itemLevel: itemInfo?.itemLevel,
+          }))
+      const enabledFinal = forcedOn || ordinaryDefault
       out.push({
         id: matched.statId,
         text: isFractured ? `${cleaned} (Fractured)` : cleaned,
@@ -587,6 +590,7 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
           max: maxValue,
           enabled: false,
           type: 'explicit',
+          unfracturedDefault: ordinaryDefault,
           aggregated: matched.aggregated,
           modTier: matchedTier,
           modRange: matchedRange,
@@ -606,7 +610,10 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
     const allActive = d.contributions.every((c) => pseudosWithRealContributor.has(c.pseudoId))
     if (!allActive) continue
     accumulatePseudo(pseudoAccumulator, d.contributions, d.value, isWeapon)
-    if (!d.forced && d.contributions.some((c) => !c.keepSourceRow)) d.row.enabled = false
+    if (!d.contributions.some((c) => !c.keepSourceRow)) continue
+    if (!d.forced) d.row.enabled = false
+    const twin = d.row.type === 'fractured' ? out[out.indexOf(d.row) + 1] : undefined
+    if (twin) twin.unfracturedDefault = false
   }
 
   return onlyBestRandomSupport(mergeDuplicateStats(dropFragmentDuplicates(out), pct))

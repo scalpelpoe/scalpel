@@ -6,6 +6,7 @@ import {
   applyAllModsToFilters,
   applyBaseModeToFilters,
   applyCraftingReadyToFilters,
+  isBaseState,
   isCraftingReadyState,
   isPerfectUniqueRoll,
   resolveDefaultPreset,
@@ -790,5 +791,49 @@ describe('resolveDefaultPreset', () => {
     // the user's explicit choice expands the rows even for those classes.
     expect(resolveDefaultPreset({ ...base, isClassDefault: true, mode: 'base' }).keepRowsVisible).toBe(true)
     expect(resolveDefaultPreset({ ...base, isClassDefault: true, mode: 'all' }).keepRowsVisible).toBe(true)
+  })
+})
+
+describe('overridden rows in presets', () => {
+  const scope = { kind: 'all' as const, value: '' }
+  const basetype = f({ id: 'misc.basetype', type: 'misc', enabled: true })
+  const ilvl = f({ id: 'misc.ilvl', type: 'misc', enabled: true })
+  const opts = { rarity: 'Rare', includeImplicits: true }
+
+  it('are left alone by every preset', () => {
+    const rows = [f({ enabled: true, override: scope }), f({ type: 'implicit', enabled: false, override: scope })]
+
+    expect(applyBaseModeToFilters(rows, 'Rare', false)).toEqual(rows)
+    expect(applyAllModsToFilters(rows, 'Rare', false)).toEqual(rows)
+    expect(applyCraftingReadyToFilters(rows, 'Rare', false)).toEqual(rows)
+  })
+
+  it('light Base with item level overridden Off', () => {
+    expect(isBaseState([basetype, { ...ilvl, enabled: false, override: scope }], opts)).toBe(true)
+    expect(isBaseState([basetype, { ...ilvl, enabled: false }], opts)).toBe(false)
+  })
+
+  it('light Base with an explicit overridden On', () => {
+    expect(isBaseState([basetype, ilvl, f({ override: scope })], opts)).toBe(true)
+    expect(isBaseState([basetype, ilvl, f({ learned: true })], opts)).toBe(false)
+  })
+
+  it('light Base for a unique without item level, ignoring overridden implicits', () => {
+    const rows = [basetype, f({ type: 'implicit', override: scope })]
+
+    expect(isBaseState(rows, { rarity: 'Unique', includeImplicits: false })).toBe(true)
+  })
+
+  it('light Crafting Ready around overridden rows', () => {
+    const rows = [
+      { ...basetype, enabled: false, override: scope },
+      { ...ilvl, enabled: false, override: scope },
+      f({ id: 'misc.rarity', type: 'misc', enabled: false, override: scope }),
+      f({ enabled: false, override: scope }),
+      f({ type: 'implicit', override: scope }),
+      f({ type: 'pseudo', override: scope }),
+    ]
+
+    expect(isCraftingReadyState(rows, false)).toBe(true)
   })
 })

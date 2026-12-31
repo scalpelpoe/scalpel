@@ -101,6 +101,7 @@ describe('PriceCheck waystone & tablet buyout currency memory', () => {
       getSettings: vi.fn(async () => makeSettings(profileDefault)),
       setProfileSettingForGame,
       checkBulkItem: vi.fn(async () => false),
+      getPriceCheckOverrides: vi.fn(async () => ({ scopes: [], entries: [] })),
       exchangeDetails: vi.fn(async () => null),
       uniqueTracker: vi.fn(async () => null),
       onRateLimit: vi.fn(() => () => {}),

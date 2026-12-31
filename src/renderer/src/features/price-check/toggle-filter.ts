@@ -1,4 +1,5 @@
 import { MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from './constants'
+import { isItemChip } from './stat-ranges'
 import type { StatFilter } from './types'
 
 /**
@@ -10,8 +11,9 @@ export function toggleFilterAt(prev: StatFilter[], idx: number): StatFilter[] {
   const target = prev[idx]
   if (!target) return prev
   // Ternary and minmax chips are driven via chipState through the FilterChip's onChange path;
-  // toggling them via this binary path would silently desync state.
-  if (TERNARY_CHIP_IDS.has(target.id) || MINMAX_CHIP_IDS.has(target.id)) return prev
+  // toggling them via this binary path would silently desync state. Rows can reuse a chip's id
+  // (`misc.ilvl` as Item Level or Mercenary Level), and those toggle like any row.
+  if (isItemChip(target) && (TERNARY_CHIP_IDS.has(target.id) || MINMAX_CHIP_IDS.has(target.id))) return prev
   const toggling = !target.enabled
   return prev.map((f, i) => {
     if (i === idx) {

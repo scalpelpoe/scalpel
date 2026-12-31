@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBaseTypeFilter } from './base-type'
+import { buildBaseTypeFilter, cleanBaseTypeName } from './base-type'
 
 describe('buildBaseTypeFilter', () => {
   it('defaults the chip on for charts', () => {
@@ -48,5 +48,17 @@ describe('buildBaseTypeFilter', () => {
     })[0]
 
     expect(chip).toMatchObject({ id: 'misc.basetype', enabled: true })
+  })
+})
+
+describe('cleanBaseTypeName', () => {
+  it.each([
+    ['Superior Vaal Regalia', 'Vaal Regalia'],
+    ['Map (Tier 16)', 'Map'],
+    ['Runeforged Faithful Leggings', 'Faithful Leggings'],
+    ['Runemastered Faithful Leggings', 'Faithful Leggings'],
+    ['Vaal Regalia', 'Vaal Regalia'],
+  ])('%s -> %s', (raw, bare) => {
+    expect(cleanBaseTypeName(raw)).toBe(bare)
   })
 })

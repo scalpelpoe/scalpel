@@ -74,9 +74,10 @@ export function deriveLearningContext(item: PoeItem): LearningContext {
   }
 }
 
-/** Scope at which a manual learned-preference pin applies (issue #479):
- *  rarity|itemClass for non-uniques, the unique name for uniques. Both are
- *  exactly the second rung, so pins ride the same key space as counters. */
-export function pinScopeKey(item: PoeItem): string {
-  return deriveLearningContext(item).rungKeys[1]
+/** The rungs behind a stored key that is an item's most specific one, or null for a key that isn't. */
+export function rungKeysOf(key: string): string[] | null {
+  if (key.startsWith('u|')) return [GLOBAL_KEY, key]
+  const parts = key.split('|')
+  if (parts.length !== 4) return null
+  return [GLOBAL_KEY, parts.slice(0, 2).join('|'), parts.slice(0, 3).join('|'), key]
 }
