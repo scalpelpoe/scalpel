@@ -392,11 +392,11 @@ describe('trade link handlers', () => {
       const { overwriteGetLocale } = await import('@shared/paraglide/runtime.js')
       const message = async () => ((await invoke('act', 'nope')) as { message: string }).message
       const seen = new Set<string>()
-      for (const locale of ['en', 'es', 'de', 'tr', 'pt-BR'] as const) {
+      for (const locale of ['en', 'es', 'de', 'tr', 'pt-BR', 'ru'] as const) {
         overwriteGetLocale(() => locale)
         seen.add(await message())
       }
-      expect(seen.size).toBe(5)
+      expect(seen.size).toBe(6)
     })
 
     it('the other game is running: no fetch, no action, failed', async () => {
