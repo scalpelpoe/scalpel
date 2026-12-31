@@ -72,6 +72,13 @@ describe('CurrencyIcon', () => {
     expect(img?.style.height).toBe('24px')
   })
 
+  it('sizes the icon in step with the text-size setting', () => {
+    const { container } = render(wrap(<CurrencyIcon name="chaos" size={14} />))
+    const img = container.querySelector('img') as HTMLImageElement | null
+    expect(img?.style.width).toBe('calc(14px * var(--font-scale, 1))')
+    expect(img?.style.height).toBe('calc(14px * var(--font-scale, 1))')
+  })
+
   it('defaults alt to the short label and respects an explicit alt', () => {
     const a = render(wrap(<CurrencyIcon name="chaos" />))
     const imgA = a.container.querySelector('img')

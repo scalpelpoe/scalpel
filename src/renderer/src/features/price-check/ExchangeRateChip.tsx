@@ -72,11 +72,11 @@ export function ExchangeRateChip({ rates }: { rates: ExchangeRate[] }): JSX.Elem
             className="flex items-center justify-center gap-[3px] transition-opacity duration-300"
             style={{ gridArea: '1 / 1', opacity: i === activeIndex ? 1 : 0 }}
           >
-            <CurrencyIcon name={rate.currency} className="w-3 h-3" />
+            <CurrencyIcon name={rate.currency} size={14} />
             <span className="font-semibold">{formatRate(rate.perDivine)}</span>
             <span className="text-text-dim">=</span>
             <span className="font-semibold">1</span>
-            <CurrencyIcon name="divine" className="w-3 h-3" />
+            <CurrencyIcon name="divine" size={14} />
           </span>
         ))}
       </button>
@@ -109,7 +109,7 @@ export function ExchangeRateChip({ rates }: { rates: ExchangeRate[] }): JSX.Elem
               <Fragment key={i}>
                 <span style={{ color: 'var(--text-dim)', textAlign: 'right' }}>{div.toFixed(1)}</span>
                 <span>
-                  <CurrencyIcon name="divine" className="w-[10px] h-[10px]" />
+                  <CurrencyIcon name="divine" size={14} />
                 </span>
                 {rates.map((rate) => (
                   <Fragment key={rate.currency}>
@@ -118,7 +118,7 @@ export function ExchangeRateChip({ rates }: { rates: ExchangeRate[] }): JSX.Elem
                       {formatRate(rate.perDivine * div)}
                     </span>
                     <span>
-                      <CurrencyIcon name={rate.currency} className="w-[10px] h-[10px]" />
+                      <CurrencyIcon name={rate.currency} size={14} />
                     </span>
                   </Fragment>
                 ))}

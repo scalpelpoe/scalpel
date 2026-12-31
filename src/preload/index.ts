@@ -2,6 +2,13 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
 import type { RegexTradeMod } from '@shared/contracts/regex'
 import type { FilterSyncStatus } from '@shared/filter-sync'
+import type {
+  ItemOverrides,
+  OverrideListEntry,
+  OverrideScopeKind,
+  OverrideTarget,
+  ListedOverride,
+} from '@shared/price-check-overrides'
 import type { BugReportResult, RendererDiagnosticPayload } from '@shared/diagnostics'
 import type {
   AppSettings,
@@ -261,14 +268,33 @@ export const api = {
   setOverlayInputFocused: (focused: boolean): void => ipcRenderer.send('overlay-input-focused', focused),
   reportRegex: (regex: string): void => ipcRenderer.send('report-regex', regex),
   refreshPrices: (): Promise<void> => ipcRenderer.invoke('refresh-prices'),
-  recordPrefObservation: (sessionId: number, chips: Array<{ id: string; type: string; enabled: boolean }>): void =>
-    ipcRenderer.send('record-pref-observation', sessionId, chips),
+  recordPrefObservation: (
+    sessionId: number,
+    chips: Array<{ id: string; type: string; enabled: boolean; base?: boolean }>,
+  ): void => ipcRenderer.send('record-pref-observation', sessionId, chips),
   resetLearning: (scope: 'all' | { rarity: string; itemClass: string }): Promise<void> =>
     ipcRenderer.invoke('reset-learning', scope),
-  setLearnedPreference: (sessionId: number, chipId: string, enabled: boolean): void =>
-    ipcRenderer.send('set-learned-preference', sessionId, chipId, enabled),
-  unsetLearnedPreference: (sessionId: number, chipId: string): void =>
-    ipcRenderer.send('unset-learned-preference', sessionId, chipId),
+  getPriceCheckOverrides: (sessionId: number): Promise<ItemOverrides> =>
+    ipcRenderer.invoke('get-price-check-overrides', sessionId),
+  setPriceCheckOverride: (
+    sessionId: number,
+    scope: OverrideScopeKind,
+    target: OverrideTarget,
+    enabled: boolean,
+    text: string,
+  ): Promise<ItemOverrides> => ipcRenderer.invoke('set-price-check-override', sessionId, scope, target, enabled, text),
+  clearPriceCheckOverride: (
+    sessionId: number,
+    scope: OverrideScopeKind,
+    target: OverrideTarget,
+  ): Promise<ItemOverrides> => ipcRenderer.invoke('clear-price-check-override', sessionId, scope, target),
+  forgetLearnedPreference: (sessionId: number, chipId: string): void =>
+    ipcRenderer.send('forget-learned-preference', sessionId, chipId),
+  listPriceCheckOverrides: (): Promise<OverrideListEntry[]> => ipcRenderer.invoke('list-price-check-overrides'),
+  updatePriceCheckOverride: (entry: ListedOverride): Promise<OverrideListEntry[]> =>
+    ipcRenderer.invoke('update-price-check-override', entry),
+  removePriceCheckOverrides: (entries: ListedOverride[]): Promise<OverrideListEntry[]> =>
+    ipcRenderer.invoke('remove-price-check-overrides', entries),
 
   // Regex presets
   getRegexPresets: (): Promise<import('@shared/types').RegexPreset[]> => ipcRenderer.invoke('get-regex-presets'),
@@ -527,6 +553,7 @@ export const api = {
   },
   onPriceCheck: (
     cb: (data: {
+      hover?: import('@shared/types').PriceHover
       item: import('@shared/types').PoeItem
       priceInfo?: import('@shared/types').PriceInfo
       statFilters: Array<{

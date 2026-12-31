@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AppSettings, RegexPreset, RuntimeSettings } from '@shared/types'
 import { Toggle } from '@renderer/components/Toggle'
+import { HotkeyTip } from '@renderer/components/HotkeyTip'
 import { RemoveButton } from '@renderer/components/RemoveButton'
 import { HotkeyRecorder } from '@renderer/components/primitives/HotkeyRecorder'
 import { CommandInput } from './CommandInput'
@@ -157,6 +158,10 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
 
   return (
     <>
+      {/* PoE2 reads raw key state, so a bound key gets through even as part of a chord. It moves
+          the character or fires a skill, and flips controller players to the keyboard UI. */}
+      {currentGame === 2 && <HotkeyTip>{m.settings_mac_bound_keys_tip()}</HotkeyTip>}
+
       {/* Radial Menu */}
       <div className="settings-section-title mt-3">{m.settings_radial_title()}</div>
       <section>

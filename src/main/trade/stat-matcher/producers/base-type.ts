@@ -9,6 +9,15 @@ type BaseTypeItemInfo = {
   quality: number
 }
 
+/** The bare base name: no "Superior", map tier or Runeforged/Runemastered prefix. */
+export function cleanBaseTypeName(baseType: string): string {
+  const trimmed = baseType
+    .replace(/^Superior\s+/i, '')
+    .replace(/\s*\(Tier \d+\)/, '')
+    .trim()
+  return splitRuneTier(trimmed).bare
+}
+
 // baseType chip (misc.basetype). Returns empty array when no chip should emit.
 export function buildBaseTypeFilter(itemInfo: BaseTypeItemInfo | undefined): StatFilter[] {
   if (!itemInfo) return []
@@ -23,10 +32,7 @@ export function buildBaseTypeFilter(itemInfo: BaseTypeItemInfo | undefined): Sta
   // baseType is already cleaned by the clipboard parser (Superior stripped, magic affixes removed if base was recognized)
   // Special map types that have their own trade API type (not generic "Map")
   const specialMapTypes = new Set(['Nightmare Map', 'Valdo Map', 'Shaper Guardian Map', 'Vaal Temple Map'])
-  const baseTypeCleaned = itemInfo.baseType
-    .replace(/^Superior\s+/i, '')
-    .replace(/\s*\(Tier \d+\)/, '')
-    .trim()
+  const baseTypeCleaned = cleanBaseTypeName(itemInfo.baseType)
   const isSpecialMap = itemInfo.itemClass === 'Maps' && specialMapTypes.has(baseTypeCleaned)
   // Cluster jewels: Small/Medium/Large are price-disjoint, so an 8-passive
   // Large search shouldn't surface Mediums (or vice versa). Pin to the exact
@@ -52,13 +58,12 @@ export function buildBaseTypeFilter(itemInfo: BaseTypeItemInfo | undefined): Sta
   // separate misc.rune_base chip composes the "Runeforged"/"Runemastered" prefix
   // back on at query time. Rune bases default off like any other rare (category
   // search) -- the user pins the base + rune chips explicitly when narrowing.
-  const baseTypeText = splitRuneTier(baseTypeCleaned).bare
   const baseTypeEnabled = isSpecialMap || isCluster || isTablet || isChart || isFlask || (isBaseItem && isOverqualitied)
 
   return [
     {
       id: 'misc.basetype',
-      text: baseTypeText,
+      text: baseTypeCleaned,
       value: null,
       min: null,
       max: null,

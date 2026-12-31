@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import type { Card, StreamSnapshot } from '@scalpel/stream-contract'
-import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { sampleHead, sampleSnapshot } from '../test-helpers'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TREE_BASE } from '../config'
+import { jsonResponse, sampleHead, sampleSnapshot } from '../test-helpers'
 import { GearPanel } from './GearPanel'
 
 const now = Date.parse('2026-09-29T12:20:00Z')
@@ -11,12 +12,33 @@ function renderPanel(snapshot = sampleSnapshot(), head = sampleHead(), placement
   return render(<GearPanel snapshot={snapshot} head={head} now={now} placement={placement} />)
 }
 
+// The hosted tree index names the class portraits.
+beforeEach(() =>
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      jsonResponse({
+        schema: 1,
+        version: '1_0',
+        data: 'd',
+        art: 'a',
+        classes: { Ranger1: 'Deadeye' },
+        images: {
+          classes: { Deadeye: 'art/deadeye.webp' },
+          keystones: { resonancekeystone: 'art/resonance.webp' },
+        },
+      }),
+    ),
+  ),
+)
+afterEach(() => vi.unstubAllGlobals())
+
 describe('GearPanel', () => {
-  it('shows the ascendancy portrait, name, level and update age', () => {
+  it('shows the ascendancy portrait, name, level and update age', async () => {
     renderPanel()
     expect(screen.getByText('SampleExile')).toBeInTheDocument()
     expect(screen.getByText('Level 92 Deadeye')).toBeInTheDocument()
-    expect(screen.getByAltText('Deadeye')).toHaveAttribute('src', 'https://assets.poe.ninja/poe2/classes/deadeye.webp')
+    expect(await screen.findByAltText('Deadeye')).toHaveAttribute('src', `${TREE_BASE}/art/deadeye.webp`)
     expect(screen.getByText('Updated 9m')).toBeInTheDocument()
     expect(screen.queryByText(/synced/)).toBeNull()
   })
@@ -95,7 +117,7 @@ describe('GearPanel', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
-  it('switches between gear, skills, jewels and keystones', () => {
+  it('switches between gear, skills, jewels and keystones', async () => {
     renderPanel()
     fireEvent.click(screen.getByRole('tab', { name: 'Skills' }))
     expect(screen.getByText('Lightning Arrow')).toBeInTheDocument()
@@ -105,7 +127,7 @@ describe('GearPanel', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Keystones' }))
     expect(screen.getByText('Resonance')).toBeInTheDocument()
     expect(screen.getByText('Gain Power Charges instead of Frenzy Charges')).toBeInTheDocument()
-    expect(document.querySelector('img[src$="/passives/resonancekeystone.webp"]')).not.toBeNull()
+    await waitFor(() => expect(document.querySelector('img[src$="/art/resonance.webp"]')).not.toBeNull())
     // A keystone without art still lists its name and text.
     expect(screen.getByText('Triple Attribute requirements of Martial Weapons')).toBeInTheDocument()
   })

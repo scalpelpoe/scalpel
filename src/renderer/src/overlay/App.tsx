@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { PluginHost } from '../plugins/PluginHost'
 import { PluginTabHost } from '../plugins/PluginTabHost'
 import type { RegisteredTab } from '../plugins/PluginHost'
-import type { AppSettings, RuntimeSettings, OverlayData, PoeItem, PriceInfo } from '@shared/types'
+import type { AppSettings, RuntimeSettings, OverlayData, PoeItem, PriceHover, PriceInfo } from '@shared/types'
 import { isHideableTabKey } from '@shared/types'
 import { m } from '@shared/paraglide/messages.js'
 import type { ExternalLinkTarget } from '@shared/external-link'
@@ -27,7 +27,7 @@ import { SnapGhosts } from './SnapGhosts'
 import { PanelResize } from './PanelResize'
 import { usePanelZoom } from './usePanelZoom'
 import { useReadingAnchor } from './useReadingAnchor'
-import { panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
+import { isCurrentHover, panelLayout, PANEL_TOP, SISTER_WIDTH, type GameBounds, type PanelSize } from './size'
 import { TitleBar } from './TitleBar'
 import { ErrorBanner } from '../components/ErrorBanner'
 import { UpdateBanner } from './UpdateBanner'
@@ -165,6 +165,7 @@ export default function App(): JSX.Element {
   const [brickedRelease, setBrickedRelease] = useState<{ version: string; message: string | null } | null>(null)
 
   // Price check state
+  const [priceHover, setPriceHover] = useState<PriceHover>()
   const [priceCheckData, setPriceCheckData] = useState<{
     item: PoeItem
     priceInfo?: PriceInfo
@@ -341,9 +342,11 @@ export default function App(): JSX.Element {
         else setView((prev) => (prev === 'no-filter' ? 'item' : prev))
       }),
       window.api.onPriceCheck((data) => {
+        setPriceHover(data.hover)
         setPriceCheckData({ ...data, _key: Date.now() } as typeof data & { _key: number })
       }),
       window.api.onPriceCheckOpen(() => {
+        setPriceHover(undefined)
         // Keep the previous priceCheckData mounted until the new data arrives -- nulling
         // here unmounts the sister mid-drill-down, which re-plays its slide animation and
         // loses its internal entry state. Showing one frame of stale data is cheaper than
@@ -351,7 +354,10 @@ export default function App(): JSX.Element {
         openView('pricecheck')
       }),
       window.api.onNoFilterLoaded(() => openView('no-filter')),
-      window.api.onNoItemInClipboard(() => openView('no-item')),
+      window.api.onNoItemInClipboard(() => {
+        setPriceHover(undefined)
+        openView('no-item')
+      }),
       window.api.onOverlayHide(() => {
         window.api.reportOverlayHide('received')
         cancelDragRef.current?.()
@@ -434,6 +440,7 @@ export default function App(): JSX.Element {
     settings?.fontScale ?? 1,
     savedOffset,
     hasSister,
+    features.controllerDock ? settings?.poe2DockInset : undefined,
   )
   const { leftMountX, rightMountX, basePanelLeft, offset: dragOffset, zoom: frameScale, sisterLeft } = layout
   // Keep saved dimensions in the original frame units, including automatic
@@ -489,6 +496,7 @@ export default function App(): JSX.Element {
   // - One-shot after state change would capture the animation start, not end
   useEffect(() => {
     if (isHidden) {
+      setPriceHover(undefined)
       window.api.reportPanelRect([])
       // Dock ghost is a sibling of the panel, so it survives panel hide. Clear it
       // so a stuck snapTarget can't leave a faded dashed box over the game.
@@ -795,6 +803,29 @@ export default function App(): JSX.Element {
             }}
           />
         )}
+        {/* In game coordinates, outside the panel's zoom and drag, and not part of the click areas.
+            The clipboard doesn't say which cells the item covers, so this marks the scanned point. */}
+        {view === 'pricecheck' &&
+          !closing &&
+          settings?.priceCheckMarker !== false &&
+          priceHover &&
+          isCurrentHover(priceHover, bounds) && (
+            <div
+              aria-hidden="true"
+              data-price-hover=""
+              className="fixed rounded-full pointer-events-none"
+              style={{
+                left: priceHover.x,
+                top: priceHover.y,
+                transform: 'translate(-50%,-50%)',
+                width: 'clamp(22px, 2.6vh, 56px)',
+                aspectRatio: '1',
+                border: '2px solid var(--accent)',
+                background: 'color-mix(in srgb, var(--accent) 24%, transparent)',
+                boxShadow: '0 0 0 1px #000c, inset 0 0 0 1px #0009, 0 1px 6px #0009',
+              }}
+            />
+          )}
         {view === 'pricecheck' && priceCheckData && !isHidden && (
           <SisterOverlay
             ref={attachSister}
@@ -815,7 +846,8 @@ export default function App(): JSX.Element {
           leftMountX={leftMountX}
           rightMountX={rightMountX}
           panelTop={PANEL_TOP}
-          panelWidth={layout.mountWidth}
+          leftWidth={layout.leftMountWidth}
+          rightWidth={layout.rightMountWidth}
           panelHeight={isHidden ? 0 : (wrapperRef.current?.offsetHeight ?? 0)}
           snapTarget={isHidden ? null : snapTarget}
         />

@@ -7,8 +7,6 @@ import { ItemTooltip } from './ItemTooltip'
 import { KeystoneArt, KeystoneList } from './KeystoneList'
 import { TreeCanvas, type TreeCanvasHandle } from './TreeCanvas'
 
-const KEYSTONE_ART = 'https://assets.poe.ninja/poe2/tree/passives/'
-
 /** The allocated keystones as the hosted tree has them, so one added after this build of Scalpel
  *  still shows. */
 export function keystonesIn(model: TreeModel, allocated: ReadonlySet<number>): Array<Keystone & { id: number }> {
@@ -16,12 +14,7 @@ export function keystonesIn(model: TreeModel, allocated: ReadonlySet<number>): A
   for (const id of allocated) {
     const n = model.nodes.get(id)
     if (!n || n.kind !== 'keystone' || found.has(n.name)) continue
-    const file = n.icon
-      .split('/')
-      .pop()
-      ?.replace(/\.\w+$/, '')
-      .toLowerCase()
-    found.set(n.name, { id, name: n.name, icon: file ? `${KEYSTONE_ART}${file}.webp` : null, stats: n.stats })
+    found.set(n.name, { id, name: n.name, icon: n.icon, stats: n.stats })
   }
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
 }

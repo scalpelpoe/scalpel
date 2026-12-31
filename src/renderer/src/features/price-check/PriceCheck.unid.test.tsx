@@ -70,6 +70,7 @@ describe('PriceCheck unidentified unique candidates', () => {
           }) as unknown as RuntimeSettings,
       ),
       checkBulkItem: vi.fn(async () => false),
+      getPriceCheckOverrides: vi.fn(async () => ({ scopes: [], entries: [] })),
       exchangeDetails: vi.fn(async () => null),
       uniqueTracker: vi.fn(async () => null),
       onRateLimit: vi.fn(() => () => {}),

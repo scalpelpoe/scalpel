@@ -296,3 +296,40 @@ describe('TradeListings footer', () => {
     expect(screen.getByText('Showing 1 of 143 results')).toBeVisible()
   })
 })
+
+describe('TradeListings own listing', () => {
+  afterEach(cleanup)
+  const show = (ownAccount?: string) =>
+    render(
+      <TradeListings
+        listings={[
+          { ...LISTING, id: 'mine', account: 'Seller#1111' },
+          { ...LISTING, id: 'theirs', account: 'Seller#2222' },
+        ]}
+        total={2}
+        itemClass="Rings"
+        itemName="Test Ring"
+        itemRarity="Rare"
+        expandedListing={null}
+        setExpandedListing={() => {}}
+        priceChipMinWidth={64}
+        loggedIn
+        ownAccount={ownAccount}
+        queryId="query-1"
+        league="Standard"
+      />,
+    )
+
+  it('marks only the exact account and offers no trade action on it', () => {
+    show('seller#1111')
+    expect(screen.getAllByText('Yours')).toHaveLength(1)
+    expect(screen.getByText('Yours').parentElement).toHaveTextContent('Seller#1111')
+    expect(screen.getAllByRole('button', { name: 'Travel to Hideout' })).toHaveLength(1)
+  })
+
+  it('marks nothing without a login', () => {
+    show(undefined)
+    expect(screen.queryByText('Yours')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Travel to Hideout' })).toHaveLength(2)
+  })
+})

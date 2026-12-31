@@ -32,6 +32,7 @@ beforeEach(() => {
   update.mockClear()
   ;(window as unknown as { api: unknown }).api = {
     poeCheckAuth: vi.fn(async () => ({ loggedIn: false })),
+    listPriceCheckOverrides: vi.fn(async () => []),
   }
 })
 
@@ -72,9 +73,7 @@ describe('PriceCheckTab Firefox installs', () => {
 describe('PriceCheckTab live notifications', () => {
   it('share a Scalpel Trade section with the link toggle', async () => {
     await renderTab()
-    const titles = [...document.querySelectorAll('.settings-section-title')]
-    const last = titles[titles.length - 1]
-    expect(last.textContent).toBe('Scalpel Trade')
+    const last = screen.getByText('Scalpel Trade', { selector: '.settings-section-title' })
     const labels = [...last.nextElementSibling!.querySelectorAll('label')].map((l) => l.textContent)
     expect(labels).toEqual([LINK, NOTIFY, SOUND, 'Volume'])
   })

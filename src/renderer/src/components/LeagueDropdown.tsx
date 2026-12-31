@@ -1,7 +1,7 @@
 import { m } from '@shared/paraglide/messages.js'
 
 /** Native-select-backed league picker that renders like a `setting-box`.
- *  Used by both onboarding (PreferencesStep) and settings (GeneralTab) so
+ *  Used by both onboarding (WelcomeStep) and settings (GeneralTab) so
  *  the look + behavior stays in lockstep. */
 export function LeagueDropdown({
   id,
@@ -21,7 +21,11 @@ export function LeagueDropdown({
 }): JSX.Element {
   return (
     <div>
-      {label && <label className="block text-[11px] text-text-dim mb-1">{label}</label>}
+      {label && (
+        <label htmlFor={id} className="block text-[11px] text-text-dim mb-1">
+          {label}
+        </label>
+      )}
       <div className="setting-box relative">
         <span className="value">{value}</span>
         <button

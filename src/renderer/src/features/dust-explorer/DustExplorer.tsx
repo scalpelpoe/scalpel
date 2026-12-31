@@ -267,7 +267,7 @@ export function DustExplorer({
           flex
         />
         <SortHeader
-          label={<CurrencyIcon name="chaos" className="w-[10px] h-[10px]" />}
+          label={<CurrencyIcon name="chaos" size={12} />}
           sortKey="chaosValue"
           active={sortKey}
           dir={sortDir}
@@ -287,7 +287,7 @@ export function DustExplorer({
             <>
               <img src={dustIcon} alt="" className="w-[10px] h-[10px]" />
               <span>/</span>
-              <CurrencyIcon name="chaos" className="w-[10px] h-[10px]" />
+              <CurrencyIcon name="chaos" size={12} />
             </>
           }
           sortKey="dustPerChaos"
@@ -301,7 +301,7 @@ export function DustExplorer({
             <>
               <img src={dustIcon} alt="" className="w-[10px] h-[10px]" />
               <span>/</span>
-              <CurrencyIcon name="chaos" className="w-[10px] h-[10px]" />
+              <CurrencyIcon name="chaos" size={12} />
               <span>/</span>
               <img src={socketColorless} alt="" className="w-[10px] h-[10px]" />
             </>

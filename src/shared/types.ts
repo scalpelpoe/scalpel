@@ -39,6 +39,7 @@ export type {
   StackSizeBreakpoint,
   ItemView,
   OverlayData,
+  PriceHover,
   SearchableItem,
   HideableTabKey,
 } from './contracts/items'

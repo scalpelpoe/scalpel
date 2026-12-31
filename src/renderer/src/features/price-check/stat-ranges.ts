@@ -1,3 +1,4 @@
+import { MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from './constants'
 import type { StatFilter } from './types'
 
 function decimalPlaces(n: number | null): number {
@@ -20,6 +21,20 @@ export function statLimit(f: StatFilter): number {
 
 export function isItemChip(f: StatFilter): boolean {
   return f.type === 'socket' || f.type === 'misc' || f.type === 'timeless'
+}
+
+export function isItemChipActive(f: StatFilter): boolean {
+  // In particular, Corrupted: No is an active constraint with enabled=false.
+  return TERNARY_CHIP_IDS.has(f.id) || MINMAX_CHIP_IDS.has(f.id) ? f.chipState != null : f.enabled
+}
+
+/** Whether the search sits on the item's own rolls. */
+export function exactState(filters: StatFilter[]): { available: boolean; exact: boolean } {
+  const stats = filters.filter((f) => !isItemChip(f) && f.value != null)
+  return {
+    available: stats.length > 0,
+    exact: stats.every((f) => !f.enabled || (f.min ?? f.max) === f.value),
+  }
 }
 
 // Preserve a max-only search (e.g. reduced costs). If a previous −10% step

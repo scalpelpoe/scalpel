@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { TRADE_TOO_COMPLEX_ERROR } from '@shared/trade-errors'
 import type { PoeItem } from '@shared/types'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PoeVersionProvider } from '../../shared/poe-version-context'
@@ -93,8 +94,7 @@ function stubApi(settings: { tradeKeepUncheckedVisible?: boolean; tradeNeverAuto
       }),
     ),
     recordPrefObservation: noop,
-    setLearnedPreference: noop,
-    unsetLearnedPreference: noop,
+    getPriceCheckOverrides: async () => ({ scopes: [], entries: [] }),
     openExternal: vi.fn(),
     tradeLinkHandoff: vi.fn(),
   }
@@ -510,6 +510,51 @@ describe('PriceCheck login during a timeout', () => {
     await act(async () => {})
     if (loggedIn) expect(screen.getByRole('button', { name: 'Search Again' })).toBeEnabled()
     else expect(screen.getByRole('button', { name: /Search again in/ })).toBeDisabled()
+  })
+})
+
+describe('PriceCheck search too complex for a guest', () => {
+  it.each([
+    ['searches again after logging in', true],
+    ['does not search when the login window is closed', false],
+  ])('%s', async (_name, loggedIn) => {
+    let auth = { loggedIn: false }
+    const api = Object.assign(stubApi(), {
+      poeCheckAuth: async () => auth,
+      poeLogin: async () => {
+        auth = { loggedIn }
+      },
+    })
+    api.tradeSearch.mockRejectedValueOnce(
+      new Error(`Error invoking remote method 'trade-search': Error: ${TRADE_TOO_COMPLEX_ERROR}`),
+    )
+    renderPriceCheck()
+    fireEvent.click(await screen.findByRole('button', { name: 'Log in' }))
+    await act(async () => {})
+    expect(api.tradeSearch).toHaveBeenCalledTimes(loggedIn ? 2 : 1)
+    if (loggedIn) expect(screen.queryByRole('button', { name: 'Log in' })).toBeNull()
+    else expect(screen.getByRole('button', { name: 'Log in' })).toBeVisible()
+  })
+
+  it('shows other errors as text', async () => {
+    const api = stubApi()
+    api.tradeSearch.mockRejectedValueOnce(new Error('Rate limited'))
+    renderPriceCheck()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Rate limited')
+    expect(screen.queryByRole('button', { name: 'Log in' })).toBeNull()
+  })
+
+  it('shows the login card under a warrant support that searched item-wide', async () => {
+    const api = stubApi()
+    api.tradeSearch.mockImplementation(async () => ({
+      total: 1,
+      listings: [],
+      queryId: 'Ab12cD',
+      remainingIds: [],
+      loginRequiredMercenaryIds: [FILTERS[0].id],
+    }))
+    renderPriceCheck()
+    expect(await screen.findByRole('button', { name: 'Log in' })).toBeVisible()
   })
 })
 

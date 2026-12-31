@@ -12,11 +12,20 @@ vi.mock('electron', () => ({ screen: { getPrimaryDisplay: () => ({ workAreaSize:
 vi.mock('@scalpel/platform', () => ({
   platform: () => ({ clipboard: { readText: readClipboard, clear: vi.fn() }, windowTracker: { focusTarget: vi.fn() } }),
 }))
-vi.mock('./desktop', () => ({ desktop: { getCursorScreenPoint: () => ({ x: 0, y: 0 }) } }))
+const cursor = vi.hoisted(() => vi.fn(() => ({ x: -200, y: 600 })))
+vi.mock('./desktop', () => ({
+  desktop: {
+    getCursorScreenPoint: cursor,
+    getGameBounds: () => ({ x: -2560, y: 50, width: 2560, height: 1440 }),
+  },
+}))
 vi.mock('./clipboard-preserve', () => ({ snapshotClipboard: () => () => {} }))
 vi.mock('./client-log', () => ({ getCurrentZone: () => null }))
 vi.mock('./profiles/profile-settings', () => ({ getProfileBackedSetting: () => 'Standard' }))
-vi.mock('./filter-state', () => ({ getCurrentFilter: () => ({ path: '', blocks: [] }) }))
+const currentFilter = vi.hoisted(() =>
+  vi.fn<() => { path: string; blocks: never[] } | null>(() => ({ path: '', blocks: [] })),
+)
+vi.mock('./filter-state', () => ({ getCurrentFilter: currentFilter }))
 vi.mock('./game-state', () => ({ getPoeVersion: () => 1 }))
 vi.mock('./hotkeys', () => ({ sendCtrlCToPoE: vi.fn() }))
 vi.mock('./overlay', () => ({
@@ -37,8 +46,7 @@ vi.mock('./trade/prices', () => ({
   lookupItemPrice: vi.fn(),
   lookupPrice: vi.fn(),
   lookupPriceForItem: vi.fn(),
-  // Never resolves: these tests stop at the item, before the price preload.
-  refreshPrices: () => new Promise(() => {}),
+  refreshPrices: vi.fn(),
 }))
 vi.mock('./trade/trade', () => ({ ensureStatsLoaded: vi.fn(), matchItemMods: vi.fn() }))
 vi.mock('./trade/stat-matcher/producers/timeless', () => ({ applyTimelessSearch: vi.fn() }))
@@ -59,6 +67,26 @@ describe('the view an item is sent to', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     readClipboard.mockReturnValue('Vaal Orb')
+  })
+
+  it('uses the game origin for a filterless price check and forgets an out-of-game point', async () => {
+    const check = createPriceCheckHandler(store, () => true)
+    currentFilter.mockReturnValueOnce(null)
+    await check()
+    expect(send).toHaveBeenCalledWith('cursor-side', 'right')
+    expect(send).toHaveBeenCalledWith(
+      'price-check',
+      expect.objectContaining({ hover: { x: 2360, y: 550, width: 2560, height: 1440 } }),
+    )
+    send.mockClear()
+    cursor.mockReturnValueOnce({ x: 200, y: 600 })
+    await check()
+    expect(send.mock.calls.find(([c]) => c === 'price-check')?.[1].hover).toBeUndefined()
+  })
+  it('uses the other half of the same monitor for the stash', async () => {
+    cursor.mockReturnValueOnce({ x: -2200, y: 500 })
+    await press()
+    expect(send).toHaveBeenCalledWith('cursor-side', 'left')
   })
 
   it('travels with the item', async () => {

@@ -52,6 +52,8 @@ export function pickMercenarySupportsToEnable(filters: StatFilter[], listings: L
 
   const candidates: Array<{ index: number; freq: number }> = []
   for (const { f, index } of supports) {
+    // The player's own default decides this one.
+    if (f.override) continue
     // A support hangs off its skill; without the skill in the query there is no
     // group to scope it to, and trade would silently widen to "anywhere".
     const skillName = skillNameById.get(f.mercenarySkillId!)

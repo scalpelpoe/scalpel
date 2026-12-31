@@ -23,6 +23,7 @@ import {
   type FetchItemMod,
   type ModCategory,
 } from '@shared/trade-mod-entry'
+import { TRADE_TOO_COMPLEX_ERROR } from '@shared/trade-errors'
 import { recordMainBreadcrumb } from '../diagnostics'
 import { getPoeVersion } from '../game-state'
 import { getOverlayWindow } from '../overlay'
@@ -288,6 +289,8 @@ export interface StatFilter {
   /** Ternary chip state: 'yes' | 'no' | undefined (= any). Also used by
    *  minmax chips: 'min' | 'max' | undefined (= off). */
   chipState?: 'yes' | 'no' | 'min' | 'max'
+  /** The fracture constraint follows Smart's selected rows until manually cycled. */
+  autoFracture?: boolean
   /** Mercenary Warrant support rows only: the stat id of the skill this support
    *  sits on. Trade scopes a support to its skill via a `mercenary` stat group
    *  (the group's head is the skill), so the pair travels together. Two skills
@@ -308,6 +311,9 @@ export interface StatFilter {
    *  IS the item's price, so Base mode must keep the producer's enabled state instead
    *  of blanket-disabling it like an ordinary unique explicit (#564). */
   randomSupport?: boolean
+  /** On the plain row added beside a fractured mod: whether an ordinary mod like it would be
+   *  on by default. Used when the player doesn't prioritize fractured mods. */
+  unfracturedDefault?: boolean
 }
 
 /** Build a trade `{ min?, max? }` value object from a filter, dropping bounds
@@ -1569,7 +1575,7 @@ export async function searchTrade(
   // anything else passes GGG's own message through.
   if (searchResult.error) {
     if (/too complex/i.test(searchResult.error.message ?? '')) {
-      throw new Error('This trade is too complicated for the API unless you are logged in. Blame Greg. Log in.')
+      throw new Error(TRADE_TOO_COMPLEX_ERROR)
     }
     throw new Error(
       `GGG's trade API rejected this search: ${searchResult.error.message?.replace(/\s+/g, ' ') ?? 'unknown error'}`,

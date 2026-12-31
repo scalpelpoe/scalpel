@@ -1,11 +1,56 @@
 import { describe, expect, it } from 'vitest'
-import { panelLayout, resizePanel, SISTER_WIDTH } from './size'
+import { isCurrentHover, panelLayout, resizePanel, SISTER_WIDTH } from './size'
 
 const hd = { gameWidth: 1280, gameHeight: 720, sidebarWidth: 444 }
 const full = { gameWidth: 1920, gameHeight: 1080, sidebarWidth: 666 }
 const dock = { x: 0, y: 0 }
 
+describe('price check marker', () => {
+  const hover = (width: number, height: number) => ({ x: 100, y: 100, width, height })
+  const game = (gameWidth: number, gameHeight: number) => ({ gameWidth, gameHeight, sidebarWidth: 0 })
+
+  // Sizes Electron 32 reports on Windows, next to the overlay's own rounding.
+  it.each([
+    ['4K at 175%', hover(2195, 1235), game(2194, 1234)],
+    ['1080p at 175%', hover(1098, 618), game(1097, 617)],
+    ['3440x1440 at 150%', hover(2294, 960), game(2293, 960)],
+    ['1440p at 100%', hover(2560, 1440), game(2560, 1440)],
+  ])('shows when only the rounding differs: %s', (_name, at, now) => {
+    expect(isCurrentHover(at, now)).toBe(true)
+  })
+
+  it('is dropped once the game window has another size', () => {
+    expect(isCurrentHover(hover(2560, 1440), game(1920, 1440))).toBe(false)
+    expect(isCurrentHover(hover(2560, 1440), game(2560, 1400))).toBe(false)
+  })
+})
+
 describe('overlay layout', () => {
+  it('snaps a wide panel exactly where it docks when the sides have different room', () => {
+    const small = { gameWidth: 1280, gameHeight: 720, sidebarWidth: 444 }
+    for (const inset of [{ left: 300, right: 0 }, { left: 0, right: 300 }, {}]) {
+      for (const width of [440, 805]) {
+        const at = (side: 'left' | 'right') => panelLayout(small, side, { width }, 1, 1, dock, true, inset)
+        for (const from of [at('left'), at('right')]) {
+          expect([from.leftMountX, from.leftMountWidth]).toEqual([at('left').basePanelLeft, at('left').visualWidth])
+          expect([from.rightMountX, from.rightMountWidth]).toEqual([at('right').basePanelLeft, at('right').visualWidth])
+        }
+      }
+    }
+  })
+
+  it('docks each side further in for the controller UI, scaled with the game height', () => {
+    const uhd = { gameWidth: 3840, gameHeight: 2160, sidebarWidth: 1332 }
+    const inset = { left: 312, right: 160 }
+    const right = panelLayout(uhd, 'right', {}, 2, 1, dock, false, inset)
+    expect(right.basePanelLeft + right.visualWidth).toBe(3840 - 1331 - 240)
+    // Both snap targets move, whichever side the panel is on.
+    expect(right.leftMountX).toBe(1331 + 468)
+    const left = panelLayout(uhd, 'left', {}, 2, 1, dock, false, inset)
+    expect(left.basePanelLeft).toBe(right.leftMountX)
+    expect(left.rightMountX).toBe(right.rightMountX)
+    expect(panelLayout(uhd, 'left', {}, 2, 1, dock, false, { left: NaN }).basePanelLeft).toBe(1331)
+  })
   it('keeps the default width across game sizes, grows it with text scale, but preserves a custom width', () => {
     const small = panelLayout(hd, 'right', {}, 1, 1, dock)
     expect(small.width).toBe(540)
@@ -66,7 +111,7 @@ describe('overlay layout', () => {
     const first = panelLayout(hd, 'left', {}, 1, 1, offset)
     const next = panelLayout(hd, 'left', { width: 1050 }, 1, 1, offset)
     expect(next.basePanelLeft + next.offset.x).toBe(first.basePanelLeft + first.offset.x)
-    expect(next.leftMountX + next.mountWidth).toBeLessThanOrEqual(hd.gameWidth)
+    expect(next.leftMountX + next.leftMountWidth).toBeLessThanOrEqual(hd.gameWidth)
   })
 
   it.each(['left', 'right'] as const)('keeps room for a scaled companion on the %s dock', (side) => {
