@@ -1,3 +1,4 @@
+import { syncFractureChip } from '@shared/price-fractures'
 import type { AffixesPrechecked } from '@shared/types'
 import type { StatFilter } from './types'
 
@@ -64,7 +65,8 @@ export function isOverqualitiedRow(f: StatFilter): boolean {
  *   - implicits/enchants enabled only if useful (non-unique or corrupted unique)
  *   - foulborn mods enabled on uniques
  *   - perfect-or-over-rolled unique explicits enabled, pinned to their exact roll (issue #378)
- *   - socket/misc/timeless/fractured/currency/heist left unchanged
+ *   - fractured mods enabled where the smart default picks them (PoE2 rares), else unchanged
+ *   - socket/misc/timeless/currency/heist left unchanged
  *   - learned chips (set by the adaptive-defaults engine) preserved as-is
  *   - everything else disabled (explicit, pseudo, defence, weapon, etc)
  */
@@ -76,7 +78,11 @@ export function applyBaseModeToFilters(
 ): StatFilter[] {
   const includeImplicits = shouldIncludeImplicitsInBase(rarity, corrupted, opts.vestigial)
   const isUnique = rarity === 'Unique'
-  return filters.map((f) => {
+  // Only there does the smart default leave a fracture out. Elsewhere the rows are as the player set them.
+  const picksFractures =
+    filters.some((f) => f.id === 'misc.fractured' && f.autoFracture != null) &&
+    filters.some((f) => f.type === 'fractured')
+  const rows = filters.map((f) => {
     // Chips the adaptive-defaults engine deliberately set (learned) win over base mode;
     // otherwise base mode would clobber the user's learned default (e.g. dex on a unique).
     if (f.learned) return f
@@ -91,6 +97,11 @@ export function applyBaseModeToFilters(
     // returns every Astral Plate regardless of strand count.
     if (f.id === 'misc.memory_level') return { ...f, enabled: true }
     if (f.type === 'implicit' || f.type === 'enchant') return { ...f, enabled: includeImplicits }
+    // A fracture can't be crafted off, good or bad, so it is part of the base being priced
+    // even when the smart default leaves it out.
+    if (picksFractures && f.type === 'fractured') return { ...f, enabled: true }
+    // A chip set to No would now contradict those rows, so it goes back to following them.
+    if (picksFractures && f.id === 'misc.fractured' && f.chipState === 'no') return { ...f, autoFracture: true }
     // Forbidden Shako-style randomized supports: which supports the item rolled, and at
     // what level, IS what the item sells for -- a Base search that drops them prices a
     // GG Shako like a vendor one. The producer already decided their state (the higher
@@ -127,6 +138,7 @@ export function applyBaseModeToFilters(
       return f
     return { ...f, enabled: false }
   })
+  return syncFractureChip(rows)
 }
 
 /** Rows Base mode owns outright. "All" must not hand these back to the producer's state --

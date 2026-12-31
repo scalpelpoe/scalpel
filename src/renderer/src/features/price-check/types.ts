@@ -48,6 +48,8 @@ export interface StatFilter {
   /** Ternary chip state: 'yes' | 'no' | undefined (= any). Also used by
    *  minmax chips: 'min' | 'max' | undefined (= off). */
   chipState?: 'yes' | 'no' | 'min' | 'max'
+  /** The fracture constraint follows Smart's selected rows until manually cycled. */
+  autoFracture?: boolean
   /** Set true when the adaptive-defaults engine overrode this chip's enabled state. */
   learned?: boolean
   /** True when this mod has a fixed (non-rolled) value: advanced-mod range has min === max,

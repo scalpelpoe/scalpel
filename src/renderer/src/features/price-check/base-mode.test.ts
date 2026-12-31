@@ -11,6 +11,7 @@ import {
   resolveDefaultPreset,
   shouldIncludeImplicitsInBase,
 } from './base-mode'
+import { setFractureConstraint } from './toggle-filter'
 
 function f(overrides: Partial<StatFilter>): StatFilter {
   return {
@@ -223,12 +224,51 @@ describe('applyBaseModeToFilters', () => {
     expect(result[0].enabled).toBe(false)
   })
 
-  it('preserves socket/misc/timeless/fractured/currency/heist filters as-is', () => {
+  it('ticks a fracture the smart default left out, and drops its normal twin', () => {
+    const input = [
+      f({ id: 'misc.fractured', type: 'misc', enabled: false, autoFracture: true }),
+      f({ id: 'fractured.x', type: 'fractured', enabled: false }),
+      f({ id: 'explicit.x', type: 'explicit', enabled: true }),
+    ]
+    const rows = applyBaseModeToFilters(input, 'Rare', false)
+    expect(rows.map((r) => r.enabled)).toEqual([false, true, false])
+    expect(rows[0].chipState).toBe('yes')
+  })
+
+  it('leaves PoE1 and non-rare rows alone in Base after the chip was set by hand', () => {
+    const rows = [
+      f({ id: 'misc.fractured', type: 'misc', enabled: false, chipState: 'yes' }),
+      f({ id: 'fractured.x', type: 'fractured', enabled: true }),
+    ]
+    const no = applyBaseModeToFilters(setFractureConstraint(rows, 'no'), 'Magic', false)
+    expect([no[0].chipState, no[1].enabled]).toEqual(['no', false])
+    const unticked = [rows[0], { ...rows[1], enabled: false }]
+    const yes = applyBaseModeToFilters(setFractureConstraint(unticked, 'yes'), 'Magic', false)
+    expect([yes[0].chipState, yes[1].enabled]).toEqual(['yes', false])
+  })
+
+  it('takes back a manual No on the Fractured chip, and leaves other manual states', () => {
+    const rows = (over: Partial<StatFilter>) => [
+      f({ id: 'misc.fractured', type: 'misc', enabled: false, autoFracture: false, ...over }),
+      f({ id: 'fractured.x', type: 'fractured', enabled: false }),
+    ]
+    for (const preset of [applyBaseModeToFilters, applyAllModsToFilters]) {
+      const [chip, row] = preset(rows({ chipState: 'no' }), 'Rare', false)
+      expect([chip.chipState, row.enabled]).toEqual(['yes', true])
+      expect(preset(rows({ chipState: 'yes' }), 'Rare', false)[0]).toMatchObject({
+        chipState: 'yes',
+        autoFracture: false,
+      })
+    }
+    // A chip the smart default doesn't own: PoE1, and anything that isn't rare.
+    expect(applyBaseModeToFilters(rows({ autoFracture: undefined }), 'Rare', false)[1].enabled).toBe(false)
+  })
+
+  it('preserves socket/misc/timeless/currency/heist filters as-is', () => {
     const input = [
       f({ id: 'socket.links', type: 'socket', enabled: true }),
       f({ id: 'misc.quality', type: 'misc', enabled: false }),
       f({ id: 'timeless-any', type: 'timeless', enabled: true }),
-      f({ id: 'fractured.x', type: 'fractured', enabled: true }),
       f({ id: 'misc.fractured', type: 'currency', enabled: false }),
       f({ id: 'heist.heist_wings', type: 'heist', enabled: true }),
     ]

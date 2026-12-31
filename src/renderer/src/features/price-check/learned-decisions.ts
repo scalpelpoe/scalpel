@@ -1,3 +1,4 @@
+import { syncFractureChip } from '@shared/price-fractures'
 import { isLearnable } from '@shared/learning'
 import type { StatFilter } from './types'
 
@@ -10,7 +11,7 @@ import type { StatFilter } from './types'
  * `learnedDecisions` in the saved payload) does not throw.
  */
 export function applyLearnedDecisions(filters: StatFilter[], decisions: Record<string, boolean> = {}): StatFilter[] {
-  return filters.map((f) => {
+  const rows = filters.map((f) => {
     // Rows the engine can't learn are also immune to a decision left behind by an
     // older build -- a Shako's two support rows can share one stat id, so applying a
     // by-id decision to both would resurrect the twin the producer left off (#564).
@@ -20,4 +21,5 @@ export function applyLearnedDecisions(filters: StatFilter[], decisions: Record<s
     if (want === f.enabled) return f
     return { ...f, enabled: want, learned: true }
   })
+  return syncFractureChip(rows)
 }

@@ -4,7 +4,7 @@ import { m } from '@shared/paraglide/messages.js'
 import { FilterChip } from '../../components/primitives/FilterChip'
 import { getChipColor, INFLUENCE_ICONS, MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from './constants'
 import { adjustStatRange, isItemChip, setExactRoll } from './stat-ranges'
-import { toggleFilterAt } from './toggle-filter'
+import { setFractureConstraint, toggleFilterAt } from './toggle-filter'
 import type { StatFilter } from './types'
 
 interface Props {
@@ -109,6 +109,10 @@ export function ItemFilterChips({ filters, setFilters }: Props): JSX.Element | n
   })
 
   function cycle(i: number, next: StatFilter['chipState']): void {
+    if (filters[i].autoFracture != null) {
+      setFilters((prev) => setFractureConstraint(prev, next))
+      return
+    }
     setFilters((prev) =>
       prev.map((f, j) => {
         if (j !== i) return f

@@ -16,6 +16,17 @@ const row = (over: Partial<StatFilter>): StatFilter => ({
 const SKILL = 'mercenary.skill_37202'
 
 describe('toggleFilterAt', () => {
+  it('clears an automatic fracture constraint on the last untick and preserves an explicit choice', () => {
+    const mods = [row({ id: 'fractured.life', type: 'fractured' }), row({ id: 'fractured.fire', type: 'fractured' })]
+    const chip = row({ id: 'misc.fractured', type: 'misc', enabled: false, chipState: 'yes', autoFracture: true })
+    const first = toggleFilterAt([...mods, chip], 0)
+    expect(first[2].chipState).toBe('yes')
+    const last = toggleFilterAt(first, 1)
+    expect(last[2].chipState).toBeUndefined()
+    expect(toggleFilterAt(last, 0)[2].chipState).toBe('yes')
+    expect(toggleFilterAt([mods[0], { ...chip, autoFracture: false }], 0)[1].chipState).toBe('yes')
+  })
+
   it('flips the targeted row', () => {
     const out = toggleFilterAt([row({ enabled: true })], 0)
 
