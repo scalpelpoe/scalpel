@@ -68,6 +68,21 @@ export function resolveTierDefault(args: {
   return enabled
 }
 
+const MIN_MAX_ROLL = /(\d+(?:\.\d+)?)(\s*(?:to|-)\s*)(\d+(?:\.\d+)?)/
+
+/** "Adds 40 to 80 ..." and "Adds 10 to 20 ..." -> "Adds 50 to 100 ...". Undefined when a text has no such range. */
+function sumMinMaxText(texts: string[]): string | undefined {
+  let min = 0
+  let max = 0
+  for (const text of texts) {
+    const roll = MIN_MAX_ROLL.exec(text)
+    if (!roll) return undefined
+    min += Number(roll[1])
+    max += Number(roll[3])
+  }
+  return texts[0].replace(MIN_MAX_ROLL, (_roll, _min, separator: string) => `${min}${separator}${max}`)
+}
+
 /** Merge rows that share the same stat id by summing their values.
  *  The trade index collapses duplicate explicit rolls (e.g. two "Rarity of Items found"
  *  prefix+suffix) into a single magnitude, so emitting two separate rows produces wrong
@@ -125,12 +140,15 @@ function mergeDuplicateStats(rows: StatFilter[], pct: number): StatFilter[] {
     const mergedMax = nonNullMaxes.length > 0 ? nonNullMaxes.reduce((a, b) => a + b, 0) : null
     // text is display-only (the query uses value/min/max). The matcher parses the
     // value from the first number in the text, so replacing the first occurrence of
-    // the old value reliably hits that number.
+    // the old value reliably hits that number. A min-max roll's value is the average
+    // of its two numbers, which the text doesn't print, so those are summed separately.
     let mergedText = first.text
-    if (first.value != null && sum != null) {
+    if (first.aggregated) {
+      mergedText = sumMinMaxText(group.map((r) => r.text)) ?? first.text
+    } else if (first.value != null && sum != null) {
       mergedText = first.text.replace(String(Math.abs(first.value)), String(Math.abs(sum)))
     }
-    const rolls = group.flatMap((r) => (r.value == null || r.aggregated ? [] : [{ value: r.value, tier: r.modTier }]))
+    const rolls = group.flatMap((r) => (r.value == null ? [] : [{ value: r.value, tier: r.modTier }]))
     result.push({
       ...first,
       value: sum,

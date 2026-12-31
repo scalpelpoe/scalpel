@@ -64,7 +64,10 @@ describe('stat filter row', () => {
       { value: 178, tier: 1 },
       { value: 71, tier: 2 },
     ]
-    expect(renderRow({ mergedRolls }).container.textContent).toContain('T1 178 + T2 71')
+    const { container, getByText } = renderRow({ mergedRolls })
+    expect(container.textContent).toContain('T1178 + T271')
+    // Each tier sits in the same accent box as on a row with a single roll.
+    for (const tier of ['T1', 'T2']) expect(getByText(tier).style.background).toBe('var(--accent)')
     expect(renderRow().container.textContent).not.toContain('T1')
   })
 
