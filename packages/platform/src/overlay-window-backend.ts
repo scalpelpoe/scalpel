@@ -13,6 +13,9 @@ import { x11ScaleFactorAt, x11ScreenDip } from './linux/common/x11-xwayland/dip'
 import { x11Pointer } from './linux/common/x11-xwayland/pointer'
 import { overlayKeyboard } from './linux/common/x11-xwayland/overlay-keyboard'
 import { linkX11Transient } from './linux/common/x11-xwayland/transient'
+import { captureNiriGame, setNiriTargetTitles } from './linux/desktops/niri/capture'
+import { niriSession } from './linux/desktops/niri/session'
+import { currentEnv } from './select'
 
 /** The pointer in Electron DIP. X11 reads it from the server and scales it like
  *  `gameBounds`, because callers compare the two. */
@@ -243,10 +246,45 @@ export type OverlayWindowBackendId = 'windows' | 'macos' | 'x11'
  *  Windows only. */
 export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend {
   const dip: ScreenDip = id === 'windows' ? windowsScreenDip : id === 'x11' ? x11ScreenDip : identityScreenDip
+  const niri = id === 'x11' && niriSession(currentEnv())
+  const windowTracker = controllerTracker({
+    gameBounds: (win = null) => {
+      const tb = OverlayController.targetBounds
+      if (!tb || tb.width <= 0 || tb.height <= 0) return null
+      return dip.rect(tb, win)
+    },
+    attach: (win, titles) => OverlayController.attachByTitles(win, titles),
+    focusOverlay: (win) => win.focus(),
+    inputAllowed: () => true,
+    overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS }),
+    adoptOverlay: () => {},
+    beforeOverlayShow: (win, gameTitle, pointerOnly) => {
+      if (id !== 'x11') return
+      try {
+        linkX11Transient(win.getNativeWindowHandle(), gameTitle, pointerOnly)
+      } catch {
+        // Keep the overlay usable if the native X11 backend is unavailable.
+      }
+    },
+    ...(id === 'x11' ? x11FocusHandoff() : {}),
+    ...(id === 'macos' ? macOverlay() : {}),
+  })
+  if (niri) {
+    const attach = windowTracker.attach
+    const setTargetTitles = windowTracker.setTargetTitles
+    windowTracker.attach = (win, titles) => {
+      setNiriTargetTitles(titles)
+      attach(win, titles)
+    }
+    windowTracker.setTargetTitles = (titles) => {
+      setNiriTargetTitles(titles)
+      setTargetTitles(titles)
+    }
+  }
   return {
     traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
     capture: {
-      captureGame: (opts) => captureElectronGame(opts, dip),
+      captureGame: niri ? captureNiriGame : (opts) => captureElectronGame(opts, dip),
       gameWindowSource: electronGameWindowSource,
     },
     cursor: {
@@ -256,27 +294,6 @@ export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend 
         if (id === 'windows') warpWindowsCursorTo(point)
       },
     },
-    windowTracker: controllerTracker({
-      gameBounds: (win = null) => {
-        const tb = OverlayController.targetBounds
-        if (!tb || tb.width <= 0 || tb.height <= 0) return null
-        return dip.rect(tb, win)
-      },
-      attach: (win, titles) => OverlayController.attachByTitles(win, titles),
-      focusOverlay: (win) => win.focus(),
-      inputAllowed: () => true,
-      overlayWindowOptions: () => ({ ...OVERLAY_WINDOW_OPTS }),
-      adoptOverlay: () => {},
-      beforeOverlayShow: (win, gameTitle, pointerOnly) => {
-        if (id !== 'x11') return
-        try {
-          linkX11Transient(win.getNativeWindowHandle(), gameTitle, pointerOnly)
-        } catch {
-          // Keep the overlay usable if the native X11 backend is unavailable.
-        }
-      },
-      ...(id === 'x11' ? x11FocusHandoff() : {}),
-      ...(id === 'macos' ? macOverlay() : {}),
-    }),
+    windowTracker,
   }
 }

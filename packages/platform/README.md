@@ -16,12 +16,18 @@ first call through any member, not when the facade is imported.
 | --- | --- | --- | --- |
 | `windows` | electron-overlay-window | Electron `desktopCapturer` | `SetCursorPos` |
 | `macos` | electron-overlay-window | Electron `desktopCapturer` | none |
-| `x11` | electron-overlay-window, overlays linked with `WM_TRANSIENT_FOR` | Electron `desktopCapturer` | none |
+| `x11` | electron-overlay-window, overlays linked with `WM_TRANSIENT_FOR` | Electron `desktopCapturer`; `grim` in a niri session | none |
 | `hyprland` | `hyprctl` IPC and the event socket | `grim` | compositor dispatch |
 
 Hyprland is selected inside a Hyprland session from 0.56 on and needs `grim`
 on PATH. Other Wayland compositors keep the X11 tracker until they have their
 own backend.
+
+Inside a niri session, detected from `NIRI_SOCKET`, the X11 backend captures
+the game with `grim` instead of Electron's `desktopCapturer`. The X11 tracker
+still supplies the game's bounds and focus; niri's workspace and output IPC
+identify the output and require the game window to fill it, so tiled or
+floating games are not captured from the wrong region.
 
 ## Startup
 
