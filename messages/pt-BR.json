@@ -153,6 +153,7 @@
   "settings_cs_packs_leveling_complete": "Pacotes Iniciais (Nivelamento, Completo)",
   "settings_cs_packs_leveling_simple": "Pacotes Iniciais (Nivelamento, Simplificado)",
   "settings_cs_packs_other": "Pacotes Iniciais (Outros)",
+  "settings_mac_bound_keys_tip": "WASD e outras teclas que o jogo já usa não são recomendadas para macros: o jogo também reage a elas e, para quem joga com controle, muda para a interface de teclado. Teclas sem uso, como Ctrl+T, funcionam bem, e a maioria das outras combinações também enquanto o inventário ou o baú estiver aberto.",
   "settings_mac_chat_macros": "Macros de chat",
   "settings_mac_submit_auto": "Enviar automaticamente (pressiona Enter)",
   "settings_mac_add_command": "+ Adicionar comando",

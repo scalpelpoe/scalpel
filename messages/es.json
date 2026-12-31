@@ -153,6 +153,7 @@
   "settings_cs_packs_leveling_complete": "Packs iniciales (leveo, completos)",
   "settings_cs_packs_leveling_simple": "Packs iniciales (leveo, simplificados)",
   "settings_cs_packs_other": "Packs iniciales (otros)",
+  "settings_mac_bound_keys_tip": "No se recomienda usar WASD ni otras teclas que el juego ya utiliza para las macros: el juego también reacciona a ellas y, si juegas con mando, cambia a la interfaz de teclado. Las teclas sin asignar, como Ctrl+T, van bien, y la mayoría de las demás combinaciones también mientras tengas abierto el inventario o el alijo.",
   "settings_mac_chat_macros": "Macros de chat",
   "settings_mac_submit_auto": "Enviar automáticamente (pulsa Enter)",
   "settings_mac_add_command": "+ Añadir comando",

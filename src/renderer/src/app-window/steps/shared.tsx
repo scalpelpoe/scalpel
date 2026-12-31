@@ -1,5 +1,5 @@
-import { Info } from '@icon-park/react'
 import { useState } from 'react'
+import { HotkeyTip } from '@renderer/components/HotkeyTip'
 import { m } from '@shared/paraglide/messages.js'
 
 export function GameCard({
@@ -51,10 +51,5 @@ export function gameLabel(game: 1 | 2 | null): string {
  *  key state), so nudge WASD players toward a combo without those letters. */
 export function WasdHotkeyTip({ show }: { show?: boolean }): JSX.Element | null {
   if (!show) return null
-  return (
-    <p className="text-[10px] text-text-dim flex items-center gap-1 m-0 ml-1 mt-1.5">
-      <Info size={12} theme="two-tone" fill={['currentColor', 'rgba(255,255,255,0.2)']} className="flex shrink-0" />
-      {m.onb_wasd_tip()}
-    </p>
-  )
+  return <HotkeyTip>{m.onb_wasd_tip()}</HotkeyTip>
 }

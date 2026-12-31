@@ -153,6 +153,7 @@
   "settings_cs_packs_leveling_complete": "Starterpakete (Leveling, komplett)",
   "settings_cs_packs_leveling_simple": "Starterpakete (Leveling, vereinfacht)",
   "settings_cs_packs_other": "Starterpakete (Sonstige)",
+  "settings_mac_bound_keys_tip": "WASD und andere Tasten, die das Spiel bereits belegt, sind für Makros nicht zu empfehlen: Das Spiel reagiert ebenfalls darauf und wechselt bei Controller-Spielern zur Tastatur-Oberfläche. Unbelegte Tasten wie Strg+T sind in Ordnung, die meisten anderen Kombinationen auch, solange Inventar oder Truhe geöffnet ist.",
   "settings_mac_chat_macros": "Chat-Makros",
   "settings_mac_submit_auto": "Automatisch senden (Enter drücken)",
   "settings_mac_add_command": "+ Befehl hinzufügen",

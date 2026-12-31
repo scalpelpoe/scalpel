@@ -153,6 +153,7 @@
   "settings_cs_packs_leveling_complete": "Başlangıç Paketleri (Seviye Atlama, Tam)",
   "settings_cs_packs_leveling_simple": "Başlangıç Paketleri (Seviye Atlama, Basitleştirilmiş)",
   "settings_cs_packs_other": "Başlangıç Paketleri (Diğer)",
+  "settings_mac_bound_keys_tip": "WASD ve oyunun zaten kullandığı diğer tuşlar makrolar için önerilmez: oyun da bu tuşlara tepki verir ve kontrolcüyle oynayanlarda klavye arayüzüne geçer. Ctrl+T gibi kullanılmayan tuşlar sorun çıkarmaz; envanter veya depo açıkken diğer kombinasyonların çoğu da öyle.",
   "settings_mac_chat_macros": "Sohbet Makroları",
   "settings_mac_submit_auto": "Otomatik gönder (Enter'a bas)",
   "settings_mac_add_command": "+ Komut Ekle",
