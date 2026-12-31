@@ -5,10 +5,12 @@ import { ExpandedListing } from './ExpandedListing'
 import { TradeActionButton, type TradeActionStatus } from './TradeActionButton'
 import type { ModSearch } from './listing-mods'
 import { formatTimeAgo } from './constants'
+import { isOwnListing, OwnListingPill } from './OwnListingPill'
 import { RuneSocketOverlayPoe2 } from '../../components/sockets/RuneSocketOverlay.poe2'
 import { SocketOverlayPoe1 } from '../../components/sockets/SocketOverlay.poe1'
 import { usePoeVersion } from '../poe-version-context'
 import type { ResultsView } from '../trade-settings'
+import { scaledPx } from '../font-scale'
 import { zebraRowBg } from '../utils'
 import { CurrencyIcon } from '../CurrencyIcon'
 import { HoverTooltip } from '../HoverTooltip'
@@ -30,6 +32,7 @@ export function TradeListings({
   setExpandedListing,
   priceChipMinWidth,
   loggedIn = false,
+  ownAccount,
   actionStatus = {},
   setActionStatus = () => {},
   queryId,
@@ -56,6 +59,8 @@ export function TradeListings({
   /** Trade actions (Travel to Hideout / Whisper) render only when the caller wires
    *  these up. The regex tool deliberately omits them, so all three are optional. */
   loggedIn?: boolean
+  /** The logged-in account as trade spells it ("Name#1234"). Its listings are marked and get no trade action. */
+  ownAccount?: string
   actionStatus?: Record<string, TradeActionStatus>
   setActionStatus?: React.Dispatch<React.SetStateAction<Record<string, TradeActionStatus>>>
   queryId: string | null
@@ -98,10 +103,12 @@ export function TradeListings({
       </div>
       <div
         className={`flex-1 rounded-none transition-opacity duration-150 ${inline ? 'overflow-x-clip' : 'overflow-hidden min-h-0 overflow-y-auto'}`}
-        style={{ opacity: loading ? 0.25 : stale ? 0.42 : 1 }}
+        style={{ opacity: loading ? 0.25 : 1 }}
       >
         {listings.map((l, i) => {
           const isExpanded = openAll || expandedListing === l.id
+          const isOwn = isOwnListing(l.account, ownAccount)
+          const rowBg = isOwn ? 'color-mix(in srgb, var(--accent) 14%, transparent)' : zebraRowBg(i)
           return (
             <div key={l.id}>
               <div
@@ -111,17 +118,19 @@ export function TradeListings({
                 }}
                 className="flex items-center gap-2 px-[10px] py-[6px] text-xs relative transition-[background] duration-100"
                 style={{
-                  background: zebraRowBg(i),
+                  background: rowBg,
                   borderLeft: isExpanded ? '3px solid var(--accent)' : '3px solid transparent',
                   cursor: openAll ? 'default' : 'pointer',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.06)'
+                  e.currentTarget.style.background = isOwn
+                    ? 'color-mix(in srgb, var(--accent) 22%, transparent)'
+                    : 'rgba(255,255,255,0.06)'
                   const chev = e.currentTarget.querySelector('.row-chevron') as HTMLElement
                   if (chev) chev.style.opacity = '0.5'
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.background = zebraRowBg(i)
+                  e.currentTarget.style.background = rowBg
                   const chev = e.currentTarget.querySelector('.row-chevron') as HTMLElement
                   if (chev) chev.style.opacity = isExpanded ? '0.5' : '0'
                 }}
@@ -188,16 +197,16 @@ export function TradeListings({
                   <HoverTooltip text={priceTooltip(l.price.amount, l.price.currency, chaosRates)} className="shrink-0">
                     <span
                       className="flex items-center justify-center gap-1 font-bold text-sm font-[inherit] bg-black/30 rounded-full px-[10px] py-[3px]"
-                      style={{ minWidth: priceChipMinWidth }}
+                      style={{ minWidth: scaledPx(priceChipMinWidth) }}
                     >
                       {l.price.amount}
-                      <CurrencyIcon name={l.price.currency} className="w-[18px] h-[18px]" />
+                      <CurrencyIcon name={l.price.currency} size={24} />
                     </span>
                   </HoverTooltip>
                 ) : (
                   <span
                     className="flex items-center justify-center shrink-0 text-text-dim text-[11px] bg-black/30 rounded-full px-[10px] py-[3px]"
-                    style={{ minWidth: priceChipMinWidth }}
+                    style={{ minWidth: scaledPx(priceChipMinWidth) }}
                   >
                     {m.trade_no_price()}
                   </span>
@@ -225,11 +234,14 @@ export function TradeListings({
                           hasKit ? `shrink-0 ${failure ? 'max-w-[150px]' : 'max-w-[96px]'}` : 'flex-1'
                         } ${compact ? 'items-center gap-2' : 'flex-col'}`}
                       >
-                        <span
-                          className="text-[10px] truncate"
-                          style={{ color: l.online ? 'var(--accent)' : 'var(--text-dim)' }}
-                        >
-                          {l.account}
+                        <span className="flex items-center gap-1 min-w-0">
+                          <span
+                            className="text-[10px] truncate"
+                            style={{ color: l.online ? 'var(--accent)' : 'var(--text-dim)' }}
+                          >
+                            {l.account}
+                          </span>
+                          {isOwn && <OwnListingPill />}
                         </span>
                         {failure ? (
                           <span role="status" className="text-[11px] leading-tight text-danger break-words min-w-0">
@@ -277,8 +289,9 @@ export function TradeListings({
                   )
                 })()}
 
-                {/* Trade actions - only show when logged in */}
+                {/* Trade actions - only show when logged in, and never against your own listing */}
                 {loggedIn &&
+                  !isOwn &&
                   (() => {
                     const action = actionStatus[l.id]
                     const tooltip =

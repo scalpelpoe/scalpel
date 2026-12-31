@@ -1,3 +1,4 @@
+import { syncFractureChip } from '@shared/price-fractures'
 import { useRef } from 'react'
 import { Close } from '@icon-park/react'
 import { m } from '@shared/paraglide/messages.js'
@@ -57,9 +58,10 @@ export function groupBySection<T extends { f: StatFilter }>(rows: T[]): T[] {
 
 /** Untick every row of a section, including rows hidden behind "more filters". */
 export function uncheckSection(filters: StatFilter[], section: StatSection): StatFilter[] {
-  return filters.map((f) =>
+  const rows = filters.map((f) =>
     f.enabled && !isItemChip(f) && statSection(f.type) === section ? { ...f, enabled: false } : f,
   )
+  return section === 'explicit' ? syncFractureChip(rows) : rows
 }
 
 const LABELS: Record<StatSection, () => string> = {

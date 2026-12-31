@@ -287,6 +287,8 @@ export interface StatFilter {
   /** Ternary chip state: 'yes' | 'no' | undefined (= any). Also used by
    *  minmax chips: 'min' | 'max' | undefined (= off). */
   chipState?: 'yes' | 'no' | 'min' | 'max'
+  /** The fracture constraint follows Smart's selected rows until manually cycled. */
+  autoFracture?: boolean
   /** Mercenary Warrant support rows only: the stat id of the skill this support
    *  sits on. Trade scopes a support to its skill via a `mercenary` stat group
    *  (the group's head is the skill), so the pair travels together. Two skills

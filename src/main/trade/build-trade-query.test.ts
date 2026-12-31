@@ -102,6 +102,41 @@ describe('searchTrade POST body (golden)', () => {
   }
 })
 
+describe('PoE2 fracture queries', () => {
+  const ring = (line: string, tier: number, rarity = 'Rare') => {
+    _setStatEntriesForTests([
+      ...STAT_ENTRIES,
+      { id: 'fractured.stat_life', text: '# to maximum Life', type: 'fractured' },
+      { id: 'explicit.stat_ignite', text: '#% reduced Ignite Duration on you', type: 'explicit' },
+      { id: 'fractured.stat_ignite', text: '#% reduced Ignite Duration on you', type: 'fractured' },
+    ])
+    const copy = `${ringText.split('{ Prefix Modifier')[0]}{ Fractured Prefix Modifier "Test" (Tier: ${tier}) }\n${line}`
+    const { item, filters } = filtersFor(copy.replace('Rarity: Rare', `Rarity: ${rarity}`))
+    return JSON.stringify(buildTradeQuery(tradeItemFromPoeItem(item), filters, { loggedIn: false }).body)
+  }
+  const LIFE = '+136(120-139) to maximum Life'
+  const IGNITE = '46(41-50)% reduced Ignite Duration on you'
+
+  it('requires a fractured listing for a chase fracture', () => {
+    const query = ring(LIFE, 1)
+    expect(query).toContain('fractured.stat_life')
+    expect(query).toContain('fractured_item')
+    expect(query).not.toContain('explicit.stat_life')
+  })
+
+  it('leaves a junk fracture and the fractured chip out of the search', () => {
+    expect(ring(IGNITE, 1)).not.toMatch(/fractured|stat_ignite/)
+  })
+
+  it('never requires a fractured listing for an ordinary one', () => {
+    expect(ring(LIFE, 6)).not.toContain('fractured')
+  })
+
+  it('still requires it on a magic item', () => {
+    expect(ring(IGNITE, 1, 'Magic')).toContain('fractured.stat_ignite')
+  })
+})
+
 describe('buildTradeQuery', () => {
   for (const [name, text] of Object.entries(FIXTURES)) {
     it(`builds the same body searchTrade posts: ${name}`, () => {

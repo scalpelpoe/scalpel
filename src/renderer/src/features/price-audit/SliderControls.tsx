@@ -90,7 +90,7 @@ export function PriceSlider({ state }: { state: AuditState }): JSX.Element {
       text={shown ? `${shown.text}${suffix}` : m.common_off()}
       fill="color-mix(in srgb, var(--accent) 55%, transparent)"
       glow={<CurrencyIcon name={baseline} className={GLOW} style={GLOW_STYLE} />}
-      icon={<CurrencyIcon name={shown?.currency ?? baseline} className="w-3.5 h-3.5 shrink-0 relative" />}
+      icon={<CurrencyIcon name={shown?.currency ?? baseline} size={14} className="shrink-0 relative" />}
       onChange={(price) => state.setSplit({ price })}
     />
   )

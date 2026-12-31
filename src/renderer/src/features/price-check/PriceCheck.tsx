@@ -144,6 +144,7 @@ export function PriceCheck({
   const heroIcon = selectedUnique ? (iconMap[selectedUnique] ?? getItemIcon(item)) : getItemIcon(item)
   const heroName = selectedUnique ?? item.name
   const { auth, loggedIn, login } = useAuth()
+  const ownAccount = auth?.loggedIn ? auth.accountName : undefined
   // Ids of pseudos the last search dropped because the user is not logged in
   // (Weighted Sum, e.g. added elemental damage on PoE2). Each drives an in-row
   // login tip under the matching filter.
@@ -248,7 +249,7 @@ export function PriceCheck({
   const [modSearch, setModSearch] = useState<ModSearch>()
   const priceChipMinWidth = useMemo(() => {
     const maxDigits = listings.reduce((max, l) => Math.max(max, l.price ? String(l.price.amount).length : 0), 0)
-    return 38 + maxDigits * 9
+    return 44 + maxDigits * 9
   }, [listings])
   const [total, setTotal] = useState<number | null>(null)
   const [queryId, setQueryId] = useState<string | null>(null)
@@ -977,7 +978,7 @@ export function PriceCheck({
                       return (
                         <span className="relative flex items-center gap-[2px] text-[9px] font-[inherit] text-text-dim">
                           {formatPrice(useDivine ? c.chaosValue / chaosPerDivine : c.chaosValue)}
-                          <CurrencyIcon name={useDivine ? 'divine' : baselineKey} className="w-[10px] h-[10px]" />
+                          <CurrencyIcon name={useDivine ? 'divine' : baselineKey} size={12} />
                         </span>
                       )
                     })()}
@@ -1426,7 +1427,7 @@ export function PriceCheck({
         })()}
 
         {isBulk && searched && !searching && bulkListings.length > 0 && (
-          <BulkListings bulkListings={bulkListings} total={total} />
+          <BulkListings bulkListings={bulkListings} total={total} ownAccount={ownAccount} />
         )}
 
         {isBulk && searched && !searching && bulkListings.length === 0 && !error && (
@@ -1453,6 +1454,7 @@ export function PriceCheck({
             setExpandedListing={setExpandedListing}
             priceChipMinWidth={priceChipMinWidth}
             loggedIn={loggedIn}
+            ownAccount={ownAccount}
             actionStatus={actionStatus}
             setActionStatus={setActionStatus}
             queryId={queryId}

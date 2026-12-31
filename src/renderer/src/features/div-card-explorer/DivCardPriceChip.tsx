@@ -11,7 +11,7 @@ export function DivCardPriceChip({ value, divineRate }: DivCardPriceChipProps): 
   return (
     <span className="inline-flex items-center gap-[2px]">
       {text}
-      <CurrencyIcon name={currencyKey} className="w-[10px] h-[10px]" />
+      <CurrencyIcon name={currencyKey} size={12} />
     </span>
   )
 }

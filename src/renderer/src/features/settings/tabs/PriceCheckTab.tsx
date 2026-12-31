@@ -1,7 +1,6 @@
 import type { AppSettings, ProfileSettingValue, RuntimeSettings } from '@shared/types'
-import { PoeLoginButton } from './PoeLoginButton'
+import { PriceCheckBasics } from './PriceCheckBasics'
 import { PriceCheckOverrides } from './PriceCheckOverrides'
-import { HotkeyField } from '@renderer/components/primitives/HotkeyField'
 import {
   getAdaptiveModeOptions,
   getAffixesPrecheckedOptions,
@@ -36,28 +35,7 @@ export function PriceCheckTab({ settings, update, updateProfile, tryHotkey }: Pr
   return (
     <>
       <div className="settings-section-title mt-3">{m.settings_pc_trade_settings()}</div>
-      {/* Group the two top rows tighter than the outer section gap, matching Defaults. */}
-      <div className="flex flex-col gap-[10px]">
-        <section>
-          <label>{m.settings_pc_hotkey()}</label>
-          <div className="mt-[2px]">
-            <HotkeyField
-              value={settings.priceCheckHotkey}
-              onChange={(acc) => {
-                if (!tryHotkey(acc, { kind: 'pricecheck' })) return
-                update('priceCheckHotkey', acc)
-              }}
-            />
-          </div>
-        </section>
-
-        <section>
-          <label>{m.settings_pc_trade_login()}</label>
-          <div className="mt-[2px]">
-            <PoeLoginButton />
-          </div>
-        </section>
-      </div>
+      <PriceCheckBasics settings={settings} update={update} tryHotkey={tryHotkey} />
 
       <div className="settings-section-title mt-3">{m.settings_pc_defaults()}</div>
 

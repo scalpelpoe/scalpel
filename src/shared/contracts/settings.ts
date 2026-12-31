@@ -42,8 +42,13 @@ export interface AppSettings {
   overlaySize?: { width?: number; height?: number }
   /** Shows the drag handles on the panel edges and allows content zoom. Off by default. */
   overlayResizable?: boolean
+  /** Marks the spot in the game where the price checked item was scanned. On unless false. */
+  priceCheckMarker?: boolean
   /** Accessibility: multiplies every CSS font-size/line-height (see postcss.config.js). */
   fontScale?: number
+  /** How much further in to dock in PoE2, per side, in pixels on a 1440p screen. The controller
+   *  UI's stash and inventory are wider than the keyboard UI's, and nothing tells us which is showing. */
+  poe2DockInset?: { left?: number; right?: number }
   openSide: 'both' | 'right' | 'left'
   closeOnClickOutside: boolean
   useCurrentZoneAreaLevel: boolean

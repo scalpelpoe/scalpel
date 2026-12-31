@@ -312,6 +312,14 @@ export interface StackSizeBreakpoint {
 /** The tab an item can be sent to. The price checker opens through its own event. */
 export type ItemView = 'item' | 'audit'
 
+/** Position of a real copy, in game-local DIP. The extent lets a resized overlay discard stale positions. */
+export interface PriceHover {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export interface OverlayData {
   item: PoeItem
   matches: MatchResult[]

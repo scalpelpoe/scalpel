@@ -11,6 +11,8 @@ import { resolvePoe2ClassTwinStatId, resolveStaffBlockAttackStatId } from '../..
 import { findAdvMod } from '../adv-mods'
 import { computeValueBounds } from '../bounds'
 import { isDefenseMod, isLocalMod, isLowPriority } from '../classification'
+import { getTierData } from '@main/tier-data'
+import { judgeFracture, worstPossibleTier } from '../fracture-worth'
 import { QUALIFIER_BY_ITEM_CLASS } from '../item-classes'
 import type { MatchContext } from '../context'
 import { INDEXABLE_SUPPORT_RE, matchModToStat } from '../mod-matcher'
@@ -530,7 +532,18 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
         // Boss invitations roll the same monster-difficulty mods as a map; what they
         // sell on is the Atlas Drops / Rarity block, which buildMapFilters supplies.
         isBossInvitation(itemInfo?.itemClass)
-      const forcedOn = isFractured || isFoulborn
+      // PoE2 fractures any mod, good or bad, and its explicit.* ids match fractured rolls too,
+      // so on a rare a fracture nobody pays for is searched as a normal mod. PoE1 always searches it.
+      const fracture = isFractured
+        ? isPoe2 && itemInfo?.rarity === 'Rare'
+          ? judgeFracture({
+              text: cleaned,
+              isWeapon,
+              tier: matchedTier ?? worstPossibleTier(cleaned, itemInfo.baseType, getTierData()),
+            })
+          : 'worth'
+        : null
+      const forcedOn = fracture === 'worth' || isFoulborn
       // A detrimental negative roll (value < 0 and not a beneficial negative like
       // "reduced mana cost") is a downside, not a reason to buy. Default it off,
       // overriding the ordinary / low-priority / PoE2-rarity-on reasons. Premium and
@@ -539,7 +552,8 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
       const isPremium = isPremiumMod(itemInfo, matched.statId)
       const ordinaryDefault =
         isPremium ||
-        (!structurallyOff &&
+        (fracture !== 'junk' &&
+          !structurallyOff &&
           !isDetrimental &&
           resolveTierDefault({
             baseEnabled: !lowPriority,
@@ -548,13 +562,15 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
             itemLevel: itemInfo?.itemLevel,
           }))
       const enabledFinal = forcedOn || ordinaryDefault
+      // Which of a fractured mod's two rows carries the tick.
+      const searchesAsNormalMod = fracture != null && fracture !== 'worth'
       out.push({
         id: matched.statId,
         text: isFractured ? `${cleaned} (Fractured)` : cleaned,
         value: matched.value,
         min: minValue,
         max: maxValue,
-        enabled: enabledFinal,
+        enabled: enabledFinal && !searchesAsNormalMod,
         type: isFractured ? 'fractured' : isCrafted ? 'crafted' : 'explicit',
         option: matched.option,
         aggregated: matched.aggregated,
@@ -579,7 +595,8 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
           forced: forcedOn,
         })
       }
-      // For fractured mods, also add the unfractured (explicit) version, disabled by default
+      // For fractured mods, also add the unfractured (explicit) version. It is ticked only
+      // when the fracture itself isn't worth searching for.
       if (isFractured) {
         const explicitId = `explicit.${matched.statId.split('.').slice(1).join('.')}`
         out.push({
@@ -588,7 +605,7 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
           value: matched.value,
           min: minValue,
           max: maxValue,
-          enabled: false,
+          enabled: enabledFinal && searchesAsNormalMod,
           type: 'explicit',
           unfracturedDefault: ordinaryDefault,
           aggregated: matched.aggregated,

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { PoeVersionProvider } from '@renderer/shared/poe-version-context'
 import { MacrosTab } from './MacrosTab'
 import type { AppSettings, RuntimeSettings } from '@shared/types'
 
@@ -63,6 +64,14 @@ describe('MacrosTab built-in hotkeys', () => {
     const { getByText } = renderTab(baseSettings)
     expect(getByText('Filter hotkey')).toBeTruthy()
     expect(getByText('Price check hotkey')).toBeTruthy()
+  })
+
+  it('advises against keys PoE2 already uses, in PoE2 only', () => {
+    const tab = <MacrosTab settings={baseSettings} update={vi.fn()} updateMany={vi.fn()} tryHotkey={() => true} />
+    const { queryByText, rerender } = render(<PoeVersionProvider version={2}>{tab}</PoeVersionProvider>)
+    expect(queryByText(/WASD/)).toBeTruthy()
+    rerender(<PoeVersionProvider version={1}>{tab}</PoeVersionProvider>)
+    expect(queryByText(/WASD/)).toBeNull()
   })
 
   it('clearing the filter row writes settings.hotkey and the trade row writes priceCheckHotkey', () => {

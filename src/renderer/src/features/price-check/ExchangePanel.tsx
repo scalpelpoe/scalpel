@@ -77,7 +77,7 @@ export function ExchangePanel({ details, vendor, stackSize, onOpenNinja }: Props
                   <span data-testid="exchange-hero-rate" className="text-xl font-bold leading-none">
                     {formatRate(pair.rate)}
                   </span>
-                  <CurrencyIcon name={pair.currency} className="w-4 h-4" />
+                  <CurrencyIcon name={pair.currency} size={16} />
                 </div>
 
                 {stackSize != null && stackSize > 1 && (
@@ -89,7 +89,7 @@ export function ExchangePanel({ details, vendor, stackSize, onOpenNinja }: Props
                     <span data-testid="exchange-stack" className="text-xl font-bold leading-none">
                       {formatRate(pair.rate * stackSize)}
                     </span>
-                    <CurrencyIcon name={pair.currency} className="w-4 h-4" />
+                    <CurrencyIcon name={pair.currency} size={16} />
                   </div>
                 )}
               </div>

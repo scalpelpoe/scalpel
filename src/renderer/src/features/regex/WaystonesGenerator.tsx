@@ -152,7 +152,7 @@ export const WaystonesGenerator = forwardRef<GeneratorHandle, GeneratorProps>(fu
 
   const priceChipMinWidth = useMemo(() => {
     const maxDigits = trade.listings.reduce((max, l) => Math.max(max, l.price ? String(l.price.amount).length : 0), 0)
-    return 38 + maxDigits * 9
+    return 44 + maxDigits * 9
   }, [trade.listings])
 
   // Build derived regex

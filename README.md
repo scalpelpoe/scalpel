@@ -6,7 +6,7 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 
 - **Cross Game Support** - One tool, both games. Switch from PoE1 to PoE2 and back by using your hotkey. If you're in the wrong game it will prompt you to restart.
 - **Filter Editor** - Edit your loot filter in-game quickly and precisely (like a Scalpel, get it)
-- **Price Checker** - A price checker that works like you'd expect, when it works. But better. Sometimes.
+- **Price Checker** - A price checker that works like you'd expect, when it works. But better. Sometimes. Log in to the trade site and your own listings are marked in the results. In PoE2, only fractured mods worth paying for are searched as fractured. A ring marks the spot of the checked item (Settings → View).
 - **Regex** - Generate, save and hotkey regex strings. Maps/Waystones, Flask & Custom for now. More coming. Powered by [poe.re](https://poe.re)
 - **Economy Audit** - Bulk retier items based on current market prices from poe.ninja
 - **Online Filter Sync** - Use and update your FilterBlade filter like you always do, with the speed of local edits.
@@ -15,6 +15,7 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 - **View in Wiki/PoEDB/Ninja** - Don't like what Scalpel has to say about an item? Try the other sites.
 - **Art Mode** - Bind an app hotkey in settings to launch an artboard on top of the game - draw, add shapes, text and images. I don't know who would want this besides content creators but it's really fucking cool.
 - **Plugins (beta)** - Browse and install from Settings → Plugins, or build your own.
+- **Controller UI (PoE2)** - Its stash and inventory are wider. Settings → View can dock the overlay further in on each side.
 - **And more** - Scrollable stash tabs, filter checkpoints, cool themes etc.
 
 **PoE1 Only:**
@@ -30,6 +31,8 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 ## Requirements
 
 - Windows 10+, Linux, macOS on Apple Silicon (Alpha)
+
+On first launch, pick your games and leagues. You can skip the rest of the setup and change it later in Settings.
 
 ## Official Releases
 

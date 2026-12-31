@@ -89,7 +89,7 @@ export function LiveHitCard({
                 {hit.price.amount}
                 {/* The hit's own game, which may not be the one Scalpel is on now. */}
                 <PoeVersionProvider version={hit.game === 'poe2' ? 2 : 1}>
-                  <CurrencyIcon name={hit.price.currency} className="w-[18px] h-[18px]" />
+                  <CurrencyIcon name={hit.price.currency} size={24} />
                 </PoeVersionProvider>
               </span>
             ) : (

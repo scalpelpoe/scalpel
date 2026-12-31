@@ -423,6 +423,8 @@ export function buildMiscFilters(
       max: null,
       enabled: false,
       chipState: hasFracturedMod ? 'yes' : undefined,
+      // Only PoE2 rares pick which fractures to search, so only there does the chip follow the rows.
+      autoFracture: (getPoeVersion() === 2 && itemInfo.rarity === 'Rare') || undefined,
       type: 'misc',
     })
   }

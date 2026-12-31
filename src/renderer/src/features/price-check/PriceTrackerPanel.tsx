@@ -37,7 +37,7 @@ export function PriceTrackerPanel({ details, onOpenNinja }: Props): JSX.Element 
             <span data-testid="tracker-hero-rate" className="text-[15px] font-bold leading-none">
               {formatRate(pair.rate)}
             </span>
-            <CurrencyIcon name={pair.currency} className="w-[14px] h-[14px]" />
+            <CurrencyIcon name={pair.currency} size={16} />
           </div>
           {details.variant && (
             <span

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { AppSettings, HideableTabKey, RuntimeSettings } from '@shared/types'
 import { ScrubInput } from '@renderer/components/primitives/ScrubInput'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { ThemeSettings } from './ThemeSettings'
+import { InfoHint } from '@renderer/shared/InfoHint'
 import { OpenSideSelector } from '@renderer/shared/OpenSideSelector'
 import { Setting, CloseSmall, Buy, Filter, AllApplication } from '@icon-park/react'
 import { getGameFeatures } from '@shared/game-features'
@@ -37,12 +38,14 @@ function SizeControl({
   value,
   min,
   max,
+  allowZero,
   onChange,
 }: {
   label: string
   value: number
   min: number
   max: number
+  allowZero?: boolean
   onChange: (next: number) => void
 }): JSX.Element {
   return (
@@ -53,8 +56,9 @@ function SizeControl({
         value={value}
         min={min}
         max={max}
+        allowZero={allowZero}
         onChange={(next) => {
-          if (next != null) onChange(next)
+          if (next != null || allowZero) onChange(next ?? 0)
         }}
       />
     </div>
@@ -73,6 +77,8 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
     updateMany({ overlayScale: scale, ...(settings.overlayZoom != null && { overlayZoom: null }) })
   const fontScale = settings.fontScale ?? 1
   const { width, height } = settings.overlaySize ?? {}
+  const dockInset = settings.poe2DockInset ?? {}
+  const dockHintId = useId()
   const [customFontScale, setCustomFontScale] = useState<boolean>(
     !(FONT_SCALE_PRESETS as readonly number[]).includes(fontScale),
   )
@@ -228,6 +234,12 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
         <OpenSideSelector value={settings.openSide} onChange={(v) => update('openSide', v)} />
       </section>
 
+      <SettingToggleBox
+        label={m.settings_price_marker()}
+        checked={settings.priceCheckMarker ?? true}
+        onChange={(val) => update('priceCheckMarker', val)}
+      />
+
       {/* Close on click outside */}
       {settings.platform !== 'linux' && (
         <SettingToggleBox
@@ -365,6 +377,39 @@ export function ViewTab({ settings, update, updateMany, layout }: Props): JSX.El
           )}
         </div>
       </section>
+
+      {/* PoE2 only: the controller UI's side panels are wider, so the overlay may have to dock further in. */}
+      {features.controllerDock && (
+        <section>
+          <div>
+            <label>{m.settings_dock_inset()}</label>
+            <InfoHint id={dockHintId} text={m.settings_dock_inset_hint()} />
+          </div>
+          <div
+            role="group"
+            aria-label={m.settings_dock_inset()}
+            aria-describedby={dockHintId}
+            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-[6px]"
+          >
+            {(['left', 'right'] as const).map((side) => (
+              <SizeControl
+                key={side}
+                label={side === 'left' ? m.settings_dock_left() : m.settings_dock_right()}
+                value={dockInset[side] ?? 0}
+                min={-100}
+                max={400}
+                allowZero
+                onChange={(next) => update('poe2DockInset', { ...dockInset, [side]: next })}
+              />
+            ))}
+            {(!!dockInset.left || !!dockInset.right) && (
+              <button type="button" className="text-[11px] px-3 py-1" onClick={() => update('poe2DockInset', {})}>
+                {m.settings_overlay_reset()}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
 
       <ThemeSettings settings={settings} update={update} updateMany={updateMany} />
     </>

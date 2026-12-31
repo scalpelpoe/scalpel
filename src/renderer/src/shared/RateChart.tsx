@@ -271,7 +271,7 @@ export function RateChart({
               <span style={{ fontSize: scaledPx(14), fontWeight: 700, color: 'var(--text, #fff)' }}>
                 {formatRate(active.rate)}
               </span>
-              <CurrencyIcon name={currency} style={{ width: 12, height: 12 }} />
+              <CurrencyIcon name={currency} size={14} />
             </div>
             {geometry.volumeMax > 0 && (
               <div style={{ fontSize: scaledPx(10), color: 'var(--text-dim, #888)', lineHeight: 1 }}>

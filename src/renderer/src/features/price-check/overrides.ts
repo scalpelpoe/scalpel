@@ -6,6 +6,7 @@ import {
   type OverrideScope,
   type OverrideTarget,
 } from '@shared/price-check-overrides'
+import { syncFractureChip } from '@shared/price-fractures'
 import { m } from '@shared/paraglide/messages.js'
 import { MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from './constants'
 import { isItemChip } from './stat-ranges'
@@ -74,6 +75,8 @@ export function applyOverrides(
       ...withState(f, won.enabled, opening[i], hasFracturedRow),
       override: { kind: won.scope, value: won.value },
       learned: false,
+      // The player's own choice for the Fractured chip, so it stops following the fractured rows.
+      ...(f.autoFracture && { autoFracture: false }),
     }
   })
 
@@ -84,7 +87,7 @@ export function applyOverrides(
       .map((f) => f.id),
   )
 
-  return applied.map((f) => {
+  const rows = applied.map((f): StatFilter => {
     if (f.mercenarySkillId && f.enabled && offSkills.has(f.mercenarySkillId)) {
       const changed = !only || f.mercenarySkillId === only.id || f.id === only.id
       return changed ? { ...f, enabled: false } : f
@@ -92,6 +95,7 @@ export function applyOverrides(
     if (fracturedTurnedOn && f.id === 'misc.fractured' && !winner(f)) return { ...f, chipState: 'yes' }
     return f
   })
+  return syncFractureChip(rows)
 }
 
 /** The rows the learning engine may record. A state that came from an override, now or earlier in this

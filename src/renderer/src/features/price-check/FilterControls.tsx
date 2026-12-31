@@ -8,7 +8,7 @@ import { OverrideIcon } from './OverrideIcon'
 import { scopeLabel } from './overrides'
 import { getChipColor, INFLUENCE_ICONS, MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from './constants'
 import { adjustStatRange, exactState, isItemChip, isItemChipActive, setExactRoll } from './stat-ranges'
-import { toggleFilterAt } from './toggle-filter'
+import { setFractureConstraint, toggleFilterAt } from './toggle-filter'
 import type { StatFilter } from './types'
 
 interface Props {
@@ -133,6 +133,10 @@ export function ItemFilterChips({
   })
 
   function cycle(i: number, next: StatFilter['chipState']): void {
+    if (filters[i].autoFracture != null) {
+      setFilters((prev) => setFractureConstraint(prev, next))
+      return
+    }
     setFilters((prev) =>
       prev.map((f, j) => {
         if (j !== i) return f

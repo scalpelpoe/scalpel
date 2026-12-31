@@ -28,6 +28,7 @@ interface RememberedFilter {
   min: number | null
   max: number | null
   chipState?: StatFilter['chipState']
+  autoFracture?: boolean
 }
 
 export interface FilterMemoryEntry {
@@ -74,6 +75,7 @@ const num = (v: number | null): number | null => (v == null || Number.isNaN(v) ?
 function rememberedOf(f: StatFilter): RememberedFilter {
   const r: RememberedFilter = { id: f.id, enabled: f.enabled, min: num(f.min), max: num(f.max) }
   if (f.chipState) r.chipState = f.chipState
+  if (f.autoFracture != null) r.autoFracture = f.autoFracture
   return r
 }
 
@@ -109,6 +111,8 @@ export function applyMemory(fresh: StatFilter[], entry: FilterMemoryEntry): Stat
   return fresh.map((f, i) => {
     const r = entry.filters[i]
     const next: StatFilter = { ...f, enabled: r.enabled, min: r.min, max: r.max, chipState: r.chipState }
+    // Older snapshots have no ownership flag. Preserve the saved chip as a manual choice.
+    if (f.autoFracture) next.autoFracture = r.autoFracture === true
     // The lightbulb says "learning chose this"; once the restore flips the row,
     // that is no longer true.
     if (f.learned && r.enabled !== f.enabled) next.learned = false

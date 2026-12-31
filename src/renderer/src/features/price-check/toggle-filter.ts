@@ -1,3 +1,4 @@
+import { syncFractureChip } from '@shared/price-fractures'
 import { MINMAX_CHIP_IDS, TERNARY_CHIP_IDS } from './constants'
 import { isItemChip } from './stat-ranges'
 import type { StatFilter } from './types'
@@ -15,7 +16,7 @@ export function toggleFilterAt(prev: StatFilter[], idx: number): StatFilter[] {
   // (`misc.ilvl` as Item Level or Mercenary Level), and those toggle like any row.
   if (isItemChip(target) && (TERNARY_CHIP_IDS.has(target.id) || MINMAX_CHIP_IDS.has(target.id))) return prev
   const toggling = !target.enabled
-  return prev.map((f, i) => {
+  const rows = prev.map((f, i): StatFilter => {
     if (i === idx) {
       if (toggling && f.type === 'timeless') return { ...f, enabled: true }
       return { ...f, enabled: toggling }
@@ -36,6 +37,18 @@ export function toggleFilterAt(prev: StatFilter[], idx: number): StatFilter[] {
     if (!toggling && target.type === 'mercenary' && f.mercenarySkillId === target.id) {
       return { ...f, enabled: false }
     }
+    return f
+  })
+  return target.type === 'fractured' ? syncFractureChip(rows) : rows
+}
+
+/** An explicit "No" cannot coexist with an active fractured stat.
+ * Keep the row and its bounds available if the player changes their mind. */
+export function setFractureConstraint(rows: StatFilter[], state: StatFilter['chipState']): StatFilter[] {
+  return rows.map((f) => {
+    // Unset means the chip never follows the rows (PoE1, non-rares), and has to stay that way.
+    if (f.id === 'misc.fractured') return { ...f, chipState: state, autoFracture: f.autoFracture && false }
+    if (state === 'no' && f.type === 'fractured' && f.enabled) return { ...f, enabled: false }
     return f
   })
 }

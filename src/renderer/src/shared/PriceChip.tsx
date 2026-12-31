@@ -66,7 +66,7 @@ export function PriceChip({
   const chip = (
     <InfoChip icon={showNinja ? ninjaIcon : undefined} label={label} size={size}>
       <span className="font-semibold">{displayValue}</span>
-      <CurrencyIcon name={currencyKey} className="w-3 h-3" />
+      <CurrencyIcon name={currencyKey} size={14} />
       {showTrend && <PriceTrend graph={graph} />}
     </InfoChip>
   )
