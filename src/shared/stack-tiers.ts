@@ -10,3 +10,8 @@ export const STACK_LOOK_TIERS = ['s', 'a', 'b', 'c', 'd', 'e'] as const
 export function isStackTier(block: Pick<FilterBlock, 'tierTag'>): boolean {
   return block.tierTag?.typePath.startsWith(`${STACK_FAMILY}->`) ?? false
 }
+
+/** The optional lower range ends just before its StackSize boundary. */
+export function isSmallStackTier(block: Pick<FilterBlock, 'tierTag'>): boolean {
+  return isStackTier(block) && block.tierTag?.tier === 'small'
+}

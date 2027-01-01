@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { CloseSmall, Layers } from '@icon-park/react'
 import type { StackSizeBreakpoint } from '@shared/types'
+import { isSmallStackTier } from '@shared/stack-tiers'
 import { visColors } from './constants'
 import { BoundaryControl } from './BoundaryControl'
 import { SplitTrack } from './SplitTrack'
@@ -48,6 +49,8 @@ interface BreakpointEditorProps {
     /** Largest stack of the item, when known. */
     max?: number
     onSplit: (range: number, size: number) => void
+    onHideSmall?: (limit: number) => void
+    hideDisabled?: boolean
     canRemove: (range: number) => boolean
     onRemove: (range: number) => void
     /** Whether the card shows its slider while there is nothing to split yet. */
@@ -104,6 +107,10 @@ export function BreakpointEditor({
   const crowded = split && breakpoints.length > 3
   // Splitting works on the saved ranges, so an unsaved drag comes first.
   const canSplit = split && localBoundaries.join() === origBoundaries.join()
+  const first = breakpoints[0]
+  const hiddenUpTo = first?.activeMatch && isSmallStackTier(first.activeMatch.block) ? first.max : 0
+  const nextAdded = split && breakpoints.find((bp, i) => bp.min > 1 && split.canRemove(i))
+  const maxHidden = Math.min(split?.max ?? Infinity, nextAdded?.min ?? Infinity) - 1
 
   // Nothing is tiered by stack size yet. The line has room to say what it does.
   const unsized = split && breakpoints.length < 2
@@ -124,7 +131,10 @@ export function BreakpointEditor({
             const isLast = i === breakpoints.length - 1
             const isSelected = selectedBpIndex === i || breakpoints.length === 1
             const localMin = i === 0 ? startValue : localBoundaries[i - 1]
-            const localMax = isLast ? maxValue : localBoundaries[i] - 1
+            // An adjacent upper tier can move away without extending the hidden range.
+            const lowerRange = i === 0 && hiddenUpTo > 0
+            const afterLimit = i === 1 && hiddenUpTo > 0 && !split?.canRemove(i)
+            const localMax = lowerRange ? hiddenUpTo : isLast ? maxValue : localBoundaries[i] - 1
             const rangeLabel =
               localMax === Infinity
                 ? `${localMin}${suffix}+`
@@ -135,9 +145,9 @@ export function BreakpointEditor({
             return (
               <div key={i} className="contents">
                 <div className={`flex-1 flex justify-center items-start pt-[37px] px-1 min-w-0 relative`}>
-                  {canSplit && (
+                  {canSplit && !lowerRange && (
                     <SplitTrack
-                      min={localMin}
+                      min={afterLimit ? localMin - 1 : localMin}
                       max={Math.min(localMax, split.max ?? Infinity)}
                       held={split.held}
                       hint={unsized ? m.filter_stack_add() : undefined}
@@ -192,10 +202,10 @@ export function BreakpointEditor({
                   </div>
                 </div>
 
-                {!isLast && (
+                {!isLast && (!lowerRange || split?.canRemove(1)) && (
                   <BoundaryControl
                     value={localBoundaries[i]}
-                    min={i === 0 ? minBoundary : localBoundaries[i - 1] + 1}
+                    min={i === 0 ? Math.max(minBoundary, hiddenUpTo + 1) : localBoundaries[i - 1] + 1}
                     max={i < localBoundaries.length - 1 ? localBoundaries[i + 1] - 1 : maxValue}
                     onChange={(val) => handleLocalChange(i, val)}
                   />
@@ -205,6 +215,16 @@ export function BreakpointEditor({
           })}
         </div>
       </div>
+
+      {split?.onHideSmall && (
+        <SmallStackLimit
+          key={hiddenUpTo}
+          saved={hiddenUpTo}
+          max={maxHidden}
+          disabled={!!split.hideDisabled || !canSplit}
+          onApply={split.onHideSmall}
+        />
+      )}
 
       {/* The split slider goes without, so its card keeps one height as ranges come and go. */}
       {!split && (
@@ -248,6 +268,47 @@ export function BreakpointEditor({
         <div className="text-[11px] text-text-dim mb-2">{label}</div>
       )}
       {slider}
+    </div>
+  )
+}
+
+function SmallStackLimit({
+  saved,
+  max,
+  disabled,
+  onApply,
+}: {
+  saved: number
+  max: number
+  disabled: boolean
+  onApply: (limit: number) => void
+}): JSX.Element {
+  const [value, setValue] = useState(String(saved || 1))
+  const limit = Number(value)
+  const valid = Number.isInteger(limit) && limit >= 1 && limit <= max
+  return (
+    <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[12px]">
+      <label className="flex flex-1 items-center justify-between gap-2">
+        {m.filter_stack_hide_up_to()}
+        <input
+          type="number"
+          min={1}
+          max={Number.isFinite(max) ? max : undefined}
+          value={value}
+          disabled={disabled}
+          aria-invalid={!valid}
+          onChange={(e) => setValue(e.target.value)}
+          className="w-16 rounded border border-border bg-bg-solid py-1 text-center font-mono text-accent aria-invalid:border-danger"
+        />
+      </label>
+      <button
+        type="button"
+        className="rounded bg-accent px-3 py-1 font-semibold text-bg-solid disabled:opacity-40"
+        disabled={disabled || !valid || saved === limit}
+        onClick={() => onApply(limit)}
+      >
+        {m.filter_stack_hide_apply()}
+      </button>
     </div>
   )
 }

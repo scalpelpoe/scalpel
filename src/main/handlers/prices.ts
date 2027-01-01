@@ -8,6 +8,7 @@ import { getItemClasses } from '@shared/data/items/item-classes'
 import { TRANSFIGURED_GEM_DISC } from '@shared/data/trade/transfigured-gems'
 import { ninjaSlug, ninjaUniqueDetailsUrl } from '@shared/external-link'
 import { defaultPoeItem } from '@shared/poe-item'
+import { isStackTier } from '@shared/stack-tiers'
 import type { AppSettings, FilterBlock, FilterFile, PoeItem, SearchableItem } from '@shared/types'
 import { evaluateAndSend, preloadPriceCheck, runPriceCheck } from '../evaluation'
 import { findMatchingBlocks } from '../filter/matcher'
@@ -247,29 +248,33 @@ function collectUniques(filter: FilterFile): SearchableItem[] {
  *  itself -- these are the base types the user's filter actually cares about. */
 function collectStackables(filter: FilterFile): SearchableItem[] {
   const seenBase = new Map<string, { itemClass: string; block: FilterBlock }>()
+  const split = new Set<string>()
+  const poe2 = getPoeVersion() === 2
   for (const block of filter.blocks) {
-    const classCond = block.conditions.find((c) => c.type === 'Class')
-    const itemClass = classCond?.values[0] ?? ''
+    const classes = block.conditions.find((c) => c.type === 'Class')?.values ?? []
+    // FilterBlade lists Incubators first on mixed PoE2 currency tiers.
+    const itemClass = poe2 && classes.includes('Stackable Currency') ? 'Stackable Currency' : (classes[0] ?? '')
     if (itemClass && !STACKABLE_CLASSES.has(itemClass)) continue
     for (const cond of block.conditions) {
       if (cond.type !== 'BaseType') continue
       for (const v of cond.values) {
+        if (isStackTier(block)) split.add(v)
         if (!seenBase.has(v)) seenBase.set(v, { itemClass, block })
       }
     }
   }
-  // Stackable rows skip the full synthesize-and-match pass the other collectors
-  // use -- they just take the first block that lists each base. That means no
-  // Continue chain is computed here; the label preview for a stackable row
-  // reflects that single block's styling only.
-  return [...seenBase.entries()].map(([baseType, { itemClass, block }]) => ({
-    name: baseType,
-    baseType,
-    itemClass,
-    rarity: 'Currency',
-    blocks: [toLabelBlock(block)],
-    reward: itemClass === 'Divination Cards' ? DIV_CARD_REWARDS[baseType] : undefined,
-  }))
+  return [...seenBase.entries()].map(([baseType, { itemClass, block }]) => {
+    const row = {
+      name: baseType,
+      baseType,
+      itemClass,
+      rarity: 'Currency' as const,
+      reward: itemClass === 'Divination Cards' ? DIV_CARD_REWARDS[baseType] : undefined,
+    }
+    // A click opens a single. Only pay for a full match where a player-added
+    // stack size can make the first block's label misleading.
+    return split.has(baseType) ? buildSearchableRow(filter, row, row) : { ...row, blocks: [toLabelBlock(block)] }
+  })
 }
 
 export async function buildSearchableItems(store: Store<AppSettings>, filter: FilterFile): Promise<SearchableItem[]> {

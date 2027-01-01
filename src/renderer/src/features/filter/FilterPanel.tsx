@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import type { RemovalPreview, StackSizeBreakpoint } from '@shared/types'
 import { checkRemovable } from '@shared/filter-removal'
-import { isStackTier } from '@shared/stack-tiers'
+import { isSmallStackTier, isStackTier } from '@shared/stack-tiers'
 import { getActiveMatch } from '../../shared/activeMatch'
 import { ItemSummary } from '../../components/ItemSummary'
 import { FilterBlockEditor, type SaveState } from './filter-block-editor'
@@ -121,6 +121,21 @@ export function FilterPanel({
     else setThresholdError(result.error ?? m.filter_unknown_error())
   }
 
+  const handleHideSmall = async (limit: number): Promise<void> => {
+    if (isSaving || isDirty) return
+    setThresholdSaving(true)
+    setThresholdError(null)
+    try {
+      const result = await window.api.hideSmallStacks(limit, JSON.stringify(item))
+      if (result.ok) stayOnStackSize(1)
+      else setThresholdError(result.error ?? m.filter_unknown_error())
+    } catch (err) {
+      setThresholdError(String(err))
+    } finally {
+      setThresholdSaving(false)
+    }
+  }
+
   const handleRemoveSize = async (range: number): Promise<void> => {
     const match = stackRanges[range].activeMatch
     if (!match || thresholdSaving) return
@@ -139,6 +154,12 @@ export function FilterPanel({
     selectedQualityBpIndex,
     selectedStrandBpIndex,
   )
+
+  // A lower cutoff has no look or shared tier to edit.
+  const small = !!displayMatch && isSmallStackTier(displayMatch.block)
+  useEffect(() => {
+    if (small) setBlockSaveState(null)
+  }, [small])
 
   // Continue chain for the active primary: every matching block up to and
   // including the primary, in file order. `undefined` when the primary isn't
@@ -160,7 +181,7 @@ export function FilterPanel({
   // Keyed by value, not object identity, so a fresh `item` reference per render
   // cannot fire an IPC round trip per render.
   const itemJson = useMemo(() => JSON.stringify(item), [item])
-  const activeBlockIndex = displayMatch?.blockIndex
+  const activeBlockIndex = small ? undefined : displayMatch?.blockIndex
   useEffect(() => {
     if (activeBlockIndex === undefined) return
     let cancelled = false
@@ -239,7 +260,7 @@ export function FilterPanel({
           flush
         />
         <div className="p-3 flex flex-col gap-3">
-          {activeTierGroup && (
+          {!small && activeTierGroup && (
             <TierNavigator
               key={activeTierGroup.currentTier}
               group={activeTierGroup}
@@ -255,7 +276,7 @@ export function FilterPanel({
               continuePreamble={continuePreamble}
             />
           )}
-          {!activeTierGroup && (
+          {!small && !activeTierGroup && (
             <div
               className="flex items-center gap-2 px-[10px] py-2 rounded text-[11px] text-text-dim"
               style={{ background: 'rgba(0,0,0,0.25)' }}
@@ -284,7 +305,7 @@ export function FilterPanel({
           {/* Removal lives in the tier dropdown when there is one. Without a
            *  switchable sibling set the dropdown never renders, so it falls back
            *  to its own card here rather than disappearing. */}
-          {!navigatorWillRender && displayMatch && (
+          {!small && !navigatorWillRender && displayMatch && (
             <HideItemSection item={item} preview={preview} selectedStack={selectedBpIndex ?? 0} />
           )}
 
@@ -307,6 +328,8 @@ export function FilterPanel({
                   held: item.stackSize,
                   max: data.stackMax,
                   onSplit: handleSplit,
+                  onHideSmall: handleHideSmall,
+                  hideDisabled: isSaving || isDirty,
                   canRemove: (range) => isAddedSize(stackRanges[range]),
                   onRemove: handleRemoveSize,
                   startOpen: stackCard.startOpen,
@@ -345,7 +368,7 @@ export function FilterPanel({
 
           {thresholdError && <div className="text-[10px] text-danger px-1 py-0">{thresholdError}</div>}
 
-          {displayMatch ? (
+          {small ? null : displayMatch ? (
             <div className="bg-bg-card rounded">
               <FilterBlockEditor
                 key={`${item.name}-${item.baseType}-${displayMatch.blockIndex}-${selectedBpIndex}`}

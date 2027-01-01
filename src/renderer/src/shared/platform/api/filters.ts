@@ -120,6 +120,10 @@ export function addStackSize(
   return window.api.addStackSize(size, lookTier, itemJson)
 }
 
+export function hideSmallStacks(limit: number, itemJson: string): Promise<{ ok: boolean; error?: string }> {
+  return window.api.hideSmallStacks(limit, itemJson)
+}
+
 export function setStackLook(
   blockIndex: number,
   lookTier: string,

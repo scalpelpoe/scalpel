@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { PreviewOpen, PreviewClose } from '@icon-park/react'
 import type { FilterBlock, PoeItem } from '@shared/types'
+import { isSmallStackTier } from '@shared/stack-tiers'
 import { m } from '@shared/paraglide/messages.js'
 
 interface TierVisibilityButtonProps {
@@ -15,9 +16,10 @@ interface TierVisibilityButtonProps {
  * block editor's visibility toggle (#596). Minimal (PoE2) counts as visible,
  * same as that toggle's Show/Hide pair.
  */
-export function TierVisibilityButton({ block, blockIndex, item }: TierVisibilityButtonProps): JSX.Element {
+export function TierVisibilityButton({ block, blockIndex, item }: TierVisibilityButtonProps): JSX.Element | null {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  if (isSmallStackTier(block)) return null
 
   const isHidden = block.visibility === 'Hide'
 

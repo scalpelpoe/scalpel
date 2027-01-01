@@ -28,7 +28,8 @@ import { getBaselineByLocalPath } from '../baselines'
 import { ingestFilterLogLine } from '../client-log/filter-log'
 import { clearIntents, record } from '../filter/intent-recorder'
 import { parseFilterFile } from '../filter/parser'
-import { addStackTier } from '../filter/stack-tiers'
+import { addStackTier, hideSmallStacks } from '../filter/stack-tiers'
+import { defaultPoeItem } from '@shared/poe-item'
 import { loadFilter } from '../filter-state'
 import { register } from './online-sync'
 
@@ -175,6 +176,18 @@ describe('sync keeps stack sizes', () => {
     ['quick-update-filter', quickUpdate],
     ['merge-online-filter', merge],
   ])('%s', (_name, sync) => {
+    it('keeps the small stack limit separate from a larger tier', async () => {
+      addSize('Divine Orb')
+      const orb = defaultPoeItem({ baseType: 'Divine Orb', itemClass: 'Stackable Currency' }, 2)
+      const edit = hideSmallStacks(parseFilterFile(mocks.settings.filterPath, local()), orb, 1)
+      if (!edit.ok) throw new Error(edit.error)
+      writeFileSync(mocks.settings.filterPath, edit.content, 'utf-8')
+      expect(await sync(version(NEW, true))).toMatchObject({ ok: true, unresolved: [] })
+      expect(count()).toBe(2)
+      expect(local()).toContain('StackSize < 2')
+      expect(local()).toContain('StackSize >= 10')
+    })
+
     it.each([false, true])('keeps a stack size (recorded edits: %s)', async (edited) => {
       addSize('Divine Orb')
       if (edited) recordEdit()

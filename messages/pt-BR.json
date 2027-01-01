@@ -1095,6 +1095,8 @@
   "filter_stack_split": "Dar um nível próprio às pilhas de {size}+",
   "filter_stack_remove": "Remover este tamanho de pilha",
   "filter_stack_add": "Adicionar um nível para pilhas maiores",
+  "filter_stack_hide_up_to": "Ocultar pilhas de até",
+  "filter_stack_hide_apply": "Aplicar",
   "filter_no_matching_blocks": "Nenhum bloco do filtro corresponde a este item - ele usa a visibilidade padrão.",
   "filter_threshold_tip": "Selecionar um segmento diferente no editor de limiares muda qual bloco do seu filtro está sendo visualizado e editado.",
   "filter_saving": "Salvando...",

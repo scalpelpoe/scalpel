@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { namesBase } from '@shared/filter-removal'
-import { isStackTier, STACK_FAMILY, STACK_LOOK_TIERS } from '@shared/stack-tiers'
+import { isSmallStackTier, isStackTier, STACK_FAMILY, STACK_LOOK_TIERS } from '@shared/stack-tiers'
 import type { FilterBlock, FilterFile, PoeItem } from '@shared/types'
 import { evaluateBlock } from './matcher'
 import { parseFilterFile } from './parser'
@@ -93,7 +93,10 @@ function sizeError(filter: FilterFile, item: PoeItem): string | null {
   const size = item.stackSize
   if (!Number.isInteger(size) || size < 2) return 'Enter a whole number of 2 or more.'
   if (size > MAX_SIZE) return `Enter a number up to ${MAX_SIZE}.`
+  const small = filter.blocks.find((b) => isSmallStackTier(b) && namesBase(b, item.baseType))
+  if (small && size < stackSizeOf(small)) return 'This size is in the range of hidden small stacks.'
   const used = filter.blocks.some((block) => {
+    if (isSmallStackTier(block)) return false
     if (!block.conditions.some((c) => c.type === 'StackSize' && Number(c.values[0]) === size)) return false
     const rest = block.conditions.filter((c) => c.type !== 'StackSize')
     return rest.length === 0 || evaluateBlock({ conditions: rest }, item).matches
@@ -118,10 +121,18 @@ function cut(filter: FilterFile, block: FilterBlock): string {
   return splice(filter, start, end - start + (filter.rawLines[end]?.trim() === '' ? 1 : 0), [])
 }
 
-/** Insert `lines` above the first rule that catches the item, so they win over it.
- *  Null when no rule catches it. */
-function place(filter: FilterFile, lines: string[], item: PoeItem): string | null {
-  const anchor = filter.blocks.find((b) => !b.continue && evaluateBlock(b, item).matches)
+// A lower range must win for every covered size. An earlier shared tier may
+// catch some of them even when it doesn't catch a single.
+function anchorFor(filter: FilterFile, item: PoeItem, small: boolean): FilterBlock | undefined {
+  return filter.blocks.find((block) => {
+    if (block.continue) return false
+    const conditions = small ? block.conditions.filter((c) => c.type !== 'StackSize') : block.conditions
+    return evaluateBlock({ conditions }, item).matches
+  })
+}
+
+function place(filter: FilterFile, lines: string[], item: PoeItem, small = false): string | null {
+  const anchor = anchorFor(filter, item, small)
   if (!anchor) return null
   let start = anchor.lineStart - 1
   // Checked line by line: the parser can count a comment from inside the block above.
@@ -170,6 +181,47 @@ function styledLines(
   )
 }
 
+function stackTypePath(baseType: string): string {
+  const slug = baseType
+    .toLowerCase()
+    .replace(/['\u2019]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+  return `${STACK_FAMILY}->${slug}`
+}
+
+function resizedLines(filter: FilterFile, block: FilterBlock, size: number): string[] {
+  return filter.rawLines
+    .slice(...rangeOf(block))
+    .map((line) => line.replace(/^(\s*StackSize\s*(?:>=|<=|==|>|<|=)?\s*)\d+/, (_, head) => `${head}${size}`))
+}
+
+/** Hide only this currency up to and including the chosen size. */
+export function hideSmallStacks(filter: FilterFile, item: PoeItem, limit: number): StackEdit {
+  if (!Number.isInteger(limit) || limit < 1 || limit >= MAX_SIZE) return { ok: false, error: 'Invalid stack limit.' }
+  const base = item.baseType
+  if (item.itemClass !== 'Stackable Currency' || !base.trim() || /["\r\n\0]/.test(base)) {
+    return { ok: false, error: 'Choose a stackable currency.' }
+  }
+  const own = filter.blocks.filter((b) => isStackTier(b) && namesBase(b, base))
+  if (own.some((b) => !isSmallStackTier(b) && stackSizeOf(b) <= limit)) {
+    return { ok: false, error: 'Choose a limit below the first added stack size.' }
+  }
+  const previous = own.find(isSmallStackTier)
+  const rest = previous ? parseFilterFile(filter.path, cut(filter, previous)) : filter
+  const indent = detectIndent(rest.rawLines)
+  const lines = previous
+    ? resizedLines(filter, previous, limit + 1)
+    : [
+        `Hide # $type->${stackTypePath(base)} $tier->small`,
+        `${indent}StackSize < ${limit + 1}`,
+        `${indent}Class == "Stackable Currency"`,
+        `${indent}BaseType == "${base}"`,
+      ]
+  const content = place(rest, lines, bareItem(base, item.itemClass, 1), true)
+  return content === null ? noAnchor(base) : { ok: true, content }
+}
+
 export function addStackTier(
   filter: FilterFile,
   base: { baseType: string; itemClass: string },
@@ -182,12 +234,7 @@ export function addStackTier(
   const look = listStackLooks(filter).find((l) => l.tier === lookTier)
   if (!look) return NO_LOOK
 
-  const slug = base.baseType
-    .toLowerCase()
-    .replace(/['\u2019]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-  const typePath = `${STACK_FAMILY}->${slug}`
+  const typePath = stackTypePath(base.baseType)
   const highest = Math.max(
     0,
     ...filter.blocks.filter((b) => b.tierTag?.typePath === typePath).map((b) => Number(b.tierTag?.tier.slice(1)) || 0),
@@ -211,10 +258,8 @@ export function addStackTier(
 
 export function resizeStackTier(filter: FilterFile, blockIndex: number, size: number): StackEdit {
   const block = filter.blocks[blockIndex]
-  if (!block || !isStackTier(block)) return GONE
-  const lines = filter.rawLines
-    .slice(...rangeOf(block))
-    .map((line) => line.replace(/^(\s*StackSize\s*(?:>=|<=|==|>|<|=)?\s*)\d+/, (_, head) => `${head}${size}`))
+  if (!block || !isStackTier(block) || isSmallStackTier(block)) return GONE
+  const lines = resizedLines(filter, block, size)
   const rest = parseFilterFile(filter.path, cut(filter, block))
   const item = itemOf(block, size)
   const error = sizeError(rest, item)
@@ -225,7 +270,7 @@ export function resizeStackTier(filter: FilterFile, blockIndex: number, size: nu
 
 export function setStackLook(filter: FilterFile, blockIndex: number, lookTier: string): StackEdit {
   const block = filter.blocks[blockIndex]
-  if (!block?.tierTag || !isStackTier(block)) return GONE
+  if (!block?.tierTag || !isStackTier(block) || isSmallStackTier(block)) return GONE
   const look = listStackLooks(filter).find((l) => l.tier === lookTier)
   if (!look) return NO_LOOK
   const [start, end] = rangeOf(block)
@@ -245,6 +290,7 @@ const stackSizesIn = (block: FilterBlock): number[] =>
 /** True when an earlier rule takes the block's stacks, or the block takes stacks
  *  that belong to a rule for a bigger size. */
 function isMisplaced(filter: FilterFile, block: FilterBlock): boolean {
+  if (isSmallStackTier(block)) return anchorFor(filter, itemOf(block, 1), true) !== block
   const size = stackSizeOf(block)
   const winner = (stackSize: number, blocks: FilterBlock[]): FilterBlock | undefined =>
     blocks.find((b) => !b.continue && evaluateBlock(b, itemOf(block, stackSize)).matches)
@@ -270,7 +316,12 @@ export function settleStackTiers(content: string): string {
     )
     if (!block || !isMisplaced(filter, block)) continue
     const lines = filter.rawLines.slice(...rangeOf(block))
-    const moved = place(parseFilterFile('settle', cut(filter, block)), lines, itemOf(block, stackSizeOf(block)))
+    const moved = place(
+      parseFilterFile('settle', cut(filter, block)),
+      lines,
+      itemOf(block, stackSizeOf(block)),
+      isSmallStackTier(block),
+    )
     if (moved === null) continue
     settled = moved
     filter = parseFilterFile('settle', settled)
@@ -319,7 +370,7 @@ export function carryStackTiers(previous: string, next: string): { content: stri
     const look = stackLookOf(block, looks)
     const lines =
       look && block.tierTag ? styledLines(filter, block, block.tierTag, look) : old.rawLines.slice(...rangeOf(block))
-    const content = place(filter, lines, item)
+    const content = place(filter, lines, item, isSmallStackTier(block))
     if (content === null) dropped.add(item.baseType)
     else filter = parseFilterFile('next', content)
   }

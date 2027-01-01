@@ -27,6 +27,7 @@ vi.mock('electron', () => ({
 }))
 
 import { parseFilterFile } from '../filter/parser'
+import { addStackTier } from '../filter/stack-tiers'
 import { setCurrentFilter } from '../filter-state'
 import { setPoeVersion } from '../game-state'
 import { getUniquesByBase, refreshPrices } from '../trade/prices'
@@ -111,6 +112,31 @@ describe('buildSearchableRow', () => {
 })
 
 describe('buildSearchableItems', () => {
+  it('opens mixed PoE2 currency tiers as currency and previews the single even after a split', async ({
+    onTestFinished,
+  }) => {
+    setPoeVersion(2)
+    onTestFinished(() => setPoeVersion(1))
+    const source = [
+      'Show # $type->currency $tier->b !currency_b',
+      '  Class == "Stackable Currency"',
+      '  BaseType == "Chaos Orb"',
+      'Hide # $type->currency $tier->d !currency_d',
+      '  Class == "Incubators" "Stackable Currency"',
+      '  BaseType == "Exalted Orb" "Regal Orb"',
+    ].join('\n')
+    const original = parseFilterFile('sample.filter', source)
+    const exalt = { baseType: 'Exalted Orb', itemClass: 'Stackable Currency' }
+    const edit = addStackTier(original, exalt, 10, 'b')
+    if (!edit.ok) throw new Error(edit.error)
+    for (const file of [original, parseFilterFile('sample.filter', edit.content)]) {
+      const rows = await buildSearchableItems(mockStore, file)
+      expect(rows.filter((r) => r.name === exalt.baseType)).toMatchObject([
+        { ...exalt, blocks: [{ visibility: 'Hide' }] },
+      ])
+    }
+  })
+
   it('emits Tier 1..16 regular maps, Nightmare Map, and Tier 1..16 originator variants', async () => {
     const items = await buildSearchableItems(mockStore, filter)
     const maps = items.filter((i) => i.itemClass === 'Maps')

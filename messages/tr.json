@@ -1095,6 +1095,8 @@
   "filter_stack_split": "{size}+ yığınlara kendi kademesini ver",
   "filter_stack_remove": "Bu yığın boyutunu kaldır",
   "filter_stack_add": "Daha büyük yığınlar için kademe ekle",
+  "filter_stack_hide_up_to": "Şu miktara kadar yığınları gizle",
+  "filter_stack_hide_apply": "Uygula",
   "filter_no_matching_blocks": "Bu eşyayla eşleşen filtre bloğu yok - varsayılan görünürlüğü kullanıyor.",
   "filter_threshold_tip": "Eşik düzenleyicide farklı bir aralık seçmek, filtrenizde hangi bloğun görüntülendiğini ve düzenlendiğini değiştirir.",
   "filter_saving": "Kaydediliyor...",

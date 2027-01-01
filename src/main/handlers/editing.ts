@@ -12,7 +12,7 @@ import type {
 } from '@shared/types'
 import { destinationBlocked, planBatchMove, sourceLockFor } from '@shared/filter-move'
 import { checkRemovable, namesBase } from '@shared/filter-removal'
-import { isStackTier } from '@shared/stack-tiers'
+import { isSmallStackTier, isStackTier } from '@shared/stack-tiers'
 import { applyZoneAreaLevel, evaluateAndSend } from '../evaluation'
 import { planHide, planHideStacks, planRemoval, stackHideRanges } from '../filter/removal-plan'
 import { evaluateBlock, findMatchingBlocks } from '../filter/matcher'
@@ -20,6 +20,7 @@ import { describeIntent } from '../filter/intent-describe'
 import { getIntents, record } from '../filter/intent-recorder'
 import {
   addStackTier,
+  hideSmallStacks,
   removeStackTier,
   resizeStackTier,
   setStackLook,
@@ -169,6 +170,7 @@ export function register(store: Store<AppSettings>): void {
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     try {
       const oldBlock = currentFilter.blocks[blockIndex]
+      if (oldBlock && isSmallStackTier(oldBlock)) return { ok: false, error: 'Edit the small stack limit instead.' }
       const item: PoeItem | undefined = itemJson ? JSON.parse(itemJson) : undefined
       const _tier = oldBlock?.tierTag?.tier ?? `block #${blockIndex + 1}`
       const changedActions: string[] = []
@@ -679,6 +681,15 @@ export function register(store: Store<AppSettings>): void {
     )
   })
 
+  handleFilterEdit('hide-small-stacks', (_event, limit: number, itemJson: string) => {
+    if (getPoeVersion() !== 2) return { ok: false, error: 'Stack sizes can only be added in Path of Exile 2.' }
+    return editStacks(
+      itemJson,
+      (base) => `Hid stacks of up to ${limit} for "${base}"`,
+      (filter, item) => overMaxStack(item, limit + 1) ?? hideSmallStacks(filter, item, limit),
+    )
+  })
+
   handleFilterEdit('set-stack-look', (_event, blockIndex: number, lookTier: string, itemJson: string) =>
     editStacks(
       itemJson,
@@ -702,19 +713,22 @@ export function register(store: Store<AppSettings>): void {
       const item: PoeItem | undefined = itemJson ? JSON.parse(itemJson) : undefined
       // A size the player added belongs to this item alone. FilterBlade's sizes are
       // shared, so those still move together below.
-      const added = currentFilter.blocks.findIndex(
-        (b) =>
-          item !== undefined &&
-          isStackTier(b) &&
-          namesBase(b, item.baseType) &&
-          b.conditions.some((c) => c.type === 'StackSize' && parseInt(c.values[0], 10) === oldBoundary),
-      )
+      // A lower limit of 1 and a 2+ tier share the number 2. The slider
+      // moves only the upper tier, even if the lower block comes first.
+      const atBoundary = (b: FilterBlock): boolean =>
+        b.conditions.some((c) => c.type === 'StackSize' && Number(c.values[0]) === oldBoundary)
+      const belongsToItem = (b: FilterBlock): boolean =>
+        !!item && isStackTier(b) && namesBase(b, item.baseType) && atBoundary(b)
+      const added = currentFilter.blocks.findIndex((b) => belongsToItem(b) && !isSmallStackTier(b))
       if (added !== -1) {
         return editStacks(
           itemJson,
           () => `Changed stack boundary ${oldBoundary} \u2192 ${newBoundary}`,
           (filter, stacked) => overMaxStack(stacked, newBoundary) ?? resizeStackTier(filter, added, newBoundary),
         )
+      }
+      if (currentFilter.blocks.some(belongsToItem)) {
+        return { ok: false, error: 'Edit the small stack limit instead.' }
       }
       captureSnapshot(
         currentFilter.path,
@@ -724,11 +738,8 @@ export function register(store: Store<AppSettings>): void {
       )
       // Record threshold intent - find the block that owns this threshold
       for (const block of currentFilter.blocks) {
-        if (!block.tierTag) continue
-        const hasThreshold = block.conditions.some(
-          (c) => c.type === 'StackSize' && parseInt(c.values[0], 10) === oldBoundary,
-        )
-        if (hasThreshold) {
+        if (!block.tierTag || isStackTier(block)) continue
+        if (atBoundary(block)) {
           record({
             type: 'set-threshold',
             target: { typePath: block.tierTag.typePath, tier: block.tierTag.tier },

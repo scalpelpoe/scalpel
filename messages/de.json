@@ -445,6 +445,8 @@
   "filter_stack_split": "Stapeln ab {size} eine eigene Stufe geben",
   "filter_stack_remove": "Diese Stapelgröße entfernen",
   "filter_stack_add": "Stufe für größere Stapel hinzufügen",
+  "filter_stack_hide_up_to": "Stapel ausblenden bis",
+  "filter_stack_hide_apply": "Anwenden",
   "hideitem_title": "Gegenstand ausblenden",
   "hideitem_button": "\"{item}\" ausblenden",
   "trade_extra_mod": "In dieser Suche nicht enthalten",
