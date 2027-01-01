@@ -4,7 +4,7 @@ import { attempt } from '../hooks'
 import { Banner } from './Banner'
 
 interface Props {
-  /** Clears the page's own data. Only for disposable data (history, pins); omitted for bookmarks and settings. */
+  /** Clears the page's own data. Only for disposable data (pins, live finds); omitted for bookmarks, history and settings. */
   onReset?: () => void
   children: ReactNode
 }

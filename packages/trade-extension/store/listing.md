@@ -31,7 +31,7 @@ Scalpel Trade adds a sidebar and extra listing info to the official Path of Exil
 SAVE YOUR SEARCHES
 • Bookmark searches and sort them into folders, with class and currency icons.
 • Import your folders from Better Trading.
-• Go back to earlier searches in your search history.
+• Go back to any earlier search: the history keeps them all until you clear it, and you can search it by item, mod or league.
 • Pin listings to keep them in one place, even from different searches.
 • See new listings from all your open live searches in one list.
 • Buy several items in one trip: see which sellers have more than one of the listings you loaded, and what they cost together.
@@ -91,7 +91,7 @@ If they ask: the files from GitHub are JSON data, which the extension checks bef
 **Data usage**
 
 - Tick **Website content**. The extension reads searches and listings on the trade pages. When the mod filter would hide a mod that a listing has, it keeps the item's name, base or category, the mod ids and the date, in the browser.
-- Tick **Web history**. The search history saves the trade searches the user opened, with the time. It covers no other pages.
+- Tick **Web history**. The search history saves the trade searches the user opened, with the time, until the user removes them. It covers no other pages.
 - Leave the rest empty.
 - Tick all three statements at the end: no sale of data, no unrelated use, no use for credit or lending. All three are true.
 

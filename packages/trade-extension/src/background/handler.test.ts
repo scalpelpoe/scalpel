@@ -5,6 +5,7 @@ import type { TierDataset } from '@shared/data/tiers/types'
 import { LINK_PORT_NAME } from '../link/page'
 import type { ModPools } from '../mod-pools/types'
 import type { ModTiers } from '../mod-tiers/types'
+import type { HistoryChange } from '../history/types'
 import { createMemoryStorage } from '../storage/memory-kv'
 import { createCorrections } from './corrections'
 import { acceptLinkPort, createMessageHandler, type HandlerDeps, isLinkPort, type SenderLike } from './handler'
@@ -66,6 +67,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
   const checkLink = vi.fn(async () => true)
   const isLinked = vi.fn(async () => false)
   const liveFinds = { add: vi.fn(async () => {}), drop: vi.fn(async () => {}), show: vi.fn(async () => {}) }
+  const history = { apply: vi.fn(async (_c: HistoryChange) => {}) }
   const offline = createModPools({ ...base, blobs: null })
   const handle = createMessageHandler({
     runtimeId: RUNTIME,
@@ -82,6 +84,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
     corrections: createCorrections({ kv, pools: offline, now: base.now }),
     icons: { loadIcons: async () => ({ Headhunter: 'https://web.poecdn.com/hh.png' }) },
     liveFinds,
+    history,
     ...over,
   })
   /** Sends one message; resolves with the reply, or 'no reply' when the handler declined. */
@@ -89,7 +92,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
     new Promise<unknown>((resolve) => {
       if (!handle(message, sender, resolve)) resolve('no reply')
     })
-  return { send, executeScript, fetchJson, checkLink, isLinked, liveFinds }
+  return { send, executeScript, fetchJson, checkLink, isLinked, liveFinds, history }
 }
 
 const tierRequest = (listingId: string, statId: string) => ({
@@ -406,6 +409,26 @@ describe('acceptLinkPort', () => {
     const p = port(TRADE_FRAME, 'other')
     acceptLinkPort(p, RUNTIME, vi.fn())
     expect(p.disconnect).not.toHaveBeenCalled()
+  })
+})
+
+describe('search history', () => {
+  const clear = { type: 'historyClear' }
+
+  it('answers when the change is saved, or why it is not', async () => {
+    const { send, history } = setup()
+    expect(await send(clear, TRADE_FRAME)).toEqual({ error: null })
+    expect(history.apply).toHaveBeenCalledExactlyOnceWith(clear)
+    history.apply.mockRejectedValueOnce(new Error('disk full'))
+    expect(await send(clear, TRADE_FRAME)).toEqual({ error: 'disk full' })
+  })
+
+  it('takes changes only from our own script on a trade page', async () => {
+    const { send, history } = setup()
+    expect(await send(clear, { ...TRADE_FRAME, id: 'other' })).toBe('no reply')
+    expect(await send(clear, { ...TRADE_FRAME, url: 'https://evil.example/trade' })).toBe('no reply')
+    expect(await send({ type: 'historyRemove' }, TRADE_FRAME)).toBe('no reply')
+    expect(history.apply).not.toHaveBeenCalled()
   })
 })
 

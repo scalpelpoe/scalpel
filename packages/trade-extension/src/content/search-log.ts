@@ -1,5 +1,5 @@
 import { t } from '../messages'
-import type { HistoryEntry, HistoryState } from '../history/store'
+import type { HistoryEntry } from '../history/types'
 import { type Game, parseTradeLocation } from '../site/location'
 import { UNTITLED_SEARCH } from '../site/search-title'
 import type { TapMessage } from '../tap/messages'
@@ -7,9 +7,7 @@ import type { TapMessage } from '../tap/messages'
 type SearchMessage = Extract<TapMessage, { kind: 'search' }>
 
 export interface SearchLogDeps {
-  getHistory(): Pick<HistoryState, 'log' | 'ready' | 'readOnly'>
-  /** Resolves once the history store has hydrated (or failed to). */
-  ready: Promise<unknown>
+  log(entry: HistoryEntry): void
   getUrl(): string
   /** The recommended title for the search on screen. */
   title(game: Game): string
@@ -22,7 +20,6 @@ export interface SearchLogDeps {
 /**
  * Turns a tapped search into a history entry. The search response id is the slug the page
  * is about to navigate to, so it is the entry's slug, whatever the URL says right now.
- * Title and time are taken at capture time; the write waits for hydrate.
  */
 export function createSearchLogger(deps: SearchLogDeps): (msg: SearchMessage) => void {
   const newId = deps.newId ?? (() => crypto.randomUUID())
@@ -33,22 +30,13 @@ export function createSearchLogger(deps: SearchLogDeps): (msg: SearchMessage) =>
     const query = (msg.request as { query?: unknown } | null)?.query ?? null
     const title = deps.title(loc.game)
     const mods = deps.mods?.(loc.game, query) ?? []
-    const entry: HistoryEntry = {
+    deps.log({
       id: newId(),
       title: mods.length > 0 && title === UNTITLED_SEARCH ? t('search_any_item') : title,
       ...(mods.length > 0 ? { mods } : {}),
       location: { ...loc, type: 'search', slug: msg.response.id, live: false },
       query,
       createdAt: now(),
-    }
-    void deps.ready.then(() => {
-      const h = deps.getHistory()
-      if (!h.ready || h.readOnly) return
-      try {
-        h.log(entry)
-      } catch {
-        // storage trouble shows in the sidebar's banner
-      }
     })
   }
 }

@@ -1,15 +1,18 @@
 import { History } from '@icon-park/react'
 import { Notice } from '@renderer/overlay/Notice'
 import { IP } from '@renderer/shared/icon-config'
-import { useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from 'zustand'
-import type { HistoryEntry } from '../../history/store'
+import { searchHistory } from '../../history/search'
+import type { HistoryEntry } from '../../history/types'
 import { t } from '../../messages'
 import { useEnv } from '../env'
-import { attempt, relativeTime, useMinuteTick, usePage, useStoreStatus } from '../hooks'
+import { timeOrDate, useMinuteTick, usePage, useStoreStatus } from '../hooks'
+import { Banner } from '../ui/Banner'
 import { SMALL_BTN } from '../ui/classes'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import { MenuButton } from '../ui/MenuButton'
+import { SearchField } from '../ui/SearchField'
 import { SearchIcon } from '../ui/SearchIcon'
 import { StoreBanners } from '../ui/StoreBanners'
 
@@ -21,7 +24,30 @@ const targetOf = (e: HistoryEntry) => ({
   league: e.location.league,
 })
 
-/** Searches run on this site, newest first (capped by the store). */
+/** Rows drawn at first, and again each time the user gets to the end. */
+const PAGE = 50
+
+/** A button that presses itself when it scrolls into view. */
+function MoreRows({ onMore }: { onMore: () => void }): JSX.Element {
+  const button = useRef<HTMLButtonElement>(null)
+  const more = useRef(onMore)
+  more.current = onMore
+  useEffect(() => {
+    if (!button.current || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver((seen) => {
+      if (seen.some((s) => s.isIntersecting)) more.current()
+    })
+    io.observe(button.current)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <button ref={button} type="button" className={`${SMALL_BTN} text-text-dim self-center`} onClick={onMore}>
+      {t('history_more')}
+    </button>
+  )
+}
+
+/** Every search run on this site, newest first. */
 export function HistoryPage(): JSX.Element {
   const env = useEnv()
   const status = useStoreStatus(env.history)
@@ -29,32 +55,57 @@ export function HistoryPage(): JSX.Element {
   const { location } = usePage(env)
   useMinuteTick()
   const now = env.now()
-  const usable = entries.filter((e) => e.location.slug)
+  const complete = useStore(env.history, (s) => s.complete)
+  const missing = useStore(env.history, (s) => s.missing)
   const [confirming, setConfirming] = useState(false)
+  const [query, setQuery] = useState('')
+  // A long history takes longer than a key press to search and draw.
+  const searched = useDeferredValue(query.trim())
+  const [limit, setLimit] = useState(PAGE)
+  const usable = useMemo(() => entries.filter((e) => e.location.slug), [entries])
+  const rows = useMemo(
+    () => (searched ? searchHistory(usable, searched) : usable.map((entry) => ({ entry, ids: [entry.id] }))),
+    [usable, searched],
+  )
+  // Loaded while the page is open only: after years it is too much to keep in every tab.
+  useEffect(() => env.history.open(), [env])
+  const search = (text: string) => {
+    setQuery(text)
+    setLimit(PAGE)
+  }
 
   return (
     <div className="flex flex-col gap-[8px]">
       <StoreBanners status={status} />
-      {status.ready && usable.length === 0 && (
+      {missing && <Banner tone="warn">{t('history_missing')}</Banner>}
+      {status.ready && complete && !missing && usable.length === 0 && (
         <Notice icon={<History {...IP} size={32} />} title={t('history_empty_title')} body={t('history_empty_body')} />
       )}
+      {usable.length > 0 && <SearchField value={query} onChange={search} label={t('history_search')} />}
       {usable.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="settings-section-title flex-1">{t('history_heading')}</div>
+          <div className="settings-section-title flex-1" role="status">
+            {searched ? t('history_found', { count: rows.length }) : t('history_heading')}
+          </div>
           <button
             type="button"
             className={`${SMALL_BTN} text-text-dim ml-auto`}
-            disabled={!status.writable}
+            disabled={!status.writable || !complete}
             onClick={() => setConfirming(true)}
           >
             {t('history_clear')}
           </button>
         </div>
       )}
-      {usable.length > 0 && (
+      {searched && complete && usable.length > 0 && rows.length === 0 && (
+        <p className="p-4 text-center text-text-dim text-xs">{t('history_found_none')}</p>
+      )}
+      {rows.length > 0 && (
         <ol className="flex flex-col gap-0.5 -mx-2">
-          {usable.map((e) => {
+          {rows.slice(0, limit).map(({ entry: e, ids }) => {
             const target = targetOf(e)
+            // Leagues end, but the same search can go in the one the user is in.
+            const elsewhere = location?.game === target.game && location.league && location.league !== target.league
             const isCurrent = location?.slug === e.location.slug
             return (
               <li
@@ -84,7 +135,7 @@ export function HistoryPage(): JSX.Element {
                       </span>
                     )}
                     <span className="truncate text-[10px] text-text-dim mt-px">
-                      {e.location.league} · {relativeTime(e.createdAt, now)}
+                      {e.location.league} · {timeOrDate(e.createdAt, now)}
                     </span>
                   </span>
                 </a>
@@ -95,9 +146,24 @@ export function HistoryPage(): JSX.Element {
                     ...(target.type === 'search'
                       ? [{ label: t('trade_open_live'), onClick: () => env.open(target, { live: true }) }]
                       : []),
+                    ...(elsewhere
+                      ? [
+                          {
+                            label: t('history_open_in', { league: location.league }),
+                            onClick: () => env.open({ ...target, league: null }),
+                          },
+                        ]
+                      : []),
                     {
                       label: t('trade_copy_link'),
                       onClick: () => void env.copyText(env.hrefFor(target)).catch(() => {}),
+                    },
+                    {
+                      label: t('history_remove'),
+                      danger: true,
+                      disabled: !status.writable || (searched !== '' && !complete),
+                      // All the times it was run: an older one would take this row's place in the results.
+                      onClick: () => env.history.getState().remove(ids),
                     },
                   ]}
                 />
@@ -106,11 +172,15 @@ export function HistoryPage(): JSX.Element {
           })}
         </ol>
       )}
+      {rows.length > limit && <MoreRows key={limit} onMore={() => setLimit(limit + PAGE)} />}
+      {status.ready && !complete && rows.length <= limit && (
+        <p className="p-2 text-center text-text-dim text-xs">{t('history_loading_older')}</p>
+      )}
       {confirming && (
         <ConfirmDialog
           message={t('history_clear_confirm', { count: usable.length })}
           confirmLabel={t('history_clear')}
-          onConfirm={() => attempt(() => env.history.getState().clear())}
+          onConfirm={() => env.history.getState().clear()}
           onClose={() => setConfirming(false)}
         />
       )}

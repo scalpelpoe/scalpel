@@ -11,6 +11,7 @@ import { createAllEnhancers } from '../enhancers'
 import { excludedStatIds, filterLabelPatterns, searchedStatIds } from '../enhancers/highlight-stats'
 import { showDeadGroups } from '../enhancers/regroup-similars'
 import { createHistoryStore } from '../history/store'
+import type { HistoryChange } from '../history/types'
 import type { PagePort } from '../link/client'
 import { createLiveReporter } from '../link/live'
 import { isTradePath, startPageLink } from '../link/page'
@@ -75,6 +76,8 @@ export interface ContentAppDeps {
   learnItemMods(m: LearnRequest): Promise<unknown>
   /** Asks the background for an item's in-game copy text; null when it has none. */
   requestCopyText(m: CopyTextRequest): Promise<unknown>
+  /** Hands the background a change of the search history. Answers a `HistoryReply`. */
+  changeHistory(c: HistoryChange): Promise<unknown>
   /** Opens the port that tells the background a trade page is here (the link to the Scalpel app). Not on Firefox. */
   connectLink?: () => PagePort
   /** Hands the background what this page's live search found, for the sidebar's list in every tab. */
@@ -108,8 +111,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   const search = createCurrentSearch()
   const settingsStore = createSettingsStore({ kv, hub })
   const settingsReady = settingsStore.hydrate().catch(() => {})
-  const historyStore = createHistoryStore({ kv, hub })
-  const historyReady = historyStore.hydrate().catch(() => {})
+  const historyStore = createHistoryStore({ kv, hub, send: deps.changeHistory })
   // One pins store for the row buttons and the sidebar's Pinned page.
   const pinsStore = createPinsStore({ kv, hub })
   // Read only: the sidebar has its own, and this one follows it through the storage.
@@ -193,8 +195,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   }
 
   const logSearch = createSearchLogger({
-    getHistory: () => historyStore.getState(),
-    ready: historyReady,
+    log: (entry) => historyStore.getState().log(entry),
     getUrl,
     title: (game) => recommendTitle(win.document, table.games[game]),
     mods: (game, query) => searchedMods(win.document, table.games[game], query),
@@ -475,7 +476,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       sidebar?.stop()
       sidebar = null
       routeListeners.clear()
-      for (const s of [settingsStore, historyStore, pinsStore, bookmarksStore]) s.dispose()
+      for (const s of [settingsStore, pinsStore, bookmarksStore]) s.dispose()
     },
   }
 }

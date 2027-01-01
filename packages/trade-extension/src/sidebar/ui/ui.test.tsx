@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import type { HistoryEntry } from '../../history/types'
 import { Sidebar } from '../Sidebar'
 import { historyEntry, makeStoryEnv } from '../story-env'
 import { Dialog } from './Dialog'
@@ -105,7 +106,7 @@ describe('History', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear history' }))
     expect(env.history.getState().entries).toHaveLength(2)
     const dialog = screen.getByRole('dialog', { name: 'Clear history' })
-    expect(dialog.textContent).toContain('Clear all your recent searches (2)')
+    expect(dialog.textContent).toContain('Clear your whole search history (2)')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(env.history.getState().entries).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Clear history' }))
@@ -113,5 +114,83 @@ describe('History', () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Clear history' }).at(-1) as HTMLElement)
     })
     expect(env.history.getState().entries).toHaveLength(0)
+  })
+
+  const rows = () => screen.queryAllByRole('listitem').map((li) => li.querySelector('a .truncate')?.textContent)
+  const type = (value: string) => fireEvent.change(screen.getByRole('textbox'), { target: { value } })
+  /** The same search, run again. */
+  const again = (e: HistoryEntry, minsAgo: number): HistoryEntry => ({
+    ...historyEntry(e.title, minsAgo, e.mods),
+    location: e.location,
+  })
+
+  it('finds searches by what they asked for, each one once', () => {
+    const ring = historyEntry('Ring (Rare)', 1, ['maximum Life'])
+    const env = makeStoryEnv({
+      page: 'history',
+      history: [ring, historyEntry('Belt', 5), again(ring, 60 * 24 * 30), historyEntry('Amulet', 60 * 24 * 40)],
+    })
+    render(<Sidebar env={env} />)
+    expect(rows()).toEqual(['Ring (Rare)', 'Belt', 'Ring (Rare)', 'Amulet'])
+    expect(screen.getByText('Standard · 16 Nov 2026')).toBeTruthy()
+    type('life ring')
+    expect(rows()).toEqual(['Ring (Rare)'])
+    expect(screen.getByRole('status').textContent).toBe('Found: 1')
+    type('boots')
+    expect(rows()).toEqual([])
+    expect(screen.getByText('No searches match that.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }))
+    expect(rows()).toHaveLength(4)
+  })
+
+  it('removes one run from the list, and every run from the results', () => {
+    const ring = historyEntry('Ring', 1)
+    const env = makeStoryEnv({
+      page: 'history',
+      history: [ring, historyEntry('Belt', 5), again(ring, 9), again(ring, 20)],
+    })
+    render(<Sidebar env={env} />)
+    const removeFirst = () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Search actions' })[0])
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Remove from history' }))
+    }
+    removeFirst()
+    expect(rows()).toEqual(['Belt', 'Ring', 'Ring'])
+    type('ring')
+    removeFirst()
+    expect(env.history.getState().entries.map((e) => e.title)).toEqual(['Belt'])
+  })
+
+  it('opens a search from another league in the one you are in', () => {
+    const old = historyEntry('Ring', 1, undefined, 'https://www.pathofexile.com/trade/search/Covens/Ab1cD')
+    const env = makeStoryEnv({ page: 'history', history: [old, historyEntry('Belt', 5)] })
+    const open = vi.spyOn(env, 'open')
+    render(<Sidebar env={env} />)
+    const [first, second] = screen.getAllByRole('button', { name: 'Search actions' })
+    fireEvent.click(second)
+    expect(screen.queryByRole('menuitem', { name: /^Open in/ })).toBeNull()
+    fireEvent.click(first)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open in Standard' }))
+    expect(open).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ league: null }))
+  })
+
+  it('draws a long history in parts', () => {
+    const history = Array.from({ length: 120 }, (_, i) => historyEntry(`Ring ${i}`, i))
+    render(<Sidebar env={makeStoryEnv({ page: 'history', history })} />)
+    expect(rows()).toHaveLength(50)
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    expect(rows()).toHaveLength(100)
+    fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    expect(rows()).toHaveLength(120)
+    expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+  })
+
+  it('while the older searches load, says so, and does not say that nothing matches', () => {
+    const env = makeStoryEnv({ page: 'history', history: [historyEntry('Ring', 1)], historyLoading: true })
+    render(<Sidebar env={env} />)
+    type('boots')
+    expect(screen.getByText('Loading older searches...')).toBeTruthy()
+    expect(screen.queryByText('No searches match that.')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Clear history' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

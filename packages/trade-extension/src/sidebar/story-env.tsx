@@ -12,7 +12,8 @@ import { setAssetResolver } from '../asset-url'
 import { adoptCss, createShadowHost, setTheme } from '../content/shadow'
 import { watchSellers } from '../content/sellers-cue'
 import { buildSidebarShell } from '../content/sidebar-shell'
-import { createHistoryStore, type HistoryEntry } from '../history/store'
+import type { HistoryState } from '../history/store'
+import type { HistoryEntry } from '../history/types'
 import { createLiveFindsStore } from '../live-finds/store'
 import type { LiveFind } from '../live-finds/types'
 import { ListingStore } from '../listings/store'
@@ -86,6 +87,8 @@ export interface StoryEnvOptions {
   folders?: BookmarkFolder[]
   trades?: BookmarkTrade[]
   history?: HistoryEntry[]
+  /** The older searches still load. */
+  historyLoading?: boolean
   pins?: PinnedItem[]
   finds?: LiveFind[]
   /** What the site loaded for the current search. */
@@ -115,13 +118,24 @@ export interface StoryEnvOptions {
 export function makeStoryEnv(o: StoryEnvOptions = {}): SidebarEnv {
   const mem = o.storage ?? createMemoryStorage()
   const bookmarks = createBookmarksStore({ kv: mem.kv, hub: mem.hub })
-  const history = createHistoryStore({ kv: mem.kv, hub: mem.hub })
   const pins = createPinsStore({ kv: mem.kv, hub: mem.hub })
   const liveFinds = createLiveFindsStore({ kv: mem.kv, hub: mem.hub })
   const settings = createSettingsStore({ kv: mem.kv, hub: mem.hub })
   const base = { ready: !o.loading, readOnly: !!o.readOnly, saveError: o.saveError ?? null }
   bookmarks.setState({ ...base, data: { folders: o.folders ?? [], trades: o.trades ?? [] } })
-  history.setState({ ...base, entries: o.history ?? [] })
+  // No background here, so this one makes its own changes.
+  const history = Object.assign(
+    createStore<HistoryState>((set) => ({
+      ...base,
+      entries: o.history ?? [],
+      complete: !o.historyLoading,
+      missing: false,
+      log: (entry) => set((s) => ({ entries: [entry, ...s.entries] })),
+      remove: (ids) => set((s) => ({ entries: s.entries.filter((e) => !ids.includes(e.id)) })),
+      clear: () => set({ entries: [] }),
+    })),
+    { open: () => () => {} },
+  )
   pins.setState({ ...base, pins: o.pins ?? [] })
   liveFinds.setState({ ...base, finds: o.finds ?? [] })
   settings.setState({

@@ -2,6 +2,7 @@ import { defineBackground } from 'wxt/utils/define-background'
 import { createCacheBlobStore } from '../background/blob-store'
 import { createCorrections } from '../background/corrections'
 import { acceptLinkPort, createMessageHandler } from '../background/handler'
+import { createHistoryLog } from '../background/history-log'
 import { createLiveFinds } from '../background/live-finds'
 import { createModPools } from '../background/mod-pools'
 import { createModTiers } from '../background/mod-tiers'
@@ -82,6 +83,7 @@ export default defineBackground(() => {
       prices: base,
       selectors: { ...base, cache: kv },
       icons,
+      history: createHistoryLog(kv),
       liveFinds,
       checkLink: () => link.checkConnected(),
       isLinked: () => link.isConnected(),

@@ -49,15 +49,9 @@ export const featureName = (key: string): string => (key in FEATURE_NAMES ? t(FE
 
 function PageBody({ page, bookmarks }: { page: SidebarPage; bookmarks?: BookmarksPageProps }): JSX.Element {
   const env = useEnv()
-  // History, pins and live finds are disposable; bookmarks and settings are the user's and never reset from here.
+  // Pins and live finds are disposable; bookmarks, history and settings are the user's and never reset from here.
   const reset =
-    page === 'history'
-      ? () => env.history.getState().clear()
-      : page === 'pinned'
-        ? () => env.pins.getState().clear()
-        : page === 'live'
-          ? () => env.dropFinds(null)
-          : undefined
+    page === 'pinned' ? () => env.pins.getState().clear() : page === 'live' ? () => env.dropFinds(null) : undefined
   return (
     <PageErrorBoundary key={page} onReset={reset}>
       <PageContent page={page} bookmarks={bookmarks} />

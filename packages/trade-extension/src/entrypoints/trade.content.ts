@@ -34,6 +34,7 @@ export default defineContentScript({
       requestUniqueRolls: send,
       learnItemMods: send,
       requestCopyText: send,
+      changeHistory: send,
       // Rejects when the extension was updated under this page. Then the list is out of its reach.
       shareFinds: (m) =>
         void Promise.resolve()

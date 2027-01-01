@@ -4,10 +4,14 @@ export interface KeyValueStore {
   set(k: string, v: unknown): Promise<void>
 }
 
+export interface RemovableStore extends KeyValueStore {
+  remove(keys: string[]): Promise<void>
+}
+
 /** Subscribes to external writes (other tabs, the popup). Returns an unsubscribe function. */
 export type ChangeHub = (listener: (key: string, newValue: unknown) => void) => () => void
 
-export function createKv(area: chrome.storage.StorageArea): KeyValueStore {
+export function createKv(area: chrome.storage.StorageArea): RemovableStore {
   return {
     async get<T>(k: string) {
       const r = await area.get(k)
@@ -15,6 +19,9 @@ export function createKv(area: chrome.storage.StorageArea): KeyValueStore {
     },
     async set(k, v) {
       await area.set({ [k]: v })
+    },
+    async remove(keys) {
+      await area.remove(keys)
     },
   }
 }

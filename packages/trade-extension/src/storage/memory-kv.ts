@@ -1,4 +1,4 @@
-import type { ChangeHub, KeyValueStore } from './kv'
+import type { ChangeHub, RemovableStore } from './kv'
 
 /**
  * In-memory KeyValueStore plus a hub that mimics chrome.storage.onChanged:
@@ -11,18 +11,24 @@ export function createMemoryStorage() {
   const listeners = new Set<(k: string, v: unknown) => void>()
   let paused = false
   let queue: Array<() => void> = []
-  const kv: KeyValueStore = {
+  const notify = (k: string, v: unknown) => {
+    const tell = () => {
+      for (const l of [...listeners]) l(k, structuredClone(v))
+    }
+    if (paused) queue.push(tell)
+    else queueMicrotask(tell)
+  }
+  const kv: RemovableStore = {
     async get<T>(k: string) {
       return data.has(k) ? (structuredClone(data.get(k)) as T) : undefined
     },
     async set(k, v) {
       const copy = structuredClone(v)
       data.set(k, copy)
-      const notify = () => {
-        for (const l of [...listeners]) l(k, structuredClone(copy))
-      }
-      if (paused) queue.push(notify)
-      else queueMicrotask(notify)
+      notify(k, copy)
+    },
+    async remove(keys) {
+      for (const k of keys) if (data.delete(k)) notify(k, undefined)
     },
   }
   const hub: ChangeHub = (l) => {

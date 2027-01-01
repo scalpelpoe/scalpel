@@ -2,7 +2,7 @@ import type { Handoff } from '@shared/trade-link/protocol'
 import type { StoreApi } from 'zustand/vanilla'
 import type { CurrentSearch } from '../content/current-search'
 import type { FeatureHealthState } from '../content/health'
-import type { HistoryState } from '../history/store'
+import type { HistoryStore } from '../history/store'
 import type { ListingStore } from '../listings/store'
 import type { PinsState } from '../pins/store'
 import type { SettingsState } from '../settings/store'
@@ -26,7 +26,7 @@ export interface SidebarHost {
   container: HTMLElement
   win: Window
   settings: PersistedStore<SettingsState>
-  history: PersistedStore<HistoryState>
+  history: HistoryStore
   pins: PersistedStore<PinsState>
   layout: StoreApi<LayoutState>
   health: StoreApi<FeatureHealthState>

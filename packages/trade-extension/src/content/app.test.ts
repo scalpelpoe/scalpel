@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import poe2Fetch from '../../test/fixtures/poe2/fetch-response.json'
 import { createBookmarksStore } from '../bookmarks/store'
 import { createRegroupSimilars } from '../enhancers/regroup-similars'
+import type { HistoryChange } from '../history/types'
 import type { PagePort } from '../link/client'
 import { STAT_FIELD_EVENT, STAT_FIELDS_ASK_EVENT, STAT_FIELDS_EVENT } from '../page/messages'
 import { startSearchForm } from '../page/search-form'
@@ -68,6 +69,7 @@ const requestUniqueRolls = vi.fn(
 const requestCopyText = vi.fn(async (): Promise<unknown> => 'Item Class: Bows')
 const learnItemMods = vi.fn(async (): Promise<unknown> => ({ learned: 0, mods: 0, hidden: [] }))
 
+const changeHistory = vi.fn(async (_c: HistoryChange): Promise<unknown> => ({ error: null }))
 const shareFinds = vi.fn()
 /** What the background would call. */
 let showInPage = (_id: string) => {}
@@ -89,6 +91,7 @@ function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(
     requestCopyText,
     connectLink,
     shareFinds,
+    changeHistory,
     onShowListing: (cb) => {
       showInPage = cb
       return offShowListing
@@ -1272,6 +1275,7 @@ describe('content app lifecycle (R31)', () => {
       requestCopyText,
       connectLink: () => linkPort,
       shareFinds,
+      changeHistory,
       onShowListing: () => () => {},
       getUrl: () => 'https://www.pathofexile.com/trade/search/Standard/abc',
       enhancers: () => [spy],

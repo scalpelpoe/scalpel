@@ -26,7 +26,7 @@ async function setup(collapsed: boolean, load: () => Promise<MountSidebar>, scro
   const ctl = startSidebar({
     win: window,
     settings,
-    history: createHistoryStore({ kv: mem.kv, hub: mem.hub }),
+    history: createHistoryStore({ ...mem, send: async () => null }),
     pins: createPinsStore({ kv: mem.kv, hub: mem.hub }),
     layout,
     health: featureHealth,

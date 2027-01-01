@@ -1,6 +1,7 @@
 import { listingCopyText } from '@shared/listing-copy-text'
 import { TRADE_ORIGINS } from '../config'
 import { LINK_PORT_NAME } from '../link/page'
+import { type HistoryReply, isHistoryChange } from '../history/types'
 import { isDropFinds, isLiveFound, isShowFind } from '../live-finds/types'
 import { type Fixes, type ItemModsReply, resolveItemMods } from '../mod-pools/resolve'
 import type { ModPools } from '../mod-pools/types'
@@ -15,6 +16,7 @@ import { isGetSelectors } from '../site/selectors-client'
 import { isRebuildQuery } from '../site/rebuild-client'
 import { isSearchIcons } from '../site/search-icons-client'
 import { type Corrections, isLearnRequest } from './corrections'
+import type { HistoryLog } from './history-log'
 import type { LiveFinds } from './live-finds'
 import { isItemModsRequest } from './mod-pools'
 import { isStatTiersRequest } from './mod-tiers'
@@ -75,6 +77,7 @@ export interface HandlerDeps {
   prices: PriceDeps
   selectors: SelectorDeps
   icons: SearchIconDeps
+  history: HistoryLog
   liveFinds: LiveFinds
   /** True when Scalpel is connected, or could be just now. */
   checkLink(): Promise<boolean>
@@ -122,7 +125,7 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
- * the page-work messages (inject the sidebar, resolve tier context, an item's mods, a stat's tiers or a unique's rolls, learn from listings, an item's copy text)
+ * the page-work messages (inject the sidebar, resolve tier context, an item's mods, a stat's tiers or a unique's rolls, learn from listings, an item's copy text, change the history)
  * additionally only from a trade-site frame, and so do those about the live finds, which get no answer. The link status is for the popup, which may also start a connection,
  * and for trade pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer
  * asynchronously.
@@ -202,6 +205,17 @@ export function createMessageHandler(deps: HandlerDeps) {
     }
     if (isRebuildQuery(message)) {
       sendResponse(queryFromTitle(message.game, message.title))
+      return true
+    }
+    if (isHistoryChange(message)) {
+      if (!fromTradePage(sender)) return false
+      void deps.history
+        .apply(message)
+        .then(
+          () => null,
+          (e: unknown) => (e instanceof Error ? e.message : String(e)),
+        )
+        .then((error) => sendResponse({ error } satisfies HistoryReply))
       return true
     }
     if (isLiveFound(message)) {

@@ -1,4 +1,4 @@
-import { CloseSmall, Down, Search } from '@icon-park/react'
+import { Down } from '@icon-park/react'
 import { ScrubInput } from '@renderer/components/primitives/ScrubInput'
 import { SettingToggleBox } from '@renderer/components/primitives/SettingToggleBox'
 import { IP } from '@renderer/shared/icon-config'
@@ -12,7 +12,8 @@ import { FONT_SCALE_MAX, FONT_SCALE_MIN, FONT_SCALE_PRESETS, type Settings } fro
 import { paletteOf, THEME_CHOICES, type ThemeChoice, themeFor } from '../../settings/theme'
 import { useEnv } from '../env'
 import { attempt, usePage, useStoreStatus } from '../hooks'
-import { FIELD, GHOST_ICON_BTN, SMALL_BTN } from '../ui/classes'
+import { SMALL_BTN } from '../ui/classes'
+import { SearchField } from '../ui/SearchField'
 import { StoreBanners } from '../ui/StoreBanners'
 import { ExportDialog, ImportDialog, type ImportResult, ImportResultBanner } from './ImportExportDialog'
 
@@ -204,29 +205,7 @@ export function SettingsPage({ initialDialog = null }: { initialDialog?: 'import
       <StoreBanners status={status} />
 
       <div className="flex flex-col gap-2">
-        <div className="relative flex items-center">
-          <span className="absolute left-2 text-text-dim pointer-events-none flex items-center" aria-hidden>
-            <Search {...IP} size={12} />
-          </span>
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('settings_search_placeholder')}
-            aria-label={t('settings_search_placeholder')}
-            className={`${FIELD} pl-7 pr-7`}
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label={t('settings_search_clear')}
-              onClick={() => setQuery('')}
-              className={`${GHOST_ICON_BTN} absolute right-1`}
-            >
-              <CloseSmall {...IP} size={12} />
-            </button>
-          )}
-        </div>
+        <SearchField value={query} onChange={setQuery} label={t('settings_search_placeholder')} />
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"

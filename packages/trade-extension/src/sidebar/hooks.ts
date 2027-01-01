@@ -1,8 +1,8 @@
 import { useEffect, useReducer } from 'react'
-import { useStore } from 'zustand'
+import { type StoreApi, useStore } from 'zustand'
 import { t } from '../messages'
 import type { Game, TradeLocation } from '../site/location'
-import type { PersistedBase, PersistedStore } from '../storage/persist'
+import type { PersistedBase } from '../storage/persist'
 import type { SidebarEnv } from './env'
 
 export interface StoreStatus {
@@ -13,7 +13,7 @@ export interface StoreStatus {
   writable: boolean
 }
 
-export function useStoreStatus<S extends PersistedBase>(store: PersistedStore<S>): StoreStatus {
+export function useStoreStatus<S extends PersistedBase>(store: StoreApi<S>): StoreStatus {
   const ready = useStore(store, (s) => s.ready)
   const readOnly = useStore(store, (s) => s.readOnly)
   const saveError = useStore(store, (s) => s.saveError)
@@ -44,6 +44,16 @@ export function useMinuteTick(): void {
     const id = setInterval(bump, 60_000)
     return () => clearInterval(id)
   }, [])
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60_000
+/** Like the rest of the sidebar, in English whatever the browser speaks. */
+const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+/** How long ago, for a list that goes back years: from a week on, the date. */
+export function timeOrDate(iso: string, now: number): string {
+  const then = Date.parse(iso)
+  return now - then >= WEEK_MS ? DAY.format(then) : relativeTime(iso, now)
 }
 
 export function relativeTime(iso: string, now: number): string {

@@ -1,5 +1,5 @@
 import type { BookmarkFolder, BookmarkTrade } from '../bookmarks/types'
-import type { HistoryEntry } from '../history/store'
+import type { HistoryEntry } from '../history/types'
 import type { LiveFind } from '../live-finds/types'
 import type { PinnedItem } from '../pins/store'
 
@@ -14,6 +14,7 @@ export interface BookmarksData {
 export const KEYS = {
   version: 'schemaVersion',
   bookmarks: 'bookmarks',
+  /** The newest searches. The older ones are in blocks beside it (`src/history/blocks.ts`). */
   history: 'history',
   pins: 'pins',
   settings: 'settings',

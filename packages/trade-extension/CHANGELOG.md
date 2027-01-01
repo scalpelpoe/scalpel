@@ -7,6 +7,9 @@
 - Added sliders under min and max for the mods on uniques, and adding one fills in its roll range. The orange ends are rolls only corruption can reach
 - Added a Live page to the sidebar, with new listings from all your open live searches
 - Added a Sellers page to the sidebar. It shows who has more than one of the listings you loaded, so you can buy several in one trip
+- History now keeps every search, until you clear it. It was the last 50
+- Added a search box to History. It looks at the item, the mods and the league
+- Added "Remove from history", and "Open in" your league for searches from another one
 - Added wiki and PoEDB links to each listing
 - Added a copy button in PoE2
 - Added support sockets to granted skills on PoE2 listings

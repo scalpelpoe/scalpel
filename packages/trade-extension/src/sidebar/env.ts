@@ -3,7 +3,7 @@ import type { StoreApi } from 'zustand/vanilla'
 import type { Rates } from '../background/prices'
 import type { BookmarksState } from '../bookmarks/store'
 import type { FeatureHealthState } from '../content/health'
-import type { HistoryState } from '../history/store'
+import type { HistoryStore } from '../history/store'
 import type { FromScalpelState, SidebarHost } from './contract'
 import type { SettingsState } from '../settings/store'
 import type { Game, TradeLocation } from '../site/location'
@@ -17,7 +17,7 @@ import type { LayoutState } from './layout-state'
 /** Everything the sidebar UI reads and does. The real one is built in mount.tsx; stories build mocks. */
 export interface SidebarEnv {
   bookmarks: PersistedStore<BookmarksState>
-  history: PersistedStore<HistoryState>
+  history: HistoryStore
   pins: PersistedStore<PinsState>
   /** Read only here: `dropFinds` changes it, in the background. */
   liveFinds: PersistedStore<LiveFindsState>

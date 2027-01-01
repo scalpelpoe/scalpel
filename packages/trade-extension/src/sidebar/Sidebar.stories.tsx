@@ -143,6 +143,25 @@ export const History: Story = {
   ),
 }
 
+/** Years of searches, in more than one league. */
+export const HistoryLong: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv({
+        page: 'history',
+        history: Array.from({ length: 5000 }, (_, i) =>
+          historyEntry(
+            ['Ring (Rare)', 'Mageblood Heavy Belt', 'Two-Toned Boots (Rare)', 'Any item'][i % 4],
+            i * 200,
+            i % 4 === 1 ? undefined : ['maximum Life', ['Fire Resistance', 'Movement Speed', 'Cast Speed'][i % 3]],
+            i % 5 === 0 ? 'https://www.pathofexile.com/trade/search/Covens/Ab1cD' : undefined,
+          ),
+        ),
+      })}
+    />
+  ),
+}
+
 export const HistoryEmpty: Story = {
   render: () => <SidebarFrame env={makeStoryEnv({ page: 'history' })} />,
 }
