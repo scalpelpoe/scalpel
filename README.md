@@ -24,6 +24,21 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 - **Div Card Explorer** - EV calculator for div cards on maps with live prices (drop weights powered by [wraeclast.cards](https://wraeclast.cards); s/o [Maps of Exile](https://github.com/deathbeam/maps-of-exile) and the Forbidden Library)
 - **Socket Recolor** - Easily calculate cost of recoloring sockets on items
 
+## Scalpel Trade
+
+A browser extension for the Path of Exile trade site, for PoE1 and PoE2. It adds bookmarks, search history, pinned listings and price conversion. Connect it to Scalpel and new listings from your live searches show up in game. It works without Scalpel too.
+
+- [Get it for Chrome or Edge](https://chromewebstore.google.com/detail/scalpel-trade/cmfpimncnhihbfadlhibckbkoalohhna)
+- [Get it for Firefox](https://addons.mozilla.org/firefox/addon/scalpel-trade/)
+
+The source is in this repo, in [`packages/trade-extension`](packages/trade-extension/README.md). Report bugs and ideas in this repo's [issues](https://github.com/scalpelpoe/scalpel/issues).
+
+## Scalpel Stream
+
+Let viewers hover your PoE2 gear on Twitch or on a public page. Not on Twitch? There's an OBS browser source for YouTube and Kick. Turn it on in Settings → Stream (Scalpel must be on PoE2). The [setup guide](https://scalpel.fourth.party/faq#stream-setup) will walk you through any questions you may have, but the in game instructions are much better now.
+
+The source for what viewers see is in this repo too, in [`packages/stream-viewer`](packages/stream-viewer/README.md).
+
 ## Plugins
 
 See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please join Discord if you do - I need input on how to help you make better plugins.
@@ -105,6 +120,7 @@ There are two ways to contribute to Scalpel - fork this repo and make a PR (duh)
 **If you want to help in the main repo:**
 
 - Localization (All the Spanish I know is from watching Narcos)
+- Scalpel Trade, the browser extension. Its [README](packages/trade-extension/README.md) says how to build and test it
 - If you find item affixes that break in price checker (This is 50% of what is wrong with Scalpel)
 - You tell me!
 
