@@ -56,7 +56,7 @@ Download `Scalpel-arm64.dmg` from the Releases page and drag Scalpel into your A
 - Path of Exile must run through XWayland, which is Proton's default. Native Wayland is not supported yet.
 - If the overlay and hotkeys do nothing, remove `PROTON_ENABLE_WAYLAND=1`, `PROTON_USE_WAYLAND=1` and `gamescope` from the game's Steam launch options, then restart the game.
 
-### Arch Linux (AUR)
+#### Arch Linux (AUR)
 
 Scalpel is also available on the AUR:
 
