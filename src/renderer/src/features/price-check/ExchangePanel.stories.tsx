@@ -57,7 +57,7 @@ const meta: Meta<typeof ExchangePanel> = {
       </div>
     ),
   ],
-  args: { vendor: 'Faustus', onOpenNinja: () => {} },
+  args: { vendor: 'Faustus', poeVersion: 1, onOpenNinja: () => {} },
 }
 export default meta
 
@@ -73,4 +73,4 @@ export const WithStack: Story = { args: { details: LIQUID, stackSize: 20 } }
 export const Illiquid: Story = { args: { details: ILLIQUID } }
 
 /** PoE2 swaps the portrait and the copy for Ange. */
-export const AngeVendor: Story = { args: { details: LIQUID, vendor: 'Ange' } }
+export const AngeVendor: Story = { args: { details: LIQUID, vendor: 'Ange', poeVersion: 2 } }

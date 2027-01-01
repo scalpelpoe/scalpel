@@ -1348,6 +1348,7 @@ export function PriceCheck({
             key={item.baseType}
             details={exchange!}
             vendor={features.bulkExchangeBanner === 'ange' ? 'Ange' : 'Faustus'}
+            poeVersion={poeVersion}
             stackSize={item.stackSize}
             onOpenNinja={onOpenNinja}
           />

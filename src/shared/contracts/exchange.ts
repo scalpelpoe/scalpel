@@ -7,7 +7,8 @@ export interface ExchangePoint {
   /** Epoch ms, parsed from the response's ISO timestamp. */
   t: number
   rate: number
-  /** Volume per hour, denominated in the pair currency. */
+  /** Volume per hour, in the same unit for every pair of an item (chaos on PoE1),
+   *  so pairs can be compared. */
   volume: number
 }
 

@@ -18,13 +18,30 @@ const ONE_PAIR: ExchangeDetails = {
 }
 
 describe('ExchangePanel', () => {
+  it('opens on the currency that suits the price and can still be switched', () => {
+    const vaalOrb: ExchangeDetails = {
+      name: 'Vaal Orb',
+      pairs: [
+        { currency: 'divine', rate: 0.01299, volumePerHour: 1987, history: [] },
+        { currency: 'exalted', rate: 5.21, volumePerHour: 412, history: [] },
+      ],
+    }
+    render(<ExchangePanel details={vaalOrb} vendor="Ange" poeVersion={2} />)
+    const pills = screen.getAllByTestId('exchange-pair-pill')
+    expect(screen.getByTestId('exchange-hero-rate')).toHaveTextContent('5.2')
+    expect(pills.map((p) => p.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
+
+    fireEvent.click(pills[0])
+    expect(screen.getByTestId('exchange-hero-rate')).toHaveTextContent('1/77')
+  })
+
   it('shows the leading pair rate as the hero', () => {
-    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" />)
+    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" poeVersion={1} />)
     expect(screen.getByTestId('exchange-hero-rate')).toHaveTextContent('9.7')
   })
 
   it('renders one pill per pair and switches the selected pair on click', () => {
-    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" />)
+    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" poeVersion={1} />)
     const pills = screen.getAllByTestId('exchange-pair-pill')
     expect(pills).toHaveLength(2)
     fireEvent.click(pills[1])
@@ -32,7 +49,7 @@ describe('ExchangePanel', () => {
   })
 
   it('hides the pills when only one pair is priced', () => {
-    render(<ExchangePanel details={ONE_PAIR} vendor="Faustus" />)
+    render(<ExchangePanel details={ONE_PAIR} vendor="Faustus" poeVersion={1} />)
     expect(screen.queryByTestId('exchange-pair-pill')).toBeNull()
   })
 
@@ -42,7 +59,7 @@ describe('ExchangePanel', () => {
     // background. Segment backgrounds stay transparent at all times, which is
     // also what keeps the global `button[aria-pressed='true']` rule in
     // styles.css from repainting the active one.
-    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" />)
+    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" poeVersion={1} />)
     const pills = screen.getAllByTestId('exchange-pair-pill')
     expect(pills.map((p) => p.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
     expect(pills[0].style.opacity).toBe('1')
@@ -56,7 +73,7 @@ describe('ExchangePanel', () => {
   })
 
   it('gives the sliding thumb a transition so the switch animates', () => {
-    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" />)
+    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" poeVersion={1} />)
     const thumb = screen.getByTestId('exchange-pair-thumb')
     expect(thumb.style.transition).toContain('left')
     expect(thumb.style.transition).toContain('width')
@@ -65,15 +82,15 @@ describe('ExchangePanel', () => {
   it('keeps volume out of the hero entirely -- it belongs to the chart tooltip', () => {
     // Asserted against the liquid fixture, whose pairs both carry six-figure
     // volume: a zero-volume fixture would pass this vacuously.
-    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" />)
+    render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" poeVersion={1} />)
     expect(screen.queryByTestId('exchange-volume')).toBeNull()
     expect(screen.getByTestId('exchange-hero-rate').closest('div')?.textContent).not.toMatch(/vol|hr/)
   })
 
   it('shows the stack total only when the stack is bigger than one', () => {
-    const { rerender } = render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" stackSize={1} />)
+    const { rerender } = render(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" poeVersion={1} stackSize={1} />)
     expect(screen.queryByTestId('exchange-stack')).toBeNull()
-    rerender(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" stackSize={20} />)
+    rerender(<ExchangePanel details={TWO_PAIRS} vendor="Faustus" poeVersion={1} stackSize={20} />)
     expect(screen.getByTestId('exchange-stack')).toHaveTextContent('194')
   })
 })

@@ -6,12 +6,14 @@ import { RateChart } from '../../shared/RateChart'
 import { angePortrait, faustusPortrait } from '../../shared/icons'
 import { formatRate } from '../../shared/utils'
 import { PairSwitch } from './PairSwitch'
+import { defaultPairIndex } from './exchange-view'
 import { m } from '@shared/paraglide/messages.js'
 
 interface Props {
   details: ExchangeDetails
   /** Which in-game vendor runs this exchange -- picks the portrait and the copy. */
   vendor: 'Faustus' | 'Ange'
+  poeVersion: 1 | 2
   /** Clipboard stack size, so we can show what the whole stack is worth. */
   stackSize?: number
   onOpenNinja?: () => void
@@ -21,8 +23,8 @@ interface Props {
  *  Faustus/Ange, how liquid that market is, and where the rate has been all
  *  league. Replaces the bulk trade listings, which are near-useless for items
  *  you'd never whisper a stranger about. */
-export function ExchangePanel({ details, vendor, stackSize, onOpenNinja }: Props): JSX.Element {
-  const [pairIdx, setPairIdx] = useState(0)
+export function ExchangePanel({ details, vendor, poeVersion, stackSize, onOpenNinja }: Props): JSX.Element {
+  const [pairIdx, setPairIdx] = useState(() => defaultPairIndex(details, poeVersion))
   // Normalization guarantees at least one pair, and a stale index can only
   // survive a details swap, which remounts via the key in PriceCheck.
   const pair = details.pairs[pairIdx] ?? details.pairs[0]
