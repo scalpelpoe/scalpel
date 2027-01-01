@@ -35,6 +35,9 @@ vi.mock('electron', () => ({
     isVisible() {
       return this.visible
     }
+    isFocused() {
+      return true
+    }
     setAlwaysOnTop = vi.fn()
     setIgnoreMouseEvents = vi.fn()
     setOpacity = vi.fn()
@@ -122,12 +125,15 @@ it.each(['linux', 'win32'])('uses native hiding only on Linux without compositor
   win.hide()
   expect((win as unknown as { visible: boolean }).visible).toBe(platform !== 'linux')
   expect(win.isVisible()).toBe(false)
+  // X11 can send the focus of a closed menu late. Scalpel would take every other app for its own window.
+  expect(win.isFocused()).toBe(platform !== 'linux')
   expect(win.setIgnoreMouseEvents).toHaveBeenLastCalledWith(true)
   expect(mock.release).toHaveBeenCalledWith(win)
   if (platform === 'linux') expect(win.setOpacity).not.toHaveBeenCalledWith(0)
   else expect(win.setOpacity).toHaveBeenCalledWith(0)
   win.show()
   expect(win.isVisible()).toBe(true)
+  expect(win.isFocused()).toBe(true)
   expect(mock.apply).toHaveBeenLastCalledWith(win, 'panel')
   if (platform === 'linux') expect(win.setBounds).toHaveBeenLastCalledWith(win.getBounds())
   if (platform === 'win32') {

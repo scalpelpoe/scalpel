@@ -83,6 +83,7 @@ function installOpacityHideShow(
   const origShowInactive = win.showInactive.bind(win)
   const origHide = win.hide.bind(win)
   const origIsVisible = win.isVisible.bind(win)
+  const origIsFocused = win.isFocused.bind(win)
   let opacityHidden = false
   win.hide = (): void => {
     desktop.releaseOverlay(win)
@@ -111,5 +112,11 @@ function installOpacityHideShow(
   win.isVisible = (): boolean => {
     if (opacityHidden) return false
     return origIsVisible()
+  }
+  // X11 can report the focus of a window that was hidden right after it opened, and Electron then keeps calling
+  // it focused. On Windows a hidden window is only transparent and can really have the focus.
+  win.isFocused = (): boolean => {
+    if (opacityHidden && process.platform === 'linux') return false
+    return origIsFocused()
   }
 }
