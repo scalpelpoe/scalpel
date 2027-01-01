@@ -27,6 +27,8 @@ import { ipcMain } from 'electron'
 import { getBaselineByLocalPath } from '../baselines'
 import { ingestFilterLogLine } from '../client-log/filter-log'
 import { clearIntents, record } from '../filter/intent-recorder'
+import { parseFilterFile } from '../filter/parser'
+import { addStackTier } from '../filter/stack-tiers'
 import { loadFilter } from '../filter-state'
 import { register } from './online-sync'
 
@@ -103,5 +105,108 @@ describe('sync then apply', () => {
     expect(t2).toContain('Orb of Regret')
     expect(getBaselineByLocalPath(mocks.settings.filterPath)?.content).toContain(NEW)
     expect(await invoke('online-sync-status')).toEqual({ hasOnlineSource: true, updateAvailable: false, phase: 'idle' })
+  })
+})
+
+describe('sync keeps stack sizes', () => {
+  const version = (hash: string, divine: boolean): string =>
+    [
+      '#Online Item Filter',
+      '#name:Loot',
+      `#hash:${hash}`,
+      '',
+      'Show # $type->currency $tier->a !currency_a',
+      '\tClass == "Stackable Currency"',
+      `\tBaseType == ${divine ? '"Divine Orb" ' : ''}"Chaos Orb"`,
+      '\tSetFontSize 45',
+      '',
+      'Show # $type->currency $tier->b !currency_b',
+      '\tClass == "Stackable Currency"',
+      '\tBaseType == "Orb of Alchemy"',
+      '\tSetFontSize 30',
+      '',
+    ].join('\n')
+
+  const local = (): string => readFileSync(mocks.settings.filterPath, 'utf-8')
+  const online = (): string => join(dir, 'OnlineFilters', 'id1')
+  const publish = (content: string): void => writeFileSync(online(), content, 'utf-8')
+
+  function addSize(baseType: string): void {
+    const filter = parseFilterFile(mocks.settings.filterPath, local())
+    const edit = addStackTier(filter, { baseType, itemClass: 'Stackable Currency' }, 10, 'a')
+    if (!edit.ok) throw new Error(edit.error)
+    writeFileSync(mocks.settings.filterPath, edit.content, 'utf-8')
+  }
+
+  const recordEdit = (): void =>
+    record({
+      type: 'set-visibility',
+      target: { typePath: 'currency', tier: 'b' },
+      payload: { visibility: 'Hide' },
+      timestamp: 1,
+    })
+
+  async function quickUpdate(content: string): Promise<unknown> {
+    await invoke('check-online-update')
+    publish(content)
+    loaded(NEW)
+    await vi.waitFor(() =>
+      expect(mocks.webSend).toHaveBeenCalledWith('online-sync-state', expect.objectContaining({ phase: 'ready' })),
+    )
+    return invoke('quick-update-filter')
+  }
+
+  const merge = (content: string): Promise<unknown> => {
+    publish(content)
+    return invoke('merge-online-filter', 'Loot', online(), mocks.settings.filterPath)
+  }
+
+  const STACK = /\$type->currency->scalpelstacks->/g
+  const count = (): number => local().match(STACK)?.length ?? 0
+
+  beforeEach(async () => {
+    publish(version(OLD, true))
+    await invoke('import-online-filter', online(), 'Loot', dir, true)
+    loadFilter(mocks.settings.filterPath)
+    clearIntents()
+  })
+
+  describe.each([
+    ['quick-update-filter', quickUpdate],
+    ['merge-online-filter', merge],
+  ])('%s', (_name, sync) => {
+    it.each([false, true])('keeps a stack size (recorded edits: %s)', async (edited) => {
+      addSize('Divine Orb')
+      if (edited) recordEdit()
+
+      expect(await sync(version(NEW, true))).toMatchObject({ ok: true, unresolved: [] })
+
+      expect(local()).toContain(`#hash:${NEW}`)
+      expect(count()).toBe(1)
+      expect(local()).toContain('StackSize >= 10')
+      expect(local().includes('Hide #')).toBe(edited)
+    })
+
+    it.each([false, true])('reports a dropped base (recorded edits: %s)', async (edited) => {
+      addSize('Divine Orb')
+      if (edited) recordEdit()
+
+      expect(await sync(version(NEW, false))).toMatchObject({
+        ok: true,
+        unresolved: ['Removed your Divine Orb stack sizes: the updated filter no longer lists it.'],
+      })
+      expect(count()).toBe(0)
+    })
+
+    it('leaves a stack size gone after an undo', async () => {
+      const before = local()
+      addSize('Divine Orb')
+      writeFileSync(mocks.settings.filterPath, before, 'utf-8')
+
+      await sync(version(NEW, true))
+
+      expect(local()).toContain(`#hash:${NEW}`)
+      expect(count()).toBe(0)
+    })
   })
 })

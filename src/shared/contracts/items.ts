@@ -300,6 +300,9 @@ export interface TierGroup {
   /** Only tiers that could actually receive the item, plus the one it is on. */
   siblings: TierSibling[]
   currentTier: string
+  /** The item is on a stack size the player added: siblings are looks it can take,
+   *  not tiers it can move to. */
+  looks?: true
 }
 
 export interface StackSizeBreakpoint {
@@ -326,6 +329,10 @@ export interface OverlayData {
   stackBreakpoints?: StackSizeBreakpoint[]
   qualityBreakpoints?: StackSizeBreakpoint[]
   strandBreakpoints?: StackSizeBreakpoint[]
+  /** Looks for a new stack size, best first. Absent when sizes can't be added. */
+  stackLooks?: { tier: string; block: FilterBlock }[]
+  /** Largest stack of the item, sent with `stackLooks` when it is known. */
+  stackMax?: number
   tierGroup?: TierGroup
   priceInfo?: PriceInfo
   /** Live divine rate + Divine Orb sparkline, shipped alongside priceInfo so

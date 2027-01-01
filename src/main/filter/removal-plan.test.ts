@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { FilterFile, PoeItem } from '@shared/types'
 import { parseFilterFile } from './parser'
 import { findMatchingBlocks } from './matcher'
-import { planHide, planHideStacks, planRemoval, stackHideRanges } from './removal-plan'
+import { findHideDestination, planHide, planHideStacks, planRemoval, stackHideRanges } from './removal-plan'
 import { applyHideEdits } from './writer'
 
 let real: FilterFile
@@ -127,6 +127,22 @@ describe('planHide', () => {
     expect(plan.alreadyHidden).toBe(true)
     expect(plan.destination).toBeNull()
     expect(plan.targets.map((t) => t.tierTag?.tier)).toEqual(['t1'])
+  })
+})
+
+describe('findHideDestination', () => {
+  it('never offers a hidden stack size as the destination for another currency', () => {
+    const filter = parse([
+      'Hide # $type->currency->scalpelstacks->exalted-orb $tier->t1',
+      '\tStackSize >= 10',
+      '\tBaseType == "Exalted Orb"',
+      '',
+      'Show # $type->currency $tier->rest',
+      '\tClass "Stackable Currency"',
+      '',
+    ])
+    const chaos = item({ baseType: 'Chaos Orb', stackSize: 10 } as Partial<PoeItem>)
+    expect(findHideDestination(filter, chaos, 'currency', 1)).toBeNull()
   })
 })
 

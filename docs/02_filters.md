@@ -25,6 +25,34 @@ The [plugin handler](../src/main/handlers/plugin-filter.ts) uses
 `applyBaseTypeMoves` instead. Its [batch writer tests](../src/main/filter/writer-batch.test.ts)
 cover moves that shift the lines of subsequent blocks.
 
+## Added stack sizes (PoE2)
+
+FilterBlade doesn't tier regular PoE2 currency by stack size, so Scalpel can add
+those blocks itself. Each block covers one currency and one size, and its tag
+starts with `currency->scalpelstacks->`. Use `isStackTier` to recognize one.
+
+[stack-tiers.ts](../src/main/filter/stack-tiers.ts) puts a block directly above
+the first block that would catch the currency at that size, at any area level.
+That keeps larger sizes above smaller ones and works around FilterBlade's own
+stack rules.
+
+The local file is the record of these blocks. The intent recorder ignores them,
+because undo and version restore rewrite the file but not the intent log. Both
+sync paths read them from the old local copy and call `carryStackTiers` after
+the replay. A block with a style tag such as `!currency_b` takes the new
+version's style for that tier. A custom style has no tag and stays as it is.
+
+Any edit that moves a base type or a threshold must call `settleStackFile` after
+the write. The currency's new tier can sit above its added sizes and win over
+them. Settling only moves the blocks that stopped working.
+
+Never add another currency to one of these blocks.
+
+A size can't be larger than the currency's largest stack. `maxStackOf` takes that
+from the copied text. Text copied in a currency tab gives the tab's limit instead,
+so it then uses `stack-sizes-poe2.json`. After a patch adds currency, run
+`node scripts/build-poe2-stack-sizes.js`.
+
 ## Merging an online update
 
 The [overlay](../src/renderer/src/overlay/useFilterSync.ts) calls
@@ -58,4 +86,5 @@ npm test -- src/main/handlers/move-item-tier.test.ts
 npm test -- src/main/filter/writer.test.ts src/main/filter/writer-batch.test.ts
 npm test -- src/main/filter/intent-replay.test.ts src/main/filter/sync-property.test.ts
 npm test -- src/main/filter-sync.test.ts src/main/handlers/online-sync.test.ts
+npm test -- src/main/filter/stack-tiers.test.ts src/main/handlers/stack-tiers.test.ts
 ```

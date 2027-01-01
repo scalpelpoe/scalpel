@@ -1,4 +1,4 @@
-import { CloseSmall } from '@icon-park/react'
+import { Attention, CloseSmall, Info } from '@icon-park/react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
 interface TipProps {
@@ -7,41 +7,29 @@ interface TipProps {
   onDismiss?: () => void
   /** Accessible name and tooltip of the close glyph. */
   dismissLabel?: string
-  /** 'warn' swaps the gold for the warning orange. */
+  /** 'warn' swaps the gold "i" for an orange "!". */
   tone?: 'accent' | 'warn'
 }
 
-const TONES = {
-  accent: 'var(--accent)',
-  warn: 'var(--warn)',
-}
-
-/** The tinted "i" note box used for hints across the app. */
+/** The inset "i" note box used for hints across the app. Only the icon is colored, so a hint stays quieter than the controls around it. */
 export function Tip({ children, onDismiss, dismissLabel, tone = 'accent' }: TipProps): JSX.Element {
-  const color = TONES[tone]
+  const Icon = tone === 'warn' ? Attention : Info
   return (
-    <div
-      className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[12px]"
-      style={{
-        background: `color-mix(in srgb, ${color} 10%, transparent)`,
-        border: `1px solid color-mix(in srgb, ${color} 15%, transparent)`,
-        color,
-      }}
-    >
-      <span
+    <div className="flex items-start gap-2 px-2.5 py-[7px] rounded bg-black/20 text-[12px] leading-[18px] text-text">
+      <Icon
+        size={14}
+        theme="outline"
+        fill="currentColor"
         aria-hidden
-        className="flex items-center justify-center rounded-full text-[9px] font-bold shrink-0"
-        style={{ width: 14, height: 14, background: color, color: 'var(--bg-solid)' }}
-      >
-        {tone === 'warn' ? '!' : 'i'}
-      </span>
-      <span className="flex-1">{children}</span>
+        className={`flex items-center h-[18px] shrink-0 ${tone === 'warn' ? 'text-[color:var(--warn)]' : 'text-accent'}`}
+      />
+      <span className="flex-1 min-w-0">{children}</span>
       {onDismiss && (
         <CloseSmall
-          size={12}
+          size={14}
           theme="outline"
           fill="currentColor"
-          className="cursor-pointer opacity-60 hover:opacity-100 shrink-0"
+          className="flex items-center h-[18px] shrink-0 cursor-pointer text-text-dim hover:text-text"
           role="button"
           tabIndex={0}
           title={dismissLabel}

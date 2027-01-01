@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
-import type { RemovalPreview } from '@shared/types'
+import type { RemovalPreview, StackSizeBreakpoint } from '@shared/types'
 import { checkRemovable } from '@shared/filter-removal'
+import { isStackTier } from '@shared/stack-tiers'
 import { getActiveMatch } from '../../shared/activeMatch'
 import { ItemSummary } from '../../components/ItemSummary'
 import { FilterBlockEditor, type SaveState } from './filter-block-editor'
@@ -10,11 +11,18 @@ import { getItemIconUrl, RARITY_COLORS } from './filter-panel/constants'
 import { CollapsedHeader } from './filter-panel/CollapsedHeader'
 import { SaveButton } from './filter-panel/SaveButton'
 import { BreakpointEditor } from './filter-panel/BreakpointEditor'
+import { tierAbove } from './filter-panel/tier-above'
 import { UniquesForBase } from './filter-panel/UniquesForBase'
 import { ZoneToggle } from './filter-panel/ZoneToggle'
 import type { FilterPanelProps, PendingThreshold } from './filter-panel/types'
 import { useBreakpointHoming } from './filter-panel/useBreakpointHoming'
+import { useStackCardOpen } from './filter-panel/useStackCardOpen'
+import { useStackSizeSelection } from './filter-panel/useStackSizeSelection'
 import { m } from '@shared/paraglide/messages.js'
+
+/** True for a range the player split off, as opposed to one FilterBlade made. */
+const isAddedSize = (range: StackSizeBreakpoint | undefined): boolean =>
+  !!range?.activeMatch && isStackTier(range.activeMatch.block)
 
 export function FilterPanel({
   data,
@@ -51,6 +59,10 @@ export function FilterPanel({
   const scrollRef = useRef<HTMLDivElement>(null)
   const [thresholdError, setThresholdError] = useState<string | null>(null)
 
+  // Set when the selected range is a stack size the player added.
+  const selectedStack = selectedBpIndex === null ? undefined : stackBreakpoints?.[selectedBpIndex]
+  const selectedAddedSize = isAddedSize(selectedStack) ? selectedStack?.min : undefined
+
   const hasPendingThreshold = pendingThreshold !== null
   const isDirty = (blockSaveState?.isDirty ?? false) || hasPendingThreshold
   const isSaving = (blockSaveState?.saving ?? false) || thresholdSaving
@@ -70,6 +82,7 @@ export function FilterPanel({
       const result = await api(pendingThreshold.oldValue, pendingThreshold.newValue, JSON.stringify(item))
       setThresholdSaving(false)
       if (result.ok) {
+        if (selectedAddedSize === pendingThreshold.oldValue) stayOnStackSize(pendingThreshold.newValue)
         setPendingThreshold(null)
       } else {
         setThresholdError(result.error ?? 'Failed to update threshold')
@@ -80,6 +93,45 @@ export function FilterPanel({
   useBreakpointHoming(hasBreakpoints, stackBreakpoints, item.stackSize, onSelectBp)
   useBreakpointHoming(hasQualityBreakpoints, qualityBreakpoints, item.quality, onSelectQualityBp)
   useBreakpointHoming(hasStrandBreakpoints, strandBreakpoints, item.memoryStrands ?? 0, onSelectStrandBp)
+  // After the homing calls, so a size the player just edited wins over the stack in hand.
+  const stayOnStackSize = useStackSizeSelection(item.baseType, stackBreakpoints, onSelectBp)
+
+  const stackCard = useStackCardOpen(item.baseType)
+
+  // One open range when nothing in the filter depends on the stack size yet.
+  const stackRanges: StackSizeBreakpoint[] = stackBreakpoints?.length
+    ? stackBreakpoints
+    : [
+        {
+          min: 1,
+          max: Infinity,
+          activeMatch: data.matches.find((e) => e.isFirstMatch) ?? null,
+          tierGroup: data.tierGroup,
+        },
+      ]
+
+  const handleSplit = async (range: number, size: number): Promise<void> => {
+    if (!data.stackLooks || thresholdSaving) return
+    const tier = tierAbove(data.stackLooks, stackRanges[range].tierGroup?.currentTier)
+    setThresholdSaving(true)
+    setThresholdError(null)
+    const result = await window.api.addStackSize(size, tier, JSON.stringify(item))
+    setThresholdSaving(false)
+    if (result.ok) stayOnStackSize(size)
+    else setThresholdError(result.error ?? m.filter_unknown_error())
+  }
+
+  const handleRemoveSize = async (range: number): Promise<void> => {
+    const match = stackRanges[range].activeMatch
+    if (!match || thresholdSaving) return
+    setThresholdSaving(true)
+    setThresholdError(null)
+    // Before the call, because the fresh data can arrive ahead of the reply.
+    stackCard.setOpen(true)
+    const result = await window.api.removeStackSize(match.blockIndex, JSON.stringify(item))
+    setThresholdSaving(false)
+    if (!result.ok) setThresholdError(result.error ?? m.filter_unknown_error())
+  }
 
   const { match: displayMatch, tierGroup: activeTierGroup } = getActiveMatch(
     data,
@@ -193,7 +245,9 @@ export function FilterPanel({
               group={activeTierGroup}
               baseType={item.baseType}
               item={item}
-              onMoved={() => {}}
+              onMoved={() => {
+                if (selectedAddedSize !== undefined) stayOnStackSize(selectedAddedSize)
+              }}
               preview={preview}
               removal={removalCheck}
               onRemoved={() => {}}
@@ -238,16 +292,27 @@ export function FilterPanel({
             <UniquesForBase baseType={item.baseType} itemClass={item.itemClass} />
           )}
 
-          {hasBreakpoints && (
+          {(hasBreakpoints || data.stackLooks) && (
             <BreakpointEditor
               label={m.filter_thresholds_stack()}
               thresholdType="stack"
               startValue={1}
               minBoundary={2}
-              breakpoints={stackBreakpoints}
+              breakpoints={stackRanges}
               selectedBpIndex={selectedBpIndex}
               onSelectBp={onSelectBp}
               onPendingChange={setPendingThreshold}
+              split={
+                data.stackLooks && {
+                  held: item.stackSize,
+                  max: data.stackMax,
+                  onSplit: handleSplit,
+                  canRemove: (range) => isAddedSize(stackRanges[range]),
+                  onRemove: handleRemoveSize,
+                  startOpen: stackCard.startOpen,
+                  onToggle: stackCard.setOpen,
+                }
+              }
             />
           )}
 

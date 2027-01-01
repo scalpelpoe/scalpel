@@ -81,3 +81,40 @@ export const SingleRange: Story = {
     },
   },
 }
+
+/** PoE2 currency: point at the line to split a range, and use the chip's x to undo it. */
+const SplitHost = (): JSX.Element => {
+  const [mins, setMins] = useState([1])
+  const [edited, setEdited] = useState(false)
+  const [selected, setSelected] = useState<number | null>(0)
+  return (
+    <BreakpointEditor
+      breakpoints={mins.map((min) => bp(min, 'Show'))}
+      selectedBpIndex={selected}
+      onSelectBp={setSelected}
+      onPendingChange={() => {}}
+      label="Stack Size Thresholds"
+      thresholdType="stack"
+      startValue={1}
+      minBoundary={2}
+      split={{
+        held: 1,
+        max: 20,
+        onSplit: (_, size) => {
+          const next = [...mins, size].sort((a, b) => a - b)
+          setMins(next)
+          setEdited(true)
+          setSelected(next.indexOf(size))
+        },
+        canRemove: (i) => i > 0,
+        onRemove: (i) => {
+          setMins(mins.filter((_, n) => n !== i))
+          setSelected(i - 1)
+        },
+        startOpen: edited,
+      }}
+    />
+  )
+}
+
+export const Splittable: Story = { render: () => <SplitHost /> }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FilterAction, FilterBlock } from '@shared/types'
+import { isStackTier } from '@shared/stack-tiers'
 import { invalidateColorFreqCache } from './color-freq-cache'
 import { ConditionRow } from './ConditionRow'
 import { ColorActionEditor } from './ColorActionEditor'
@@ -145,8 +146,13 @@ export function FilterBlockEditor({
   // view of what follows. `undefined` while in flight, `null` when nothing else
   // catches the item.
   const rawTierHeading = block.tierTag ? formatTierLabel(block.tierTag.tier) : `Block #${blockIndex + 1}`
-  const tierHeading = rawTierHeading.replace(/\b\w/g, (c) => c.toUpperCase())
-  const typePathLabel = block.tierTag?.typePath?.replace(/->/g, ' > ')
+  // A stack size the player added is named by what it catches. Its tags are Scalpel's own.
+  const added = isStackTier(block)
+  const valueOf = (type: string): string => block.conditions.find((c) => c.type === type)?.values[0] ?? ''
+  const tierHeading = added
+    ? `${valueOf('StackSize')}+ ${valueOf('BaseType')}`
+    : rawTierHeading.replace(/\b\w/g, (c) => c.toUpperCase())
+  const typePathLabel = added ? undefined : block.tierTag?.typePath?.replace(/->/g, ' > ')
 
   // PoE2's poe.ninja coverage is a patchwork -- whole item classes (Waystones,
   // Relics, Talismans, Fishing Rods, half the rare equipment slots) have no

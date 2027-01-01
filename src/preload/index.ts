@@ -199,6 +199,12 @@ export const api = {
     itemJson: string,
   ): Promise<{ ok: boolean; error?: string }> =>
     ipcRenderer.invoke('update-stack-thresholds', oldBoundary, newBoundary, itemJson),
+  addStackSize: (size: number, lookTier: string, itemJson: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('add-stack-size', size, lookTier, itemJson),
+  setStackLook: (blockIndex: number, lookTier: string, itemJson: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('set-stack-look', blockIndex, lookTier, itemJson),
+  removeStackSize: (blockIndex: number, itemJson: string): Promise<{ ok: boolean; error?: string }> =>
+    ipcRenderer.invoke('remove-stack-size', blockIndex, itemJson),
   updateQualityThresholds: (
     oldBoundary: number,
     newBoundary: number,

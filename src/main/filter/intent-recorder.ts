@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
+import { STACK_FAMILY } from '@shared/stack-tiers'
 import type { Intent, IntentLog, MoveBaseTypePayload } from './intents'
 
 let currentFilterPath: string | null = null
@@ -41,6 +42,9 @@ export function getIntents(): IntentLog {
 }
 
 export function record(intent: Intent): void {
+  // The file is the record of the player's stack sizes: a logged edit could
+  // bring one back after an undo.
+  if (intent.target.typePath.startsWith(`${STACK_FAMILY}->`)) return
   currentLog.intents.push(intent)
   compact()
   persist()

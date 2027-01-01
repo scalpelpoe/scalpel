@@ -1174,7 +1174,7 @@ export function PriceCheck({
                             >
                               <DismissibleTip id={`pseudo-login-${f.id}`} dismissible={false}>
                                 <span
-                                  className="font-bold underline cursor-pointer"
+                                  className="font-bold underline cursor-pointer text-accent"
                                   onClick={() => {
                                     login().then(() => doSearch())
                                   }}

@@ -114,6 +114,23 @@ describe('plugin filter capability', () => {
     expect(reloadFilterInGame).toHaveBeenCalledTimes(1)
   })
 
+  it('keeps an added stack size above the tier its currency moves to', async () => {
+    const { read, move, path } = setup()
+    const added = [
+      'Show # $type->currency->scalpelstacks->exalted-orb $tier->t1',
+      '\tStackSize >= 10',
+      '\tBaseType == "Exalted Orb"',
+      '\tSetFontSize 45',
+      '',
+    ]
+    writeFileSync(path, [...FILTER.slice(0, 5), ...added, ...FILTER.slice(5)].join('\n'), 'utf-8')
+    loadFilter(path)
+    const { revision } = (await read()) as NonNullable<ReadResult>
+    const res = await move({ revision, moves: [{ baseType: 'Exalted Orb', fromBlockLine: 11, toBlockLine: 1 }] })
+    expect(res).toMatchObject({ ok: true, moved: 1 })
+    expect(readFileSync(path, 'utf-8').startsWith(added.join('\n'))).toBe(true)
+  })
+
   it('never empties a source block and reports what it left', async () => {
     const { read, move } = setup()
     const { revision } = (await read()) as NonNullable<ReadResult>
