@@ -5,6 +5,8 @@ import type Store from 'electron-store'
 import type { AppSettings, FilterFile } from '@shared/types'
 import { planBatchMove } from '@shared/filter-move'
 import { checkRemovable } from '@shared/filter-removal'
+import { isStackTier } from '@shared/stack-tiers'
+import { settleStackFile } from '../filter/stack-tiers'
 import { record } from '../filter/intent-recorder'
 import { syncLockError } from '../filter/sync-lock'
 import { applyBaseTypeMoves } from '../filter/writer'
@@ -82,7 +84,8 @@ export function planPluginMoves(
       continue
     }
     seen.add(key)
-    if (!filter.blocks[toIndex].conditions.some((c) => c.type === 'BaseType')) {
+    const destination = filter.blocks[toIndex]
+    if (!destination.conditions.some((c) => c.type === 'BaseType') || isStackTier(destination)) {
       skipped.push({ ...m, reason: 'no-basetype' })
       continue
     }
@@ -260,6 +263,7 @@ export function registerPluginFilterHandlers(
           current,
           apply.map((m) => ({ baseType: m.name, fromBlockIndex: m.fromIndex, toBlockIndex: m.toIndex })),
         )
+        settleStackFile(path)
         let moved = 0
         const now = Date.now()
         apply.forEach((m, i) => {

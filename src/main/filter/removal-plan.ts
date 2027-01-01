@@ -1,5 +1,6 @@
 import type { FilterFile, MatchResult, PoeItem, StackHideRange, TierTag } from '@shared/types'
 import { checkRemovable } from '@shared/filter-removal'
+import { isStackTier } from '@shared/stack-tiers'
 import { evaluateBlock, findMatchingBlocks, findStackSizeBreakpoints } from './matcher'
 
 export interface RemovalTarget {
@@ -49,6 +50,8 @@ export function findHideDestination(
 ): RemovalTarget | null {
   const usable = (block: FilterFile['blocks'][number]): boolean => {
     if (block.visibility !== 'Hide' || block.continue) return false
+    // A stack size belongs to one currency.
+    if (isStackTier(block)) return false
     if (!block.conditions.some((c) => c.type === 'BaseType')) return false
     const withoutBaseType = { ...block, conditions: block.conditions.filter((c) => c.type !== 'BaseType') }
     return evaluateBlock(withoutBaseType, item).matches

@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs'
 import type { FilterBlock, FilterFile } from '@shared/types'
 import { checkRemovable } from '@shared/filter-removal'
+import { isStackTier } from '@shared/stack-tiers'
 import { NUMERIC_CONDITION_TYPES } from './condition-types'
 import { parseFilterFile } from './parser'
 import { validateBlock } from './validate'
@@ -337,6 +338,7 @@ export function addBaseTypeToTier(filterFile: FilterFile, baseType: string, bloc
 /** True when the value was appended; false when it was already there or the
  *  block has no BaseType line to append to. */
 function addBaseTypeToRawLines(lines: string[], block: FilterBlock, baseType: string): boolean {
+  if (isStackTier(block)) return false
   const quoted = `"${baseType}"`
   for (let i = block.lineStart - 1; i < block.lineEnd; i++) {
     const stripped = lines[i].replace(/#.*/, '').trim()
@@ -382,8 +384,10 @@ function updateThresholds(
   const allValues = new Set<number>()
   const lines = filterFile.rawLines
   const re = new RegExp(`^${condType}\\s*(>=|>|<=|<|==|=)?\\s*(\\d+)`)
+  // A stack size the player added is moved on its own, never by a FilterBlade drag.
+  const blocks = filterFile.blocks.filter((b) => !isStackTier(b))
 
-  for (const block of filterFile.blocks) {
+  for (const block of blocks) {
     for (let lineIdx = block.lineStart - 1; lineIdx < block.lineEnd && lineIdx < lines.length; lineIdx++) {
       const line = lines[lineIdx]
       if (!line) continue
@@ -438,7 +442,7 @@ function updateThresholds(
   }
 
   // Apply replacements
-  for (const block of filterFile.blocks) {
+  for (const block of blocks) {
     for (let lineIdx = block.lineStart - 1; lineIdx < block.lineEnd && lineIdx < lines.length; lineIdx++) {
       const line = lines[lineIdx]
       if (!line) continue

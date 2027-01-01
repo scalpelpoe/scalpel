@@ -112,6 +112,26 @@ export function updateStackThresholds(
   return window.api.updateStackThresholds(oldBoundary, newBoundary, itemJson)
 }
 
+export function addStackSize(
+  size: number,
+  lookTier: string,
+  itemJson: string,
+): Promise<{ ok: boolean; error?: string }> {
+  return window.api.addStackSize(size, lookTier, itemJson)
+}
+
+export function setStackLook(
+  blockIndex: number,
+  lookTier: string,
+  itemJson: string,
+): Promise<{ ok: boolean; error?: string }> {
+  return window.api.setStackLook(blockIndex, lookTier, itemJson)
+}
+
+export function removeStackSize(blockIndex: number, itemJson: string): Promise<{ ok: boolean; error?: string }> {
+  return window.api.removeStackSize(blockIndex, itemJson)
+}
+
 export function updateQualityThresholds(
   oldBoundary: number,
   newBoundary: number,

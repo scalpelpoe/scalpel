@@ -123,7 +123,9 @@ export function TierNavigator({
     setError(null)
     setOpen(false)
 
-    const result = await window.api.moveItemTier(baseType, fromSib.blockIndex, sib.blockIndex, JSON.stringify(item))
+    const result = group.looks
+      ? await window.api.setStackLook(fromSib.blockIndex, sib.tier, JSON.stringify(item))
+      : await window.api.moveItemTier(baseType, fromSib.blockIndex, sib.blockIndex, JSON.stringify(item))
     setMoving(false)
 
     if (result.ok) {

@@ -25,9 +25,9 @@ export class PageErrorBoundary extends Component<Props, { failed: boolean }> {
     const { onReset } = this.props
     return (
       <Banner tone="warn">
-        <span>{t('page_error')}</span>
-        {onReset && (
-          <span className="ml-[6px] inline-block">
+        <span className="flex flex-wrap items-center gap-x-[6px] gap-y-1">
+          <span>{t('page_error')}</span>
+          {onReset && (
             <button
               type="button"
               className="text-[10px] px-2 py-[3px]"
@@ -38,8 +38,8 @@ export class PageErrorBoundary extends Component<Props, { failed: boolean }> {
             >
               {t('page_error_reset')}
             </button>
-          </span>
-        )}
+          )}
+        </span>
       </Banner>
     )
   }

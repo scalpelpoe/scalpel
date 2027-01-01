@@ -5,7 +5,7 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 ## Features
 
 - **Cross Game Support** - One tool, both games. Switch from PoE1 to PoE2 and back by using your hotkey. If you're in the wrong game it will prompt you to restart.
-- **Filter Editor** - Edit your loot filter in-game quickly and precisely (like a Scalpel, get it)
+- **Filter Editor** - Edit your loot filter in-game quickly and precisely (like a Scalpel, get it). On PoE2, add stack sizes to any currency.
 - **Price Checker** - A price checker that works like you'd expect, when it works. But better. Sometimes. Log in to the trade site and your own listings are marked in the results. On rares, only fractured mods worth paying for are searched as fractured. A ring marks the spot of the checked item (Settings → View).
 - **Regex** - Generate, save and hotkey regex strings. Maps/Waystones, Flask & Custom for now. More coming. Powered by [poe.re](https://poe.re). Works with English and Russian game clients, plus Turkish in PoE2.
 - **Economy Audit** - Bulk retier items based on current market prices from poe.ninja

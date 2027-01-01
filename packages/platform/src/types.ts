@@ -3,11 +3,18 @@ import type { BrowserWindow, BrowserWindowConstructorOptions, NativeImage, Point
 /** The desktop integration selected for this process. */
 export type BackendId = 'windows' | 'macos' | 'x11' | 'window' | 'hyprland' | 'layer-shell' | 'kwin-layer-shell'
 
+/** A compositor proven to be running from runtime facts (socket or CLI), used
+ *  when the environment does not name the desktop. */
+export type RuntimeDesktop = 'hyprland' | 'niri' | 'sway' | 'umbriel'
+
 /** Process facts backend selection depends on. */
 export interface PlatformEnv {
   platform: NodeJS.Platform
   env: Record<string, string | undefined>
   argv: readonly string[]
+  /** Resolved by `currentEnv()` from compositor sockets/CLI. `null` means
+   *  probed with no match; `undefined` (hand-built test envs) skips probing. */
+  runtimeDesktop?: RuntimeDesktop | null
 }
 
 /** Minimal per-window facts a compositor reports for game-mode detection. */

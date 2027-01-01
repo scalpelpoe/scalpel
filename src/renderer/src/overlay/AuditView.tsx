@@ -38,12 +38,14 @@ export function AuditView({
   onSetAuditBlockIndex,
   onSelectItem,
 }: AuditViewProps): JSX.Element | null {
-  const { match: activeMatch, tierGroup: activeTierGroup } = getActiveMatch(
+  const { match: activeMatch, tierGroup: matchedGroup } = getActiveMatch(
     overlayData,
     selectedBpIndex,
     selectedQualityBpIndex,
     selectedStrandBpIndex,
   )
+  // A looks group lists styles, not tiers there are items to audit in.
+  const activeTierGroup = matchedGroup?.looks ? undefined : matchedGroup
 
   // A tier the player picked, or just moved items out of, stays on screen even when
   // the opened item now matches somewhere this view could not audit.

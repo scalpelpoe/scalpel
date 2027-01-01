@@ -265,3 +265,34 @@ describe('TierNavigator renders for a lone tier', () => {
     expect(screen.queryByText('Hide')).toBeNull()
   })
 })
+
+describe('TierNavigator on an added stack size', () => {
+  const looks = (current: string): TierGroup => ({
+    ...group(
+      [
+        { tier: 'a', values: ['Chaos Orb'] },
+        { tier: 'b', values: ['Chaos Orb'] },
+      ],
+      current,
+    ),
+    looks: true,
+  })
+  const mockApi = () => {
+    const api = {
+      setStackLook: vi.fn(async () => ({ ok: true })),
+      moveItemTier: vi.fn(async () => ({ ok: true })),
+    }
+    ;(window as unknown as { api: Partial<typeof window.api> }).api = api
+    return api
+  }
+
+  it('changes the look and never moves the item', async () => {
+    const api = mockApi()
+    open({ group: looks('b') })
+    // The closed toggle shows B, so A only appears as a row.
+    fireEvent.click(screen.getByText('A'))
+
+    await waitFor(() => expect(api.setStackLook).toHaveBeenCalledWith(11, 'a', JSON.stringify(item)))
+    expect(api.moveItemTier).not.toHaveBeenCalled()
+  })
+})

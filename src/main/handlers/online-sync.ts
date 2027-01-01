@@ -7,6 +7,7 @@ import { getBaselineByLocalPath, saveBaseline } from '../baselines'
 import { clearIntents, getIntents } from '../filter/intent-recorder'
 import { replayIntents } from '../filter/intent-replay'
 import { applyLocalNameHeader } from '../filter/local-name'
+import { carryStackTiers } from '../filter/stack-tiers'
 import { writeFilterSelective } from '../filter/writer'
 import { handleFilterEdit } from '../filter/sync-lock'
 import { onFilterLogEvent } from '../client-log/filter-log'
@@ -23,6 +24,17 @@ import { getOverlayWindow, switchFilterInGame } from '../overlay'
 import { saveVersion } from '../update/versions'
 import { getProfileBackedSetting } from '../profiles/profile-settings'
 
+const readLocal = (path: string): string => (existsSync(path) ? readFileSync(path, 'utf-8') : '')
+
+/** Put the stack sizes of `previous` back into the freshly written file at `path`.
+ *  Returns a note for each currency whose sizes had to be left out. */
+function restoreStackTiers(previous: string, path: string): string[] {
+  const written = readFileSync(path, 'utf-8')
+  const { content, dropped } = carryStackTiers(previous, written)
+  if (content !== written) writeFileSync(path, content, 'utf-8')
+  return dropped.map((base) => `Removed your ${base} stack sizes: the updated filter no longer lists it.`)
+}
+
 /** Rewrite the active local copy from the new online version, with the user's
  *  recorded edits replayed on top. */
 function applyUpstream(
@@ -34,6 +46,7 @@ function applyUpstream(
   const localContent = applyLocalNameHeader(upstreamContent, ref.localFileName)
   const intentLog = getIntents()
   const reapplied = intentLog.intents.length
+  const previous = readLocal(ref.localPath)
 
   let skippedForValidity = 0
   let unresolved: string[] = []
@@ -51,6 +64,8 @@ function applyUpstream(
       )
     }
   }
+
+  unresolved.push(...restoreStackTiers(previous, ref.localPath))
 
   saveBaseline(ref.name, upstreamContent, join(ref.onlineDir, ref.id), ref.localPath)
   saveVersion(ref.localPath, false, 'Online Filter Merged')
@@ -208,13 +223,15 @@ export function register(store: Store<AppSettings>): void {
         // Preserve the local copy's "-local" #name header (matching import).
         const localContent = applyLocalNameHeader(upstreamContent, basename(localPath, '.filter'))
         const intentLog = getIntents()
+        const previous = readLocal(localPath)
 
         if (intentLog.intents.length === 0) {
           // No intents - overwrite with upstream
           writeFileSync(localPath, localContent, 'utf-8')
+          const unresolved = restoreStackTiers(previous, localPath)
           const currentPath = getProfileBackedSetting(store, 'filterPath')
           if (currentPath === localPath) loadFilter(localPath, 'Online Filter Updated')
-          return { ok: true, stats: { applied: 0, skipped: 0, conflicts: 0 } }
+          return { ok: true, stats: { applied: 0, skipped: 0, conflicts: 0 }, unresolved }
         }
 
         const result = replayIntents(localContent, localPath, intentLog, { forceApply: true })
@@ -243,6 +260,7 @@ export function register(store: Store<AppSettings>): void {
           )
         }
 
+        const dropped = restoreStackTiers(previous, localPath)
         saveVersion(localPath, false, 'Online Filter Merged')
 
         const currentPath = getProfileBackedSetting(store, 'filterPath')
@@ -254,7 +272,7 @@ export function register(store: Store<AppSettings>): void {
         return {
           ok: true,
           stats: { ...result.stats, skippedForValidity: fallbackBlocks.length },
-          unresolved: result.conflicts.map((c) => c.description),
+          unresolved: [...result.conflicts.map((c) => c.description), ...dropped],
         }
       } catch (err) {
         return { ok: false, error: String(err) }

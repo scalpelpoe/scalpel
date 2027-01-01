@@ -189,3 +189,43 @@ describe('buildTierGroup on a catch-all', () => {
     expect(tiers({ ...flask, itemClass: 'Hybrid Flasks', baseType: 'Hallowed Hybrid Flask' })).toEqual(['final'])
   })
 })
+
+describe('an added stack size', () => {
+  const filter = (tag: string): string =>
+    [
+      `Show # %D7 $type->currency->scalpelstacks->exalted-orb $tier->t1${tag}`,
+      '\tStackSize >= 10',
+      '\tClass == "Stackable Currency"',
+      '\tBaseType == "Exalted Orb"',
+      '\tSetFontSize 42',
+      '',
+      'Show # %H7 $type->currency $tier->b !currency_b',
+      '\tClass == "Stackable Currency"',
+      '\tBaseType == "Chaos Orb"',
+      '\tSetFontSize 42',
+      '',
+      'Hide # %H6 $type->currency $tier->c !currency_c',
+      '\tClass == "Stackable Currency"',
+      '\tBaseType == "Exalted Orb"',
+      '\tSetFontSize 40',
+      '',
+    ].join('\n')
+  const orbs = item({ baseType: 'Exalted Orb', itemClass: 'Stackable Currency', stackSize: 12 })
+
+  it('offers looks, with the block standing in for the one it follows', () => {
+    const group = groupFor(filter(' !currency_b'), orbs)
+    expect(group?.looks).toBe(true)
+    expect(group?.currentTier).toBe('b')
+    expect(group?.siblings.map((s) => [s.tier, s.blockIndex, s.visibility])).toEqual([
+      ['b', 0, 'Show'],
+      ['c', 2, 'Show'],
+    ])
+    expect(group?.siblings[1].block.conditions).toEqual(group?.siblings[0].block.conditions)
+  })
+
+  it('is a tier of its own once restyled', () => {
+    const group = groupFor(filter(''), orbs)
+    expect(group?.currentTier).toBe('custom')
+    expect(group?.siblings.map((s) => s.tier)).toEqual(['custom', 'b', 'c'])
+  })
+})

@@ -1,6 +1,8 @@
 import type { FilterFile, MatchResult, PoeItem, TierGroup, TierSibling } from '@shared/types'
 import { destinationBlocked, sourceLockFor } from '@shared/filter-move'
+import { isStackTier } from '@shared/stack-tiers'
 import { evaluateBlock } from './matcher'
+import { listStackLooks, stackLookOf } from './stack-tiers'
 
 /**
  * FilterBlade tags its catch-alls by what they do, not by what they catch: every
@@ -22,6 +24,33 @@ function destinationTypePath(activeTypePath: string, item: PoeItem): string {
   return item.rarity === 'Unique' && CATCH_ALL_TYPE_PATHS.has(activeTypePath) ? 'uniques' : activeTypePath
 }
 
+/** The looks a player-added stack size can switch to, in the shape of a tier list.
+ *  The block itself stands in for the look it follows, or is a tier of its own once
+ *  the player has restyled it. */
+function buildLookGroup(filter: FilterFile, activeMatch: MatchResult, item: PoeItem, typePath: string): TierGroup {
+  const own = activeMatch.block
+  const looks = listStackLooks(filter)
+  const followed = stackLookOf(own, looks)
+  const sibling = (tier: string, block: TierSibling['block'], blockIndex: number): TierSibling => {
+    const { evaluatedConditions, hasUnknowns } = evaluateBlock(block, item)
+    const isFirstMatch = blockIndex === activeMatch.blockIndex
+    return {
+      tier,
+      visibility: block.visibility,
+      blockIndex,
+      block,
+      match: { block, blockIndex, isFirstMatch, evaluatedConditions, hasUnknowns },
+    }
+  }
+  const siblings = looks.map((look) =>
+    look === followed
+      ? sibling(look.tier, own, activeMatch.blockIndex)
+      : sibling(look.tier, { ...look.block, visibility: 'Show', conditions: own.conditions }, look.blockIndex),
+  )
+  if (!followed) siblings.unshift(sibling('custom', own, activeMatch.blockIndex))
+  return { looks: true, typePath, siblings, currentTier: followed?.tier ?? 'custom' }
+}
+
 /**
  * Build the tier dropdown for the block an item landed on: the tiers of its
  * list (see `destinationTypePath`) that could actually receive it.
@@ -40,6 +69,7 @@ function destinationTypePath(activeTypePath: string, item: PoeItem): string {
 export function buildTierGroup(filter: FilterFile, activeMatch: MatchResult, item: PoeItem): TierGroup | undefined {
   const tag = activeMatch.block.tierTag
   if (!tag) return undefined
+  if (isStackTier(activeMatch.block)) return buildLookGroup(filter, activeMatch, item, tag.typePath)
 
   // Can the current tier hand the base over? When it cannot, the item stays
   // matched there after the move, so only a destination that already sits

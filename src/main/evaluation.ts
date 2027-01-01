@@ -5,6 +5,8 @@ import type Store from 'electron-store'
 import { isTownOrHideout } from '@shared/is-town-or-hideout'
 import { IPC_CHANNELS } from '@shared/contracts/ipc'
 import type { AppSettings, ItemView, OverlayData, PoeItem, PriceHover } from '@shared/types'
+import { maxStackOf } from './filter/max-stack'
+import { listStackLooks } from './filter/stack-tiers'
 import { buildTierGroup } from './filter/tier-group'
 import { getCurrentZone } from './client-log'
 import { snapshotClipboard } from './clipboard-preserve'
@@ -137,6 +139,9 @@ export function evaluateAndSend(item: PoeItem, view?: ItemView): void {
   }
   const activeMatch = matches.find((m) => m.isFirstMatch)
   const tierGroup = activeMatch ? buildTierGroup(currentFilter, activeMatch, effective) : undefined
+  const stackMax = getPoeVersion() === 2 ? maxStackOf(effective) : undefined
+  const canAddStacks = getPoeVersion() === 2 && effective.itemClass === 'Stackable Currency' && stackMax !== 1
+  const stackLooks = canAddStacks ? listStackLooks(currentFilter).map(({ tier, block }) => ({ tier, block })) : []
   const priceInfo = lookupPriceForItem(effective)
   const divinePrice = lookupPrice('Divine Orb', 'Divine Orb')
   const payload: OverlayData = {
@@ -145,6 +150,7 @@ export function evaluateAndSend(item: PoeItem, view?: ItemView): void {
     stackBreakpoints,
     qualityBreakpoints: effectiveQualityBps,
     strandBreakpoints: effectiveStrandBps,
+    ...(stackLooks.length > 0 && { stackLooks, stackMax }),
     tierGroup,
     priceInfo,
     chaosPerDivine: divinePrice?.chaosValue,

@@ -1,5 +1,6 @@
 import { type BrowserWindow, type Point, screen } from 'electron'
 import { OVERLAY_WINDOW_OPTS, OverlayController } from 'electron-overlay-window'
+import { reportLinuxGameDisplayMode } from './linux/common/game-display-mode'
 import { controllerTracker } from './common/controller'
 import type { Backend, WindowTracker } from './types'
 import { captureElectronGame } from './common/electron-capture'
@@ -243,6 +244,14 @@ export type OverlayWindowBackendId = 'windows' | 'macos' | 'x11'
  *  Windows only. */
 export function createOverlayWindowBackend(id: OverlayWindowBackendId): Backend {
   const dip: ScreenDip = id === 'windows' ? windowsScreenDip : id === 'x11' ? x11ScreenDip : identityScreenDip
+
+  if (id === 'x11') {
+    // The native X11 tracker only sees X11/XWayland game windows, so an attach
+    // is a reliable "game mode=x11" signal. Report it here in the platform
+    // package; app code stays backend-agnostic and the state module dedupes it.
+    OverlayController.events.on('attach', () => reportLinuxGameDisplayMode('x11', 'x11-geometry'))
+  }
+
   return {
     traits: { compositorFocus: false, dipCoordinates: id === 'macos', commandKey: id === 'macos' },
     capture: {

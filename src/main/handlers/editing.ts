@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs'
 import { ipcMain } from 'electron'
 import type Store from 'electron-store'
 import type {
@@ -11,11 +12,22 @@ import type {
 } from '@shared/types'
 import { destinationBlocked, planBatchMove, sourceLockFor } from '@shared/filter-move'
 import { checkRemovable, namesBase } from '@shared/filter-removal'
+import { isStackTier } from '@shared/stack-tiers'
 import { applyZoneAreaLevel, evaluateAndSend } from '../evaluation'
 import { planHide, planHideStacks, planRemoval, stackHideRanges } from '../filter/removal-plan'
 import { evaluateBlock, findMatchingBlocks } from '../filter/matcher'
 import { describeIntent } from '../filter/intent-describe'
 import { getIntents, record } from '../filter/intent-recorder'
+import {
+  addStackTier,
+  removeStackTier,
+  resizeStackTier,
+  setStackLook,
+  settleStackFile,
+  type StackEdit,
+  withoutStyleTag,
+} from '../filter/stack-tiers'
+import { maxStackOf } from '../filter/max-stack'
 import { handleFilterEdit } from '../filter/sync-lock'
 import {
   moveBaseTypeBetweenTiers,
@@ -28,6 +40,7 @@ import {
   writeBlockEdit,
 } from '../filter/writer'
 import { getCurrentFilter, loadFilter } from '../filter-state'
+import { getPoeVersion } from '../game-state'
 import { captureSnapshot } from '../history'
 import { reloadFilterInGame } from '../overlay'
 import { emitTierChanged, moveDirection } from '../plugins/app-events'
@@ -125,6 +138,7 @@ function checkTierMove(
   const toBlock = filter.blocks[toBlockIndex]
   if (!fromBlock || !toBlock) return 'That tier no longer exists - reload the filter and try again.'
   if (fromBlockIndex === toBlockIndex) return null
+  if (isStackTier(toBlock)) return `${toTier} is a stack size for one currency.`
 
   if (itemJson) {
     const item = JSON.parse(itemJson) as PoeItem
@@ -212,7 +226,9 @@ export function register(store: Store<AppSettings>): void {
           }
         }
       }
-      writeBlockEdit(currentFilter, blockIndex, updatedBlock)
+      // A restyled stack size stops following the tier it took its look from.
+      const restyled = isStackTier(oldBlock) && changedActions.some((c) => c !== 'visibility')
+      writeBlockEdit(currentFilter, blockIndex, restyled ? withoutStyleTag(updatedBlock) : updatedBlock)
       // Reload to get fresh parsed state
       const path = getProfileBackedSetting(store, 'filterPath')
       if (path) loadFilter(path)
@@ -271,6 +287,8 @@ export function register(store: Store<AppSettings>): void {
         }
         const direction = moveDirection(currentFilter, fromBlockIndex, toBlockIndex)
         moveBaseTypeBetweenTiers(currentFilter, baseType, fromBlockIndex, toBlockIndex)
+        // The new tier can sit above the item's own stack sizes and win over them.
+        settleStackFile(currentFilter.path)
         // Reload to get fresh parsed state
         const path = getProfileBackedSetting(store, 'filterPath')
         if (path) loadFilter(path)
@@ -382,6 +400,7 @@ export function register(store: Store<AppSettings>): void {
           strips: strips.map((t) => t.blockIndex),
           adds: adds.map((t) => t.blockIndex),
         })
+        settleStackFile(currentFilter.path)
 
         const path = getProfileBackedSetting(store, 'filterPath')
         if (path) loadFilter(path)
@@ -545,7 +564,8 @@ export function register(store: Store<AppSettings>): void {
       try {
         const fromTier = currentFilter.blocks[fromBlockIndex]?.tierTag?.tier ?? `block #${fromBlockIndex + 1}`
         const toTier = currentFilter.blocks[toBlockIndex]?.tierTag?.tier ?? `block #${toBlockIndex + 1}`
-        if (!currentFilter.blocks[toBlockIndex]?.conditions.some((c) => c.type === 'BaseType')) {
+        const toConditions = currentFilter.blocks[toBlockIndex]?.conditions
+        if (!toConditions?.some((c) => c.type === 'BaseType') || isStackTier(currentFilter.blocks[toBlockIndex])) {
           return { ok: false, error: `${toTier} lists no base types - adding one would narrow it.` }
         }
 
@@ -579,6 +599,7 @@ export function register(store: Store<AppSettings>): void {
           }
           moveBaseTypeBetweenTiers(currentFilter, bt, fromBlockIndex, toBlockIndex)
         }
+        settleStackFile(currentFilter.path)
         const path = getProfileBackedSetting(store, 'filterPath')
         if (path) loadFilter(path)
 
@@ -602,11 +623,99 @@ export function register(store: Store<AppSettings>): void {
     },
   )
 
+  /** Write one edit to the stack sizes a player added. A refused edit touches nothing. */
+  const overMaxStack = (item: PoeItem, size: number): StackEdit | null => {
+    const max = maxStackOf(item)
+    return max !== undefined && size > max ? { ok: false, error: `${item.baseType} only stacks up to ${max}.` } : null
+  }
+
+  const editStacks = (
+    itemJson: string,
+    describe: (baseType: string) => string,
+    edit: (filter: FilterFile, item: PoeItem) => StackEdit,
+  ): { ok: boolean; error?: string } => {
+    const currentFilter = getCurrentFilter()
+    if (!currentFilter) return { ok: false, error: 'No filter loaded' }
+    if (!itemJson) return { ok: false, error: 'No item supplied' }
+    try {
+      const item: PoeItem = JSON.parse(itemJson)
+      // The edit is built from memory, so it would undo a change made in another program.
+      const onDisk = readFileSync(currentFilter.path, 'utf-8').split(/\r?\n/)
+      if (onDisk.join('\n') !== currentFilter.rawLines.join('\n')) {
+        loadFilter(currentFilter.path)
+        evaluateAndSend(item)
+        return { ok: false, error: 'The filter file changed outside Scalpel. Try again.' }
+      }
+      const result = edit(currentFilter, item)
+      if (!result.ok) return result
+      captureSnapshot(currentFilter.path, 'stack-threshold', describe(item.baseType), item.baseType)
+      writeFileSync(currentFilter.path, result.content, 'utf-8')
+      loadFilter(currentFilter.path)
+      evaluateAndSend(item)
+      if (store.get('reloadOnSave') !== false) reloadFilterInGame()
+      return { ok: true }
+    } catch (err) {
+      return { ok: false, error: String(err) }
+    }
+  }
+
+  /** Run `edit` only when the block is still this item's stack size. */
+  const onStackBlock =
+    (blockIndex: number, edit: (filter: FilterFile) => StackEdit) =>
+    (filter: FilterFile, item: PoeItem): StackEdit => {
+      const block = filter.blocks[blockIndex]
+      if (!block || !isStackTier(block) || !namesBase(block, item.baseType)) {
+        return { ok: false, error: 'That stack size no longer exists.' }
+      }
+      return edit(filter)
+    }
+
+  handleFilterEdit('add-stack-size', (_event, size: number, lookTier: string, itemJson: string) => {
+    if (getPoeVersion() !== 2) return { ok: false, error: 'Stack sizes can only be added in Path of Exile 2.' }
+    return editStacks(
+      itemJson,
+      (base) => `Added stacks of ${size}+ for "${base}"`,
+      (filter, item) => overMaxStack(item, size) ?? addStackTier(filter, item, size, lookTier),
+    )
+  })
+
+  handleFilterEdit('set-stack-look', (_event, blockIndex: number, lookTier: string, itemJson: string) =>
+    editStacks(
+      itemJson,
+      (base) => `Changed the look of a "${base}" stack size`,
+      onStackBlock(blockIndex, (filter) => setStackLook(filter, blockIndex, lookTier)),
+    ),
+  )
+
+  handleFilterEdit('remove-stack-size', (_event, blockIndex: number, itemJson: string) =>
+    editStacks(
+      itemJson,
+      (base) => `Removed a "${base}" stack size`,
+      onStackBlock(blockIndex, (filter) => removeStackTier(filter, blockIndex)),
+    ),
+  )
+
   handleFilterEdit('update-stack-thresholds', (_event, oldBoundary: number, newBoundary: number, itemJson: string) => {
     const currentFilter = getCurrentFilter()
     if (!currentFilter) return { ok: false, error: 'No filter loaded' }
     try {
       const item: PoeItem | undefined = itemJson ? JSON.parse(itemJson) : undefined
+      // A size the player added belongs to this item alone. FilterBlade's sizes are
+      // shared, so those still move together below.
+      const added = currentFilter.blocks.findIndex(
+        (b) =>
+          item !== undefined &&
+          isStackTier(b) &&
+          namesBase(b, item.baseType) &&
+          b.conditions.some((c) => c.type === 'StackSize' && parseInt(c.values[0], 10) === oldBoundary),
+      )
+      if (added !== -1) {
+        return editStacks(
+          itemJson,
+          () => `Changed stack boundary ${oldBoundary} \u2192 ${newBoundary}`,
+          (filter, stacked) => overMaxStack(stacked, newBoundary) ?? resizeStackTier(filter, added, newBoundary),
+        )
+      }
       captureSnapshot(
         currentFilter.path,
         'stack-threshold',
@@ -633,6 +742,8 @@ export function register(store: Store<AppSettings>): void {
         }
       }
       updateStackThresholds(currentFilter, oldBoundary, newBoundary)
+      // The number is shared, so it may have passed a size added to another currency.
+      settleStackFile(currentFilter.path)
       // Reload to get fresh parsed state
       const path = getProfileBackedSetting(store, 'filterPath')
       if (path) loadFilter(path)

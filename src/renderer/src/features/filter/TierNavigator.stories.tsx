@@ -101,6 +101,21 @@ const withRemoval = (g: TierGroup, preview: RemovalPreview | undefined = mkPrevi
   preview,
 })
 
+/** On a stack size the player added: picking a tier copies its look. */
+export const AddedStackSize: Story = {
+  args: withRemoval({
+    ...group(
+      [
+        { tier: 'a', values: ['Chaos Orb'] },
+        { tier: 'b', values: ['Chaos Orb'] },
+        { tier: 'c', values: ['Chaos Orb'] },
+      ],
+      'b',
+    ),
+    looks: true,
+  }),
+}
+
 export const Removable: Story = { args: withRemoval(group(TIERS, 't4chaos')) }
 
 /** An item tiered by stack size: Hide covers the size selected on the slider, or all of them. */
