@@ -29,7 +29,13 @@ import { refreshPrices } from './trade/prices'
 import { setUpdateChannel } from './update/updater'
 import { setTradeLinkEnabled, syncFirefoxOrigins } from './handlers/trade-link'
 import { readInstalledIds } from './plugins/installed-list'
-import { pluginIdFromAction } from '@shared/macro-scope'
+import {
+  appMacroEffectiveScope,
+  chatCommandEffectiveScope,
+  pluginIdFromAction,
+  scopeAppliesTo,
+  type MacroScope,
+} from '@shared/macro-scope'
 import { clampLiveVolume } from '@shared/trade-link/live-volume'
 import type { AppSettings, CheatSheetsSettings, GameVariant, PoeProfile, RuntimeSettings } from '@shared/types'
 import {
@@ -188,59 +194,67 @@ function capturePreviousSettings(store: Store<AppSettings>): RuntimeSettings {
   return getEffectiveSettings(store)
 }
 
-function filterUninstalledPluginMacros(
-  macros: AppSettings['appMacros'],
-  claimedHotkeys: ReadonlySet<string>,
-  installedIds: ReadonlySet<string>,
-): { next: AppSettings['appMacros']; changed: boolean } {
-  const next = macros.filter((m) => {
-    const pluginId = pluginIdFromAction(m.action)
-    if (pluginId === null || installedIds.has(pluginId)) return true
-    return !m.hotkey || !claimedHotkeys.has(m.hotkey)
-  })
-  return { next, changed: next.length !== macros.length }
+interface ScopedHotkey {
+  hotkey?: string
+  scope: MacroScope
 }
 
-function pruneOverriddenUninstalledPluginMacros(
-  macros: AppSettings['appMacros'],
-  claimedHotkeys: ReadonlySet<string>,
-): { next: AppSettings['appMacros']; changed: boolean } {
-  if (claimedHotkeys.size === 0) return { next: macros, changed: false }
-  const hasCandidate = macros.some(
-    (m) => pluginIdFromAction(m.action) !== null && Boolean(m.hotkey) && claimedHotkeys.has(m.hotkey),
-  )
-  if (!hasCandidate) return { next: macros, changed: false }
-  return filterUninstalledPluginMacros(macros, claimedHotkeys, new Set(readInstalledIds()))
+const chatCommandHotkeys = (commands: AppSettings['chatCommands'] | undefined): ScopedHotkey[] =>
+  (commands ?? []).map((c) => ({ hotkey: c.hotkey, scope: chatCommandEffectiveScope(c) }))
+
+const appMacroHotkeys = (macros: AppSettings['appMacros'] | undefined): ScopedHotkey[] =>
+  (macros ?? []).map((m) => ({ hotkey: m.hotkey, scope: appMacroEffectiveScope(m) }))
+
+const cheatSheetHotkeys = (cs: CheatSheetsSettings | undefined): ScopedHotkey[] =>
+  [cs?.globalHotkey, ...(cs?.categories ?? []).map((cat) => cat.hotkey)].map((hotkey) => ({ hotkey, scope: 'both' }))
+
+/** Hotkeys `next` binds in this game that `previous` did not. Each write carries
+ *  the whole list, and a plugin can share a key with a binding from the other
+ *  game, so a key that was already bound does not override the plugin. */
+function newlyBoundHotkeys(previous: ScopedHotkey[], next: ScopedHotkey[], game: GameVariant): Set<string> {
+  const bound = (entries: ScopedHotkey[]): string[] =>
+    entries.flatMap(({ hotkey, scope }) => (hotkey && scopeAppliesTo(scope, game) ? [hotkey] : []))
+  const before = new Set(bound(previous))
+  return new Set(bound(next).filter((hotkey) => !before.has(hotkey)))
 }
 
-function pruneOverriddenIncomingAppMacros(macros: AppSettings['appMacros']): {
-  next: AppSettings['appMacros']
-  changed: boolean
-} {
-  const seen = new Set<string>()
-  const hasSharedHotkey = macros.some((m) => {
-    if (!m.hotkey) return false
-    if (seen.has(m.hotkey)) return true
-    seen.add(m.hotkey)
-    return false
-  })
-  if (!hasSharedHotkey || !macros.some((m) => pluginIdFromAction(m.action) !== null && Boolean(m.hotkey))) {
-    return { next: macros, changed: false }
-  }
+function isInstalledOrBuiltIn(macro: AppSettings['appMacros'][number], installedIds: ReadonlySet<string>): boolean {
+  const pluginId = pluginIdFromAction(macro.action)
+  return pluginId === null || installedIds.has(pluginId)
+}
+
+/** Drop uninstalled plugins' saved macros whose key is in `claimedHotkeys`.
+ *  Returns `macros` itself when there is nothing to drop. */
+function pruneUninstalledPluginMacros(
+  macros: AppSettings['appMacros'],
+  claimedHotkeys: ReadonlySet<string>,
+): AppSettings['appMacros'] {
+  const isClaimedPlugin = (m: AppSettings['appMacros'][number]): boolean =>
+    pluginIdFromAction(m.action) !== null && claimedHotkeys.has(m.hotkey)
+  if (!macros.some(isClaimedPlugin)) return macros
   const installedIds = new Set(readInstalledIds())
-  const claimedHotkeys = new Set<string>()
-  for (const m of macros) {
-    if (!m.hotkey) continue
-    const pluginId = pluginIdFromAction(m.action)
-    if (pluginId === null || installedIds.has(pluginId)) claimedHotkeys.add(m.hotkey)
-  }
-  return filterUninstalledPluginMacros(macros, claimedHotkeys, installedIds)
+  const next = macros.filter((m) => !isClaimedPlugin(m) || isInstalledOrBuiltIn(m, installedIds))
+  return next.length === macros.length ? macros : next
+}
+
+/** Same, for a write to appMacros itself. An uninstalled plugin's own row does
+ *  not claim its key. */
+function pruneIncomingAppMacros(
+  previous: AppSettings['appMacros'] | undefined,
+  incoming: AppSettings['appMacros'],
+  game: GameVariant,
+): AppSettings['appMacros'] {
+  if (!incoming.some((m) => pluginIdFromAction(m.action) !== null && m.hotkey)) return incoming
+  const installedIds = new Set(readInstalledIds())
+  const live = (macros: AppSettings['appMacros'] | undefined): ScopedHotkey[] =>
+    appMacroHotkeys(macros?.filter((m) => isInstalledOrBuiltIn(m, installedIds)))
+  return pruneUninstalledPluginMacros(incoming, newlyBoundHotkeys(live(previous), live(incoming), game))
 }
 
 function pruneOverriddenAppMacrosInStore(store: Store<AppSettings>, claimedHotkeys: ReadonlySet<string>): void {
   const current = (store.get('appMacros') as AppSettings['appMacros'] | undefined) ?? []
-  const { next, changed } = pruneOverriddenUninstalledPluginMacros(current, claimedHotkeys)
-  if (!changed) return
+  const next = pruneUninstalledPluginMacros(current, claimedHotkeys)
+  if (next === current) return
   store.set('appMacros', next)
   setAppMacros(withPluginHotkeys(next))
   broadcastSettingUpdate(null, 'appMacros', next)
@@ -253,6 +267,7 @@ export function applySetting<K extends keyof AppSettings>(
   sender: WebContents | null,
 ): void {
   const previous = capturePreviousSettings(store)
+  const game = previous.poeVersion === 2 ? 2 : 1
   let changes: ProfileChangedSetting[]
   let prunedAppMacros = false
 
@@ -262,8 +277,8 @@ export function applySetting<K extends keyof AppSettings>(
     changes = switchActiveProfileByGameVariant(store, value as GameVariant)
   } else if (key === 'appMacros') {
     const incoming = (value as AppSettings['appMacros']) ?? []
-    const { next, changed } = pruneOverriddenIncomingAppMacros(incoming)
-    prunedAppMacros = changed
+    const next = pruneIncomingAppMacros(previous.appMacros, incoming, game)
+    prunedAppMacros = next !== incoming
     store.set(key, next as AppSettings[K])
     changes = [{ key, value: next } as ProfileChangedSetting]
   } else {
@@ -283,7 +298,8 @@ export function applySetting<K extends keyof AppSettings>(
     const hotkey = value as string
     if (hotkey) pruneOverriddenAppMacrosInStore(store, new Set([hotkey]))
   } else if (key === 'chatCommands') {
-    const claimed = new Set((value as AppSettings['chatCommands']).map((c) => c.hotkey).filter(Boolean))
+    const next = chatCommandHotkeys(value as AppSettings['chatCommands'])
+    const claimed = newlyBoundHotkeys(chatCommandHotkeys(previous.chatCommands), next, game)
     pruneOverriddenAppMacrosInStore(store, claimed)
   }
 }
@@ -331,12 +347,8 @@ export function applyProfileSettingForGame<K extends ProfileSettingKey>(
     applyProfileEditSideEffect(key, value)
     broadcastSettingUpdates(sender, changes, previous, getEffectiveSettings(store))
     if (key === 'cheatSheets') {
-      const cs = value as CheatSheetsSettings
-      const claimed = new Set<string>()
-      if (cs?.globalHotkey) claimed.add(cs.globalHotkey)
-      for (const cat of cs?.categories ?? []) {
-        if (cat.hotkey) claimed.add(cat.hotkey)
-      }
+      const before = cheatSheetHotkeys(previous.activeProfile?.cheatSheets)
+      const claimed = newlyBoundHotkeys(before, cheatSheetHotkeys(value as CheatSheetsSettings), variant)
       pruneOverriddenAppMacrosInStore(store, claimed)
     }
   }

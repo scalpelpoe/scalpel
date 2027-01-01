@@ -685,4 +685,80 @@ describe('pruning overridden uninstalled plugin macros', () => {
 
     expect(store.get('appMacros')).toEqual([{ action: 'plugin:installed-plugin', hotkey: 'F8' }])
   })
+
+  // A PoE1-only binding and a plugin can hold the same key, because the collision
+  // check only looks at the current game.
+  describe.each([1, 2] as const)('with a key shared with a PoE1-only binding, in PoE%i', (poeVersion) => {
+    const saved = { action: 'plugin:removed', hotkey: 'F5' }
+
+    it('keeps the plugin macro when an unrelated chat command changes', async () => {
+      const { readInstalledIds } = await import('./plugins/installed-list')
+      const { applySetting } = await import('./settings-write')
+      vi.mocked(readInstalledIds).mockReturnValue([])
+
+      const delve = { hotkey: 'F5', command: '/delve' }
+      const store = makeStore({
+        poeVersion,
+        chatCommands: [delve, { hotkey: 'F7', command: '/hideout' }],
+        appMacros: [saved],
+      })
+
+      applySetting(store, 'chatCommands', [delve, { hotkey: 'F9', command: '/hideout' }], null)
+
+      expect(store.get('appMacros')).toEqual([saved])
+    })
+
+    it('keeps the plugin macro when an unrelated app macro changes', async () => {
+      const { readInstalledIds } = await import('./plugins/installed-list')
+      const { applySetting } = await import('./settings-write')
+      vi.mocked(readInstalledIds).mockReturnValue([])
+
+      const dust = { action: 'openDust', hotkey: 'F5' }
+      const store = makeStore({ poeVersion, appMacros: [dust, saved, { action: 'openRegex', hotkey: 'F7' }] })
+      const next = [dust, saved, { action: 'openRegex', hotkey: 'F9' }]
+
+      applySetting(store, 'appMacros', next, null)
+
+      expect(store.get('appMacros')).toEqual(next)
+    })
+  })
+
+  it('prunes when this game binds a key the other game already holds', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { applySetting } = await import('./settings-write')
+    vi.mocked(readInstalledIds).mockReturnValue([])
+
+    const delve = { hotkey: 'F5', command: '/delve' }
+    const store = makeStore({
+      poeVersion: 2,
+      chatCommands: [delve],
+      appMacros: [{ action: 'plugin:removed', hotkey: 'F5' }],
+    })
+
+    applySetting(store, 'chatCommands', [delve, { hotkey: 'F5', command: '/hideout', scope: 'poe2' }], null)
+
+    expect(store.get('appMacros')).toEqual([])
+  })
+
+  it('keeps the plugin macro when a cheat sheet edit leaves the hotkeys alone', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { applyProfileSettingForGame } = await import('./settings-write')
+    vi.mocked(readInstalledIds).mockReturnValue([])
+
+    const profiles = setupProfiles()
+    const cheatSheets = { globalHotkey: 'F5', categories: [] }
+    const poe1 = { ...profiles.createDefault(1), cheatSheets }
+    profiles.saveProfile(poe1)
+    const saved = { action: 'plugin:removed', hotkey: 'F5' }
+    const store = makeStore({
+      [PROFILE_VERSION_KEY]: 1,
+      [ACTIVE_PROFILE_ID_KEY]: poe1.id,
+      [LAST_PROFILE_ID_POE1_KEY]: poe1.id,
+      appMacros: [saved],
+    })
+
+    applyProfileSettingForGame(store, 1, 'cheatSheets', { ...cheatSheets, pinned: true }, null)
+
+    expect(store.get('appMacros')).toEqual([saved])
+  })
 })
