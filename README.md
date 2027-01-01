@@ -33,11 +33,17 @@ A browser extension for the Path of Exile trade site, for PoE1 and PoE2. It adds
 
 The source is in this repo, in [`packages/trade-extension`](packages/trade-extension/README.md). Report bugs and ideas in this repo's [issues](https://github.com/scalpelpoe/scalpel/issues).
 
+![Searching for a mod on a ring: the list shows only mods a ring can have, then a tier list for the min value](.github/screenshots/scalpel-trade-search.png)
+
+![A listing with price conversion, and Add and Not buttons on the hovered mod](.github/screenshots/scalpel-trade-listings.png)
+
 ## Scalpel Stream
 
 Let viewers hover your PoE2 gear on Twitch or on a public page. Not on Twitch? There's an OBS browser source for YouTube and Kick. Turn it on in Settings → Stream (Scalpel must be on PoE2). The [setup guide](https://scalpel.fourth.party/faq#stream-setup) will walk you through any questions you may have, but the in game instructions are much better now.
 
 The source for what viewers see is in this repo too, in [`packages/stream-viewer`](packages/stream-viewer/README.md).
+
+![The Scalpel Stream overlay with the card of a hovered ring](.github/screenshots/scalpel-stream.png)
 
 ## Plugins
 
