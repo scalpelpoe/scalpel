@@ -1,6 +1,5 @@
-import { Bookmark, CheckOne, Down, Drag, FolderPlus, Plus, Return } from '@icon-park/react'
+import { CheckOne, Down, Drag, FolderPlus, Plus, Return } from '@icon-park/react'
 import { Label } from '@renderer/components/primitives/Label'
-import { Notice } from '@renderer/overlay/Notice'
 import { IP } from '@renderer/shared/icon-config'
 import { InfoChip } from '@renderer/shared/InfoChip'
 import { useEffect, useMemo, useState } from 'react'
@@ -44,6 +43,12 @@ function savable(loc: TradeLocation | null): (TradeLocation & { slug: string }) 
   return loc?.slug ? (loc as TradeLocation & { slug: string }) : null
 }
 
+/**
+ * Stands in for a folder while the game has none. It isn't stored until something is saved to it or
+ * it is edited, so opening the page never writes, and tabs can't each make their own.
+ */
+const DEFAULT_FOLDER_ID = 'default'
+
 /** How long a replaced bookmark offers Undo. */
 const UNDO_MS = 8_000
 
@@ -69,6 +74,7 @@ export function BookmarksPage({
   )
   // Kept in the layout so the folder is still open on the page a bookmark loads.
   useEffect(() => env.layout.getState().set({ openFolders: [...expanded] }), [env.layout, expanded])
+  const [defaultOpen, setDefaultOpen] = useState(true)
   const [dialog, setDialog] = useState<DialogState>(initialDialog)
   const [imported, setImported] = useState<ImportResult | null>(null)
   /** The bookmark just replaced, and what it was. */
@@ -96,17 +102,26 @@ export function BookmarksPage({
   }, [data, game])
 
   const store = () => env.bookmarks.getState()
-  const shown = showArchived ? archived : active
-  const toggle = (id: string) =>
+  /** The folders to save to: the default one when there are no others. */
+  const folders: BookmarkFolder[] =
+    active.length > 0 || !status.ready
+      ? active
+      : [{ id: DEFAULT_FOLDER_ID, title: t('bookmarks_default_folder'), game, icon: null, archivedAt: null, order: 0 }]
+  const shown = showArchived ? archived : folders
+  const isOpen = (id: string) => (id === DEFAULT_FOLDER_ID ? defaultOpen : expanded.has(id))
+  const toggle = (id: string) => {
+    if (id === DEFAULT_FOLDER_ID) return setDefaultOpen((open) => !open)
     setExpanded((s) => {
       const n = new Set(s)
       if (n.has(id)) n.delete(id)
       else n.add(id)
       return n
     })
+  }
 
   const saveFolder = (draft: FolderDraft) => {
-    if (dialog?.kind === 'edit-folder') attempt(() => store().updateFolder(dialog.folder.id, draft))
+    if (dialog?.kind === 'edit-folder' && dialog.folder.id !== DEFAULT_FOLDER_ID)
+      attempt(() => store().updateFolder(dialog.folder.id, draft))
     else
       attempt(() => {
         const id = store().addFolder(game, draft.title, draft.icon)
@@ -136,10 +151,15 @@ export function BookmarksPage({
   /** Where the button on top saves: the folder used last, else the first open one, else the first. */
   const defaultFolder = () => {
     const last = env.settings.getState().settings.lastFolder[game]
-    return (active.find((f) => f.id === last) ?? active.find((f) => expanded.has(f.id)) ?? active[0])?.id
+    return (active.find((f) => f.id === last) ?? active.find((f) => expanded.has(f.id)) ?? folders[0])?.id
   }
-  const saveSearch = (search: SavedSearch, title: string, folderId: string) => {
+  const saveSearch = (search: SavedSearch, title: string, pickedId: string) => {
     attempt(() => {
+      // Another tab can have made a folder since the dialog opened: that one took the default's place.
+      const folderId =
+        pickedId === DEFAULT_FOLDER_ID
+          ? (active[0]?.id ?? store().addFolder(search.game, t('bookmarks_default_folder'), null))
+          : pickedId
       // Saved searches follow the league the user is in when they open them.
       if (!store().addTrade(folderId, { ...search, title, league: null })) return
       setExpanded((s) => new Set(s).add(folderId))
@@ -183,8 +203,14 @@ export function BookmarksPage({
             }),
         },
       ]
+    const editItem = {
+      label: t('folder_edit'),
+      disabled: w,
+      onClick: () => setDialog({ kind: 'edit-folder', folder: f }),
+    }
+    if (f.id === DEFAULT_FOLDER_ID) return [editItem]
     return [
-      { label: t('folder_edit'), disabled: w, onClick: () => setDialog({ kind: 'edit-folder', folder: f }) },
+      editItem,
       exportItem,
       { divider: true },
       { label: t('folder_archive'), disabled: w, onClick: () => attempt(() => store().archiveFolder(f.id, true)) },
@@ -237,7 +263,7 @@ export function BookmarksPage({
       <StoreBanners status={status} />
       {imported && <ImportResultBanner result={imported} onDismiss={() => setImported(null)} />}
 
-      {!showArchived && active.length > 0 && (
+      {!showArchived && folders.length > 0 && (
         <button
           type="button"
           disabled={!status.writable || !current}
@@ -250,7 +276,7 @@ export function BookmarksPage({
         </button>
       )}
 
-      {(showArchived || active.length > 0 || archived.length > 0) && (
+      {(showArchived || folders.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
           <div className="settings-section-title flex-1">
             {t(showArchived ? 'bookmarks_archived_heading' : 'bookmarks_folders_heading')}
@@ -288,8 +314,11 @@ export function BookmarksPage({
                   },
                   {
                     label: t('bookmarks_collapse_all'),
-                    disabled: expanded.size === 0,
-                    onClick: () => setExpanded(new Set()),
+                    disabled: !folders.some((f) => isOpen(f.id)),
+                    onClick: () => {
+                      setExpanded(new Set())
+                      setDefaultOpen(false)
+                    },
                   },
                 ]}
               />
@@ -298,18 +327,9 @@ export function BookmarksPage({
         </div>
       )}
 
-      {shown.length === 0 &&
-        (showArchived ? (
-          <p className="p-4 text-center text-text-dim text-xs">{t('bookmarks_archived_empty')}</p>
-        ) : (
-          status.ready && (
-            <EmptyBookmarks
-              disabled={!status.writable}
-              onNew={() => setDialog({ kind: 'new-folder' })}
-              onImport={() => setDialog({ kind: 'import' })}
-            />
-          )
-        ))}
+      {showArchived && archived.length === 0 && (
+        <p className="p-4 text-center text-text-dim text-xs">{t('bookmarks_archived_empty')}</p>
+      )}
 
       <ReorderList
         ids={shown.map((f) => f.id)}
@@ -323,7 +343,7 @@ export function BookmarksPage({
             key={f.id}
             folder={f}
             trades={tradesByFolder[f.id] ?? []}
-            expanded={!f.archivedAt && expanded.has(f.id)}
+            expanded={!f.archivedAt && isOpen(f.id)}
             onToggle={() => !f.archivedAt && toggle(f.id)}
             menu={() => folderMenu(f)}
             tradeMenu={tradeMenu}
@@ -376,7 +396,7 @@ export function BookmarksPage({
         <SearchDialog
           heading={t('save_title')}
           initial={dialog.title}
-          folders={active}
+          folders={folders}
           initialFolder={dialog.folderId}
           onCancel={() => setDialog(null)}
           onSave={(title, folderId) => saveSearch(dialog.search, title, folderId)}
@@ -390,38 +410,6 @@ export function BookmarksPage({
           onClose={() => setDialog(null)}
         />
       )}
-    </div>
-  )
-}
-
-/** Notice's action button, for the two stacked under it. */
-const EMPTY_BTN = 'px-5 py-[8px] text-[12px] font-semibold disabled:opacity-40 disabled:cursor-default'
-
-function EmptyBookmarks({
-  disabled,
-  onNew,
-  onImport,
-}: {
-  disabled: boolean
-  onNew: () => void
-  onImport: () => void
-}): JSX.Element {
-  return (
-    <div className="text-center">
-      <Notice
-        icon={<Bookmark {...IP} size={32} />}
-        title={t('bookmarks_empty_title')}
-        body={t('bookmarks_empty_body')}
-      />
-      {/* Not Notice's own action: in one column the two buttons get the same width. */}
-      <div className="inline-flex flex-col gap-2 -mt-2">
-        <button type="button" className={`primary ${EMPTY_BTN}`} disabled={disabled} onClick={onNew}>
-          {t('bookmarks_new_folder')}
-        </button>
-        <button type="button" className={EMPTY_BTN} disabled={disabled} onClick={onImport}>
-          {t('bookmarks_import')}
-        </button>
-      </div>
     </div>
   )
 }
@@ -457,6 +445,7 @@ function FolderCard({
   const env = useEnv()
   const done = trades.filter((tr) => tr.completedAt).length
   const archived = !!folder.archivedAt
+  const isDefault = folder.id === DEFAULT_FOLDER_ID
   return (
     <section
       className={`group/folder rounded border border-border bg-black/20 ${archived ? 'opacity-70' : ''}`}
@@ -464,7 +453,7 @@ function FolderCard({
     >
       <div className="flex items-center gap-1.5 px-1.5 py-1.5">
         <span
-          className={`st-folder-grab text-text-dim hover:text-text ${writable ? 'cursor-grab' : 'hidden'}`}
+          className={`st-folder-grab text-text-dim hover:text-text ${writable && !isDefault ? 'cursor-grab' : 'hidden'}`}
           title={t('bookmarks_drag')}
           aria-hidden
         >
@@ -498,7 +487,9 @@ function FolderCard({
       {expanded && (
         <div className="px-1.5 pb-1.5 flex flex-col gap-0.5">
           {trades.length === 0 && (
-            <p className="p-2 text-center text-text-dim text-xs">{t('bookmarks_folder_empty')}</p>
+            <p className="p-2 text-center text-text-dim text-xs">
+              {t(isDefault ? 'bookmarks_default_empty' : 'bookmarks_folder_empty')}
+            </p>
           )}
           <ReorderList
             ids={trades.map((tr) => tr.id)}

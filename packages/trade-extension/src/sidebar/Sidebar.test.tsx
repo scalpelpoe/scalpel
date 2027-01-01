@@ -189,6 +189,73 @@ describe('Sidebar bookmarks', () => {
     expect(open().value).toBe(b.id)
   })
 
+  describe('the default folder', () => {
+    const folders = (env: ReturnType<typeof makeStoryEnv>) => env.bookmarks.getState().data.folders
+
+    it('shows open when there are no folders, and is stored only once a search is saved to it', () => {
+      const env = makeStoryEnv()
+      render(<Sidebar env={env} />)
+      const card = within(screen.getByRole('region', { name: 'My searches' }))
+      fireEvent.click(card.getByRole('button', { name: /Add current search/ }))
+      const select = screen.getByRole('combobox', { name: 'Folder' }) as HTMLSelectElement
+      expect(select.selectedOptions[0].textContent).toBe('My searches')
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(folders(env)).toHaveLength(0)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save this search' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(folders(env)).toMatchObject([{ title: 'My searches', game: 'poe1', icon: null }])
+      expect(env.bookmarks.getState().data.trades).toMatchObject([{ folderId: folders(env)[0].id }])
+      expect(screen.getAllByRole('region', { name: 'My searches' })).toHaveLength(1)
+      expect(screen.getByText('Ring (Rare)')).toBeTruthy()
+    })
+
+    it('is stored under its new name when edited', () => {
+      const env = makeStoryEnv()
+      render(<Sidebar env={env} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Folder actions' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Edit folder' }))
+      fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Rings' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(folders(env)).toMatchObject([{ title: 'Rings', game: 'poe1' }])
+      expect(screen.queryByText('My searches')).toBeNull()
+    })
+
+    it('is per game, and gives way to a real folder', () => {
+      const env = makeStoryEnv({ folders: [folder('Exalts', null, { game: 'poe2' })] })
+      render(<Sidebar env={env} />)
+      expect(screen.getByText('My searches')).toBeTruthy()
+      act(() => void env.bookmarks.getState().addFolder('poe1', 'Rings', null))
+      expect(screen.queryByText('My searches')).toBeNull()
+    })
+
+    it('saves to the folder another tab made while the dialog was open', () => {
+      const env = makeStoryEnv()
+      render(<Sidebar env={env} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Save this search' }))
+      act(() => void env.bookmarks.getState().addFolder('poe1', 'Rings', null))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(folders(env)).toHaveLength(1)
+      expect(env.bookmarks.getState().data.trades).toMatchObject([{ folderId: folders(env)[0].id }])
+    })
+
+    it('collapses by itself and with "Collapse all"', () => {
+      render(<Sidebar env={makeStoryEnv()} />)
+      const header = () => screen.getByRole('button', { name: /^My searches/ })
+      expect(header().getAttribute('aria-expanded')).toBe('true')
+      fireEvent.click(screen.getByRole('button', { name: 'More bookmark actions' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Collapse all' }))
+      expect(header().getAttribute('aria-expanded')).toBe('false')
+      fireEvent.click(header())
+      expect(header().getAttribute('aria-expanded')).toBe('true')
+    })
+
+    it("can't be stored when storage is read-only", () => {
+      render(<Sidebar env={makeStoryEnv({ readOnly: true })} />)
+      expect((screen.getByRole('button', { name: /Add current search/ }) as HTMLButtonElement).disabled).toBe(true)
+    })
+  })
+
   it('a replaced bookmark offers Undo for a few seconds', () => {
     vi.useFakeTimers()
     try {
@@ -302,11 +369,11 @@ describe('Sidebar bookmarks', () => {
     expect(screen.getByText("Couldn't save your changes: QUOTA_BYTES quota exceeded")).toBeTruthy()
   })
 
-  it('before hydrate: loading notice, and no empty state that invites writes', () => {
+  it('before hydrate: loading notice, and no default folder that invites writes', () => {
     const env = makeStoryEnv({ loading: true })
     render(<Sidebar env={env} />)
     expect(screen.getByText('Loading...')).toBeTruthy()
-    expect(screen.queryByText('No bookmarks yet')).toBeNull()
+    expect(screen.queryByText('My searches')).toBeNull()
   })
 
   it('the panel follows the layout page (the plain-DOM rail drives it)', () => {

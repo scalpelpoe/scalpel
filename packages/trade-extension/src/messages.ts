@@ -55,9 +55,9 @@ export const messages = {
   bookmarks_hide_archived: 'Back to folders',
   bookmarks_archived_heading: 'Archived folders',
   bookmarks_collapse_all: 'Collapse all',
-  bookmarks_empty_title: 'No bookmarks yet',
-  bookmarks_empty_body:
-    'Make a folder, then add the search you have open. If you used Better Trading, you can import your bookmarks.',
+  bookmarks_default_folder: 'My searches',
+  bookmarks_default_empty:
+    'No searches in this folder yet. If you used Better Trading, you can import your bookmarks from the "..." menu next to "New folder".',
   bookmarks_archived_empty: 'No archived folders.',
   bookmarks_folder_empty: 'No searches in this folder yet.',
   bookmarks_drag: 'Drag to reorder',
