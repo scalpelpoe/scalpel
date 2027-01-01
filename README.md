@@ -34,12 +34,6 @@ See [PLUGINS.md](PLUGINS.md) for information on how to build a plugin. Please jo
 
 On first launch, pick your games and leagues. You can skip the rest of the setup and change it later in Settings.
 
-### Linux on Wayland
-
-Scalpel can only see Path of Exile when the game runs through XWayland, which is Proton's default. Native Wayland is not supported yet: if the game uses it, the overlay and hotkeys do nothing.
-
-If hotkeys don't work, remove `PROTON_ENABLE_WAYLAND=1`, `PROTON_USE_WAYLAND=1` and `gamescope` from the game's Steam launch options, then restart the game. Hotkeys only work while the game window is focused.
-
 ## Official Releases
 
 Pre-built releases are available on the [Releases](https://github.com/scalpelpoe/scalpel/releases) page.
@@ -56,6 +50,11 @@ Download `Scalpel-arm64.dmg` from the Releases page and drag Scalpel into your A
 - On first launch, macOS blocks the app. Allow it in System Settings → Privacy & Security.
 - Grant Accessibility when asked. You need to grant it again after each update.
 - PoE2 on macOS is untested. Let us know how it goes.
+
+### Linux
+
+- Path of Exile must run through XWayland, which is Proton's default. Native Wayland is not supported yet.
+- If the overlay and hotkeys do nothing, remove `PROTON_ENABLE_WAYLAND=1`, `PROTON_USE_WAYLAND=1` and `gamescope` from the game's Steam launch options, then restart the game.
 
 ### Arch Linux (AUR)
 
