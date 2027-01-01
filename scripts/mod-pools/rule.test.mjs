@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { canSpawn, categoryLeaves, itemTags, leafCategory } from './rule.mjs'
 import { generatedUniques } from './sources.mjs'
-import { base, mod, setup } from './test-setup.mjs'
+import { base, mod, setup, tablet, weights } from './test-setup.mjs'
 
 const RING = base('Ring', { tags: ['ring', 'default'] })
 const BOOTS = base('Boots', { tags: ['boots', 'default'] })
@@ -839,6 +839,35 @@ describe('uniqueIds', () => {
       'explicit.stat_3040603554',
       'explicit.stat_3240183538',
     ])
+  })
+
+  it('puts a tablet mod that no longer rolls on the type it names, and one that names none on all', () => {
+    const breach = tablet('Breach Tablet', 'breach')
+    const abyss = tablet('Abyss Tablet', 'abyss')
+    const gone = (text, byTag) => mod('suffix', { text, domain: 'tablet', spawn_weights: weights(byTag) })
+    const { rollable } = setup({
+      game: 'poe2',
+      texts: { 'explicit.A': 'A', 'explicit.B': 'B' },
+      mods: { TowerPerChasm: gone('A', { tower_augment_abyss: 0 }), TowerRareModChance: gone('B', {}) },
+      baseItems: { B: breach, A: abyss },
+    })
+    expect(rollable(abyss)).toEqual(['explicit.A', 'explicit.B'])
+    expect(rollable(breach)).toEqual(['explicit.B'])
+  })
+
+  it('puts the tablet stats that no mod has on the type they name, and all of them on waystones', () => {
+    const texts = {
+      'explicit.A': 'Breaches expand to at least # metre in radius',
+      'explicit.B': 'Delirious Monsters Killed in Area provide #% increased Reward Progress',
+      'explicit.C': 'Map Boss has +#% chance to drop a Waystone of the current tier or higher',
+      'explicit.D': 'Area has #% chance to contain a Shrine',
+    }
+    const { rollable } = setup({ game: 'poe2', texts })
+    expect(rollable(tablet('Breach Tablet', 'breach'))).toEqual(['explicit.A', 'explicit.D'])
+    expect(rollable(tablet('Delirium Tablet', 'delirium'))).toEqual(['explicit.B', 'explicit.D'])
+    expect(rollable(tablet('Overseer Tablet', 'map_boss'))).toEqual(['explicit.C', 'explicit.D'])
+    expect(rollable(tablet('Ritual Tablet', 'ritual'))).toEqual(['explicit.D'])
+    expect(rollable(base('Map', { domain: 'area' }))).toEqual(Object.keys(texts))
   })
 
   it('gives every PoE2 belt the Charm Slot implicit, though its data does not have it', () => {

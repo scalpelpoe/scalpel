@@ -35,6 +35,7 @@ import {
   augmentClasses,
   canSpawn,
   fitsDomain,
+  fitsTabletType,
   isDenied,
   itemTags,
   liveTags,
@@ -206,7 +207,7 @@ function placeRolls(sources, index, addMod) {
 
 /**
  * Puts the mods that nothing else places on every item of their domain, when only one kind of item has that. A stat that
- * one of those items has already stays there: `left` has those of a mod.
+ * one of those items has already stays there: `left` has those of a mod. A tablet has only those that its type allows.
  */
 function placeOwnDomains(sources, index, placed, add) {
   const { game, mods, baseItems } = sources
@@ -238,7 +239,8 @@ function placeOwnDomains(sources, index, placed, add) {
       ...guess(id, free, sources),
       left: ids.filter((siteId) => !free.includes(siteId)),
       isGuess: true,
-      fits: (base) => base.domain === domain && (!onlyMaps || MAPS.includes(base.item_class)),
+      fits: (base) =>
+        base.domain === domain && (!onlyMaps || MAPS.includes(base.item_class)) && fitsTabletType(id, base, sources),
     })
   }
 }

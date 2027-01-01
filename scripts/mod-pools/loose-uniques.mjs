@@ -17,7 +17,7 @@ import { notDisproved, siteIds } from './placed.mjs'
 import { gemNames, skillIds } from './skills.mjs'
 import { createIsRetired, isCorruption, oneBaseOf, placedOn } from './skipped.mjs'
 import { isNewMod } from './snapshot.mjs'
-import { canSpawn, itemTags, warmed } from './tags.mjs'
+import { canSpawn, fitsTabletType, itemTags, warmed } from './tags.mjs'
 
 const SAYS_UNIQUE = /Unique|^Demigod|Threshold/
 
@@ -29,7 +29,7 @@ export function domainOf(game, id, { domain, stats = [] }) {
 }
 
 /**
- * Domain -> its loose mods: `{mod, ids, isOfUnique, hasWeights, classes, onlyOn}`. `classes` are what the id names,
+ * Domain -> its loose mods: `{id, mod, ids, isOfUnique, hasWeights, classes, onlyOn}`. `classes` are what the id names,
  * `onlyOn` is the one base of LOOSE_BASES. The new ones without such a base aren't here: fresh.mjs puts them on more
  * items, and here they would take the stats that addSpares gives to maps.
  */
@@ -59,10 +59,21 @@ const looseMods = warmed((sources, index) => {
     ]
     const hasWeights = (mod.spawn_weights ?? []).some(({ tag, weight }) => weight > 0 && tag !== DEFAULT_TAG)
     const classes = SLOT_WORDS.find(([pattern]) => pattern.test(id))?.[1] ?? []
-    byDomain.set(domain, [...(byDomain.get(domain) ?? []), { mod, ids, isOfUnique, hasWeights, classes, onlyOn }])
+    byDomain.set(domain, [...(byDomain.get(domain) ?? []), { id, mod, ids, isOfUnique, hasWeights, classes, onlyOn }])
   }
   return byDomain
 })
+
+/**
+ * What a tablet can have of its loose mods. An implicit says the type by its stat: some uniques have one whose id doesn't
+ * name it.
+ */
+function ofTabletType(loose, base, sources, index) {
+  const own = new Set((base.implicits ?? []).flatMap((id) => siteIds(id, ['implicit'], sources, index)))
+  return loose
+    .filter(({ id }) => fitsTabletType(id, base, sources))
+    .map((entry) => ({ ...entry, ids: entry.ids.filter((id) => !id.startsWith('implicit.') || own.has(id)) }))
+}
 
 const idsOf = (loose) => new Set(loose.flatMap(({ ids }) => ids))
 
@@ -79,7 +90,8 @@ export function looseUniqueIds(base, sources, index) {
     LOOSE_UNIQUES[sources.game].includes(base.domain) &&
     (base.domain !== 'area' || LOOSE_AREA_CLASSES.includes(base.item_class))
   const ofDomain = fits ? (looseMods(sources, index).get(base.domain) ?? []) : []
-  const loose = ofDomain.filter(({ onlyOn }) => !onlyOn)
+  const anyBase = ofDomain.filter(({ onlyOn }) => !onlyOn)
+  const loose = base.domain === 'tablet' ? ofTabletType(anyBase, base, sources, index) : anyBase
   const isGear = base.domain === 'item'
   const tags = itemTags(base, sources)
   const weightsFit = ({ mod, hasWeights }) => hasWeights && canSpawn(mod, tags)

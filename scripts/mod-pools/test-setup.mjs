@@ -23,6 +23,14 @@ export const base = (item_class, fields = {}) => ({
   tags: ['default'],
   ...fields,
 })
+/** A PoE2 tablet, `type` as its tag has it: "map_boss". */
+export const tablet = (name, type, fields = {}) =>
+  base('TowerAugmentation', {
+    name,
+    domain: 'tablet',
+    tags: [`tower_augment_${type}`, 'tower_augment', 'default'],
+    ...fields,
+  })
 /** `texts` is {site id: text}. Mods join to it by their text. */
 export function setup({ game = 'poe1', texts = {}, mods = {}, ...rest } = {}) {
   const sources = {

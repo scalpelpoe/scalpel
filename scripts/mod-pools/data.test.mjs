@@ -156,6 +156,34 @@ describe.skipIf(!isBuilt)('the built mod pools', () => {
     expect(rollable('poe2', 'Expedition Tablet')).toContain('explicit.stat_3240183538')
   })
 
+  it('has no stat of another type on a tablet, and the shared ones on all of them', () => {
+    const types = {
+      'Abyss Tablet': /abyss/i,
+      'Breach Tablet': /breach|hiveblood|wombgift/i,
+      'Delirium Tablet': /deliri|simulacrum/i,
+      'Expedition Tablet': /expedition|runic|verisium/i,
+      'Irradiated Tablet': /^Adds Irradiated/,
+      'Overseer Tablet': /map boss/i,
+      'Ritual Tablet': /ritual|favour/i,
+      'Temple Tablet': /vaal beacon/i,
+    }
+    const { bases } = files.poe2
+    expect(Object.keys(bases).filter((name) => bases[name][0] === 'map.tablet')).toEqual(Object.keys(types))
+    const texts = new Map(JSON.parse(read('data/site-stats-poe2.json')).map(({ id, text }) => [id, text]))
+    for (const [name, own] of Object.entries(types)) {
+      const on = bases[name].slice(1).flatMap((at) => decode(files.poe2, at))
+      const others = Object.values(types).filter((type) => type !== own)
+      const wrong = on.filter((id) => {
+        const text = texts.get(id) ?? ''
+        return !own.test(text) && others.some((type) => type.test(text))
+      })
+      expect(wrong, name).toEqual([])
+      expect(on.some((id) => own.test(texts.get(id) ?? ''))).toBe(true)
+      // Pack Size, and a stat of a unique that names no type
+      expect(on).toEqual(expect.arrayContaining(['explicit.stat_2017682521', 'explicit.stat_1269385073']))
+    }
+  })
+
   it('tells two items of one class with different defences apart', () => {
     // Not PoE1 body armours: the bench crafts the defences of one on the other, so they can have the same stats
     expect(rollable('poe1', 'Hubris Circlet')).not.toEqual(rollable('poe1', 'Eternal Burgonet'))

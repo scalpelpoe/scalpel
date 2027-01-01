@@ -96,6 +96,29 @@ const tagFacts = warmed(({ mods, augments }) => {
   return { veiled, runeTags, openers }
 })
 
+const TABLET_TYPE = /^tower_augment_(.+)$/
+/** The tag of each type of tablet -> how a mod id writes it: "MapBoss" for tower_augment_map_boss. */
+const tabletTypes = warmed(({ baseItems }) => {
+  const types = Object.values(baseItems).flatMap(({ domain, tags }) =>
+    domain === 'tablet' ? tags.filter((tag) => TABLET_TYPE.test(tag)) : [],
+  )
+  const inId = (tag) => TABLET_TYPE.exec(tag)[1].replace(/(?:^|_)(.)/g, (_, letter) => letter.toUpperCase())
+  return new Map(types.map((tag) => [tag, inId(tag)]))
+})
+
+/**
+ * Whether the type of a tablet allows a mod that no weight places: false when its weights or its id name other types
+ * only. One that names no type can be on all of them. True for everything that isn't a tablet.
+ */
+export function fitsTabletType(modId, base, sources) {
+  if (base.domain !== 'tablet') return true
+  const weighted = new Set((sources.mods[modId].spawn_weights ?? []).map(({ tag }) => tag))
+  const named = [...tabletTypes(sources)].flatMap(([tag, word]) =>
+    weighted.has(tag) || modId.includes(word) ? [tag] : [],
+  )
+  return !named.length || named.some((tag) => base.tags.includes(tag))
+}
+
 /** The name of the family that a rune lets an item roll with this tag, "Marksman" for one. */
 export const runeFamily = (tag, sources) => tagFacts(sources).runeTags.find((rune) => rune.tag === tag)?.name
 

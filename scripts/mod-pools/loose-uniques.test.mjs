@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { looseUniqueIds } from './loose-uniques.mjs'
 import { packPools } from './pack.mjs'
-import { base, mod, setup, weights } from './test-setup.mjs'
+import { base, mod, setup, tablet, weights } from './test-setup.mjs'
 
 const own = (text, domain, spawnWeights = {}, fields = {}) =>
   mod('unique', { text, domain, spawn_weights: weights(spawnWeights), ...fields })
@@ -72,6 +72,49 @@ describe('looseUniqueIds', () => {
     expect(loose(base('TowerAugmentation', { domain: 'tablet' }), poe2).ofUniques).toEqual(['explicit.A', 'explicit.B'])
     expect(loose(base('Ring'), poe2)).toEqual(NOTHING)
     expect(loose(base('Map', { domain: 'area' }), poe2)).toEqual(NOTHING)
+  })
+
+  describe('on the types of tablets', () => {
+    const breach = tablet('Breach Tablet', 'breach', { implicits: ['AddBreach'] })
+    const overseer = tablet('Overseer Tablet', 'map_boss')
+    const noWeight = (tag) => ({ [tag]: 0 })
+    const made = setup({
+      game: 'poe2',
+      texts: {
+        ...{ 'explicit.A': 'A', 'explicit.B': 'B', 'explicit.C': 'C', 'explicit.D': 'D' },
+        'implicit.I': 'Adds a Breach',
+      },
+      mods: {
+        AddBreach: own('Adds a Breach', 'tablet'),
+        // The implicit of a unique, whose id doesn't name the type
+        UniqueTabletHuntImplicit: own('Adds a Breach', 'tablet'),
+        UniqueBreachWaves: own('A', 'tablet'),
+        UniqueMapBossHunted: own('B', 'tablet'),
+        UniqueTabletSanguar: own('C', 'tablet'),
+        // Nothing rolls it any more, and only its weight of 0 says what it was for
+        TowerSpeed: own('D', 'tablet', noWeight('tower_augment_breach')),
+      },
+      baseItems: { B: breach, O: overseer },
+    })
+
+    it('puts a mod that names a type on that type only, and one that names none on all', () => {
+      expect(loose(breach, made).ofUniques.filter((id) => /^explicit/.test(id))).toEqual(['explicit.A', 'explicit.C'])
+      expect(loose(overseer, made).ofUniques.filter((id) => /^explicit/.test(id))).toEqual(['explicit.B', 'explicit.C'])
+    })
+
+    it('takes the type from the weights too', () => {
+      expect(loose(breach, made).spare.rollable).toContain('explicit.D')
+      expect(loose(overseer, made).spare.rollable).not.toContain('explicit.D')
+    })
+
+    it('has no implicit of another type', () => {
+      const implicits = (item) => {
+        const { ofUniques, spare } = loose(item, made)
+        return new Set([...ofUniques, ...spare.rollable].filter((id) => /^implicit/.test(id)))
+      }
+      expect(implicits(breach)).toEqual(new Set(['implicit.I']))
+      expect(implicits(overseer)).toEqual(new Set())
+    })
   })
 
   it('puts a mod with the game stat of a map on maps, though it says it is for gear', () => {

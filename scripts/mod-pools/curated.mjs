@@ -433,9 +433,15 @@ export const TEXT_RULES = {
     // Stats that no mod in the data has. Each says what it is for, and its siblings are on the same items.
     ...['map.waystone', 'map.tablet'].map((category) => ({
       sections: ['explicit'],
-      text: /^Area has #% chance to contain a|^Breaches (expand|remain) |^Map Boss has \+#% chance to drop a Waystone |^Deliri(um Encounters|ous Monsters Killed) in Area |Gold found in this Area \(Gold Piles\)$/,
+      text: /^Area has #% chance to contain a|Gold found in this Area \(Gold Piles\)$/,
       category,
     })),
+    // The same for stats that are for one type of tablet
+    ...[
+      { text: /^Breaches (expand|remain) /, tablet: 'Breach Tablet' },
+      { text: /^Deliri(um Encounters|ous Monsters Killed) in Area /, tablet: 'Delirium Tablet' },
+      { text: /^Map Boss has \+#% chance to drop a Waystone /, tablet: 'Overseer Tablet' },
+    ].map(({ text, tablet }) => ({ sections: ['explicit'], text, category: 'map.waystone', bases: [tablet] })),
     { sections: ['explicit'], text: /^Sacrifice up to /, stat: 'stat_3076483222', category: 'map.ultimatum' },
     { sections: ['explicit'], text: /^#% increased effect of Small Passive Skills$/, classes: ['Jewel'] },
     // The site has these three in all the sections of a waystone's affixes. MapMonsterElementAilmentChance now says
