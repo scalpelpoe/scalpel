@@ -1,4 +1,6 @@
 import { waystoneRegex, type WaystoneRegex } from './vendor/waystones/Waystone.Gen'
+import { waystoneModsRUSSIAN } from './vendor/waystones/Waystone.RUSSIAN'
+import { localizeMods } from './localized-mods'
 import type { RegexLanguage } from './regex-language'
 import { WAYSTONE_MODS_TR } from './tr/waystone-mods-tr'
 import dangerData from './waystone-danger.json'
@@ -73,17 +75,12 @@ function tokensToMods(data: WaystoneRegex[]): WaystoneMod[] {
 
 export const WAYSTONE_MODS: WaystoneMod[] = tokensToMods(waystoneRegex)
 
+const WAYSTONE_MODS_BY_LANGUAGE: Record<RegexLanguage, WaystoneMod[]> = {
+  en: WAYSTONE_MODS,
+  ru: localizeMods(WAYSTONE_MODS, waystoneModsRUSSIAN),
+  tr: localizeMods(WAYSTONE_MODS, WAYSTONE_MODS_TR),
+}
+
 export function getWaystoneMods(lang: RegexLanguage = 'en'): WaystoneMod[] {
-  if (lang === 'en') return WAYSTONE_MODS
-  return WAYSTONE_MODS.map((m) => {
-    const tr = WAYSTONE_MODS_TR[m.id]
-    if (!tr) return m
-    return {
-      ...m,
-      text: tr.text,
-      regex: tr.regex,
-      searchText: tr.searchText,
-      translated: tr.translated,
-    }
-  })
+  return WAYSTONE_MODS_BY_LANGUAGE[lang]
 }

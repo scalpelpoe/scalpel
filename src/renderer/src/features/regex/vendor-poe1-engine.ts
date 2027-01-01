@@ -12,13 +12,21 @@
  *  The specLink ("Other Links") feature is dropped per spec; upstream emits ''
  *  for it when disabled, so omitting the call preserves parity. */
 
-import { regexGems } from '@shared/data/regex/vendor/gems/Generated.Gems.English'
+import { poe1ClientTokens, type Poe1ClientTokens } from '@shared/data/regex/poe1-client-tokens'
+import type { RegexLanguage } from '@shared/data/regex/regex-language'
+import { getVendorGems } from '@shared/data/regex/vendor-gems'
 import type { VendorPoe1Settings } from '@shared/data/regex/vendor-poe1-toggles'
 export type { VendorPoe1Settings } from '@shared/data/regex/vendor-poe1-toggles'
 
-const GEM_REGEX_BY_ID = new Map(regexGems.tokens.map((token) => [token.id, token.regex]))
+type VendorTokens = Poe1ClientTokens['vendor']
 
-export function buildVendorPoe1Regex(s: VendorPoe1Settings): string {
+const gemRegexes = (lang: RegexLanguage): Map<number, string> =>
+  new Map(getVendorGems(lang).map((gem) => [gem.id, gem.regex]))
+const ENGLISH_GEMS = gemRegexes('en')
+const RUSSIAN_GEMS = gemRegexes('ru')
+
+export function buildVendorPoe1Regex(s: VendorPoe1Settings, lang: RegexLanguage = 'en'): string {
+  const t = poe1ClientTokens(lang).vendor
   let result = ''
   result = addExpression(result, sixSocket(s))
   result = addExpression(result, anyColoredLink(s))
@@ -26,12 +34,12 @@ export function buildVendorPoe1Regex(s: VendorPoe1Settings): string {
   result = addExpression(result, fiveLink(s))
   result = addExpression(result, sixLink(s))
   result = addExpression(result, simplify(threeLink(s)))
-  result = addExpression(result, twoLink(s))
-  result = addExpression(result, movementTerm(s))
-  result = addExpression(result, plusGemsTerm(s))
-  result = addExpression(result, weaponDamageTerm(s))
-  result = addExpression(result, weaponTypeTerm(s))
-  result = addExpression(result, gemsTerm(s))
+  result = addExpression(result, twoLink(s, t))
+  result = addExpression(result, movementTerm(s, t))
+  result = addExpression(result, plusGemsTerm(s, t))
+  result = addExpression(result, weaponDamageTerm(s, t))
+  result = addExpression(result, weaponTypeTerm(s, t))
+  result = addExpression(result, gemsTerm(s, lang))
   result = simplifyRBG(result)
   // fix for quoted regexes
   if (result.match('"| ')) {
@@ -43,9 +51,9 @@ export function buildVendorPoe1Regex(s: VendorPoe1Settings): string {
 
 /** One term per non-empty group, AND'd with a single space (the in-game search
  *  ANDs space-separated terms). Scalpel extension - poe.re has no grouping. */
-export function buildVendorPoe1GroupsRegex(groups: VendorPoe1Settings[]): string {
+export function buildVendorPoe1GroupsRegex(groups: VendorPoe1Settings[], lang: RegexLanguage = 'en'): string {
   return groups
-    .map((g) => buildVendorPoe1Regex(g))
+    .map((g) => buildVendorPoe1Regex(g, lang))
     .filter((e) => e !== '')
     .join(' ')
 }
@@ -56,11 +64,11 @@ export function buildVendorPoe1GroupsRegex(groups: VendorPoe1Settings[]): string
 export function buildVendorPoe1Warnings(groups: VendorPoe1Settings[]): string | null {
   const messages: string[] = []
   for (const g of groups) {
-    if (plusGemsTerm(g) && g.weapon.wand) {
+    if (Object.values(g.plusGems).some(Boolean) && g.weapon.wand) {
       messages.push('All wands will be displayed [conflict: +1 wand & weapon base=wand].')
     }
-    const usesGems = !!gemsTerm(g)
-    if (usesGems && weaponTypeTerm(g)) {
+    const usesGems = g.gems.length > 0
+    if (usesGems && Object.values(g.weapon).some(Boolean)) {
       messages.push('Undesired gems will be displayed [conflict: weapon types & vendor gems]')
     }
     if (usesGems && g.damage.phys) {
@@ -127,10 +135,10 @@ function threeLink(s: VendorPoe1Settings): string {
   return result
 }
 
-function twoLink(s: VendorPoe1Settings): string {
+function twoLink(s: VendorPoe1Settings, t: VendorTokens): string {
   const { rr, gg, bb, rb, gr, bg } = s.colors2
   let result = ''
-  if (s.links.any2) result = addExpression(result, '"ts:.*\\w-"')
+  if (s.links.any2) result = addExpression(result, `"${t.anyLink}"`)
   if (rr) result = addExpression(result, 'r-r')
   if (gg) result = addExpression(result, 'g-g')
   if (bb) result = addExpression(result, 'b-b')
@@ -140,63 +148,65 @@ function twoLink(s: VendorPoe1Settings): string {
   return result
 }
 
-function movementTerm(s: VendorPoe1Settings): string {
+function movementTerm(s: VendorPoe1Settings, t: VendorTokens): string {
   const { ten, fifteen } = s.movement
   let result = ''
-  if (ten) result = addExpression(result, 'Runn')
-  if (fifteen) result = addExpression(result, 'rint')
+  if (ten) result = addExpression(result, t.movement.ten)
+  if (fifteen) result = addExpression(result, t.movement.fifteen)
   return result
 }
 
-function plusGemsTerm(s: VendorPoe1Settings): string {
+function plusGemsTerm(s: VendorPoe1Settings, t: VendorTokens): string {
   const { lightning, chaos, cold, fire, phys, any } = s.plusGems
-  if (any || (lightning && chaos && cold && fire && phys)) return '"ll g"'
+  if (any || (lightning && chaos && cold && fire && phys)) return `"${t.plusGems.any}"`
   let result = ''
-  if (fire) result = addExpression(result, 'me Sh')
-  if (cold) result = addExpression(result, 'singe')
-  if (lightning) result = addExpression(result, 'derha')
-  if (chaos) result = addExpression(result, 'Lord')
-  if (phys) result = addExpression(result, 'Litho')
+  if (fire) result = addExpression(result, t.plusGems.fire)
+  if (cold) result = addExpression(result, t.plusGems.cold)
+  if (lightning) result = addExpression(result, t.plusGems.lightning)
+  if (chaos) result = addExpression(result, t.plusGems.chaos)
+  if (phys) result = addExpression(result, t.plusGems.phys)
   return result
 }
 
-function weaponDamageTerm(s: VendorPoe1Settings): string {
+function weaponDamageTerm(s: VendorPoe1Settings, t: VendorTokens): string {
   const { phys, firemult, coldmult, chaosmult } = s.damage
   let result = ''
-  if (phys) result = addExpression(result, 'd.+cal d')
-  if (firemult) result = addExpression(result, 'fi.+d.+er$')
-  if (coldmult) result = addExpression(result, 'co.+d.+er$')
-  if (chaosmult) result = addExpression(result, 'ch.+d.+er$')
+  if (phys) result = addExpression(result, t.damage.phys)
+  if (firemult) result = addExpression(result, t.damage.firemult)
+  if (coldmult) result = addExpression(result, t.damage.coldmult)
+  if (chaosmult) result = addExpression(result, t.damage.chaosmult)
   return result
 }
 
-function weaponTypeTerm(s: VendorPoe1Settings): string {
+function weaponTypeTerm(s: VendorPoe1Settings, t: VendorTokens): string {
+  const c = t.itemClass
   const { sceptre, mace, axe, sword, bow, claw, dagger, staff, wand, shield } = s.weapon
   let result = ''
-  if (sceptre) result = addExpression(result, 'sc')
-  if (mace) result = addExpression(result, 'mac')
-  if (axe) result = addExpression(result, 'ax')
-  if (sword) result = addExpression(result, 'sw')
-  if (bow) result = addExpression(result, 'bow')
-  if (claw) result = addExpression(result, 'cl')
-  if (dagger) result = addExpression(result, 'da')
-  if (staff) result = addExpression(result, 'stave')
-  if (wand) result = addExpression(result, 'wa')
-  if (shield) result = addExpression(result, 'sh')
+  if (sceptre) result = addExpression(result, c.sceptre)
+  if (mace) result = addExpression(result, c.mace)
+  if (axe) result = addExpression(result, c.axe)
+  if (sword) result = addExpression(result, c.sword)
+  if (bow) result = addExpression(result, c.bow)
+  if (claw) result = addExpression(result, c.claw)
+  if (dagger) result = addExpression(result, c.dagger)
+  if (staff) result = addExpression(result, c.staff)
+  if (wand) result = addExpression(result, c.wand)
+  if (shield) result = addExpression(result, c.shield)
   if (result.includes('|')) {
-    return `s:.+(${result})`
+    return `${t.itemClassPrefix}(${result})`
   }
   if (result) {
-    return `s:.+${result}`
+    return `${t.itemClassPrefix}${result}`
   }
   return ''
 }
 
-function gemsTerm(s: VendorPoe1Settings): string {
+function gemsTerm(s: VendorPoe1Settings, lang: RegexLanguage): string {
   if (!s.gems.length) {
     return ''
   }
-  const gems = s.gems.map((id) => GEM_REGEX_BY_ID.get(id)).filter((e) => e !== null) as string[]
+  const regexes = lang === 'ru' ? RUSSIAN_GEMS : ENGLISH_GEMS
+  const gems = s.gems.map((id) => regexes.get(id)).filter((e) => e !== null) as string[]
   return gems.reduce((expr, gemKey) => addExpression(expr, gemKey as string))
 }
 

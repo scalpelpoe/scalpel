@@ -500,6 +500,7 @@
   "settings_stream_push_now": "Enviar ahora",
   "settings_stream_remove": "Eliminar mis datos de Scalpel Stream",
   "settings_stream_remove_confirm": "Haz clic de nuevo para eliminar: los espectadores dejarán de ver tu equipo y habrá que vincular la extensión otra vez",
+  "regex_lang_toggle_title": "Idioma del regex. Elige el idioma en el que está tu juego.",
   "live_hits_title": "Resultados de búsqueda en vivo",
   "live_hits_unseen": "Nuevos resultados de búsqueda en vivo",
   "live_hits_empty": "Aún no hay listados. Inicia una búsqueda en vivo en el sitio de comercio y deja la pestaña abierta.",

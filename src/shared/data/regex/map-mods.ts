@@ -1,5 +1,8 @@
 import { regexMapModsENGLISH } from './vendor/mapmods/Generated.MapModsV3.ENGLISH'
-import type { Regex, MapModsTokenOption } from './vendor/mapmods/GeneratedTypes'
+import { regexMapModsRUSSIAN } from './vendor/mapmods/Generated.MapModsV3.RUSSIAN'
+import type { Regex, MapModsTokenOption, TokenOptimization } from './vendor/mapmods/GeneratedTypes'
+import { localizeMods } from './localized-mods'
+import type { RegexLanguage } from './regex-language'
 import rewardData from './map-rewards.json'
 
 export type Danger = 'lethal' | 'dangerous' | 'annoying' | 'mild' | 'harmless' | 'beneficial'
@@ -28,6 +31,8 @@ export interface MapMod {
   affix: MapAffix
   /** Known base bonuses, keyed by the Maps generator's saved qualifier IDs. */
   rewards?: MapRewards
+  /** English text, in the other languages. */
+  searchText?: string
 }
 
 /** Override danger level for specific mods by ID */
@@ -83,7 +88,20 @@ function tokensToMods(data: Regex<MapModsTokenOption>): MapMod[] {
 
 export const MAP_MODS: MapMod[] = tokensToMods(regexMapModsENGLISH)
 
-export const MAP_MOD_OPTIMIZATIONS = regexMapModsENGLISH.optimizationTable
+const MAP_MODS_RUSSIAN: MapMod[] = localizeMods(
+  MAP_MODS,
+  Object.fromEntries(regexMapModsRUSSIAN.tokens.map((t) => [t.id, { text: formatText(t.rawText), regex: t.regex }])),
+)
+
+/** PoE1 has no Turkish client. */
+export function getMapMods(lang: RegexLanguage = 'en'): MapMod[] {
+  return lang === 'ru' ? MAP_MODS_RUSSIAN : MAP_MODS
+}
+
+/** Shorter regexes that cover several mods at once. */
+export function getMapModOptimizations(lang: RegexLanguage = 'en'): Record<string, TokenOptimization> {
+  return lang === 'ru' ? regexMapModsRUSSIAN.optimizationTable : regexMapModsENGLISH.optimizationTable
+}
 
 export const DANGER_COLORS: Record<Danger, string> = {
   lethal: '#ef5350',

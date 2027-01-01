@@ -6,11 +6,11 @@ import {
   sanitizeBeastState,
   type BeastState,
 } from '@shared/data/regex/beast-state'
-import { beastRegex } from '@shared/data/regex/vendor/beast/GeneratedBeastRegex'
 import {
   beastBudget,
   buildBeastRegex,
   buildBeastRows,
+  getBeasts,
   type BeastPriceLine,
   type PricedBeast,
 } from '@shared/data/regex/beast-engine'
@@ -108,7 +108,7 @@ function BeastRow({
         {/* Every name reads at full brightness. Whether a beast is in the regex
             is conveyed by the "N in regex" chip, not per-row styling. */}
         <span className="text-[11px] flex-1 min-w-0 break-words" style={{ color: 'var(--text)' }}>
-          {row.name}
+          {row.label}
         </span>
         {row.chaosValue > 0 ? (
           <PriceChip chaosValue={row.chaosValue} divineValue={row.divineValue} graph={row.graph} showNinja size="sm" />
@@ -131,6 +131,7 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen,
+    regexLang = 'en',
   },
   ref,
 ) {
@@ -191,7 +192,7 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
   }, [])
 
   // ---- Derived ---------------------------------------------------------------
-  const rows = useMemo(() => buildBeastRows(beastRegex, prices), [prices])
+  const rows = useMemo(() => buildBeastRows(getBeasts(regexLang), prices), [regexLang, prices])
   const result = useMemo(() => buildBeastRegex(rows, state), [rows, state])
 
   useEffect(() => {
@@ -219,7 +220,7 @@ export const BeastsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(funct
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return rows
-    return rows.filter((r) => r.name.toLowerCase().includes(q) || r.recipe.toLowerCase().includes(q))
+    return rows.filter((r) => [r.name, r.label, r.recipe].some((text) => text.toLowerCase().includes(q)))
   }, [rows, search])
 
   const warning = useMemo(() => {

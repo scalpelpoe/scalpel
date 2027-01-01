@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { Search, CloseSmall } from '@icon-park/react'
-import { FLASK_PREFIX, FLASK_SUFFIX } from '@shared/data/regex/flask-mods'
+import { FLASK_PREFIX, FLASK_SUFFIX, getFlaskMods } from '@shared/data/regex/flask-mods'
 import { generateFlaskOutput, minItemLevel } from './flask-engine'
 import { getFlaskModTag, getFlaskTagColor } from './flask-preset-tags'
 import { loadSet, loadStorage, useRegexKey } from './mapmods-helpers'
@@ -45,7 +45,7 @@ function buildFlaskGroups(
     const filteredGroups = search
       ? sortedGroups.filter(
           (g) =>
-            g.description.toLowerCase().includes(search.toLowerCase()) ||
+            `${g.label ?? ''} ${g.description}`.toLowerCase().includes(search.toLowerCase()) ||
             g.mods.some((m) => m.name.toLowerCase().includes(search.toLowerCase())),
         )
       : sortedGroups
@@ -61,7 +61,7 @@ function buildFlaskGroups(
           return { id: g.description, text: best.value }
         } else {
           if (g.minLevel > resolvedIlevel) return null
-          return { id: g.description, text: g.description }
+          return { id: g.description, text: g.label ?? g.description }
         }
       })
       .filter((m): m is { id: string; text: string } => m !== null)
@@ -98,6 +98,7 @@ export const FlaskGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen,
+    regexLang = 'en',
   },
   ref,
 ) {
@@ -181,8 +182,11 @@ export const FlaskGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
     [selectedPrefix, selectedSuffix, resolvedIlevel, flaskHighestOnly, matchBoth, ignoreEffectTiers, matchOpen],
   )
 
-  // Pass module-level constants directly; flask-engine doesn't mutate the array.
-  const regex = useMemo(() => generateFlaskOutput([...FLASK_PREFIX, ...FLASK_SUFFIX], settings), [settings])
+  const flaskMods = getFlaskMods(regexLang)
+  const regex = useMemo(
+    () => generateFlaskOutput([...flaskMods.prefix, ...flaskMods.suffix], settings, regexLang),
+    [flaskMods, settings, regexLang],
+  )
 
   const ilevelWarning = useMemo(
     () => (flaskHighestOnly ? minItemLevel([...FLASK_PREFIX, ...FLASK_SUFFIX], settings) : undefined),
@@ -190,12 +194,12 @@ export const FlaskGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functi
   )
 
   const prefixGroups = useMemo(
-    () => buildFlaskGroups(FLASK_PREFIX, search, flaskHighestOnly, resolvedIlevel),
-    [search, flaskHighestOnly, resolvedIlevel],
+    () => buildFlaskGroups(flaskMods.prefix, search, flaskHighestOnly, resolvedIlevel),
+    [flaskMods, search, flaskHighestOnly, resolvedIlevel],
   )
   const suffixGroups = useMemo(
-    () => buildFlaskGroups(FLASK_SUFFIX, search, flaskHighestOnly, resolvedIlevel),
-    [search, flaskHighestOnly, resolvedIlevel],
+    () => buildFlaskGroups(flaskMods.suffix, search, flaskHighestOnly, resolvedIlevel),
+    [flaskMods, search, flaskHighestOnly, resolvedIlevel],
   )
 
   // ---- Outbound reporting ----------------------------------------------------

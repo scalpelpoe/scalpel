@@ -95,11 +95,12 @@ export function searchItemClasses(query: string): string[] {
   return CLASS_NAMES.filter((n) => n.toLowerCase().includes(q))
 }
 
-export function searchItemBases(query: string, limit = 50): ItemsBaseRef[] {
+/** `names` holds the client language's base names, keyed by the English ones. */
+export function searchItemBases(query: string, limit = 50, names: Record<string, string> = {}): ItemsBaseRef[] {
   const q = query.trim().toLowerCase()
   const out: ItemsBaseRef[] = []
   for (const b of ALL_ITEM_BASES) {
-    if (!q || b.item.toLowerCase().includes(q) || b.baseType.toLowerCase().includes(q)) {
+    if (!q || [b.item, b.baseType, names[b.item] ?? ''].some((text) => text.toLowerCase().includes(q))) {
       out.push(b)
       if (out.length >= limit) break
     }

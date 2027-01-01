@@ -1,6 +1,6 @@
 import type { TabletMod } from '@shared/data/regex/tablet-mods'
 import type { RegexLanguage } from '@shared/data/regex/regex-language'
-import { TABLET_TYPE_TOKENS_TR, TABLET_USES_SUFFIX_TR } from '@shared/data/regex/tr/poe2-tokens-tr'
+import { POE2_CLIENT_TOKENS } from '@shared/data/regex/poe2-client-tokens'
 import { generateBoundedValueRegex } from './waystone-number-regex'
 import { selectedOptionRegex } from './selected-option-regex'
 import { generateRarityRegex } from './rarity-regex'
@@ -89,19 +89,7 @@ function typeRegex(type: TabletType, lang: RegexLanguage): string | null {
     !type.overseer &&
     !type.expedition
   if (all || none) return null
-  const t =
-    lang === 'tr'
-      ? TABLET_TYPE_TOKENS_TR
-      : {
-          irradiated: 'rra',
-          ritual: 'tual',
-          delirium: 'liri',
-          breach: 'eac',
-          abyss: 'byss',
-          temple: 'empl',
-          overseer: 'eer',
-          expedition: 'xped',
-        }
+  const t = POE2_CLIENT_TOKENS[lang].tablet.types
   const result = [
     type.irradiated ? t.irradiated : '',
     type.ritual ? t.ritual : '',
@@ -122,6 +110,5 @@ function typeRegex(type: TabletType, lang: RegexLanguage): string | null {
 function usesRemainingRegex(n: number, lang: RegexLanguage): string | null {
   if (n < 1 || n > 18) return null
   const numberRegex = n < 10 ? `(${n === 9 ? '9' : `[${n}-9]`}|1[0-8])` : `(1[${n % 10}-8])`
-  const suffix = lang === 'tr' ? TABLET_USES_SUFFIX_TR : ' us'
-  return `"${numberRegex}${suffix}"`
+  return `"${POE2_CLIENT_TOKENS[lang].tablet.uses(numberRegex)}"`
 }

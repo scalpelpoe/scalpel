@@ -473,7 +473,7 @@
   "regex_powered_by_poe": "Powered by poe.re",
   "regex_powered_by_poe2": "Powered by poe2.re",
   "regex_clear": "Clear",
-  "regex_lang_toggle_title": "PoE2 in-game regex language (EN / TR)",
+  "regex_lang_toggle_title": "Regex language. Pick the language your game runs in.",
   "regex_search_chip": "Search",
   "regex_search_mods_placeholder": "Search mods...",
   "regex_search_affixes_placeholder": "Search affixes...",

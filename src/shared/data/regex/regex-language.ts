@@ -1,4 +1,14 @@
-export type RegexLanguage = 'en' | 'tr'
+/** Language of the game client the regex is for. Not every game or tab has all of them. */
+export type RegexLanguage = 'en' | 'ru' | 'tr'
+
+export const REGEX_LANGUAGES: Record<1 | 2, readonly RegexLanguage[]> = { 1: ['en', 'ru'], 2: ['en', 'ru', 'tr'] }
+
+/** The player's pick, if that game has it. Until they pick, only Turkish follows the app's
+ *  own language: many Russian players run the game in English, because price checks need it. */
+export function resolveRegexLanguage(version: 1 | 2, picked: string, appLocale: string): RegexLanguage {
+  const has = (lang: string): RegexLanguage | undefined => REGEX_LANGUAGES[version].find((l) => l === lang)
+  return has(picked) ?? (appLocale === 'tr' ? has('tr') : undefined) ?? 'en'
+}
 
 const TR_DIACRITIC_MAP: Record<string, string> = {
   ç: 'c',

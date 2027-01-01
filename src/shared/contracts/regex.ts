@@ -21,6 +21,8 @@ export interface RegexPreset {
   nightmare: boolean
   customRegex?: string
   regex?: string
+  /** Game client language `regex` was built for. Missing means English. */
+  regexLang?: import('../data/regex/regex-language').RegexLanguage
   selectedPrefix?: string[]
   selectedSuffix?: string[]
   flaskIlevel?: number

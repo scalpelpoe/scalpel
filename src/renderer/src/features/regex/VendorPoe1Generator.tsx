@@ -20,7 +20,7 @@ import {
   type VendorPoe1GroupsState,
   type VendorPoe1TabKey,
 } from '@shared/data/regex/vendor-poe1-toggles'
-import { regexGems } from '@shared/data/regex/vendor/gems/Generated.Gems.English'
+import { getVendorGems, type VendorGem } from '@shared/data/regex/vendor-gems'
 import socketRed from '../../assets/sockets/socket-red.png'
 import socketGreen from '../../assets/sockets/socket-green.png'
 import socketBlue from '../../assets/sockets/socket-blue.png'
@@ -147,6 +147,7 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen,
+    regexLang = 'en',
   },
   ref,
 ) {
@@ -164,7 +165,7 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
   const selectedGroupId = Math.min(Math.max(0, state.selectedGroupId), state.groups.length - 1)
   const selectedGroup = state.groups[selectedGroupId]
 
-  const regex = buildVendorPoe1GroupsRegex(state.groups)
+  const regex = buildVendorPoe1GroupsRegex(state.groups, regexLang)
   useEffect(() => {
     onRegexChange(regex)
   }, [regex, onRegexChange])
@@ -259,16 +260,13 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
   const activeTab = VENDOR_POE1_TABS.find((t) => t.key === tab) ?? VENDOR_POE1_TABS[0]
   const matchesSearch = (label: string): boolean => !search || label.toLowerCase().includes(search.toLowerCase())
 
-  // Alphabetized gem rows per color section; static dataset, computed once.
+  // Alphabetized gem rows per color section; one static dataset per language.
   const gemsByColor = useMemo(() => {
-    const byColor: Record<string, Array<{ id: number; name: string }>> = { r: [], g: [], b: [], w: [] }
-    for (const token of regexGems.tokens) {
-      const bucket = byColor[token.options.c]
-      if (bucket) bucket.push({ id: token.id, name: token.rawText.replaceAll('|', ' ') })
-    }
-    for (const c of Object.keys(byColor)) byColor[c].sort((a, b) => a.name.localeCompare(b.name))
+    const byColor: Record<string, VendorGem[]> = { r: [], g: [], b: [], w: [] }
+    for (const gem of getVendorGems(regexLang)) byColor[gem.color]?.push(gem)
+    for (const c of Object.keys(byColor)) byColor[c].sort((a, b) => a.text.localeCompare(b.text))
     return byColor
-  }, [])
+  }, [regexLang])
 
   // Per-category-tab count for the badges, over the selected group.
   const tabCount = (tabKey: VendorPoe1TabKey): number => {
@@ -491,14 +489,14 @@ export const VendorPoe1Generator = forwardRef<GeneratorHandle, GeneratorProps>(f
         {/* Gems tab renders the color-sectioned gem list, filtered by the same search. */}
         {tab === 'gems' &&
           GEM_SECTIONS.map((section) => {
-            const visible = gemsByColor[section.c].filter((g) => matchesSearch(g.name))
+            const visible = gemsByColor[section.c].filter((g) => matchesSearch(`${g.text} ${g.searchText ?? ''}`))
             if (visible.length === 0) return null
             return (
               <QualifierSection key={section.label} label={section.label}>
                 {visible.map((g, i) => (
                   <ToggleRow
                     key={g.id}
-                    label={g.name}
+                    label={g.text}
                     labelColor={GEM_LABEL_COLORS[section.c]}
                     checked={selectedGroup.gems.includes(g.id)}
                     onChange={() => toggleGem(g.id)}

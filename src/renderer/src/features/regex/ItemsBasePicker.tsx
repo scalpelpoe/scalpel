@@ -6,6 +6,8 @@ import { m } from '@shared/paraglide/messages.js'
 interface ItemsBasePickerProps {
   rarity: ItemsRarity
   itembase: ItemsBaseRef | null
+  /** Base names in the client's language, keyed by the English ones. */
+  names?: Record<string, string>
   onPick: (base: ItemsBaseRef) => void
   onClear: () => void
 }
@@ -14,12 +16,14 @@ interface ItemsBasePickerProps {
  *  key on the class alone - poe.re makes you pick a specific item, we don't);
  *  Magic mode searches the full item list because the item name is part of the
  *  output. Plain input + dropdown list, no external autocomplete dependency. */
-export function ItemsBasePicker({ rarity, itembase, onPick, onClear }: ItemsBasePickerProps): JSX.Element {
+export function ItemsBasePicker({ rarity, itembase, names = {}, onPick, onClear }: ItemsBasePickerProps): JSX.Element {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
 
   const rows: ItemsBaseRef[] =
-    rarity === 'Rare' ? searchItemClasses(query).map((c) => ({ baseType: c, item: '' })) : searchItemBases(query)
+    rarity === 'Rare'
+      ? searchItemClasses(query).map((c) => ({ baseType: c, item: '' }))
+      : searchItemBases(query, 50, names)
 
   const pick = (row: ItemsBaseRef): void => {
     onPick(row)
@@ -31,7 +35,7 @@ export function ItemsBasePicker({ rarity, itembase, onPick, onClear }: ItemsBase
     itembase === null
       ? null
       : rarity === 'Magic' && itembase.item
-        ? `${itembase.item} (${itembase.baseType})`
+        ? `${names[itembase.item] ?? itembase.item} (${itembase.baseType})`
         : itembase.baseType
 
   if (selectedLabel !== null) {
@@ -84,7 +88,7 @@ export function ItemsBasePicker({ rarity, itembase, onPick, onClear }: ItemsBase
             >
               {row.item ? (
                 <span>
-                  {row.item} <span className="text-text-dim">- {row.baseType}</span>
+                  {names[row.item] ?? row.item} <span className="text-text-dim">- {row.baseType}</span>
                 </span>
               ) : (
                 row.baseType

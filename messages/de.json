@@ -500,6 +500,7 @@
   "settings_stream_push_now": "Jetzt senden",
   "settings_stream_remove": "Meine Scalpel-Stream-Daten entfernen",
   "settings_stream_remove_confirm": "Zum Entfernen erneut klicken: Zuschauer sehen deine Ausrüstung nicht mehr und die Erweiterung muss neu gekoppelt werden",
+  "regex_lang_toggle_title": "Regex-Sprache. Wähle die Sprache, in der dein Spiel läuft.",
   "live_hits_title": "Treffer der Live-Suche",
   "live_hits_unseen": "Neue Treffer der Live-Suche",
   "live_hits_empty": "Noch keine Angebote. Starte eine Live-Suche auf der Handelsseite und lass den Tab offen.",
