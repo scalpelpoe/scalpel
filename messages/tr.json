@@ -119,7 +119,7 @@
   "settings_pc_search_behavior": "Arama Davranışı",
   "settings_pc_game_specific": "Oyuna Özel",
   "settings_pc_affixes_prechecked": "Ön işaretli özellikler",
-  "settings_pc_timeless_search": "PoE1: Timeless Jewel araması",
+  "settings_pc_timeless_search": "Timeless Jewel araması",
   "settings_pc_overrides": "Tercihleriniz ({count})",
   "settings_pc_overrides_empty": "Varsayılanını belirlemek için fiyat kontrolünde bir filtreye sağ tıklayın.",
   "settings_pc_overrides_remove": "{name} için tercihi kaldır",

@@ -119,7 +119,7 @@
   "settings_pc_search_behavior": "Suchverhalten",
   "settings_pc_game_specific": "Spielspezifisch",
   "settings_pc_affixes_prechecked": "Vorausgewählte Affixe",
-  "settings_pc_timeless_search": "PoE1: Zeitlose-Juwelen-Suche",
+  "settings_pc_timeless_search": "Zeitlose-Juwelen-Suche",
   "settings_pc_overrides": "Deine Einstellungen ({count})",
   "settings_pc_overrides_empty": "Rechtsklicke im Preisprüfer auf einen Filter, um seine Vorgabe festzulegen.",
   "settings_pc_overrides_remove": "Vorgabe für {name} entfernen",

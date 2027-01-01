@@ -298,6 +298,85 @@ describe('buildTradeQuery: PoE1 Timeless Jewel', () => {
   })
 })
 
+describe('buildTradeQuery: PoE2 Timeless Jewel', () => {
+  const kalguur = '\nPassives in radius are Conquered by the Kalguur'
+  const abyssals = '\nPassives in radius are Conquered by the Abyssals\nDesecration makes this item unstable'
+  const CATALOG = [
+    ['21', `Remembrancing # songworthy deeds by the line of Vorana${kalguur}`],
+    ['22', `Remembrancing # songworthy deeds by the line of Medved${kalguur}`],
+    ['23', `Remembrancing # songworthy deeds by the line of Olroth${kalguur}`],
+    ['24', `Glorifying the defilement of # souls in tribute to Amanamu${abyssals}`],
+    ['25', `Glorifying the defilement of # souls in tribute to Kulemak${abyssals}`],
+    ['26', `Glorifying the defilement of # souls in tribute to Kurgal${abyssals}`],
+    ['27', `Glorifying the defilement of # souls in tribute to Tecrod${abyssals}`],
+    ['28', `Glorifying the defilement of # souls in tribute to Ulaman${abyssals}`],
+  ].map(([n, text]) => ({ id: `explicit.stat_3418580811|${n}`, text, type: 'explicit' }))
+
+  const jewelText = (name: string, modLines: string[]) =>
+    [
+      'Item Class: Jewels',
+      'Rarity: Unique',
+      name,
+      'Timeless Jewel',
+      '--------',
+      'Limited to: 1 Historic',
+      'Radius: Very Large',
+      '--------',
+      'Item Level: 83',
+      '--------',
+      '{ Unique Modifier }',
+      'Historic — Unscalable Value',
+      ...modLines,
+      '--------',
+      'They believed themselves courageous and selfless,',
+      'but that bravery became the doom at their door.',
+      '--------',
+      'Place into an allocated Jewel Socket on the Passive Skill Tree. Right click to remove from the Socket.',
+    ].join('\n')
+
+  const heroicTragedy = (leader: string) =>
+    jewelText('Heroic Tragedy', [
+      `Remembrancing 4070(100-8000) songworthy deeds by the line of ${leader}(Vorana-Olroth)`,
+      'Passives in radius are Conquered by the Kalguur — Unscalable Value',
+    ])
+  const undyingHate = (leader: string) =>
+    jewelText('Undying Hate', [
+      `Glorifying the defilement of 4070(100-8000) souls in tribute to ${leader}(Amanamu-Ulaman)`,
+      'Passives in radius are Conquered by the Abyssals — Unscalable Value',
+      'Desecration makes this item unstable — Unscalable Value',
+    ])
+
+  const statGroups = (text: string, mode: 'seed' | 'leader' | 'both') => {
+    const { item, filters } = filtersFor(text)
+    return buildTradeQuery(tradeItemFromPoeItem(item), applyTimelessSearch(filters, mode), { loggedIn: false }).body
+      .query.stats
+  }
+  const id = (n: number) => `explicit.stat_3418580811|${n}`
+  const seed = { min: 4070, max: 4070 }
+
+  beforeEach(() => _setStatEntriesForTests(CATALOG))
+
+  it.each([
+    ['Heroic Tragedy', heroicTragedy('Medved'), 22, [22, 21, 23]],
+    ['Heroic Tragedy (Olroth, PoE2 only)', heroicTragedy('Olroth'), 23, [23, 21, 22]],
+    ['Undying Hate', undyingHate('Kurgal'), 26, [26, 24, 25, 27, 28]],
+    ['Undying Hate (Kulemak, PoE2 only)', undyingHate('Kulemak'), 25, [25, 24, 26, 27, 28]],
+  ])('%s searches the PoE2 stat ids', (_name, text, own, family) => {
+    expect(statGroups(text, 'seed')).toEqual([
+      { type: 'count', filters: family.map((n) => ({ id: id(n), value: seed })), value: { min: 1 } },
+    ])
+    expect(statGroups(text, 'leader')).toEqual([{ type: 'and', filters: [{ id: id(own), value: {} }] }])
+    expect(statGroups(text, 'both')).toEqual([{ type: 'and', filters: [{ id: id(own), value: seed }] }])
+  })
+
+  it.each([
+    ['Heroic Tragedy', heroicTragedy('Medved')],
+    ['Undying Hate', undyingHate('Kurgal')],
+  ])('%s shows the seed only as timeless chips', (_name, text) => {
+    expect(filtersFor(text).filters.filter((f) => f.type === 'explicit')).toEqual([])
+  })
+})
+
 describe('buildTradeQuery: sentFilterIndexes', () => {
   const rareRing = { name: '', baseType: 'Gold Ring', itemClass: 'Rings', rarity: 'Rare' }
   const mageblood = { name: 'Mageblood', baseType: 'Heavy Belt', itemClass: 'Belts', rarity: 'Unique' }

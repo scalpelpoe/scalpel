@@ -119,7 +119,7 @@
   "settings_pc_search_behavior": "Поведение поиска",
   "settings_pc_game_specific": "Отдельно для каждой игры",
   "settings_pc_affixes_prechecked": "Аффиксы отмечены заранее",
-  "settings_pc_timeless_search": "PoE 1: поиск Вневременных самоцветов",
+  "settings_pc_timeless_search": "Поиск Вневременных самоцветов",
   "settings_pc_overrides": "Ваши предпочтения ({count})",
   "settings_pc_overrides_empty": "Нажмите правой кнопкой мыши на фильтр в проверке цены, чтобы задать его значение по умолчанию.",
   "settings_pc_overrides_remove": "Удалить настройку: {name}",

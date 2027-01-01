@@ -119,7 +119,7 @@
   "settings_pc_search_behavior": "Search Behavior",
   "settings_pc_game_specific": "Game Specific",
   "settings_pc_affixes_prechecked": "Affixes prechecked",
-  "settings_pc_timeless_search": "PoE1: Timeless Jewel search",
+  "settings_pc_timeless_search": "Timeless Jewel search",
   "settings_pc_overrides": "Your preferences ({count})",
   "settings_pc_overrides_empty": "Right-click a filter in the price checker to set its default.",
   "settings_pc_overrides_remove": "Remove override for {name}",

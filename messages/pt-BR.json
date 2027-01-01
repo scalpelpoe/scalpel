@@ -119,7 +119,7 @@
   "settings_pc_search_behavior": "Comportamento da pesquisa",
   "settings_pc_game_specific": "Específico do jogo",
   "settings_pc_affixes_prechecked": "Afixos pré-marcados",
-  "settings_pc_timeless_search": "PoE1: Busca por Joia Atemporal",
+  "settings_pc_timeless_search": "Busca por Joia Atemporal",
   "settings_pc_overrides": "Suas preferências ({count})",
   "settings_pc_overrides_empty": "Clique com o botão direito em um filtro do verificador de preços para definir o padrão dele.",
   "settings_pc_overrides_remove": "Remover o padrão de {name}",

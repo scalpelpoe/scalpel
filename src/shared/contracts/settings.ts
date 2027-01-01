@@ -80,7 +80,7 @@ export interface AppSettings {
   tradeShowSearchLabels?: boolean
   /** Which mods expanded trade listings highlight. Default 'none'. */
   tradeModHighlight?: ModHighlight
-  /** PoE1: which Timeless Jewel chip a price check opens on. Default 'seed'. */
+  /** Which Timeless Jewel chip a price check opens on. Default 'seed'. */
   tradeTimelessSearch?: TimelessSearch
   tradeKeepUncheckedVisible?: boolean
   /** Accessibility: render unchecked price-check rows at full opacity. */

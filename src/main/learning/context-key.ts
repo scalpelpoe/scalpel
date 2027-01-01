@@ -37,7 +37,7 @@ function weaponFunction(item: PoeItem): string {
 
 function jewelSubtype(item: PoeItem): string {
   if (isClusterJewel(item)) return 'cluster'
-  if (item.baseType === 'Timeless Jewel') return 'timeless' // Timeless Jewels are a PoE1 mechanic
+  if (item.baseType === 'Timeless Jewel') return 'timeless'
   if (item.baseType.endsWith('Eye Jewel')) return 'abyss'
   return 'regular'
 }

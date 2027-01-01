@@ -127,7 +127,7 @@ export const AFFIXES_PRECHECKED_OPTIONS: Array<{ value: AffixesPrechecked; label
   { value: 'all', label: 'All - All checked' },
 ]
 
-/** PoE1 Timeless Jewel chip a fresh price check opens on. */
+/** Timeless Jewel chip a fresh price check opens on. */
 export function getTimelessSearchOptions(): Array<{ value: TimelessSearch; label: string }> {
   return [
     { value: 'seed', label: m.trade_timeless_seed() },
