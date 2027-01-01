@@ -97,15 +97,7 @@ paru -S scalpel-poe-bin
 
 ## Notes from Fred
 
-The PoE2 era has begun for Scalpel. Enjoy 0.5 and all the new content and please feel free to bug me about what works and what doesn't. I have tried to smoke test PoE2 as best I can, but that is short of actually using it during gameplay.
-
-- Adding more regex support via [poe.re gh](https://github.com/veiset/poe-vendor-string/issues)
-- Smart price checking that "remembers" how you price check and adapts over time
-- Better onboarding
-- Make online filter sync replay better including integrating tests to make sure it never breaks blocks
-- Price checker improvements: Fix lines that don't work, add settings to handle specific use cases, etc.
-- Fixing all the bugs. There is an end to bugs right? Eventually you run out.
-- Windows 10 might have a ram leak? Reported but it's not doing it in my VM. Works on my machine (tm).
+Appreciate you for giving Scalpel a shot - if something isn't what you expect, or if you want a feature added, or just want to tell me how much it sucks, hop on the Discord and let's chat. At this point Scalpel is in a really good spot with regards to general compatibility, stability etc.
 
 ## Discord
 
