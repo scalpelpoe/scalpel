@@ -7,6 +7,7 @@ import { createModPools } from '../background/mod-pools'
 import { createModTiers } from '../background/mod-tiers'
 import { createIconLoader } from '../background/search-icons'
 import { LEGACY_TIER_DATA_KEYS } from '../background/tiers'
+import { createUniqueRolls } from '../background/unique-rolls'
 import { hasLinkConsent } from '../link/consent'
 import { createClientIdReader, createLinkClient, type SocketLike, type TradeLinkClient } from '../link/client'
 import { openInTradeTab } from '../link/open-tab'
@@ -48,7 +49,7 @@ export default defineBackground(() => {
         },
       )
     : createModPools({ ...base, blobs: createCacheBlobStore('scalpel-trade-mod-pools') })
-  // The same for the tier files, which wxt.config packages in the same folder.
+  // The same for the tier and roll files, which wxt.config packages in the same folder.
   const modTiers = import.meta.env.DEV
     ? createModTiers(
         { ...base, kv: createMemoryStorage().kv, blobs: null },
@@ -58,6 +59,15 @@ export default defineBackground(() => {
         },
       )
     : createModTiers({ ...base, blobs: createCacheBlobStore('scalpel-trade-mod-tiers') })
+  const uniqueRolls = import.meta.env.DEV
+    ? createUniqueRolls(
+        { ...base, kv: createMemoryStorage().kv, blobs: null },
+        {
+          manifest: chrome.runtime.getURL('mod-pools/unique-rolls-manifest.json'),
+          base: chrome.runtime.getURL('mod-pools/'),
+        },
+      )
+    : createUniqueRolls({ ...base, blobs: createCacheBlobStore('scalpel-trade-unique-rolls') })
   chrome.runtime.onMessage.addListener(
     createMessageHandler({
       runtimeId: chrome.runtime.id,
@@ -67,6 +77,7 @@ export default defineBackground(() => {
       tiers: { ...base, blobs: createCacheBlobStore('scalpel-trade-tiers') },
       modPools,
       modTiers,
+      uniqueRolls,
       corrections: createCorrections({ kv, pools: modPools, now: base.now }),
       prices: base,
       selectors: { ...base, cache: kv },

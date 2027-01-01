@@ -50,6 +50,7 @@ SEE MORE ON EACH LISTING
 FIND THE MOD YOU NEED
 • Found a mod you like on a listing? Point at it and click Add to search for it, or Not to leave it out.
 • Pick a tier for min or max. Click the arrow in the box, or type t.
+• Looking for a unique? Drag a slider to set the rolls you want. The orange ends are rolls only corruption can reach.
 • Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search.
 
 WITH THE SCALPEL APP (OPTIONAL)
@@ -59,7 +60,7 @@ Scalpel is a free, open-source overlay for Path of Exile. Running it with this e
 You don't need Scalpel to use this extension.
 
 PRIVACY
-No account, no ads and no analytics. Your bookmarks, history, pins and live search listings stay on your computer. The lists of mods and tiers come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
+No account, no ads and no analytics. Your bookmarks, history, pins and live search listings stay on your computer. The lists of mods, tiers and rolls come from Scalpel's repository on GitHub. What the mod filter learns from your results stays in your browser. The extension never reads your cookies or your sign-in, and it never buys, whispers or travels for you.
 
 Scalpel Trade is free and open source: https://github.com/scalpelpoe/scalpel
 It is based in part on Better Trading (MIT).
@@ -71,7 +72,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 
 **Single purpose**
 
-> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, narrows the stat filter list to the mods an item can have, fills in min and max by tier, adds a mod from a listing to the search form, and adds price, tier and socket info to the results.
+> Helps you search and compare items on the official Path of Exile trade site: it saves searches and listings, narrows the stat filter list to the mods an item can have, fills in min and max by tier or with a slider, adds a mod from a listing to the search form, and adds price, tier and socket info to the results.
 
 **Permission reasons**
 
@@ -80,7 +81,7 @@ This product isn't affiliated with or endorsed by Grinding Gear Games in any way
 | `storage` | Saves the user's bookmarks, search history, pinned listings, new listings from live searches, settings and the mod filter's corrections in the browser. |
 | `unlimitedStorage` | Bookmarks, history and pinned listings can grow past the default storage limit. Without it, a user with many bookmarks could lose new ones. |
 | `scripting` | Adds the sidebar to the trade page only when the user opens it. The code is part of the extension package. This keeps the page fast for users who don't open the sidebar. |
-| Host permissions | `pathofexile.com/trade` and `pathofexile2.com`: the trade pages where the sidebar and the listing info show up. `poe.ninja`: currency rates for the price conversion. `raw.githubusercontent.com/scalpelpoe/scalpel`: JSON data from our own public repository, with mod tiers, the lists of which mods an item can have, and the page layout of the trade site. |
+| Host permissions | `pathofexile.com/trade` and `pathofexile2.com`: the trade pages where the sidebar and the listing info show up. `poe.ninja`: currency rates for the price conversion. `raw.githubusercontent.com/scalpelpoe/scalpel`: JSON data from our own public repository, with mod tiers, the roll ranges of uniques, the lists of which mods an item can have, and the page layout of the trade site. |
 
 **Remote code:** No, I am not using remote code.
 

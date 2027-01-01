@@ -6,6 +6,7 @@ import '../content/compact-header.css'
 import '../content/highlight.css'
 import '../content/item-mods.css'
 import '../content/number-fields.css'
+import '../content/roll-slider-row.css'
 import '../content/tier-chevron.css'
 import '../content/one-line.css'
 import { LINK_PORT_NAME, toPagePort } from '../link/page'
@@ -30,6 +31,7 @@ export default defineContentScript({
       rebuildQuery: (game, title) => requestRebuild(send, game, title),
       requestItemMods: send,
       requestStatTiers: send,
+      requestUniqueRolls: send,
       learnItemMods: send,
       requestCopyText: send,
       // Rejects when the extension was updated under this page. Then the list is out of its reach.

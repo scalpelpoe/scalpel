@@ -10,6 +10,7 @@ import { createCorrections } from './corrections'
 import { acceptLinkPort, createMessageHandler, type HandlerDeps, isLinkPort, type SenderLike } from './handler'
 import { createModPools } from './mod-pools'
 import { createModTiers } from './mod-tiers'
+import { createUniqueRolls } from './unique-rolls'
 
 const RUNTIME = 'ext-id'
 const EXTENSION_URL = 'chrome-extension://ext-id/'
@@ -77,6 +78,7 @@ function setup(over: Partial<HandlerDeps> = {}) {
     selectors: { ...base, cache: kv },
     modPools: offline,
     modTiers: createModTiers({ ...base, blobs: null }),
+    uniqueRolls: createUniqueRolls({ ...base, blobs: null }),
     corrections: createCorrections({ kv, pools: offline, now: base.now }),
     icons: { loadIcons: async () => ({ Headhunter: 'https://web.poecdn.com/hh.png' }) },
     liveFinds,
@@ -258,6 +260,43 @@ describe('background message handler', () => {
       ]) {
         const { send } = setup(over)
         expect(await send(request, TRADE_FRAME)).toEqual({ status: 'unavailable' })
+      }
+    })
+  })
+
+  describe('with uniqueRolls', () => {
+    const rolls = {
+      schemaVersion: 1,
+      stats: ['explicit.stat_1'],
+      uniques: { Headhunter: { 0: [50, 60] as [number, number] } },
+    }
+    const ask = { type: 'uniqueRolls', game: 'poe1', name: 'Headhunter' }
+
+    it('is answered only to a trade page, and only a well-formed request', async () => {
+      const { send, fetchJson } = setup()
+      for (const url of [undefined, 'https://example.com/trade', `${EXTENSION_URL}popup.html`])
+        expect(await send(ask, { ...TRADE_FRAME, url })).toBe('no reply')
+      expect(await send({ ...ask, name: null }, TRADE_FRAME)).toBe('no reply')
+      expect(fetchJson).not.toHaveBeenCalled()
+    })
+
+    it('answers from the file', async () => {
+      const { send } = setup({ uniqueRolls: { get: async () => rolls } })
+      expect(await send(ask, TRADE_FRAME)).toEqual({
+        status: 'rolls',
+        rolls: { 'explicit.stat_1': { min: 50, max: 60, decimals: 0 } },
+      })
+    })
+
+    it('answers unavailable when the download fails, the load rejects or the file is broken inside', async () => {
+      const broken = { ...rolls, uniques: { Headhunter: { 0: null as never } } }
+      for (const over of [
+        {},
+        { uniqueRolls: { get: () => Promise.reject(new Error('no')) } },
+        { uniqueRolls: { get: async () => broken } },
+      ]) {
+        const { send } = setup(over)
+        expect(await send(ask, TRADE_FRAME)).toEqual({ status: 'unavailable' })
       }
     })
   })

@@ -40,7 +40,12 @@ export function parseUniques(lua) {
   return [...lua.matchAll(/\[\[([\s\S]*?)\]\]/g)].map(([, block]) => {
     const [name, base, ...lines] = block
       .split('\n')
-      .map((line) => line.replace(/\{[^}]*\}/g, '').trim().replace(ROLL_OVERRIDES, ''))
+      .map((line) =>
+        line
+          .replace(/\{[^}]*\}/g, '')
+          .trim()
+          .replace(ROLL_OVERRIDES, ''),
+      )
       .filter((line) => line && !HEADER.test(line))
     return { name, base, lines }
   })
@@ -85,7 +90,72 @@ function unquote(literal) {
 export function parseStringLists(lua) {
   const out = new Map()
   for (const [, key, body] of lua.matchAll(STRING_LIST)) {
-    out.set(unquote(key), [...body.matchAll(new RegExp(STRING, 'g'))].map(([s]) => unquote(s)))
+    out.set(
+      unquote(key),
+      [...body.matchAll(new RegExp(STRING, 'g'))].map(([s]) => unquote(s)),
+    )
   }
   return out
+}
+
+const TAGS = /\{([^{}:]*)(?::([^{}]*))?\}/g
+const numbersOf = (list) => (list ?? '').split(',').map(Number)
+/** "Pre 3.25.0", "Armour (Pre 3.14)", "Pre 3.26 Crit Chance", and a few times "Pre.3.19.0" or only "3.19.0" */
+const IS_OLD = /\bPre[ .]\d|^\d+\.\d/
+
+/** The numbers, from 1, of the versions or variants that still drop. Without a word on it, the last one is today's. */
+function currentOf(names) {
+  const current = names.flatMap((name, i) => (IS_OLD.test(name) ? [] : [i + 1]))
+  return new Set(current.length ? current : [names.length])
+}
+
+/**
+ * The uniques as they drop today, one for each block, for their rolls. `variants` of a line are those it is only in, or
+ * null. An item has one variant of each group, and `groups` are those that the line's variants are in, or null. `isImplicit` is what the block says of it. `override` has the roll to take in place of the mod's own, as the block
+ * writes it, or null.
+ *
+ * @returns {{name: string, hasBaseImplicits: boolean,
+ *   lines: {text: string, isImplicit: boolean, override: string | null, variants: number[] | null, groups: number[] | null}[],
+ *   variants: number[]}[]} where the last `variants` are all that drop
+ */
+export function parseCurrentUniques(lua) {
+  return [...lua.matchAll(/\[\[([\s\S]*?)\]\]/g)].flatMap(([, block]) => {
+    const rows = block.split('\n').map((line) => line.trim())
+    const namesOf = (header) =>
+      rows.flatMap((row) => (row.startsWith(`${header}: `) ? [row.slice(header.length + 2)] : []))
+    const versions = currentOf(namesOf('Version'))
+    const variants = currentOf(namesOf('Variant'))
+    let name
+    let implicitsLeft = 0
+    const lines = []
+    for (const row of rows) {
+      const tags = new Map([...row.matchAll(TAGS)].map(([, tag, value]) => [tag, value]))
+      const bare = row.replace(TAGS, '').trim()
+      const text = bare.replace(ROLL_OVERRIDES, '')
+      if (!text) continue
+      if (HEADER.test(text)) {
+        const implicits = /^Implicits: (\d+)/.exec(text)
+        if (implicits) implicitsLeft = Number(implicits[1])
+        continue
+      }
+      if (name === undefined) {
+        name = text
+        continue
+      }
+      const isImplicit = implicitsLeft > 0
+      if (isImplicit) implicitsLeft--
+      if (tags.has('version') && !numbersOf(tags.get('version')).some((at) => versions.has(at))) continue
+      const own = tags.has('variant') ? numbersOf(tags.get('variant')).filter((at) => variants.has(at)) : null
+      if (own && !own.length) continue
+      lines.push({
+        text,
+        isImplicit,
+        override: bare.slice(text.length) || null,
+        variants: own,
+        groups: tags.has('group') ? numbersOf(tags.get('group')) : null,
+      })
+    }
+    if (name === undefined) return []
+    return [{ name, hasBaseImplicits: !rows.includes('Base Implicits: false'), lines, variants: [...variants] }]
+  })
 }

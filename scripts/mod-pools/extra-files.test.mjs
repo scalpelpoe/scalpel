@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { tierFiles } from './tier-files.mjs'
+import { rollFiles, tierFiles } from './extra-files.mjs'
 import { TIERS_SCHEMA } from './tiers.mjs'
+import { ROLLS_SCHEMA } from './unique-rolls.mjs'
 
 /** A file with `count` tiers of one stat on one base. */
 const tiers = (count) => ({
@@ -23,7 +24,11 @@ function expectHashes({ files }) {
   const written = [...files.keys()].filter((name) => name !== 'mod-tiers-manifest.json')
   expect(Object.keys(perGameHash).map((game) => `mod-tiers-${game}.json`)).toEqual(written)
   for (const [game, hash] of Object.entries(perGameHash)) {
-    expect(hash).toBe(createHash('sha256').update(files.get(`mod-tiers-${game}.json`)).digest('hex'))
+    expect(hash).toBe(
+      createHash('sha256')
+        .update(files.get(`mod-tiers-${game}.json`))
+        .digest('hex'),
+    )
   }
 }
 
@@ -79,5 +84,32 @@ describe('tierFiles', () => {
     const result = tierFiles(both(new Error('boom'), tiers(1)), both(tiers(10)), { force: true })
     expect(fileOf(result, 'mod-tiers-poe2.json')).toEqual(tiers(10))
     expect(result.problems).toEqual(['poe1: boom'])
+  })
+})
+
+describe('rollFiles', () => {
+  const rolls = (count) => ({
+    schemaVersion: ROLLS_SCHEMA,
+    stats: ['explicit.life'],
+    uniques: Object.fromEntries(Array.from({ length: count }, (_, i) => [`Ring ${i}`, { 0: [10, 19] }])),
+  })
+
+  it('writes both games and a manifest of their own', () => {
+    const { files, problems } = rollFiles(both(rolls(3), rolls(4)), both(undefined))
+    expect(problems).toEqual([])
+    expect([...files.keys()]).toEqual([
+      'unique-rolls-poe1.json',
+      'unique-rolls-poe2.json',
+      'unique-rolls-manifest.json',
+    ])
+    const { schemaVersion, perGameHash } = JSON.parse(files.get('unique-rolls-manifest.json'))
+    expect(schemaVersion).toBe(ROLLS_SCHEMA)
+    expect(perGameHash.poe2).toBe(createHash('sha256').update(files.get('unique-rolls-poe2.json')).digest('hex'))
+  })
+
+  it('keeps the last files of both games after a loss in one', () => {
+    const result = rollFiles(both(rolls(10), rolls(8)), both(rolls(10)))
+    expect(fileOf(result, 'unique-rolls-poe2.json')).toEqual(rolls(10))
+    expect(result.problems).toEqual(['poe2 uniques: 10 last time, 8 now', 'poe2 rolls: 10 last time, 8 now'])
   })
 })

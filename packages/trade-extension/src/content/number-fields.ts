@@ -4,7 +4,8 @@ import { scrubAccumulate, snapToStep } from '@renderer/components/primitives/scr
 const FIELD = 'input[type="number"].form-control'
 /** On <html>: the look in number-fields.css. */
 const SCRUB_ATTR = 'data-st-scrub'
-const SCRUBBING_ATTR = 'data-st-scrubbing'
+/** While dragging. */
+export const SCRUBBING_ATTR = 'data-st-scrubbing'
 
 /** Properties with decimal rolls. The site doesn't mark them, and other languages fall back to the typed precision. */
 const DECIMAL_TITLES = new Set(['Attacks per Second', 'Critical Chance', 'Reload Time'])

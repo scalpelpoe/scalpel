@@ -4,6 +4,7 @@
 
 - Added Add, Not and Remove buttons to the mods on listings, to change your search from there
 - Added tiers to min and max. Click the arrow in the box, or type t
+- Added sliders under min and max for the mods on uniques, and adding one fills in its roll range. The orange ends are rolls only corruption can reach
 - Added a Live page to the sidebar, with new listings from all your open live searches
 - Added wiki and PoEDB links to each listing
 - Added a copy button in PoE2

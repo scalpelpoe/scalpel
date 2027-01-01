@@ -1,0 +1,74 @@
+/* The slider of roll-slider.ts, on top of row.css. Under the row, in the room that roll-slider-row.css makes: the site's
+   own parts of the row stay where they are. `right` and `width` are set there, so it is as wide as the two boxes. */
+:host([data-st-roll-slider]) {
+  position: absolute;
+  /* As far from the boxes as they are from each other. */
+  top: calc(100% + 3px);
+  box-sizing: border-box;
+  height: 17px;
+  /* The color of the site's boxes, and round at the bottom only: it belongs to what is above it. */
+  border-radius: 0 0 6px 6px;
+  background: #1e2124;
+  cursor: pointer;
+  user-select: none;
+}
+/* As the site does with its boxes. */
+:host([data-off]) {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Scalpel's own slider (styles.css), with two grabbers. At each end is room for half of one. */
+.st-track {
+  position: absolute;
+  inset: 0 9px;
+}
+.st-line {
+  position: absolute;
+  inset: 7px 0;
+  border-radius: 2px;
+  /* --under and --over are where the ends begin that only corruption reaches. */
+  background: linear-gradient(
+    to right,
+    var(--end) var(--under),
+    var(--middle) var(--under),
+    var(--middle) var(--over),
+    var(--end) var(--over)
+  );
+}
+.st-all {
+  --end: rgba(255, 152, 0, 0.45);
+  --middle: rgba(255, 255, 255, 0.16);
+}
+.st-chosen {
+  --end: #ff9800;
+  --middle: var(--accent);
+}
+.st-handle {
+  position: absolute;
+  --color: var(--accent);
+  --color-hover: var(--accent-hover);
+  top: 3px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  background: var(--color);
+  /* Apart from the line, and from the other one. */
+  box-shadow: 0 0 0 2px #1e2124;
+}
+/* On an end that only corruption reaches, it has the color of that end. */
+.st-handle[data-corrupted] {
+  --color: #ff9800;
+  --color-hover: #ffb74d;
+}
+:host(:not([data-off])) .st-handle:hover,
+.st-handle[data-held] {
+  background: var(--color-hover);
+  box-shadow:
+    0 0 0 2px #1e2124,
+    0 0 0 3px var(--color-hover);
+}
+.st-handle[data-held] {
+  z-index: 1;
+}

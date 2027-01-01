@@ -308,3 +308,19 @@ describe.skipIf(!isBuilt)('the built mod pools', () => {
     expect(readData('manifest')).toEqual({ schemaVersion: files.poe1.schemaVersion, perGameHash: hashes })
   })
 })
+
+describe.skipIf(!['poe1', 'poe2'].every((game) => fs.existsSync(new URL(`data/unique-rolls-${game}.json`, EXTENSION))))(
+  'the built unique rolls',
+  () => {
+    const roll = (game, unique, stat) => {
+      const { stats, uniques } = JSON.parse(read(`data/unique-rolls-${game}.json`))
+      return uniques[unique]?.[stats.indexOf(stat)]
+    }
+    it('has known rolls of both games', () => {
+      expect(roll('poe1', 'Headhunter', 'explicit.stat_3299347043')).toEqual([50, 60])
+      expect(roll('poe1', 'Headhunter', 'implicit.stat_3299347043')).toEqual([25, 40])
+      expect(roll('poe1', 'Starforge', 'explicit.stat_1509134228')).toEqual([400, 450])
+      expect(roll('poe2', 'Headhunter', 'explicit.stat_3299347043')).toEqual([40, 60])
+    })
+  },
+)

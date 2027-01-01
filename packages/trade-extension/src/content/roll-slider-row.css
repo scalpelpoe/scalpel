@@ -1,0 +1,5 @@
+/* Room for the slider of roll-slider.ts under a row of the site's search form: 3px above it, its 17px, and more
+   below than above, so that it belongs to its own row. */
+html .filter[data-st-rolls] {
+  margin-bottom: 25px !important;
+}

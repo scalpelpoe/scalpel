@@ -1,23 +1,25 @@
 import { THEME_CSS, type ThemeId } from '../settings/theme'
 import addModsCss from './add-mods.css?inline'
 import itemModsCss from './item-mods-chip.css?inline'
+import rollSliderCss from './roll-slider.css?inline'
 import rowCss from './row.css?inline'
 import shellCss from './shell.css?inline'
 import tierListCss from './tier-list.css?inline'
 
 /**
  * Which sheet a shadow root starts with (R24). Row decorations take the minimal `row` sheet;
- * the chip in the stat box, the tier list, and the + and - on mods add their own few rules to that
- * (`item-mods`, `tier-list`, `add-mods`);
+ * the chip in the stat box, the tier list, the roll slider, and the + and - on mods add their own few rules to that
+ * (`item-mods`, `tier-list`, `roll-slider`, `add-mods`);
  * the sidebar host takes `shell` (tokens and the plain-DOM rail), and the sidebar bundle adds
  * its Tailwind sheet with `adoptCss` once React loads.
  */
-export type SheetKind = 'row' | 'add-mods' | 'item-mods' | 'tier-list' | 'shell'
+export type SheetKind = 'row' | 'add-mods' | 'item-mods' | 'roll-slider' | 'tier-list' | 'shell'
 
 const CSS: Record<SheetKind, string> = {
   row: `${rowCss}\n${THEME_CSS}`,
   'add-mods': `${rowCss}\n${addModsCss}\n${THEME_CSS}`,
   'item-mods': `${rowCss}\n${itemModsCss}\n${THEME_CSS}`,
+  'roll-slider': `${rowCss}\n${rollSliderCss}\n${THEME_CSS}`,
   'tier-list': `${rowCss}\n${tierListCss}\n${THEME_CSS}`,
   shell: `${shellCss}\n${THEME_CSS}`,
 }

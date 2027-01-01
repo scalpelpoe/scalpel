@@ -4,8 +4,15 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DATA_FILES, readLast } from './last.mjs'
 import { TIERS_SCHEMA } from './tiers.mjs'
+import { ROLLS_SCHEMA } from './unique-rolls.mjs'
 
-const POOLS = { ids: ['explicit.A'], unexplained: [], sets: [[0]], bases: { Rope: ['accessory.belt', 0, 0] }, uniques: {} }
+const POOLS = {
+  ids: ['explicit.A'],
+  unexplained: [],
+  sets: [[0]],
+  bases: { Rope: ['accessory.belt', 0, 0] },
+  uniques: {},
+}
 const STATS = [{ id: 'explicit.A', text: 'A' }]
 const SIZES = { mods: 1, bench: 2 }
 const TIERS = {
@@ -16,6 +23,7 @@ const TIERS = {
   bases: { Rope: ['accessory.belt', 0] },
   categories: { 'accessory.belt': { label: 'Belt', leaves: ['accessory.belt'] } },
 }
+const ROLLS = { schemaVersion: ROLLS_SCHEMA, stats: ['explicit.A'], uniques: { Headhunter: { 0: [40, 60] } } }
 const ALL = {
   'mod-pools-poe1.json': POOLS,
   'mod-pools-poe2.json': POOLS,
@@ -27,6 +35,9 @@ const ALL = {
   'mod-tiers-poe1.json': TIERS,
   'mod-tiers-poe2.json': TIERS,
   'mod-tiers-manifest.json': {},
+  'unique-rolls-poe1.json': ROLLS,
+  'unique-rolls-poe2.json': ROLLS,
+  'unique-rolls-manifest.json': {},
 }
 
 describe('readLast', () => {
@@ -52,8 +63,8 @@ describe('readLast', () => {
   it('reads the lists, the sizes and the stats of both games', () => {
     write(ALL)
     expect(readLast(dir)).toEqual({
-      poe1: { pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: TIERS },
-      poe2: { pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: TIERS },
+      poe1: { pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: TIERS, rolls: ROLLS },
+      poe2: { pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: TIERS, rolls: ROLLS },
     })
     expect(console.warn).not.toHaveBeenCalled()
   })
@@ -66,28 +77,27 @@ describe('readLast', () => {
     expect(readLast(path.join(dir, 'not-there'))).toEqual(nothing)
   })
 
-  it.each(Object.keys(ALL).filter((name) => name !== 'mod-pools-poe2.json'))(
-    'stops when there is %s but not the lists of a game',
-    (name) => {
-      write({ [name]: ALL[name] })
-      expect(() => readLast(dir)).toThrow(/^No (mod-pools|source-sizes)-poe\d\.json in .*--force/)
-      expect(readLast(dir, { force: true }).poe2.pools).toBe(undefined)
-      expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/WARNING: No mod-pools-poe2\.json/))
-    },
-  )
+  it.each(
+    Object.keys(ALL).filter((name) => name !== 'mod-pools-poe2.json'),
+  )('stops when there is %s but not the lists of a game', (name) => {
+    write({ [name]: ALL[name] })
+    expect(() => readLast(dir)).toThrow(/^No (mod-pools|source-sizes)-poe\d\.json in .*--force/)
+    expect(readLast(dir, { force: true }).poe2.pools).toBe(undefined)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringMatching(/WARNING: No mod-pools-poe2\.json/))
+  })
 
   it('stops when only the sizes of a game are missing', () => {
     const { 'source-sizes-poe1.json': _, ...others } = ALL
     write(others)
     expect(() => readLast(dir)).toThrow(/^No source-sizes-poe1\.json in .*--force/)
-    const rest = { pools: POOLS, sizes: undefined, siteStats: STATS, tiers: TIERS }
+    const rest = { pools: POOLS, sizes: undefined, siteStats: STATS, tiers: TIERS, rolls: ROLLS }
     expect(readLast(dir, { force: true }).poe1).toEqual(rest)
   })
 
   it('goes on without the stats, which only a build that the site refuses needs', () => {
     const { 'site-stats-poe1.json': _, ...others } = ALL
     write(others)
-    expect(readLast(dir).poe1).toEqual({ pools: POOLS, sizes: SIZES, siteStats: undefined, tiers: TIERS })
+    expect(readLast(dir).poe1).toEqual({ pools: POOLS, sizes: SIZES, siteStats: undefined, tiers: TIERS, rolls: ROLLS })
   })
 
   const long = `{"ids":[${'"explicit.stat_1",'.repeat(50_000)}`
@@ -142,9 +152,22 @@ describe('readLast', () => {
   ])('goes on without tiers when their file has %s, forced or not', (_, content) => {
     write({ ...ALL, 'mod-tiers-poe2.json': content })
     const { poe1, poe2 } = readLast(dir)
-    expect(poe2).toEqual({ pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: undefined })
+    expect(poe2).toEqual({ pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: undefined, rolls: ROLLS })
     expect(poe1.tiers).toEqual(TIERS)
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('mod-tiers-poe2.json'))
     expect(console.warn.mock.calls[0][0].length).toBeLessThan(400)
+  })
+
+  it.each([
+    ['another schema', { ...ROLLS, schemaVersion: 0 }],
+    ['a stat that it has no id for', { ...ROLLS, uniques: { Headhunter: { 1: [40, 60] } } }],
+    ['a roll without an end', { ...ROLLS, uniques: { Headhunter: { 0: [40] } } }],
+    ['half of its text', '{"schemaVersion":'],
+  ])('goes on without rolls when their file has %s', (_, content) => {
+    write({ ...ALL, 'unique-rolls-poe1.json': content })
+    const { poe1, poe2 } = readLast(dir)
+    expect(poe1).toEqual({ pools: POOLS, sizes: SIZES, siteStats: STATS, tiers: TIERS, rolls: undefined })
+    expect(poe2.rolls).toEqual(ROLLS)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('unique-rolls-poe1.json'))
   })
 })

@@ -34,6 +34,16 @@ describe('itemMods', () => {
   })
 })
 
+describe('rollSliders', () => {
+  it('is on for new and older settings, until it is turned off', () => {
+    const { rollSliders: _, ...older } = defaultSettings()
+    expect(defaultSettings().rollSliders).toBe(true)
+    expect(normalizeSettings(older).rollSliders).toBe(true)
+    expect(normalizeSettings({ ...older, rollSliders: 'no' }).rollSliders).toBe(true)
+    expect(normalizeSettings({ ...older, rollSliders: false }).rollSliders).toBe(false)
+  })
+})
+
 describe('tierEntry', () => {
   it('is on by default, also for settings saved before it existed or with another type', () => {
     const { tierEntry: _, ...older } = defaultSettings()

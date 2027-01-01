@@ -61,26 +61,50 @@ function rollOf(lines, siteText, isOpposite) {
   return { min, max, text: ranges.map(shown).join(' · ') }
 }
 
-/** tail -> {min, max, text} of the mod. A tail is a site id without its section. */
-export function rollsOf(modId, sources, index) {
-  const lines = plain(sources.mods[modId]?.text ?? '').split('\n')
+/**
+ * Without what the site words in its own way: "gain (1-3) Charges" is "gain # Charge" there, and "Chance to Block" has
+ * "(Shields)" behind it. Two stats of one mod can't differ by that alone.
+ */
+const loosely = (key) =>
+  key
+    .replace(/ \((shields|staves)\)$/, '')
+    .replace(/\bapplies its\b/g, 'apply their')
+    .replace(/s\b/g, '')
+
+/**
+ * tail -> {min, max, text} of the mod. A tail is a site id without its section. `isLoose` also takes a line that only
+ * differs from the site's text as in `loosely`.
+ */
+export const rollsOf = (modId, sources, index, options) =>
+  rollsOfText(sources.mods[modId]?.text ?? '', index.forMod(modId), sources, index, options)
+
+/** The same for the text of a mod, and the tails that it gives. */
+export function rollsOfText(text, tails, sources, index, { isLoose = false } = {}) {
+  const lines = plain(text).split('\n')
   const texts = textsByTail(sources, index)
   const rolls = new Map()
-  for (const tail of index.forMod(modId)) {
-    const found = []
-    for (const siteText of texts.get(tail) ?? []) {
-      const key = textKey(siteText)
-      const length = siteText.split('\n').length
-      for (let start = 0; start + length <= lines.length; start++) {
-        const window = lines.slice(start, start + length).join('\n')
-        const own = textKey(window)
-        if (own === key) found.push(rollOf(window, siteText, false))
-        else if (flipped(own) === key) found.push(rollOf(window, siteText, true))
-      }
-    }
+  for (const tail of tails) {
+    const exact = readRolls(lines, texts.get(tail), (key) => key)
+    const found = exact.length || !isLoose ? exact : readRolls(lines, texts.get(tail), loosely)
     const [first] = found
     // Every match has to be readable, and all of them the same
     if (first && found.every((roll) => roll?.min === first.min && roll.max === first.max)) rolls.set(tail, first)
   }
   return rolls
+}
+
+/** What each match of a site text in the lines gives, as rollOf has it. */
+function readRolls(lines, siteTexts = new Set(), normal) {
+  const found = []
+  for (const siteText of siteTexts) {
+    const key = normal(textKey(siteText))
+    const length = siteText.split('\n').length
+    for (let start = 0; start + length <= lines.length; start++) {
+      const window = lines.slice(start, start + length).join('\n')
+      const own = textKey(window)
+      if (normal(own) === key) found.push(rollOf(window, siteText, false))
+      else if (normal(flipped(own)) === key) found.push(rollOf(window, siteText, true))
+    }
+  }
+  return found
 }

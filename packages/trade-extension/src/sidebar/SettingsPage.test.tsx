@@ -75,7 +75,7 @@ describe('SettingsPage sections and search', () => {
     const searchBtn = sectionBtn('Search')
     fireEvent.click(searchBtn)
     expect(searchBtn.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getAllByRole('switch')).toHaveLength(5)
+    expect(screen.getAllByRole('switch')).toHaveLength(6)
 
     fireEvent.click(searchBtn)
     expect(searchBtn.getAttribute('aria-expanded')).toBe('false')
@@ -90,7 +90,7 @@ describe('SettingsPage sections and search', () => {
     expect(collapseBtn.disabled).toBe(true)
 
     fireEvent.click(expandBtn)
-    expect(screen.getAllByRole('switch')).toHaveLength(17)
+    expect(screen.getAllByRole('switch')).toHaveLength(18)
     expect(expandBtn.disabled).toBe(true)
     expect(collapseBtn.disabled).toBe(false)
 
@@ -220,7 +220,7 @@ describe('SettingsPage enhancer toggles', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     expandAll()
     const switches = screen.getAllByRole('switch')
-    expect(switches).toHaveLength(17)
+    expect(switches).toHaveLength(18)
     for (const s of switches) expect(s.getAttribute('aria-describedby')).toBeTruthy()
   })
 })
@@ -243,15 +243,18 @@ describe('SettingsPage options', () => {
     expect(persisted(mem)).toMatchObject({ [key]: true })
   })
 
-  it('Search by tiers (when applicable) starts on, and saves when turned off', async () => {
+  it.each([
+    ['Search by tiers (when applicable)', 'tierEntry'],
+    ['Roll sliders for uniques', 'rollSliders'],
+  ])('%s starts on, and saves when turned off', async (name, key) => {
     const mem = createMemoryStorage()
     render(<Sidebar env={makeStoryEnv({ page: 'settings', storage: mem })} />)
     expand('Search')
-    const toggle = screen.getByRole('switch', { name: 'Search by tiers (when applicable)' })
+    const toggle = screen.getByRole('switch', { name })
     expect(toggle.getAttribute('aria-checked')).toBe('true')
     fireEvent.click(toggle)
     await tick()
-    expect(persisted(mem)).toMatchObject({ tierEntry: false })
+    expect(persisted(mem)).toMatchObject({ [key]: false })
   })
 })
 

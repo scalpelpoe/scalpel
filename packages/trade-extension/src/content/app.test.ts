@@ -4,7 +4,7 @@ import poe2Fetch from '../../test/fixtures/poe2/fetch-response.json'
 import { createBookmarksStore } from '../bookmarks/store'
 import { createRegroupSimilars } from '../enhancers/regroup-similars'
 import type { PagePort } from '../link/client'
-import { STAT_FIELD_EVENT } from '../page/messages'
+import { STAT_FIELD_EVENT, STAT_FIELDS_ASK_EVENT, STAT_FIELDS_EVENT } from '../page/messages'
 import { startSearchForm } from '../page/search-form'
 import { mountForm } from '../page/test-helpers'
 import type { MountSidebar } from '../sidebar/contract'
@@ -61,6 +61,10 @@ const requestStatTiers = vi.fn(async (): Promise<unknown> => {
   return { status: 'tiers', groups: [{ label: null, sections }] }
 })
 
+const requestUniqueRolls = vi.fn(
+  async (): Promise<unknown> => ({ status: 'rolls', rolls: { 'explicit.life': { min: 50, max: 60, decimals: 0 } } }),
+)
+
 const requestCopyText = vi.fn(async (): Promise<unknown> => 'Item Class: Bows')
 const learnItemMods = vi.fn(async (): Promise<unknown> => ({ learned: 0, mods: 0, hidden: [] }))
 
@@ -80,6 +84,7 @@ function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(
     rebuildQuery: async () => null,
     requestItemMods,
     requestStatTiers,
+    requestUniqueRolls,
     learnItemMods,
     requestCopyText,
     connectLink,
@@ -1067,6 +1072,63 @@ describe('content app lifecycle (R31)', () => {
     })
   })
 
+  describe('roll sliders', () => {
+    /** The page script's answer for a unique with one mod. */
+    const answer = () => {
+      const item = { name: 'Headhunter', type: 'Leather Belt', category: null, rarity: null }
+      const stats = [...document.querySelectorAll('input.minmax')].map(() => 'explicit.life')
+      document.dispatchEvent(new CustomEvent(STAT_FIELDS_EVENT, { detail: JSON.stringify({ stats, item }) }))
+    }
+    const sliders = () => document.querySelectorAll('[data-st-roll-slider]')
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 80))
+
+    beforeEach(() => {
+      history.replaceState({}, '', '/trade/search/poe2/Standard')
+      document.addEventListener(STAT_FIELDS_ASK_EVENT, answer)
+      const form = document.createElement('div')
+      form.className = 'search-panel'
+      const box = '<input type="number" class="form-control minmax">'
+      form.innerHTML = `<div class="filter"><span class="filter-body">${box}${box}</span></div>`
+      document.body.append(form)
+    })
+    afterEach(() => document.removeEventListener(STAT_FIELDS_ASK_EVENT, answer))
+
+    it('are on trade pages only, while the setting is on, until stop()', async () => {
+      const storage = createMemoryStorage()
+      const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
+      await settings.hydrate()
+      start(fakeBundle().load, storage)
+      await settle()
+      expect(sliders()).toHaveLength(1)
+      history.pushState({}, '', '/home')
+      expect(sliders()).toHaveLength(0)
+      history.pushState({}, '', '/trade/search/poe2/Standard')
+      await settle()
+      expect(sliders()).toHaveLength(1)
+      settings.getState().update({ rollSliders: false })
+      await flush()
+      expect(sliders()).toHaveLength(0)
+      settings.getState().update({ rollSliders: true })
+      await settle()
+      expect(sliders()).toHaveLength(1)
+      app?.stop()
+      expect(sliders()).toHaveLength(0)
+      settings.dispose()
+    })
+
+    it('are taken over by a later copy, and a dead one leaves none', async () => {
+      start(fakeBundle().load)
+      await settle()
+      const left = document.createElement('div')
+      left.setAttribute('data-st-roll-slider', '')
+      document.body.append(left)
+      start(fakeBundle().load)
+      expect(sliders()).toHaveLength(0)
+      await settle()
+      expect(sliders()).toHaveLength(1)
+    })
+  })
+
   describe('after Firefox updated the extension in an open tab', () => {
     /** Firefox kills the old copy without running any of its code, so what it added stays. */
     async function leaveDeadSidebar() {
@@ -1164,6 +1226,7 @@ describe('content app lifecycle (R31)', () => {
       rebuildQuery: async () => null,
       requestItemMods,
       requestStatTiers,
+      requestUniqueRolls,
       learnItemMods,
       requestCopyText,
       connectLink: () => linkPort,

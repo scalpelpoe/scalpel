@@ -6,6 +6,8 @@ import { type Fixes, type ItemModsReply, resolveItemMods } from '../mod-pools/re
 import type { ModPools } from '../mod-pools/types'
 import { resolveStatTiers, type StatTiersReply } from '../mod-tiers/resolve'
 import type { ModTiers } from '../mod-tiers/types'
+import { resolveUniqueRolls, type UniqueRollsReply } from '../unique-rolls/resolve'
+import type { UniqueRolls } from '../unique-rolls/types'
 import { type ExecuteScript, injectSidebar, isLoadSidebar } from '../sidebar/loader'
 import type { Game } from '../site/location'
 import { loadSelectorsShared, type SelectorDeps } from '../site/selectors'
@@ -21,6 +23,7 @@ import { queryFromTitle } from './rebuild-query'
 import type { RemoteJson } from './remote-json'
 import { resolveSearchIcons, type SearchIconDeps } from './search-icons'
 import { getTierData, isTierContextRequest, resolveTierContext, type TierDeps } from './tiers'
+import { isUniqueRollsRequest } from './unique-rolls'
 
 interface GetRatesMessage {
   type: 'getRates'
@@ -67,6 +70,7 @@ export interface HandlerDeps {
   tiers: TierDeps
   modPools: RemoteJson<ModPools>
   modTiers: RemoteJson<ModTiers>
+  uniqueRolls: RemoteJson<UniqueRolls>
   corrections: Corrections
   prices: PriceDeps
   selectors: SelectorDeps
@@ -118,7 +122,7 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
- * the page-work messages (inject the sidebar, resolve tier context, an item's mods or a stat's tiers, learn from listings, an item's copy text)
+ * the page-work messages (inject the sidebar, resolve tier context, an item's mods, a stat's tiers or a unique's rolls, learn from listings, an item's copy text)
  * additionally only from a trade-site frame, and so do those about the live finds, which get no answer. The link status is for the popup, which may also start a connection,
  * and for trade pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer
  * asynchronously.
@@ -161,6 +165,17 @@ export function createMessageHandler(deps: HandlerDeps) {
       void deps.modTiers
         .get(message.game)
         .then((tiers) => (tiers ? resolveStatTiers(tiers, message.statId, message.item) : unavailable))
+        // A file that passes the shape check can still be broken inside.
+        .catch(() => unavailable)
+        .then(sendResponse)
+      return true
+    }
+    if (isUniqueRollsRequest(message)) {
+      if (!fromTradePage(sender)) return false
+      const unavailable: UniqueRollsReply = { status: 'unavailable' }
+      void deps.uniqueRolls
+        .get(message.game)
+        .then((rolls) => (rolls ? resolveUniqueRolls(rolls, message.name) : unavailable))
         // A file that passes the shape check can still be broken inside.
         .catch(() => unavailable)
         .then(sendResponse)

@@ -3,7 +3,7 @@
 import tierData from '../build-tier-data.js'
 import { GENERATED_UNIQUES } from './curated.mjs'
 import { createDownloader } from './download.mjs'
-import { parseCrafts, parseModHashes, parseStringLists, parseUniques } from './lua.mjs'
+import { parseCrafts, parseCurrentUniques, parseModHashes, parseStringLists, parseUniques } from './lua.mjs'
 import { leaveOutMisfits } from './source-check.mjs'
 import { loadChecked, loadCultivated, loadSlots, loadSnapshot } from './slots.mjs'
 import { bareSiteId } from './stats.mjs'
@@ -231,10 +231,9 @@ export async function fetchSources(game, { cacheDir, lastSiteStats, lastCategori
     return entries.map((e) => e.name).filter((name) => pattern.test(name))
   }
 
-  const loadUniques = async () => {
+  const loadUniqueFiles = async () => {
     const names = await pobList('src/Export/Uniques', /^(?!ModTextMap\.)\w+\.lua$/)
-    const files = await Promise.all(names.map((name) => pobFile(`src/Export/Uniques/${name}`)))
-    return files.flatMap(parseUniques)
+    return Promise.all(names.map((name) => pobFile(`src/Export/Uniques/${name}`)))
   }
 
   const loadPobMods = async () => {
@@ -258,7 +257,7 @@ export async function fetchSources(game, { cacheDir, lastSiteStats, lastCategori
     augments,
     siteStats,
     categories,
-    uniques,
+    uniqueFiles,
     pobMods,
     auraMods,
   ] = await Promise.all([
@@ -275,7 +274,7 @@ export async function fetchSources(game, { cacheDir, lastSiteStats, lastCategori
     onlyIn('poe2', 'augments', () => repoe('augments'), {}),
     loadSiteStats(game, get, lastSiteStats),
     loadCategories(game, get, lastCategories),
-    optional('uniques', loadUniques, []),
+    optional('uniques', loadUniqueFiles, []),
     optional('modHashes', loadPobMods, { modHashes: [], foulborn: new Map() }),
     onlyIn('poe1', "mods of Watcher's Eye", loadAuraMods, []),
   ])
@@ -294,7 +293,9 @@ export async function fetchSources(game, { cacheDir, lastSiteStats, lastCategori
     categories,
     modHashes,
     foulborn,
-    uniques,
+    uniques: uniqueFiles.flatMap(parseUniques),
+    // For the rolls only, so nothing else stops over them
+    currentUniques: uniqueFiles.flatMap(parseCurrentUniques),
     special,
   }
 }

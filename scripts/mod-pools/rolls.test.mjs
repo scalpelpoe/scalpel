@@ -75,6 +75,16 @@ describe('rollsOf', () => {
     const texts = { 'explicit.stat_1': '#% increased Damage per 10 Strength' }
     expect(read(texts, '(2-3)% increased Damage per 5 Strength')).toEqual({})
   })
+  it('takes a line that is only plural when asked to', () => {
+    const texts = { 'explicit.stat_1': 'Life Flasks gain # Charge every 3 seconds' }
+    const { sources, index } = setup({
+      texts,
+      mods: { M: mod('unique', { text: 'Life Flasks gain (0-3) Charges every 3 seconds', stats: [{ id: 's' }] }) },
+      translations: [{ ids: ['s'], trade_stats: [{ id: 'explicit.stat_1' }] }],
+    })
+    expect(rollsOf('M', sources, index).size).toBe(0)
+    expect(rollsOf('M', sources, index, { isLoose: true }).get('stat_1')).toMatchObject({ min: 0, max: 3 })
+  })
   it('leaves out a stat that the site words with "-#"', () => {
     const texts = { 'explicit.stat_1': '-# to Total Mana Cost of Skills' }
     expect(read(texts, '-(8-5) to Total Mana Cost of Skills')).toEqual({})

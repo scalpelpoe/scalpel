@@ -3,6 +3,7 @@ import type { LearnRequest } from '../background/corrections'
 import type { CopyTextRequest } from '../background/handler'
 import type { ItemModsRequest } from '../background/mod-pools'
 import type { StatTiersRequest } from '../background/mod-tiers'
+import type { UniqueRollsRequest } from '../background/unique-rolls'
 import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
 import { createBookmarksStore } from '../bookmarks/store'
@@ -40,6 +41,7 @@ import { takeOverItemMods } from './item-mods-takeover'
 import { type MountController, startMount } from './mount'
 import { startLoadPace } from './load-pace'
 import { startNumberFields } from './number-fields'
+import { startRollSliders } from './roll-slider'
 import { createSearchLogger } from './search-log'
 import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
@@ -67,6 +69,8 @@ export interface ContentAppDeps {
   requestItemMods(m: ItemModsRequest): Promise<unknown>
   /** Asks the background which tiers a stat has on an item. */
   requestStatTiers(m: StatTiersRequest): Promise<unknown>
+  /** Asks the background how far the mods of a unique roll. */
+  requestUniqueRolls(m: UniqueRollsRequest): Promise<unknown>
   /** Hands the background listings from the results, to learn what the item mod filter wrongly hides. */
   learnItemMods(m: LearnRequest): Promise<unknown>
   /** Asks the background for an item's in-game copy text; null when it has none. */
@@ -293,6 +297,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   const offTakeover = takeOverItemMods(win.document, () => {
     stopItemMods()
     stopTierEntry()
+    stopRollSliders()
   })
   const itemModsChip = createItemModsChip(win.document, { onShowAll: () => itemMods.showAll() })
   const itemMods = startItemMods(win, {
@@ -329,7 +334,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     offStatPrefix()
   }
 
-  const pageOption = (key: 'tierEntry' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
+  const pageOption = (key: 'tierEntry' | 'rollSliders' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
     settingsStore.getState().settings[key] && isTradePath(getUrl())
   const numberFields = startNumberFields(win.document, {
     wheel: pageOption('wheelNumbers'),
@@ -358,6 +363,18 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     tierChevrons.stop()
     offTierEntry()
     tierEntry.stop()
+  }
+
+  const rollSliders = startRollSliders(win, {
+    on: pageOption('rollSliders'),
+    game: () => parseTradeLocation(getUrl())?.game ?? null,
+    request: deps.requestUniqueRolls,
+  })
+  routeListeners.add(rollSliders.sync)
+  const offRollSliders = settingsStore.subscribe(rollSliders.sync)
+  const stopRollSliders = () => {
+    offRollSliders()
+    rollSliders.stop()
   }
 
   // The look is in compact-header.css.
@@ -423,6 +440,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       searchBar.clear()
       stopItemMods()
       stopTierEntry()
+      stopRollSliders()
       for (const off of offTabTitle) off()
       tabTitle.stop()
       offNumberFields()

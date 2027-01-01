@@ -235,6 +235,8 @@ export const messages = {
   tier_list_suffix_from: '{source} suffix',
   tier_list_with: '{affix} with {mods}',
   tier_list_ilvl: 'ilvl {level}',
+  roll_slider_range: 'Rolls {min} to {max}',
+  roll_slider_corrupted: 'Corrupted: {min} to {max}',
 
   settings_search_placeholder: 'Search settings...',
   settings_search_clear: 'Clear search',
@@ -264,6 +266,9 @@ export const messages = {
   settings_tierEntry: 'Search by tiers (when applicable)',
   settings_tierEntry_desc:
     'Adds a dropdown that you open via an arrow or by pressing t that lets you filter that mod by tier.',
+  settings_rollSliders: 'Roll sliders for uniques',
+  settings_rollSliders_desc:
+    'Adds a slider under min and max on uniques, and fills in the roll range when you add one. Orange = corruption rolls.',
   settings_wheelNumbers: 'Scroll to change numbers',
   settings_wheelNumbers_desc: 'Hover over an input and scroll to change it.',
   settings_scrubNumbers: 'Drag to change numbers',

@@ -359,7 +359,7 @@ describe('fetchSources with a source that is gone', () => {
     if (name === 'modHashes') expect([...sources.modHashes.keys()]).toEqual(auras)
     else expect(sizeOf(sources[name])).toBe(0)
     // Nothing else is lost
-    const lostToo = { modHashes: ['foulborn'], special: ['modHashes'] }[name] ?? []
+    const lostToo = { uniques: ['currentUniques'], modHashes: ['foulborn'], special: ['modHashes'] }[name] ?? []
     for (const other of Object.keys(whole)) {
       if (other !== name && !lostToo.includes(other)) expect(sources[other]).toEqual(whole[other])
     }

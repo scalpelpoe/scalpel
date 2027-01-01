@@ -1,17 +1,11 @@
 import type { ItemRef } from '../mod-pools/resolve'
-import { isItemRef } from '../mod-pools/resolve'
-import { STAT_FIELDS_ASK_EVENT, STAT_FIELDS_CHANGED_EVENT, STAT_FIELDS_EVENT } from '../page/messages'
-import { field } from '../page/vue'
+import { askStatFields, type StatFieldsWatch, watchStatFields } from './stat-fields'
 import { canBeOurs, MIN_MAX } from './tier-entry'
 
 /** On a box that has tiers. `over` while the mouse is on its chevron. The look is in tier-chevron.css. */
 const ATTR = 'data-st-tiers'
 /** From the start of the box: the chevron and a bit. */
 const CHEVRON_PX = 18
-/** The site's search form. The results are outside of it. */
-const FORM = '.search-panel'
-/** One change of the form is many changes of the page. */
-const SETTLE_MS = 50
 
 export interface TierChevronsDeps {
   /** The setting, on a trade page. */
@@ -22,37 +16,11 @@ export interface TierChevronsDeps {
   press(box: HTMLInputElement): void
 }
 
-export interface TierChevrons {
-  /** Call when the setting or the route changes. */
-  sync(): void
-  stop(): void
-}
+export type TierChevrons = StatFieldsWatch
 
 /** Removes what any copy of this has put in the page. */
 export function removeTierChevrons(doc: Document): void {
   for (const box of doc.querySelectorAll(`[${ATTR}]`)) box.removeAttribute(ATTR)
-}
-
-/** What the page script says of every box. The page can forge it. */
-function askPage(doc: Document): { item: ItemRef; stats: unknown[] } | null {
-  let answer: { item: ItemRef; stats: unknown[] } | null = null
-  const onAnswer = (event: Event) => {
-    try {
-      const data: unknown = JSON.parse((event as CustomEvent<string>).detail)
-      const item = field(data, 'item')
-      const stats = field(data, 'stats')
-      if (isItemRef(item) && Array.isArray(stats)) answer = { item, stats }
-    } catch {
-      // the page can send anything
-    }
-  }
-  doc.addEventListener(STAT_FIELDS_EVENT, onAnswer)
-  try {
-    doc.dispatchEvent(new CustomEvent(STAT_FIELDS_ASK_EVENT))
-  } finally {
-    doc.removeEventListener(STAT_FIELDS_EVENT, onAnswer)
-  }
-  return answer
 }
 
 /**
@@ -61,14 +29,12 @@ function askPage(doc: Document): { item: ItemRef; stats: unknown[] } | null {
  */
 export function startTierChevrons(win: Window, deps: TierChevronsDeps): TierChevrons {
   const doc = win.document
-  let timer: ReturnType<typeof setTimeout> | null = null
   /** Counts the looks at the form. A reply for an earlier one is late. */
   let round = 0
-  let form: Element | null = null
 
   const mark = () => {
     const mine = ++round
-    const answer = askPage(doc)
+    const answer = askStatFields(doc)
     const boxes = [...doc.querySelectorAll<HTMLInputElement>(MIN_MAX)]
     boxes.forEach((box, i) => {
       const statId = answer?.stats.length === boxes.length ? answer.stats[i] : null
@@ -80,30 +46,6 @@ export function startTierChevrons(win: Window, deps: TierChevronsDeps): TierChev
         else if (!box.hasAttribute(ATTR)) box.setAttribute(ATTR, '')
       })
     })
-  }
-
-  /** Not put off by further changes: a page that never rests gets its chevrons too. */
-  const soon = () => {
-    if (!deps.on()) return
-    timer ??= setTimeout(() => {
-      timer = null
-      if (!deps.on()) return
-      watch()
-      mark()
-    }, SETTLE_MS)
-  }
-
-  const changes = new MutationObserver(() => {
-    // The whole page is watched only until the form is there.
-    if (form || doc.querySelector(FORM)) soon()
-  })
-
-  const watch = () => {
-    const found = doc.querySelector(FORM)
-    if (found && found === form) return
-    form = found
-    changes.disconnect()
-    changes.observe(found ?? doc.documentElement, { childList: true, subtree: true })
   }
 
   // --- The mouse ---
@@ -141,33 +83,23 @@ export function startTierChevrons(win: Window, deps: TierChevronsDeps): TierChev
     deps.press(box)
   }
 
-  const sync = () => {
-    if (deps.on()) {
-      watch()
-      return soon()
-    }
-    round++
-    form = null
-    changes.disconnect()
-    removeTierChevrons(doc)
-  }
-
-  doc.addEventListener(STAT_FIELDS_CHANGED_EVENT, soon)
+  const form = watchStatFields(win, {
+    on: deps.on,
+    look: mark,
+    off() {
+      round++
+      removeTierChevrons(doc)
+    },
+  })
   doc.addEventListener('mouseover', onOver, true)
   win.addEventListener('mousedown', onDown, true)
-  sync()
 
   return {
-    sync,
+    sync: form.sync,
     stop() {
-      if (timer !== null) clearTimeout(timer)
-      timer = null
-      round++
-      changes.disconnect()
-      doc.removeEventListener(STAT_FIELDS_CHANGED_EVENT, soon)
+      form.stop()
       doc.removeEventListener('mouseover', onOver, true)
       win.removeEventListener('mousedown', onDown, true)
-      removeTierChevrons(doc)
     },
   }
 }

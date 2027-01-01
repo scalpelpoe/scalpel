@@ -204,3 +204,10 @@ export const MOD_TIERS_MANIFEST_URL =
   'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/mod-tiers-manifest.json'
 /** Append `mod-tiers-poe1.json` / `mod-tiers-poe2.json`. */
 export const MOD_TIERS_BASE_URL = 'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/'
+
+/** Scalpel Trade extension: how far each stat of a unique rolls, one file per game, + its hash manifest. The same job and
+ *  branch again. */
+export const UNIQUE_ROLLS_MANIFEST_URL =
+  'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/unique-rolls-manifest.json'
+/** Append `unique-rolls-poe1.json` / `unique-rolls-poe2.json`. */
+export const UNIQUE_ROLLS_BASE_URL = 'https://raw.githubusercontent.com/scalpelpoe/scalpel/mod-data/'

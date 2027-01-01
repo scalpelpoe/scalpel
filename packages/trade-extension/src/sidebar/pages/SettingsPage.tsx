@@ -21,7 +21,15 @@ const ALL_SECTIONS = ['enhancers', 'search', 'page', 'appearance', 'backup'] as 
 type SectionId = (typeof ALL_SECTIONS)[number]
 
 interface ToggleRow {
-  key: 'fuzzyStats' | 'itemMods' | 'tierEntry' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader' | 'tabTitle'
+  key:
+    | 'fuzzyStats'
+    | 'itemMods'
+    | 'tierEntry'
+    | 'rollSliders'
+    | 'wheelNumbers'
+    | 'scrubNumbers'
+    | 'compactHeader'
+    | 'tabTitle'
   name: MessageKey
   desc: MessageKey
 }
@@ -30,6 +38,7 @@ const SEARCH_ROWS: readonly ToggleRow[] = [
   { key: 'fuzzyStats', name: 'settings_fuzzyStats', desc: 'settings_fuzzyStats_desc' },
   { key: 'itemMods', name: 'settings_itemMods', desc: 'settings_itemMods_desc' },
   { key: 'tierEntry', name: 'settings_tierEntry', desc: 'settings_tierEntry_desc' },
+  { key: 'rollSliders', name: 'settings_rollSliders', desc: 'settings_rollSliders_desc' },
   { key: 'wheelNumbers', name: 'settings_wheelNumbers', desc: 'settings_wheelNumbers_desc' },
   { key: 'scrubNumbers', name: 'settings_scrubNumbers', desc: 'settings_scrubNumbers_desc' },
 ]

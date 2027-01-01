@@ -34,7 +34,7 @@ export default defineConfig({
       // aren't in git: `npm run build-mod-pools` writes them. Without them the filter does nothing in a dev build.
       if (wxt.config.mode !== 'production') {
         for (const name of readdirSync(DATA)) {
-          if (/^mod-(pools|tiers)-.*\.json$/.test(name))
+          if (/^(mod-(pools|tiers)|unique-rolls)-.*\.json$/.test(name))
             files.push({ absoluteSrc: resolve(DATA, name), relativeDest: `mod-pools/${name}` })
         }
       }

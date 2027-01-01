@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseCrafts, parseModHashes, parseStringLists, parseUniques } from './lua.mjs'
+import { parseCrafts, parseCurrentUniques, parseModHashes, parseStringLists, parseUniques } from './lua.mjs'
 
 describe('parseUniques', () => {
   it('reads a unique: name, base, and mod lines without prefixes, variants or roll overrides', () => {
@@ -44,6 +44,75 @@ describe('parseUniques', () => {
   it('skips header lines that come before the name', () => {
     const lua = '[[\nItem Class: Jewels\nRarity: Unique\nThat Which Was Taken\nCrimson Jewel\nCrafted: true\n]]'
     expect(parseUniques(lua)).toEqual([{ name: 'That Which Was Taken', base: 'Crimson Jewel', lines: [] }])
+  })
+})
+
+describe('parseCurrentUniques', () => {
+  const parse = (...rows) => parseCurrentUniques(`[[\n${rows.join('\n')}\n]]`)
+  const texts = ([{ lines }]) => lines.map(({ text }) => text)
+
+  it('keeps what the last version has, and the roll that the block gives a line', () => {
+    const [unique] = parse(
+      'Molten Tenet',
+      'Plate Belt',
+      'Version: Pre 1.0.0',
+      'Version: Current',
+      '{version:1}Resist1[25,35]',
+      '{version:2}Resist1',
+      '{version:1,2}Strength2[5,10]',
+    )
+    expect(unique.name).toBe('Molten Tenet')
+    expect(unique.lines).toEqual([
+      { text: 'Plate Belt', isImplicit: false, override: null, variants: null, groups: null },
+      { text: 'Resist1', isImplicit: false, override: null, variants: null, groups: null },
+      { text: 'Strength2', isImplicit: false, override: '[5,10]', variants: null, groups: null },
+    ])
+  })
+
+  it('knows an old variant by its name, wherever that says it', () => {
+    const names = ['Variant: Pre 3.11.0', 'Variant: Life (Pre 3.14.0)', 'Variant: Life (Current)', 'Variant: Mana']
+    const rows = ['{variant:1}A', '{variant:2}B', '{variant:2,3}C', '{variant:3,4}D']
+    expect(parse('U', ...names, ...rows)[0].lines.map(({ text, variants }) => [text, variants])).toEqual([
+      ['C', [3]],
+      ['D', [3, 4]],
+    ])
+  })
+
+  it('knows an old variant without "Pre", or with a dot behind it', () => {
+    for (const old of ['3.19.0', 'Pre.3.19.0', 'Pre 3.19.0']) {
+      expect(texts(parse('U', `Variant: ${old}`, 'Variant: Current', '{variant:1}A', '{variant:2}B'))).toEqual(['B'])
+    }
+  })
+
+  it('has the groups of a line, and all variants that drop', () => {
+    const [unique] = parse('U', 'Variant: Pre 3.0', 'Variant: X', 'Variant: Y', '{variant:2}{group:1,2}A')
+    expect(unique.lines[0]).toMatchObject({ variants: [2], groups: [1, 2] })
+    expect(unique.variants).toEqual([2, 3])
+  })
+
+  it('takes the last of variants that are all old', () => {
+    expect(texts(parse('U', 'Variant: Pre 2.0', 'Variant: Pre 3.0', '{variant:1}A', '{variant:2}B'))).toEqual(['B'])
+  })
+
+  it('counts the implicits with those of old versions', () => {
+    const [{ lines }] = parse(
+      'U',
+      'Variant: Pre 3.0',
+      'Variant: Current',
+      'Implicits: 2',
+      '{variant:1}A',
+      '{variant:2}B',
+      'C',
+    )
+    expect(lines.map(({ text, isImplicit }) => [text, isImplicit])).toEqual([
+      ['B', true],
+      ['C', false],
+    ])
+  })
+
+  it('says whether the implicits of the base count too', () => {
+    expect(parse('U', 'A')[0].hasBaseImplicits).toBe(true)
+    expect(parse('U', 'Base Implicits: false', 'A')[0].hasBaseImplicits).toBe(false)
   })
 })
 
