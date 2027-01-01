@@ -32,22 +32,41 @@ const HEADERS = [
   'Version',
 ]
 const HEADER = new RegExp(`^(${HEADERS.join('|')}):`)
+/** How many of the next lines are implicits, when a header says it. It counts those of old versions too. */
+const implicitsIn = (header) => {
+  const count = /^Implicits: (\d+)/.exec(header)?.[1]
+  return count === undefined ? undefined : Number(count)
+}
 // `[5,5]` or `[5,6],[7,9]` at the end of a mod id; upstream sometimes closes one with `[`.
 const ROLL_OVERRIDES = /(,?\[-?\d[-\d.,]*[\][])+$/
 
-/** @returns {{name: string, base: string, lines: string[]}[]} */
+/**
+ * `implicits` are the lines that the block counts as such. They are in `lines` too.
+ * @returns {{name: string, base: string, lines: string[], implicits: string[]}[]}
+ */
 export function parseUniques(lua) {
   return [...lua.matchAll(/\[\[([\s\S]*?)\]\]/g)].map(([, block]) => {
-    const [name, base, ...lines] = block
-      .split('\n')
-      .map((line) =>
-        line
-          .replace(/\{[^}]*\}/g, '')
-          .trim()
-          .replace(ROLL_OVERRIDES, ''),
-      )
-      .filter((line) => line && !HEADER.test(line))
-    return { name, base, lines }
+    const texts = []
+    const implicits = []
+    let implicitsLeft = 0
+    for (const line of block.split('\n')) {
+      const text = line
+        .replace(/\{[^}]*\}/g, '')
+        .trim()
+        .replace(ROLL_OVERRIDES, '')
+      if (!text) continue
+      if (HEADER.test(text)) {
+        implicitsLeft = implicitsIn(text) ?? implicitsLeft
+        continue
+      }
+      texts.push(text)
+      if (implicitsLeft > 0) {
+        implicitsLeft--
+        implicits.push(text)
+      }
+    }
+    const [name, base, ...lines] = texts
+    return { name, base, lines, implicits }
   })
 }
 
@@ -134,8 +153,7 @@ export function parseCurrentUniques(lua) {
       const text = bare.replace(ROLL_OVERRIDES, '')
       if (!text) continue
       if (HEADER.test(text)) {
-        const implicits = /^Implicits: (\d+)/.exec(text)
-        if (implicits) implicitsLeft = Number(implicits[1])
+        implicitsLeft = implicitsIn(text) ?? implicitsLeft
         continue
       }
       if (name === undefined) {

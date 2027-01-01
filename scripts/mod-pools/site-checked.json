@@ -449,6 +449,9 @@
       "skill.fireball"
     ],
     "on": {
+      "explicit.stat_1416292992": [
+        "Prospero's Coin"
+      ],
       "explicit.stat_1753977518": [
         "Belly of the Beast"
       ],

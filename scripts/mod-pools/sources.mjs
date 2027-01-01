@@ -48,7 +48,7 @@ const baseKey = (line) =>
  */
 export function createBaseResolver(baseNames) {
   const known = new Map([...baseNames].map((name) => [baseKey(name), name]))
-  return ({ name, base, lines }) => {
+  return ({ name, base, lines, implicits }) => {
     const bases = new Set()
     const rest = []
     for (const line of [base, ...lines]) {
@@ -56,7 +56,7 @@ export function createBaseResolver(baseNames) {
       if (found) bases.add(found)
       else if (!ITEM_FLAGS.has(line)) rest.push(line)
     }
-    return { name, bases: [...bases], lines: rest }
+    return { name, bases: [...bases], lines: rest, implicits }
   }
 }
 

@@ -22,6 +22,12 @@ describe('createBaseResolver', () => {
     })
   })
 
+  it('keeps which lines are implicits', () => {
+    expect(resolve({ ...unique('Ezomyte Axe', 'SomeMod1', 'SomeMod2'), implicits: ['SomeMod1'] }).implicits).toEqual([
+      'SomeMod1',
+    ])
+  })
+
   it('ignores the defence suffix of a base name', () => {
     expect(resolve(unique('Two-Toned Boots (Armour/Evasion)', 'Two-Toned Boots (Armour/Energy Shield)'))).toEqual({
       name: 'U',

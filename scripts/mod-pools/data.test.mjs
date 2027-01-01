@@ -68,17 +68,29 @@ describe.skipIf(!isBuilt)('the built mod pools', () => {
   it('gives a PoE2 unique the mods of a Vaal Cultivation Orb only when they are its own', () => {
     const own = (unique, base) => explicits(decode(files.poe2, files.poe2.uniques[unique][base]))
     expect(own('Headhunter', 'Heavy Belt')).toEqual([
-      ...['explicit.stat_1416292992', 'explicit.stat_2582079000'], // Has # Charm Slot, two stats of one text
       'explicit.stat_2913235441', // gain the Modifiers of a Rare monster
       'explicit.stat_3261801346', // Dexterity
       'explicit.stat_3299347043', // maximum Life
       'explicit.stat_4080418644', // Strength
-      'explicit.stat_680068163', // Stun Threshold
     ])
     const pledge = own("Viper's Pledge", 'Bloodletting Dagger')
     expect(pledge).toContain('explicit.stat_969736502') // its own: Projectiles can Chain from Bleeding targets
     expect(pledge).toContain('explicit.stat_310945763') // of its row: Life Cost Efficiency
     expect(pledge).not.toContain('explicit.stat_1011772129') // of the row of Zalatl's Ire
+  })
+
+  it('has the implicits of a unique as implicits only', () => {
+    const own = (game, unique, base) => decode(files[game], files[game].uniques[unique][base])
+    const headhunter = own('poe2', 'Headhunter', 'Heavy Belt')
+    // Has # Charm Slot, Stun Threshold
+    expect(headhunter).toEqual(expect.arrayContaining(['implicit.stat_1416292992', 'implicit.stat_680068163']))
+    // The belt has Life, and so does the unique
+    expect(own('poe1', 'Headhunter', 'Leather Belt')).toContain('explicit.stat_3299347043')
+    const mageblood = own('poe1', 'Mageblood', 'Heavy Belt')
+    expect(mageblood).toContain('implicit.stat_4080418644')
+    expect(mageblood).not.toContain('explicit.stat_4080418644')
+    // A slot more than the belt has is an explicit
+    expect(own('poe2', 'Ingenuity', 'Utility Belt')).toContain('explicit.stat_2582079000')
   })
 
   it('keeps the stats of areas off gear, jewels and flasks', () => {

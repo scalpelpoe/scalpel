@@ -11,8 +11,9 @@ describe('parseUniques', () => {
         name: 'The Blue Dream',
         base: 'Cobalt Jewel',
         lines: ['ChaosDamageAsPortionOfLightningDamageUnique__1', 'Gain 5% of Lightning Damage as Extra Chaos Damage'],
+        implicits: [],
       },
-      { name: 'Brawn', base: 'Crimson Jewel', lines: ['PercentageStrengthUniqueJewel29'] },
+      { name: 'Brawn', base: 'Crimson Jewel', lines: ['PercentageStrengthUniqueJewel29'], implicits: [] },
     ])
   })
 
@@ -32,18 +33,31 @@ describe('parseUniques', () => {
           'AddedColdDamageUniqueRing30',
           'LifeRegenUnique__1',
         ],
+        implicits: [],
       },
     ])
   })
 
   it('strips roll overrides before spaces and Windows line ends', () => {
     const lua = '[[\r\nU\r\nRawhide Belt\r\nSomeMod1[5,5]\r\nSomeMod2[5,6],[7,9] \r\n]]'
-    expect(parseUniques(lua)).toEqual([{ name: 'U', base: 'Rawhide Belt', lines: ['SomeMod1', 'SomeMod2'] }])
+    expect(parseUniques(lua)).toEqual([
+      { name: 'U', base: 'Rawhide Belt', lines: ['SomeMod1', 'SomeMod2'], implicits: [] },
+    ])
   })
 
   it('skips header lines that come before the name', () => {
     const lua = '[[\nItem Class: Jewels\nRarity: Unique\nThat Which Was Taken\nCrimson Jewel\nCrafted: true\n]]'
-    expect(parseUniques(lua)).toEqual([{ name: 'That Which Was Taken', base: 'Crimson Jewel', lines: [] }])
+    expect(parseUniques(lua)).toEqual([{ name: 'That Which Was Taken', base: 'Crimson Jewel', lines: [], implicits: [] }])
+  })
+
+  it('tells the implicits, also those of an old version', () => {
+    const lua =
+      '[[\nHeadhunter\nHeavy Belt\nVersion: Pre 1.0.0\nVersion: Current\nBase Implicits: false\nImplicits: 3\n' +
+      '{version:1}Has (1-3) Charm Slot\n{version:2}CharmSlots2\nStunThreshold1\nUniqueLife3\n]],[[\nNext\nRing\nUniqueLife3\n]]'
+    const [headhunter, next] = parseUniques(lua)
+    expect(headhunter.lines).toEqual(['Has (1-3) Charm Slot', 'CharmSlots2', 'StunThreshold1', 'UniqueLife3'])
+    expect(headhunter.implicits).toEqual(['Has (1-3) Charm Slot', 'CharmSlots2', 'StunThreshold1'])
+    expect(next.implicits).toEqual([])
   })
 })
 

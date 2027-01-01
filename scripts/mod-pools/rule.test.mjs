@@ -879,6 +879,32 @@ describe('uniqueIds', () => {
     expect(rollable(RING)).toEqual([])
   })
 
+  describe('the implicits of a unique', () => {
+    const sections = (key) => ({ [`explicit.${key}`]: key, [`implicit.${key}`]: key })
+    const { unique } = setup({
+      texts: { ...sections('A'), ...sections('B'), ...sections('Worded') },
+      mods: {
+        BeltImplicitA1: mod('unique', { text: 'A', spawn_weights: [] }),
+        UniqueA1: mod('unique', { text: 'A', spawn_weights: [] }),
+        UniqueB1: mod('unique', { text: 'B', spawn_weights: [] }),
+      },
+    })
+    const ids = (lines, implicits) => unique({ name: 'U', bases: ['Ring'], lines, implicits }, RING)
+
+    it('are no explicits', () => {
+      expect(ids(['BeltImplicitA1', 'UniqueB1'], ['BeltImplicitA1'])).toEqual(['explicit.B', 'implicit.A', 'implicit.B'])
+      expect(ids(['Worded', 'UniqueB1'], ['Worded'])).toEqual(['explicit.B', 'implicit.B', 'implicit.Worded'])
+    })
+
+    it('leave the explicit of the same stat', () => {
+      expect(ids(['BeltImplicitA1', 'UniqueA1'], ['BeltImplicitA1'])).toEqual(['explicit.A', 'implicit.A'])
+    })
+
+    it("stay both when the mod is a unique's own, as the source may have counted wrong", () => {
+      expect(ids(['UniqueA1'], ['UniqueA1'])).toEqual(['explicit.A', 'implicit.A'])
+    })
+  })
+
   it('gives a PoE2 unique the cultivated mods of its own row only', () => {
     const { unique, rollable } = setup({
       game: 'poe2',

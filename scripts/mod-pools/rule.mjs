@@ -25,6 +25,10 @@ const UNIQUE_KINDS = new Set(['implicit', 'enchant', 'rune', 'skill'])
 
 // Skill lines are texts too: "Grants Skill: Level 20 Fireball"
 const UNIQUE_SECTIONS = ['explicit', 'implicit', 'skill']
+const IMPLICIT_SECTIONS = UNIQUE_SECTIONS.filter((section) => section !== 'explicit')
+/** Where the site lists a line of a unique. A mod that is a unique's own by its id stays in all: the source may miscount. */
+const sectionsOf = (line, { implicits = [] }) =>
+  implicits.includes(line) && !/Unique/.test(line) ? IMPLICIT_SECTIONS : UNIQUE_SECTIONS
 
 const complete = (ids, base, { game }, index, options) =>
   new Set([
@@ -61,13 +65,14 @@ const foulbornMods = warmed(
 )
 
 /** The mods that a unique has in the data, as [mod id, the site ids it gives the unique] pairs. */
-export function modsOfUnique({ name, lines }, sources, index) {
+export function modsOfUnique(unique, sources, index) {
+  const { name, lines } = unique
   const { game, mods, foulborn, cultivated } = sources
   const inSections = (modIds, sections) => modIds.map((id) => [id, siteIds(id, sections, sources, index)])
   const mutated = (foulborn.get(name) ?? []).flatMap((line) => foulbornMods(sources).get(joined(line)) ?? [])
   const own = [...lines.filter((line) => mods[line]), ...mutated].map((id) => {
     const { domain, grants_skill_gems: gems } = mods[id]
-    const sections = [...UNIQUE_SECTIONS, ...(domain === 'desecrated' ? ['desecrated'] : [])]
+    const sections = [...sectionsOf(id, unique), ...(domain === 'desecrated' ? ['desecrated'] : [])]
     return [id, [...siteIds(id, sections, sources, index), ...skillIds(gemNames(gems, sources), index)]]
   })
   const pool = UNIQUE_POOLS[game][name]
@@ -79,11 +84,17 @@ export function modsOfUnique({ name, lines }, sources, index) {
 function ownIds(unique, sources, index) {
   const { name, lines } = unique
   const { game, mods, foulborn } = sources
-  const texts = [...lines.filter((line) => !mods[line]), ...(foulborn.get(name) ?? [])].flatMap(withAlias)
-  const inSections = (tail) => UNIQUE_SECTIONS.flatMap((section) => index.inSection(section, tail))
+  const texts = [...lines.filter((line) => !mods[line]), ...(foulborn.get(name) ?? [])]
+  // By their sections: lines next to each other can be one stat
+  const bySections = Map.groupBy(texts, (line) => sectionsOf(line, unique))
+  const idsOfTexts = [...bySections].flatMap(([sections, some]) =>
+    [...index.forLines(some.flatMap(withAlias))].flatMap((tail) =>
+      sections.flatMap((section) => index.inSection(section, tail)),
+    ),
+  )
   const ids = [
     ...modsOfUnique(unique, sources, index).flatMap(([, own]) => own),
-    ...[...index.forLines(texts)].flatMap(inSections),
+    ...idsOfTexts,
   ]
   const named = UNIQUE_TEXTS[game][name]
   if (named) ids.push(...index.ids.filter((id) => /^(explicit|enchant|skill)\./.test(id) && named.test(index.text(id))))
