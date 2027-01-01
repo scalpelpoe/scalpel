@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest'
 
 const net = vi.hoisted(() => ({ createConnection: vi.fn() }))
@@ -79,7 +80,7 @@ describe('Wayland focus tracking lifecycle', () => {
     process.argv = [...argv, '--ozone-platform=wayland']
     readWaylandGameFocus()
     readWaylandGameFocus()
-    expect(net.createConnection).toHaveBeenCalledExactlyOnceWith('/run/user/1000/wayland-1')
+    expect(net.createConnection).toHaveBeenCalledExactlyOnceWith(join('/run/user/1000', 'wayland-1'))
 
     net.createConnection.mock.results[0].value.emit('close')
     readWaylandGameFocus()
