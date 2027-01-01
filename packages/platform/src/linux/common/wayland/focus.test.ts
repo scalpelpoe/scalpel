@@ -115,4 +115,38 @@ describe('Wayland focus tracking lifecycle', () => {
     vi.advanceTimersByTime(250)
     expect(readWaylandGameFocus()).toBeNull()
   })
+
+  it('waits for the whole window before calling it the game', () => {
+    process.argv = [...argv, '--ozone-platform=wayland']
+    vi.advanceTimersByTime(60_000)
+    const seen: Array<boolean | undefined> = []
+    const stop = onWaylandGameFocusChange((focus) => seen.push(focus?.game))
+    const connection = net.createConnection.mock.results[0].value as EventEmitter & { write: Mock }
+    connection.emit('connect')
+
+    const word = (value: number): Buffer => {
+      const buffer = Buffer.alloc(4)
+      buffer.writeUInt32LE(value)
+      return buffer
+    }
+    const text = (value: string): Buffer => {
+      const size = Buffer.byteLength(value) + 1
+      return Buffer.concat([word(size), Buffer.from(value), Buffer.alloc(1 + ((4 - (size % 4)) % 4))])
+    }
+    const send = (object: number, opcode: number, ...args: Buffer[]): void => {
+      const body = Buffer.concat(args)
+      connection.emit('data', Buffer.concat([word(object), word(((body.length + 8) << 16) | opcode), body]))
+    }
+    const manager = 4
+    const window = 0xff000001
+    send(2, 0, word(1), text('zwlr_foreign_toplevel_manager_v1'), word(3))
+    send(manager, 0, word(window))
+    send(window, 4, word(4), word(2))
+    send(window, 0, text('Path of Exile'))
+    send(window, 1, text('steam'))
+    expect(seen).toEqual([])
+    send(window, 5)
+    expect(seen).toEqual([false])
+    stop()
+  })
 })

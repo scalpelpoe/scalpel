@@ -30,10 +30,17 @@ import {
  * own adapter; see `linux/desktops/kde-plasma`.
  */
 
-interface Toplevel {
+interface ToplevelState {
   title: string | null
   appId: string | null
   active: boolean
+}
+
+interface Toplevel extends ToplevelState {
+  /** Changes received since the last `done`. The compositor sends one event per
+   *  property, so a half-applied window can have the game's title but not yet
+   *  the app id that shows it is a launcher. */
+  pending: Partial<ToplevelState>
 }
 
 const DISPLAY_OBJECT = 1
@@ -258,7 +265,7 @@ function onMessage(frame: Buffer): void {
   if (object === managerObject) {
     if (opcode === MANAGER_TOPLEVEL) {
       const id = frame.readUInt32LE(8)
-      toplevels.set(id, { title: null, appId: null, active: false })
+      toplevels.set(id, { title: null, appId: null, active: false, pending: {} })
     } else if (opcode === MANAGER_FINISHED) {
       managerObject = null
       toplevels.clear()
@@ -273,23 +280,22 @@ function onMessage(frame: Buffer): void {
   if (!toplevel) return
   switch (opcode) {
     case HANDLE_TITLE:
-      toplevel.title = readString(frame, 8).value
-      publish()
+      toplevel.pending.title = readString(frame, 8).value
       break
     case HANDLE_APP_ID:
-      toplevel.appId = readString(frame, 8).value
-      publish()
+      toplevel.pending.appId = readString(frame, 8).value
       break
     case HANDLE_STATE: {
       const states = readArray(frame, 8).value
-      toplevel.active = false
+      toplevel.pending.active = false
       for (let offset = 0; offset + 4 <= states.length; offset += 4) {
-        if (states.readUInt32LE(offset) === ACTIVATED_STATE) toplevel.active = true
+        if (states.readUInt32LE(offset) === ACTIVATED_STATE) toplevel.pending.active = true
       }
-      publish()
       break
     }
     case HANDLE_DONE:
+      Object.assign(toplevel, toplevel.pending)
+      toplevel.pending = {}
       publish()
       break
     case HANDLE_CLOSED:
