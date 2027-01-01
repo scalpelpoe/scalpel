@@ -7,6 +7,8 @@ export interface HyprClient {
   size: [number, number]
   floating: boolean
   monitor?: number
+  /** Present on newer hyprctl clients; distinguishes native Wayland windows. */
+  xwayland?: boolean
 }
 
 /** Oldest Hyprland this overlay path is exercised against. Earlier releases
