@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -192,6 +192,12 @@ describe('relaunchArgs', () => {
 
 describe('detectRuntimeDesktop', () => {
   let runtimeDir: string
+  const hyprlandInstance = (pid: number): void => {
+    const instance = join(runtimeDir, 'hypr', 'abc_1_2')
+    mkdirSync(instance, { recursive: true })
+    writeFileSync(join(instance, '.socket.sock'), '')
+    writeFileSync(join(instance, 'hyprland.lock'), `${pid}\nwayland-1\n`)
+  }
 
   beforeEach(() => {
     __resetRuntimeDesktopCacheForTests()
@@ -206,11 +212,17 @@ describe('detectRuntimeDesktop', () => {
   it.runIf(process.platform === 'linux')('accepts a compositor socket whose PID is alive', () => {
     writeFileSync(join(runtimeDir, `sway-ipc.1000.${process.pid}.sock`), '')
     expect(detectRuntimeDesktop({ XDG_RUNTIME_DIR: runtimeDir })).toBe('sway')
+
+    rmSync(join(runtimeDir, `sway-ipc.1000.${process.pid}.sock`))
+    hyprlandInstance(process.pid)
+    __resetRuntimeDesktopCacheForTests()
+    expect(detectRuntimeDesktop({ XDG_RUNTIME_DIR: runtimeDir })).toBe('hyprland')
   })
 
   it('ignores a socket left behind by a dead compositor', () => {
     writeFileSync(join(runtimeDir, 'sway-ipc.1000.999999999.sock'), '')
     writeFileSync(join(runtimeDir, 'niri.wayland-1.999999999.sock'), '')
+    hyprlandInstance(999999999)
     expect(detectRuntimeDesktop({ XDG_RUNTIME_DIR: runtimeDir })).toBeNull()
   })
 

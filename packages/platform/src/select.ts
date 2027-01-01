@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   explicitLinuxDisplayMode,
@@ -68,6 +68,18 @@ const liveSocket = (entries: readonly string[], pattern: RegExp): boolean =>
     return pid !== undefined && existsSync(`/proc/${pid}`)
   })
 
+/** Hyprland writes its PID to the first line of `hyprland.lock`, next to the
+ *  socket. A crash leaves both behind. */
+function liveHyprlandInstance(instance: string): boolean {
+  if (!existsSync(join(instance, '.socket.sock'))) return false
+  try {
+    const pid = /^\d+/.exec(readFileSync(join(instance, 'hyprland.lock'), 'utf8'))?.[0]
+    return pid !== undefined && existsSync(`/proc/${pid}`)
+  } catch {
+    return false
+  }
+}
+
 const defaultRuntimeProbe: RuntimeDesktopProbe = {
   socket(kind, env) {
     const dir = env.XDG_RUNTIME_DIR
@@ -77,9 +89,9 @@ const defaultRuntimeProbe: RuntimeDesktopProbe = {
     if (kind === 'sway') return liveSocket(entries, /^sway-ipc\.\d+\.(\d+)\.sock$/)
     // Hyprland keeps its socket in `hypr/<instance-signature>/.socket.sock`.
     const signature = env.HYPRLAND_INSTANCE_SIGNATURE
-    if (signature) return existsSync(join(dir, 'hypr', signature, '.socket.sock'))
+    if (signature) return liveHyprlandInstance(join(dir, 'hypr', signature))
     try {
-      return readdirSync(join(dir, 'hypr')).some((name) => existsSync(join(dir, 'hypr', name, '.socket.sock')))
+      return readdirSync(join(dir, 'hypr')).some((name) => liveHyprlandInstance(join(dir, 'hypr', name)))
     } catch {
       return false
     }
