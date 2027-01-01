@@ -165,3 +165,55 @@ describe('game shortcut warning', () => {
     expect(showError).toHaveBeenCalledTimes(warns ? 1 : 0)
   })
 })
+
+describe('uninstalled plugin macros', () => {
+  it('ignores uninstalled plugin and overlay macros when installedPluginIds omits them', () => {
+    const settings = makeSettings({
+      appMacros: [
+        { action: 'plugin:gone', hotkey: 'F8' },
+        { action: 'plugin-overlay:gone-overlay', hotkey: 'F9' },
+        { action: 'openRegex', hotkey: 'F10' },
+      ],
+    })
+    const installed = new Set(['other'])
+
+    expect(findHotkeyCollision(settings, 'F8', { kind: 'chat', index: 0 }, 1, installed)).toBeNull()
+    expect(findHotkeyCollision(settings, 'F9', { kind: 'chat', index: 0 }, 1, installed)).toBeNull()
+    // Original index of openRegex (2) must be preserved so it does not collide with itself.
+    expect(findHotkeyCollision(settings, 'F10', { kind: 'appmacro', index: 2 }, 1, installed)).toBeNull()
+    expect(findHotkeyCollision(settings, 'F10', { kind: 'chat', index: 0 }, 1, installed)).toBe('app macro')
+  })
+
+  it('still collides with installed plugin macros', () => {
+    const settings = makeSettings({
+      appMacros: [{ action: 'plugin:active', hotkey: 'F8' }],
+    })
+    const installed = new Set(['active'])
+
+    expect(findHotkeyCollision(settings, 'F8', { kind: 'chat', index: 0 }, 1, installed)).toBe('app macro')
+  })
+
+  it('keeps conservative collision behavior when installedPluginIds is omitted', () => {
+    const settings = makeSettings({
+      appMacros: [{ action: 'plugin:unknown', hotkey: 'F8' }],
+    })
+
+    expect(findHotkeyCollision(settings, 'F8', { kind: 'chat', index: 0 }, 1)).toBe('app macro')
+  })
+
+  it('forwards getInstalledPluginIds through createTryHotkey', () => {
+    const settings = makeSettings({
+      appMacros: [{ action: 'plugin:gone', hotkey: 'F8' }],
+    })
+    const showError = vi.fn()
+    const tryHotkey = createTryHotkey(
+      () => settings,
+      1,
+      showError,
+      () => new Set(['other']),
+    )
+
+    expect(tryHotkey('F8', { kind: 'chat', index: 0 })).toBe(true)
+    expect(showError).not.toHaveBeenCalled()
+  })
+})

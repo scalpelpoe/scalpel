@@ -28,3 +28,10 @@ export function scopeAppliesTo(scope: MacroScope, game: 1 | 2): boolean {
   if (scope === 'both') return true
   return (scope === 'poe1' && game === 1) || (scope === 'poe2' && game === 2)
 }
+
+/** Extract the plugin id from a plugin hotkey action ('plugin:<id>' or 'plugin-overlay:<id>'). */
+export function pluginIdFromAction(action: string): string | null {
+  if (action.startsWith('plugin-overlay:')) return action.slice('plugin-overlay:'.length) || null
+  if (action.startsWith('plugin:')) return action.slice('plugin:'.length) || null
+  return null
+}

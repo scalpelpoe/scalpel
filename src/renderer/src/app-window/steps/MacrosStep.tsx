@@ -12,6 +12,7 @@ import { isStarterApplied, starterKey, startersForGame, type Starter } from '../
 import { NavButtons } from '../NavButtons'
 import { StepHeader } from '../StepHeader'
 import { useStepError } from '../use-step-error'
+import { useInstalledPluginIds } from '@renderer/plugins/use-installed-plugin-ids'
 import { APP_MACRO_DEFS } from '@renderer/features/settings/tabs/utils'
 
 function starterLabel(starter: Starter): string {
@@ -40,7 +41,13 @@ export function MacrosStep({
 }): JSX.Element {
   const { error, tone, showError } = useStepError()
   const game = settings.poeVersion ?? 1
-  const tryHotkey = createTryHotkey(() => settings, game, showError)
+  const installedPluginIds = useInstalledPluginIds()
+  const tryHotkey = createTryHotkey(
+    () => settings,
+    game,
+    showError,
+    () => installedPluginIds,
+  )
 
   const applyStarter = (starter: Starter): void => {
     // The suggested hotkey is a suggestion, not a guarantee: the user may have

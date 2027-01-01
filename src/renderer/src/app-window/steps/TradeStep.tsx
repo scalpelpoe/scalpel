@@ -1,6 +1,7 @@
 import type { AppSettings, RuntimeSettings } from '@shared/types'
 import { ErrorBanner } from '@renderer/components/ErrorBanner'
 import { createTryHotkey } from '@renderer/components/primitives/hotkey-collisions'
+import { useInstalledPluginIds } from '@renderer/plugins/use-installed-plugin-ids'
 import { PriceCheckBasics } from '@renderer/features/settings/tabs/PriceCheckBasics'
 import { m } from '@shared/paraglide/messages.js'
 import { NavButtons } from '../NavButtons'
@@ -28,7 +29,13 @@ export function TradeStep({
   showWasdTip?: boolean
 }): JSX.Element {
   const { error, tone, showError } = useStepError()
-  const tryHotkey = createTryHotkey(() => settings, settings.poeVersion ?? 1, showError)
+  const installedPluginIds = useInstalledPluginIds()
+  const tryHotkey = createTryHotkey(
+    () => settings,
+    settings.poeVersion ?? 1,
+    showError,
+    () => installedPluginIds,
+  )
 
   return (
     <div>

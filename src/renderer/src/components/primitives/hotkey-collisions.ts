@@ -1,5 +1,11 @@
 import type { RuntimeSettings } from '@shared/types'
-import { chatCommandEffectiveScope, appMacroEffectiveScope, scopeAppliesTo, type MacroScope } from '@shared/macro-scope'
+import {
+  chatCommandEffectiveScope,
+  appMacroEffectiveScope,
+  pluginIdFromAction,
+  scopeAppliesTo,
+  type MacroScope,
+} from '@shared/macro-scope'
 import { isMac } from '@renderer/shared/is-mac'
 import { prettyHotkey } from './hotkey-utils'
 
@@ -34,7 +40,7 @@ interface SlotEntry {
   scope: MacroScope
 }
 
-function buildSlots(settings: RuntimeSettings): SlotEntry[] {
+function buildSlots(settings: RuntimeSettings, installedPluginIds?: ReadonlySet<string>): SlotEntry[] {
   const cheatSheets = settings.activeProfile?.cheatSheets
   return [
     { slot: { kind: 'filter' }, value: settings.hotkey ?? '', scope: 'both' },
@@ -44,11 +50,13 @@ function buildSlots(settings: RuntimeSettings): SlotEntry[] {
       value: c.hotkey ?? '',
       scope: chatCommandEffectiveScope(c),
     })),
-    ...(settings.appMacros ?? []).map<SlotEntry>((m, i) => ({
-      slot: { kind: 'appmacro', index: i },
-      value: m.hotkey ?? '',
-      scope: appMacroEffectiveScope(m),
-    })),
+    ...(settings.appMacros ?? []).flatMap<SlotEntry>((m, i) => {
+      if (installedPluginIds) {
+        const pluginId = pluginIdFromAction(m.action)
+        if (pluginId !== null && !installedPluginIds.has(pluginId)) return []
+      }
+      return [{ slot: { kind: 'appmacro', index: i }, value: m.hotkey ?? '', scope: appMacroEffectiveScope(m) }]
+    }),
     ...(cheatSheets
       ? [
           {
@@ -78,10 +86,11 @@ export function findHotkeyCollision(
   hotkey: string,
   excluding: HotkeySlot,
   currentGame: 1 | 2,
+  installedPluginIds?: ReadonlySet<string>,
 ): string | null {
   if (!hotkey) return null
 
-  for (const { slot, value, label, scope } of buildSlots(settings)) {
+  for (const { slot, value, label, scope } of buildSlots(settings, installedPluginIds)) {
     if (slotsEqual(slot, excluding)) continue
     if (value !== hotkey) continue
     if (!scopeAppliesTo(scope, currentGame)) continue
@@ -136,9 +145,10 @@ export function createTryHotkey(
   getSettings: () => RuntimeSettings,
   currentGame: 1 | 2,
   showError: (msg: string, tone?: 'error' | 'warn') => void,
+  getInstalledPluginIds?: () => ReadonlySet<string> | undefined,
 ) {
   return (hotkey: string, slot: HotkeySlot): boolean => {
-    const collisionLabel = findHotkeyCollision(getSettings(), hotkey, slot, currentGame)
+    const collisionLabel = findHotkeyCollision(getSettings(), hotkey, slot, currentGame, getInstalledPluginIds?.())
     if (collisionLabel) {
       showError(`Hotkey already in use for ${collisionLabel}`)
       return false
