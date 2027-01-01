@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { OverlayData, StackSizeBreakpoint } from '@shared/types'
+import { STACK_FAMILY } from '@shared/stack-tiers'
 import { BreakpointEditor } from './BreakpointEditor'
 import { splitSizes } from './split-sizes'
 import { tierAbove } from './tier-above'
@@ -14,9 +15,16 @@ const ranges = (...mins: number[]): StackSizeBreakpoint[] =>
 function setup(mins: number[], selected: number | null, own: number[] = [], max?: number) {
   const onSplit = vi.fn()
   const onRemove = vi.fn()
+  const onHideSmall = vi.fn()
+  const breakpoints = ranges(...mins)
+  if (own.includes(0)) {
+    breakpoints[0].activeMatch = {
+      block: { visibility: 'Hide', tierTag: { typePath: `${STACK_FAMILY}->exalted-orb`, tier: 'small' } },
+    } as StackSizeBreakpoint['activeMatch']
+  }
   render(
     <BreakpointEditor
-      breakpoints={ranges(...mins)}
+      breakpoints={breakpoints}
       selectedBpIndex={selected}
       onSelectBp={() => {}}
       onPendingChange={() => {}}
@@ -24,10 +32,10 @@ function setup(mins: number[], selected: number | null, own: number[] = [], max?
       thresholdType="stack"
       startValue={1}
       minBoundary={2}
-      split={{ held: 1, max, onSplit, canRemove: (i) => own.includes(i), onRemove }}
+      split={{ held: 1, max, onSplit, canRemove: (i) => own.includes(i), onRemove, onHideSmall }}
     />,
   )
-  return { onSplit, onRemove }
+  return { onSplit, onRemove, onHideSmall }
 }
 const splits = (): HTMLElement[] => screen.queryAllByRole('button', { name: /their own tier/ })
 const at = (el: HTMLElement, x: number): void => {
@@ -75,6 +83,45 @@ describe('splitting a stack range', () => {
     setup([1, 10], 0)
     fireEvent.change(screen.getByRole('textbox'), { target: { value: '12' } })
     expect(splits()).toHaveLength(0)
+  })
+})
+
+describe('small stacks', () => {
+  it('defaults to singles and only applies a whole number below the first added tier', () => {
+    const { onHideSmall } = setup([1, 10], 1, [1], 20)
+    const input = screen.getByRole('spinbutton', { name: 'Hide stacks up to' })
+    const apply = screen.getByRole('button', { name: 'Apply' })
+    fireEvent.click(apply)
+    expect(onHideSmall).toHaveBeenCalledWith(1)
+    for (const value of ['0', '1.5', '10', '']) {
+      fireEvent.change(input, { target: { value } })
+      fireEvent.click(apply)
+    }
+    expect(onHideSmall).toHaveBeenCalledOnce()
+    fireEvent.change(input, { target: { value: '9' } })
+    fireEvent.click(apply)
+    expect(onHideSmall).toHaveBeenLastCalledWith(9)
+  })
+
+  it('can add a 2+ tier after hiding singles without moving a shared threshold', () => {
+    const { onSplit, onRemove } = setup([1, 2], 0, [0], 20)
+    expect(screen.queryByRole('textbox')).toBeNull()
+    at(splits()[0], 0)
+    fireEvent.click(splits()[0])
+    expect(onSplit).toHaveBeenCalledWith(1, 2)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove this stack size' }))
+    expect(onRemove).toHaveBeenCalledWith(0)
+  })
+
+  it('protects the lower range while dragging the adjacent upper tier', () => {
+    setup([1, 5], 1, [0, 1], 20)
+    expect(splits()).toHaveLength(1)
+    const input = screen.getByRole('textbox') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '3' } })
+    expect(input.value).toBe('5')
+    fireEvent.change(input, { target: { value: '10' } })
+    expect(input.value).toBe('10')
+    expect((screen.getByRole('spinbutton') as HTMLInputElement).disabled).toBe(true)
   })
 })
 

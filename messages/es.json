@@ -445,6 +445,8 @@
   "filter_stack_split": "Dar su propio nivel a las pilas de {size}+",
   "filter_stack_remove": "Quitar este tamaño de pila",
   "filter_stack_add": "Añadir un nivel para pilas más grandes",
+  "filter_stack_hide_up_to": "Ocultar pilas de hasta",
+  "filter_stack_hide_apply": "Aplicar",
   "hideitem_title": "Ocultar objeto",
   "hideitem_button": "Ocultar \"{item}\"",
   "trade_extra_mod": "No incluido en esta búsqueda",

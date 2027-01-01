@@ -31,6 +31,15 @@ FilterBlade doesn't tier regular PoE2 currency by stack size, so Scalpel can add
 those blocks itself. Each block covers one currency and one size, and its tag
 starts with `currency->scalpelstacks->`. Use `isStackTier` to recognize one.
 
+In **Set tiers by stack size**, set **Hide stacks up to** to 1 and choose
+**Apply** to hide singles. Add a tier at 10 to highlight stacks of 10 or
+more. Stacks of 2–9 still follow the filter. To remove the limit, select
+the hidden range and click its ×.
+
+The optional `small` tier uses `StackSize < limit + 1`. It has no look
+and can meet a larger tier at the same boundary. Only the larger tier
+moves when that boundary is dragged. The limit is edited separately.
+
 [stack-tiers.ts](../src/main/filter/stack-tiers.ts) puts a block directly above
 the first block that would catch the currency at that size, at any area level.
 That keeps larger sizes above smaller ones and works around FilterBlade's own

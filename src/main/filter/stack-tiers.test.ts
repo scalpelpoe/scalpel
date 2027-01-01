@@ -8,15 +8,17 @@ vi.mock('electron', () => ({ app: { getPath: () => require('node:os').tmpdir() }
 
 import { isStackTier } from '@shared/stack-tiers'
 import { getIntents, record, resetIntents } from './intent-recorder'
-import { findMatchingBlocks } from './matcher'
+import { findMatchingBlocks, findStackSizeBreakpoints } from './matcher'
 import { parseFilterFile } from './parser'
 import {
   addStackTier,
   carryStackTiers,
+  hideSmallStacks,
   listStackLooks,
   removeStackTier,
   resizeStackTier,
   setStackLook,
+  settleStackTiers,
   stackLookOf,
   type StackEdit,
   withoutStyleTag,
@@ -117,6 +119,60 @@ const indexOfStack = (content: string, size: number): number =>
 const sizes = (content: string): string[] =>
   stacks(content).map((b) => b.conditions.find((c) => c.type === 'StackSize')!.values[0])
 const action = (b: FilterBlock, type: string): string[] | undefined => b.actions.find((a) => a.type === type)?.values
+
+describe('hiding just the small stacks', () => {
+  const hide = (content: string, limit: number) => ok(hideSmallStacks(parse(content), item(EXALT, 1), limit))
+
+  it.each([true, false])('leaves a gap and the rest of the tier intact (hide first: %s)', (first) => {
+    const original = fixture(undefined, '\r\n')
+    const result = first ? add(hide(original, 1), EXALT, 10) : hide(add(original, EXALT, 10), 1)
+    const ranges = findStackSizeBreakpoints(parse(result), item(EXALT, 1))
+    expect(ranges.map((bp) => [bp.min, bp.max, bp.activeMatch?.block.visibility])).toEqual([
+      [1, 1, 'Hide'],
+      [2, 9, 'Show'],
+      [10, Infinity, 'Show'],
+    ])
+    expect(tierOf(result, EXALT, 9)).toBe('currency/c')
+    expect(action(winner(result, EXALT, 10), 'SetFontSize')).toEqual(['42'])
+    expect(tierOf(result, "Gemcutter's Prism", 1)).toBe('currency/c')
+    expect(winner(result, 'Greater Exalted Orb', 1).visibility).toBe('Show')
+    const changed = hide(result.replace('StackSize < 2', 'StackSize < 2 # keep'), 4)
+    expect(changed).toContain('StackSize < 5 # keep')
+    expect(stacks(changed)).toHaveLength(2)
+    expect(winner(changed, EXALT, 4).visibility).toBe('Hide')
+    expect(tierOf(changed, EXALT, 5)).toBe('currency/c')
+    const removed = ok(removeStackTier(parse(changed), indexOfStack(changed, 5)))
+    expect(removed).toBe(add(original, EXALT, 10))
+  })
+
+  it('keeps a touching upper tier independent through sync, moves and removal', () => {
+    const local = add(hide(fixture(), 1), EXALT, 2)
+    const next = fixture([S, B, C, REST])
+    const carried = carryStackTiers(local, next)
+    expect(carried.dropped).toEqual([])
+    const result = settleStackTiers(carried.content)
+    expect(winner(result, EXALT, 1).visibility).toBe('Hide')
+    expect(action(winner(result, EXALT, 2), 'SetFontSize')).toEqual(['42'])
+    expect(settleStackTiers(result)).toBe(result)
+    expect(hideSmallStacks(parse(result), item(EXALT, 1), 2).ok).toBe(false)
+    expect(carryStackTiers(local, fixture([S, B, REST])).dropped).toEqual([EXALT])
+  })
+
+  it('wins over an earlier shared size without changing another currency or larger stacks', () => {
+    const shared = block(
+      'Show # $type->currency->stack $tier->t1',
+      CC,
+      'StackSize >= 3',
+      'BaseType == "Exalted Orb" "Regal Orb"',
+    )
+    const original = fixture([shared, B, C, REST])
+    const result = hide(original, 5)
+    expect(winner(result, EXALT, 3).visibility).toBe('Hide')
+    expect(tierOf(result, EXALT, 6)).toBe('currency->stack/t1')
+    expect(tierOf(result, 'Regal Orb', 3)).toBe('currency->stack/t1')
+    expect(addStackTier(parse(result), item(EXALT, 1), 4, 'b').ok).toBe(false)
+  })
+})
 
 describe('looks', () => {
   it('lists the tagged currency tiers in s to e order and matches a block by its tag', () => {

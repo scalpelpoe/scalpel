@@ -41,6 +41,7 @@ export const IPC_CHANNELS = {
     BATCH_MOVE_ITEM_TIER: 'batch-move-item-tier',
     UPDATE_STACK_THRESHOLDS: 'update-stack-thresholds',
     ADD_STACK_SIZE: 'add-stack-size',
+    HIDE_SMALL_STACKS: 'hide-small-stacks',
     SET_STACK_LOOK: 'set-stack-look',
     REMOVE_STACK_SIZE: 'remove-stack-size',
     UPDATE_QUALITY_THRESHOLDS: 'update-quality-thresholds',

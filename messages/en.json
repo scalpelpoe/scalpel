@@ -1095,6 +1095,8 @@
   "filter_stack_split": "Give stacks of {size}+ their own tier",
   "filter_stack_remove": "Remove this stack size",
   "filter_stack_add": "Add a tier for bigger stacks",
+  "filter_stack_hide_up_to": "Hide stacks up to",
+  "filter_stack_hide_apply": "Apply",
   "filter_no_matching_blocks": "No filter blocks match this item - it uses default visibility.",
   "filter_threshold_tip": "Selecting a different segment in the threshold editor changes which block is being viewed and edited in your filter.",
   "filter_saving": "Saving...",

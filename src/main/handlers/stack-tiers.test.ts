@@ -24,7 +24,7 @@ import type { FilterBlock } from '@shared/types'
 import { isStackTier } from '@shared/stack-tiers'
 import { getIntents, loadIntents } from '../filter/intent-recorder'
 import { getCurrentFilter, loadFilter } from '../filter-state'
-import { clearHistory, getHistory } from '../history'
+import { clearHistory, getHistory, undoLast } from '../history'
 import { register } from './editing'
 
 const FILTER = [
@@ -121,6 +121,46 @@ describe('adding a stack size', () => {
     expect(call('add-stack-size', 10, 'b', item()).ok).toBe(false)
     expect(read()).toBe(FILTER)
     expect(getHistory()).toHaveLength(0)
+  })
+})
+
+describe('the small stack limit', () => {
+  it('keeps a shared boundary unchanged and restores the file on undo', () => {
+    expect(call('hide-small-stacks', 9, item()).ok).toBe(true)
+    const before = read()
+    expect(call('update-stack-thresholds', 10, 12, item()).ok).toBe(false)
+    expect(read()).toBe(before)
+    expect(undoLast(path).ok).toBe(true)
+    expect(read()).toBe(FILTER)
+  })
+
+  it('only writes valid limits for PoE2 currency and respects external edits', () => {
+    for (const limit of [0, -1, 1.5, 20, NaN, Infinity]) expect(call('hide-small-stacks', limit, item()).ok).toBe(false)
+    expect(call('hide-small-stacks', 1, item({ itemClass: 'Boots' })).ok).toBe(false)
+    poeVersion.mockReturnValue(1)
+    expect(call('hide-small-stacks', 1, item()).ok).toBe(false)
+    expect(getHistory()).toHaveLength(0)
+    expect(read()).toBe(FILTER)
+    poeVersion.mockReturnValue(2)
+    writeFileSync(path, FILTER + '# changed')
+    expect(call('hide-small-stacks', 1, item()).ok).toBe(false)
+    expect(read()).toBe(FILTER + '# changed')
+  })
+
+  it('resizes the upper tier when both ranges meet and removes the lower range independently', () => {
+    expect(call('hide-small-stacks', 1, item()).ok).toBe(true)
+    expect(call('add-stack-size', 2, 'b', item()).ok).toBe(true)
+    expect(call('update-stack-thresholds', 2, 10, item()).ok).toBe(true)
+    expect(read()).toContain('StackSize < 2')
+    expect(read()).toContain('StackSize >= 10')
+    expect(getHistory()).toHaveLength(3)
+    expect(getIntents().intents).toHaveLength(0)
+    const small = blocks().findIndex((b) => b.tierTag?.tier === 'small')
+    expect(call('set-stack-look', small, 'c', item()).ok).toBe(false)
+    expect(call('remove-stack-size', small, item()).ok).toBe(true)
+    expect(ours().map(sizeOf)).toEqual(['10'])
+    expect(call('remove-stack-size', ourIndex(), item()).ok).toBe(true)
+    expect(read()).toBe(FILTER)
   })
 })
 
