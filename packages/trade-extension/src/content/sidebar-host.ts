@@ -2,6 +2,7 @@ import type { MountSidebar, SidebarHost } from '../sidebar/contract'
 import { applyPageOffset, clearPageOffset, offsetFor } from '../sidebar/layout'
 import { featureHealth } from './health'
 import { createShadowHost } from './shadow'
+import { watchSellers } from './sellers-cue'
 import { buildSidebarShell } from './sidebar-shell'
 
 export const SIDEBAR_HOST_ID = 'scalpel-trade-sidebar'
@@ -39,6 +40,7 @@ export function startSidebar(deps: SidebarControllerDeps): SidebarController {
   for (const type of ['keydown', 'keyup', 'keypress']) host.addEventListener(type, (e) => e.stopPropagation())
   doc.body.appendChild(host)
   const shell = buildSidebarShell(doc, root, deps.layout)
+  const offSellers = watchSellers(deps.listings, deps.layout, shell.setSellersCue)
 
   let undoOffset: () => void = () => {}
   let unmount: (() => void) | null = null
@@ -112,6 +114,7 @@ export function startSidebar(deps: SidebarControllerDeps): SidebarController {
     stop() {
       stopped = true
       offLayout()
+      offSellers()
       if (frame) deps.win.cancelAnimationFrame(frame)
       unmount?.()
       shell.dispose()

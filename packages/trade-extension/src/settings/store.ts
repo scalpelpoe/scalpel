@@ -1,6 +1,7 @@
 import type { Game } from '../site/location'
 import type { ChangeHub, KeyValueStore } from '../storage/kv'
 import { createPersistedStore, type PersistedBase } from '../storage/persist'
+import type { SellerSort } from '../listings/sellers'
 import { KEYS } from '../storage/schema'
 import { DEFAULT_THEME, THEME_CHOICES, type ThemeChoice } from './theme'
 
@@ -46,6 +47,8 @@ export interface Settings {
   liveMuted: string[]
   /** The bookmark folder last saved to, per game. */
   lastFolder: Partial<Record<Game, string>>
+  /** The order of the Sellers page. */
+  sellerSort: SellerSort
   theme: ThemeChoice
   fontScale: number
 }
@@ -75,6 +78,7 @@ export const defaultSettings = (): Settings => ({
   sidebarWidth: 340,
   liveMuted: [],
   lastFolder: {},
+  sellerSort: 'count',
   theme: DEFAULT_THEME,
   fontScale: DEFAULT_FONT_SCALE,
 })
@@ -130,6 +134,7 @@ export function normalizeSettings(raw: unknown): Settings {
       typeof r.sidebarWidth === 'number' && Number.isFinite(r.sidebarWidth) ? r.sidebarWidth : d.sidebarWidth,
     liveMuted: normalizeMuted(r.liveMuted),
     lastFolder: normalizeLastFolder(r.lastFolder),
+    sellerSort: r.sellerSort === 'total' || r.sellerSort === 'count' ? r.sellerSort : d.sellerSort,
     theme: THEME_CHOICES.find((c) => c === r.theme) ?? d.theme,
     fontScale: normalizeFontScale(r.fontScale),
   }

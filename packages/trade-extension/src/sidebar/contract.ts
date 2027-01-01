@@ -3,6 +3,7 @@ import type { StoreApi } from 'zustand/vanilla'
 import type { CurrentSearch } from '../content/current-search'
 import type { FeatureHealthState } from '../content/health'
 import type { HistoryState } from '../history/store'
+import type { ListingStore } from '../listings/store'
 import type { PinsState } from '../pins/store'
 import type { SettingsState } from '../settings/store'
 import type { SelectorTable } from '../site/selectors'
@@ -30,6 +31,9 @@ export interface SidebarHost {
   layout: StoreApi<LayoutState>
   health: StoreApi<FeatureHealthState>
   search: Pick<CurrentSearch, 'get' | 'onChange'>
+  listings: Pick<ListingStore, 'loaded' | 'onChange'>
+  /** Scrolls the results to a listing. */
+  showListing(id: string): void
   fromScalpel: StoreApi<FromScalpelState>
   onRoute(cb: () => void): () => void
   selectors(): SelectorTable

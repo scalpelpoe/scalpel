@@ -5,8 +5,10 @@ import {
   liveFind,
   makeStoryEnv,
   pinnedItem,
+  sellerListing,
   SidebarFrame,
   STORY_NOW,
+  STORY_RATES,
   type StoryEnvOptions,
   trade,
 } from './story-env'
@@ -299,3 +301,62 @@ export const ThemeGamePoe1: Story = themed('game')
 export const ThemeGamePoe2: Story = themed('game', 'https://pathofexile2.com/trade/search/poe2/Standard')
 export const ThemeNavy: Story = themed('navy')
 export const ThemeMono: Story = themed('mono')
+
+const chaos = (amount: number) => ({ amount, currency: 'chaos' })
+const divine = (amount: number) => ({ amount, currency: 'divine' })
+
+const SELLER_LISTINGS = [
+  sellerListing('RingTrader#4821', 'Doom Band', 'Diamond Ring', chaos(40)),
+  sellerListing('MapHoarder#0007', '', 'Crimson Temple Map', chaos(12)),
+  sellerListing('RingTrader#4821', 'Dusk Loop', 'Two-Stone Ring', chaos(75)),
+  sellerListing('AVeryLongAccountNameThatDoesNotFit#1234', 'Armageddon Knuckle', 'Vermillion Ring', chaos(80)),
+  sellerListing('RingTrader#4821', 'Gale Turn', 'Opal Ring', divine(1.5)),
+  ...Array.from({ length: 7 }, (_, i) =>
+    sellerListing('MapHoarder#0007', '', i % 2 ? 'Jungle Valley Map' : 'Crimson Temple Map', chaos(13 + i), 'Normal'),
+  ),
+  sellerListing('AVeryLongAccountNameThatDoesNotFit#1234', 'Le Heup of All', 'Iron Ring', null, 'Unique'),
+  sellerListing('OnlyOne#1111', 'Sorrow Coil', 'Ruby Ring', chaos(90)),
+]
+
+export const Sellers: Story = {
+  render: () => (
+    <SidebarFrame
+      height={900}
+      env={makeStoryEnv({ page: 'sellers', query: {}, listings: SELLER_LISTINGS, rates: STORY_RATES })}
+    />
+  ),
+}
+
+/** The ring around the Sellers icon, until the page is open. */
+export const SellersCue: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'history', query: {}, listings: SELLER_LISTINGS })} />,
+}
+
+/** Without rates, a total in two currencies shows both. */
+export const SellersNoRates: Story = {
+  render: () => (
+    <SidebarFrame height={900} env={makeStoryEnv({ page: 'sellers', query: {}, listings: SELLER_LISTINGS })} />
+  ),
+}
+
+export const SellersCollapsedListings: Story = {
+  render: () => (
+    <SidebarFrame
+      env={makeStoryEnv({
+        page: 'sellers',
+        query: { filters: { trade_filters: { filters: { collapse: { option: 'true' } } } } },
+        listings: [SELLER_LISTINGS[0], SELLER_LISTINGS[1]],
+      })}
+    />
+  ),
+}
+
+export const SellersNone: Story = {
+  render: () => (
+    <SidebarFrame env={makeStoryEnv({ page: 'sellers', query: {}, listings: SELLER_LISTINGS.slice(0, 2) })} />
+  ),
+}
+
+export const SellersEmpty: Story = {
+  render: () => <SidebarFrame env={makeStoryEnv({ page: 'sellers' })} />,
+}

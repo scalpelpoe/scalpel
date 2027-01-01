@@ -6,7 +6,17 @@ import { describe, expect, it, vi } from 'vitest'
 import { parseBackup } from '../bookmarks/bt-format'
 import type { ListingMod } from '../listings/types'
 import { Sidebar } from './Sidebar'
-import { folder, historyEntry, liveFind, makeStoryEnv, pinnedItem, POE1_URL, trade } from './story-env'
+import {
+  folder,
+  historyEntry,
+  liveFind,
+  makeStoryEnv,
+  pinnedItem,
+  POE1_URL,
+  sellerListing,
+  STORY_RATES,
+  trade,
+} from './story-env'
 
 const backup = readFileSync(
   join(process.cwd(), 'packages/trade-extension/test/fixtures/backups/bt-full-backup.txt'),
@@ -363,6 +373,126 @@ describe('Sidebar bookmarks', () => {
   it('shows no card without a handoff', () => {
     render(<Sidebar env={makeStoryEnv()} />)
     expect(screen.queryByRole('region', { name: 'From Scalpel' })).toBeNull()
+  })
+
+  describe('Sellers page', () => {
+    const chaos = (amount: number) => ({ amount, currency: 'chaos' })
+    const pair = (account: string, a: number, b: number) => [
+      sellerListing(account, `${account} A`, 'Ring', chaos(a)),
+      sellerListing(account, `${account} B`, 'Ring', chaos(b)),
+    ]
+    const COLLAPSED = { filters: { trade_filters: { filters: { collapse: { option: 'true' } } } } }
+    const open = async (
+      opts: Parameters<typeof makeStoryEnv>[0],
+      over: Partial<ReturnType<typeof makeStoryEnv>> = {},
+    ) => {
+      const env = { ...makeStoryEnv({ page: 'sellers', query: {}, ...opts }), ...over }
+      render(<Sidebar env={env} />)
+      await act(async () => {})
+      return env
+    }
+    const rows = () =>
+      screen.queryAllByRole('button', { name: /^Go to listing: / }).map((b) => b.getAttribute('aria-label'))
+
+    it('lists sellers with two or more listings, and goes to one', async () => {
+      const showListing = vi.fn()
+      const [a, b] = pair('One', 10, 20)
+      await open({ listings: [a, sellerListing('Single', 'Alone', 'Ring', chaos(5)), b] }, { showListing })
+      expect(rows()).toEqual(['Go to listing: One A', 'Go to listing: One B'])
+      expect(screen.getByTitle('30 chaos')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Go to listing: One B' }))
+      expect(showListing).toHaveBeenCalledExactlyOnceWith(b.id)
+    })
+
+    it('follows the listings as the site loads more, and starts over with a new search', async () => {
+      const [a, b] = pair('One', 10, 20)
+      const env = await open({ listings: [a] })
+      const store = env.listings as unknown as { put(l: unknown[]): void; retainOnly(ids: string[]): void }
+      expect(screen.getByText('No seller with two listings yet')).toBeTruthy()
+      act(() => store.put([b]))
+      expect(rows()).toHaveLength(2)
+      act(() => store.retainOnly([a.id, b.id]))
+      expect(screen.getByText('No listings yet')).toBeTruthy()
+    })
+
+    it('sorts by total, and remembers it', async () => {
+      const env = await open({ listings: [...pair('Dear', 100, 200), ...pair('Cheap', 1, 2)], rates: STORY_RATES })
+      expect(rows()[0]).toBe('Go to listing: Dear A')
+      fireEvent.click(screen.getByRole('radio', { name: 'Lowest total' }))
+      expect(rows()[0]).toBe('Go to listing: Cheap A')
+      expect(env.settings.getState().settings.sellerSort).toBe('total')
+    })
+
+    it('rounds a converted total, and says it is not exact', async () => {
+      const mixed = [
+        sellerListing('Mixed', 'A', 'Ring', { amount: 1, currency: 'divine' }),
+        sellerListing('Mixed', 'B', 'Ring', chaos(67)),
+      ]
+      await open({ listings: mixed, rates: STORY_RATES })
+      expect(screen.getByTitle('1.34 divine')).toBeTruthy()
+      expect(screen.getByText('about')).toBeTruthy()
+    })
+
+    it('asks for the rates again with the next search after a failure', async () => {
+      const getRates = vi.fn(async (): Promise<typeof STORY_RATES | null> => null)
+      let changed = () => {}
+      let query: unknown = {}
+      await open(
+        {
+          listings: [
+            sellerListing('Mixed', 'A', 'Ring', { amount: 1, currency: 'divine' }),
+            sellerListing('Mixed', 'B', 'Ring', chaos(100)),
+          ],
+        },
+        {
+          getRates,
+          getQuery: () => query,
+          subscribe: (cb) => {
+            changed = cb
+            return () => {}
+          },
+        },
+      )
+      expect(screen.queryByText('about')).toBeNull()
+      getRates.mockResolvedValue(STORY_RATES)
+      query = {}
+      await act(async () => changed())
+      expect(screen.getByTitle('1.5 divine')).toBeTruthy()
+    })
+
+    it('asks for no rates when price conversion is off', async () => {
+      const getRates = vi.fn(async () => STORY_RATES)
+      const env = makeStoryEnv({ page: 'sellers', query: {}, listings: pair('One', 1, 2) })
+      env.settings.getState().update({ enhancers: { equivalentPricing: false } })
+      render(<Sidebar env={{ ...env, getRates }} />)
+      await act(async () => {})
+      expect(getRates).not.toHaveBeenCalled()
+      await act(async () => env.settings.getState().update({ enhancers: { equivalentPricing: true } }))
+      expect(getRates).toHaveBeenCalledExactlyOnceWith('poe1', 'Standard')
+    })
+
+    it('folds a long list', async () => {
+      const many = Array.from({ length: 7 }, (_, i) => sellerListing('Bulk', `Item ${i}`, 'Ring', chaos(1)))
+      await open({ listings: many })
+      expect(rows()).toHaveLength(5)
+      fireEvent.click(screen.getByRole('button', { name: 'Show 2 more' }))
+      expect(rows()).toHaveLength(7)
+    })
+
+    it('says so when the search asks for one listing per seller', async () => {
+      await open({ listings: [pair('One', 1, 2)[0]], query: COLLAPSED })
+      expect(screen.getByRole('status').textContent).toContain('Collapse Listings by Account')
+      cleanup()
+      const off = { filters: { trade_filters: { ...COLLAPSED.filters.trade_filters, disabled: true } } }
+      await open({ listings: [pair('One', 1, 2)[0]], query: off })
+      expect(screen.queryByRole('status')).toBeNull()
+    })
+
+    it('shows nothing of the last search on a page without one', async () => {
+      await open({ listings: pair('One', 1, 2), url: 'https://www.pathofexile.com/trade/search/Standard' })
+      expect(rows()).toEqual([])
+      expect(screen.getByText('No listings yet')).toBeTruthy()
+    })
   })
 
   describe('Live page', () => {

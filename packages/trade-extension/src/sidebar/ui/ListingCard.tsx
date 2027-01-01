@@ -50,7 +50,7 @@ function ItemArt({ game, icon, title }: { game: Game; icon: string | null; title
 }
 
 /** The price pill of Scalpel's trade results; a currency we ship no art for is spelled out. */
-function PricePill({ game, price }: Pick<ListingCardProps, 'game' | 'price'>): JSX.Element {
+export function PricePill({ game, price }: Pick<ListingCardProps, 'game' | 'price'>): JSX.Element {
   if (!price)
     return (
       <span className="shrink-0 text-text-dim text-xs bg-black/30 rounded-full px-[10px] py-[3px]">

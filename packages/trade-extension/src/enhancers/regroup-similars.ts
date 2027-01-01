@@ -7,6 +7,13 @@ const ATTR = 'data-st-regroup'
 
 const stripSuperior = (s: string) => s.replace(/^Superior /, '')
 
+/** Keyed by the hidden row; opens the group that hides it. */
+const reveals = new WeakMap<HTMLElement, () => void>()
+
+export function revealSimilar(row: HTMLElement): void {
+  reveals.get(row)?.()
+}
+
 /** seller + item (name, base, level, explicit mods) + price: equal keys are the same offer repeated. */
 export function groupKey(l: Listing): string {
   const p = l.price ? `${l.price.amount} ${l.price.currency}` : ''
@@ -64,7 +71,11 @@ export function createRegroupSimilars(): Enhancer {
   /** Rows this enhancer hid. Painting writes a row only when its state changes, so a run of n costs O(n) writes. */
   const hiddenRows = new WeakSet<HTMLElement>()
 
-  const hide = (m: HTMLElement) => {
+  const hide = (m: HTMLElement, g: Group) => {
+    reveals.set(m, () => {
+      g.expanded = true
+      paint(g)
+    })
     // Still hidden by us (the site did not restyle it meanwhile): nothing to write.
     if (hiddenRows.has(m) && m.style.getPropertyValue('display') === 'none') return
     saveStyle(m)
@@ -74,13 +85,14 @@ export function createRegroupSimilars(): Enhancer {
 
   const show = (m: HTMLElement) => {
     hiddenRows.delete(m)
+    reveals.delete(m)
     restoreStyle(m)
   }
 
   const paint = (g: Group) => {
     for (const m of g.members) {
       if (g.expanded) show(m)
-      else hide(m)
+      else hide(m, g)
     }
     if (g.button) {
       const label = g.expanded ? t('regroup_hide') : t('regroup_show', { count: g.members.length })

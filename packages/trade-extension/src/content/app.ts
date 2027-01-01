@@ -45,7 +45,7 @@ import { startRollSliders } from './roll-slider'
 import { createSearchLogger } from './search-log'
 import { syncEnhancerSettings } from './settings-sync'
 import { setTheme } from './shadow'
-import { showListing } from './show-listing'
+import { showListing, shownIds } from './show-listing'
 import { removeDeadSidebar, type SidebarController, startSidebar } from './sidebar-host'
 import { startSearchBar } from './search-bar'
 import { askForm } from './search-form'
@@ -86,6 +86,9 @@ export interface ContentAppDeps {
   /** The row enhancers (default: all of them). */
   enhancers?: (pins: PersistedStore<PinsState>) => Enhancer[]
 }
+
+/** By then the site has drawn the rows of a new address, or taken the old ones away. */
+const ROWS_SETTLE_MS = 1000
 
 export interface ContentApp {
   stop(): void
@@ -259,10 +262,24 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     loadPace.answered,
   )
 
-  const offShowListing = deps.onShowListing((id) => {
+  const goToListing = (id: string) => {
     const loc = parseTradeLocation(getUrl())
     if (loc) showListing(win.document, table.games[loc.game], id)
+  }
+  // The site can take rows away without a new search, as when a live search starts or a search fails. The Sellers page
+  // would still count those listings.
+  const dropGone = () => {
+    const loc = parseTradeLocation(getUrl())
+    if (!loc) return
+    const shown = shownIds(win.document, table.games[loc.game])
+    store.unload((id) => shown.has(id))
+  }
+  let dropTimer: ReturnType<typeof setTimeout> | undefined
+  routeListeners.add(() => {
+    clearTimeout(dropTimer)
+    dropTimer = setTimeout(dropGone, ROWS_SETTLE_MS)
   })
+  const offShowListing = deps.onShowListing(goToListing)
 
   const copy = {
     getItem: (id: string) => store.item(id),
@@ -405,6 +422,11 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
         layout,
         health: featureHealth,
         search,
+        listings: store,
+        showListing: (id) => {
+          dropGone()
+          goToListing(id)
+        },
         fromScalpel,
         onRoute(cb) {
           routeListeners.add(cb)
@@ -434,6 +456,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
       offTap()
       loadPace.stop()
       offShowListing()
+      clearTimeout(dropTimer)
       offSettings()
       offTheme()
       offSearchBar()

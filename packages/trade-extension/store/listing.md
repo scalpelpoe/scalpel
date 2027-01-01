@@ -34,6 +34,7 @@ SAVE YOUR SEARCHES
 • Go back to earlier searches in your search history.
 • Pin listings to keep them in one place, even from different searches.
 • See new listings from all your open live searches in one list.
+• Buy several items in one trip: see which sellers have more than one of the listings you loaded, and what they cost together.
 • Tabs are named after their search, so you can tell them apart.
 • Export a backup of your bookmarks.
 

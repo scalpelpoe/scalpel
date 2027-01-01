@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStore } from 'zustand/vanilla'
 import bundled from '../../data/selectors.json'
 import { createHistoryStore } from '../history/store'
+import { ListingStore } from '../listings/store'
 import { createPinsStore } from '../pins/store'
 import { createSettingsStore } from '../settings/store'
 import type { FromScalpelState, MountSidebar } from '../sidebar/contract'
@@ -12,6 +13,7 @@ import type { SelectorTable } from '../site/selectors'
 import { createMemoryStorage } from '../storage/memory-kv'
 import { featureHealth } from './health'
 import { SIDEBAR_HOST_ID, type SidebarController, startSidebar } from './sidebar-host'
+import { listing } from './test-helpers'
 
 async function setup(collapsed: boolean, load: () => Promise<MountSidebar>, scrollbarRoom?: number) {
   const mem = createMemoryStorage()
@@ -20,6 +22,7 @@ async function setup(collapsed: boolean, load: () => Promise<MountSidebar>, scro
   settings.getState().update({ sidebarSide: 'right', sidebarWidth: 360 })
   const layout = createLayoutState(settings)
   if (!collapsed) layout.getState().set({ collapsed: false })
+  const listings = new ListingStore()
   const ctl = startSidebar({
     win: window,
     settings,
@@ -28,13 +31,15 @@ async function setup(collapsed: boolean, load: () => Promise<MountSidebar>, scro
     layout,
     health: featureHealth,
     search: { get: () => null, onChange: () => () => {} },
+    listings,
+    showListing: () => {},
     fromScalpel: createStore<FromScalpelState>(() => ({ handoff: null, dismiss: () => {} })),
     onRoute: () => () => {},
     selectors: () => bundled as SelectorTable,
     load,
     scrollbarRoom,
   })
-  return { settings, layout, ctl }
+  return { settings, layout, listings, ctl }
 }
 
 const flush = async () => {
@@ -82,7 +87,7 @@ describe('startSidebar', () => {
     ctl = s.ctl
     await flush()
     expect(load).not.toHaveBeenCalled()
-    expect(root().querySelectorAll('.st-rail-btn')).toHaveLength(5)
+    expect(root().querySelectorAll('.st-rail-btn')).toHaveLength(6)
     expect(navButton('bookmarks').getAttribute('aria-expanded')).toBe('false')
     expect(panel().hidden).toBe(true)
     expect(document.body.style.marginRight).toBe(`${RAIL_WIDTH}px`)
@@ -120,6 +125,18 @@ describe('startSidebar', () => {
     ctl.stop()
     ctl = null
     expect(unmount).toHaveBeenCalledOnce()
+  })
+
+  it('puts a ring on the Sellers button while the page has something new', async () => {
+    const s = await setup(true, fakeBundle().load)
+    ctl = s.ctl
+    const plain = navButton('sellers').title
+    s.listings.put(['a', 'b'].map((id) => ({ ...listing(id), seller: { account: 'x', character: null } })))
+    expect(navButton('sellers').hasAttribute('data-cue')).toBe(true)
+    expect(navButton('sellers').title).not.toBe(plain)
+    navButton('sellers').click()
+    expect(navButton('sellers').hasAttribute('data-cue')).toBe(false)
+    expect(navButton('sellers').title).toBe(plain)
   })
 
   it('a rail page button opens the sidebar on that page', async () => {

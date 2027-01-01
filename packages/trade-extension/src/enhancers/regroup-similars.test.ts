@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixtureRows, listing, makeCtx, row } from '../content/test-helpers'
 import type { Listing } from '../listings/types'
-import { createRegroupSimilars } from './regroup-similars'
+import { createRegroupSimilars, revealSimilar } from './regroup-similars'
 
 const L = (id: string, account: string, name: string, amount = 5): Listing => ({
   ...listing(id),
@@ -196,5 +196,43 @@ describe('regroupSimilars painting cost', () => {
     expect(rows.slice(1).every(hidden)).toBe(true)
     expect(btn(rows[0]).textContent).toBe('+99 similar')
     expect(writes).toBeLessThanOrEqual(3 * rows.length)
+  })
+})
+
+describe('revealSimilar', () => {
+  const group = () => {
+    const { rows } = fixtureRows('poe1', 3)
+    const e = createRegroupSimilars()
+    const ctx = makeCtx()()
+    rows.forEach((r, i) => e.apply(r, L(`v${i}`, 'x', 'Doom'), ctx))
+    return { rows, e }
+  }
+
+  it('opens the group that hides the row, and its button follows', () => {
+    const { rows } = group()
+    revealSimilar(rows[2])
+    expect(rows.map(hidden)).toEqual([false, false, false])
+    expect(btn(rows[0]).textContent).toBe('Hide similar')
+    expect(btn(rows[0]).getAttribute('aria-expanded')).toBe('true')
+    btn(rows[0]).click()
+    expect(rows.map(hidden)).toEqual([false, true, true])
+  })
+
+  it('does nothing for a row it did not hide', () => {
+    const { rows } = group()
+    revealSimilar(rows[0])
+    expect(rows.map(hidden)).toEqual([false, true, true])
+    const other = row('other')
+    other.setAttribute('style', 'display: none')
+    revealSimilar(other)
+    expect(other.style.display).toBe('none')
+  })
+
+  it('does nothing for a row that left its group', () => {
+    const { rows, e } = group()
+    e.cleanup?.(rows[2])
+    revealSimilar(rows[2])
+    expect(rows.map(hidden)).toEqual([false, true, false])
+    expect(btn(rows[0]).getAttribute('aria-expanded')).toBe('false')
   })
 })

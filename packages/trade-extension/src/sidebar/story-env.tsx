@@ -5,14 +5,18 @@ import { useStore } from 'zustand'
 import { createStore } from 'zustand/vanilla'
 import logo from '../../public/icon/32.png?url'
 import { createBookmarksStore } from '../bookmarks/store'
+import type { Rates } from '../background/prices'
 import type { BookmarkFolder, BookmarkTrade } from '../bookmarks/types'
 import type { FeatureHealthState } from '../content/health'
 import { setAssetResolver } from '../asset-url'
 import { adoptCss, createShadowHost, setTheme } from '../content/shadow'
+import { watchSellers } from '../content/sellers-cue'
 import { buildSidebarShell } from '../content/sidebar-shell'
 import { createHistoryStore, type HistoryEntry } from '../history/store'
 import { createLiveFindsStore } from '../live-finds/store'
 import type { LiveFind } from '../live-finds/types'
+import { ListingStore } from '../listings/store'
+import type { Listing } from '../listings/types'
 import { createPinsStore, type PinnedItem } from '../pins/store'
 import { createSettingsStore } from '../settings/store'
 import { type ThemeChoice, themeFor } from '../settings/theme'
@@ -84,6 +88,9 @@ export interface StoryEnvOptions {
   history?: HistoryEntry[]
   pins?: PinnedItem[]
   finds?: LiveFind[]
+  /** What the site loaded for the current search. */
+  listings?: Listing[]
+  rates?: Rates | null
   url?: string | null
   query?: unknown
   collapsed?: boolean
@@ -138,6 +145,8 @@ export function makeStoryEnv(o: StoryEnvOptions = {}): SidebarEnv {
     handoff: o.handoff ?? null,
     dismiss: () => set({ handoff: null }),
   }))
+  const listings = new ListingStore()
+  listings.put(o.listings ?? [])
   const url = o.url === undefined ? POE1_URL : o.url
   const getLocation = () => (url ? parseTradeLocation(url) : null)
   const layout = createLayoutState(settings)
@@ -162,6 +171,9 @@ export function makeStoryEnv(o: StoryEnvOptions = {}): SidebarEnv {
     dropFinds: (dropped) =>
       liveFinds.setState((s) => ({ finds: dropped === null ? [] : s.finds.filter((f) => f.id !== dropped) })),
     showFind: () => {},
+    listings,
+    showListing: () => {},
+    getRates: async () => o.rates ?? null,
     copyText: async () => {},
     isLinked: async () => o.linked ?? true,
     now: () => STORY_NOW,
@@ -196,6 +208,7 @@ export function SidebarFrame({
     const offTheme = env.settings.subscribe(syncTheme)
     adoptCss(root, sidebarCss, { first: true })
     const shell = buildSidebarShell(document, root, env.layout)
+    const offSellers = watchSellers(env.listings, env.layout, shell.setSellersCue)
     const container = document.createElement('div')
     container.className = 'st-sidebar-root'
     shell.panel.appendChild(container)
@@ -203,6 +216,7 @@ export function SidebarFrame({
     r.render(<Sidebar env={env} bookmarks={bookmarks} />)
     return () => {
       offTheme()
+      offSellers()
       r.unmount()
       shell.dispose()
       host.remove()
@@ -277,4 +291,24 @@ export function liveFind(name: string, baseType: string, over: Partial<LiveFind>
     price: { amount: 12, currency: 'chaos' },
     ...over,
   }
+}
+
+/** The same divine price in every story: 200 chaos in PoE1. */
+export const STORY_RATES: Rates = {
+  game: 'poe1',
+  league: 'Standard',
+  chaosPerDivine: 200,
+  chaosValue: { chaos: 1, divine: 200, exalted: 10 },
+  fetchedAt: STORY_NOW,
+}
+
+export function sellerListing(
+  account: string,
+  name: string,
+  typeLine: string,
+  price: Listing['price'],
+  rarity = 'Rare',
+): Listing {
+  const { listing } = pinnedItem(name, typeLine)
+  return { ...listing, seller: { account, character: null }, price, item: { ...listing.item, rarity } }
 }

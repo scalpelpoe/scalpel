@@ -307,6 +307,47 @@ describe('content app lifecycle (R31)', () => {
     const posted = () =>
       linkPort.postMessage.mock.calls.map(([m]) => m as Record<string, unknown>).filter((m) => m.type === 'live')
 
+    it('the sidebar gets what the site loaded, without listings whose rows are gone', async () => {
+      history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
+      const { load, mountFn } = fakeBundle()
+      start(load)
+      await flush()
+      bookmarksButton().click()
+      await flush()
+      const sidebar = mountFn.mock.calls[0][0]
+      const ids = () => sidebar.listings.loaded().map((l) => l.id)
+      const draw = (...rows: string[]) => {
+        document.querySelector('.resultset')?.remove()
+        const set = document.body.appendChild(document.createElement('div'))
+        set.className = 'resultset'
+        for (const id of rows) {
+          const row = set.appendChild(document.createElement('div'))
+          row.className = 'row'
+          row.dataset.id = id
+          row.scrollIntoView = vi.fn()
+          row.animate = vi.fn()
+        }
+      }
+      search('a', 'b', 'c')
+      fetched('a', 'b', 'c')
+      draw('a', 'b')
+      expect(ids()).toEqual(['a', 'b', 'c'])
+      sidebar.showListing('a')
+      expect(ids()).toEqual(['a', 'b'])
+      expect(document.querySelector<HTMLElement>('[data-id="a"]')?.scrollIntoView).toHaveBeenCalledOnce()
+
+      vi.useFakeTimers()
+      try {
+        history.pushState({}, '', '/trade/search/poe2/Standard/abc/live')
+        fetched('live')
+        draw('live')
+        vi.advanceTimersByTime(1000)
+        expect(ids()).toEqual(['live'])
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it('sends new listings to the background, never search results', async () => {
       history.replaceState({}, '', '/trade/search/poe2/Standard/abc')
       linkPort.postMessage.mockClear()

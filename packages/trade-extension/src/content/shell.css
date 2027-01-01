@@ -92,6 +92,7 @@
   justify-content: center;
   background: rgba(255, 255, 255, 0.08);
   color: var(--text);
+  position: relative;
   cursor: pointer;
   font: inherit;
   line-height: 1.2;
@@ -117,6 +118,57 @@
   display: block;
 }
 
+/* A soft rainbow that drifts through the button's edge, like the one on Storybook's sidebar card. The strip is much
+ * wider than the button, so only one or two neighbor colors show at a time. It moves by transform, so the page never
+ * repaints for it. The mask cuts out all but the edge.
+ * The edge is a border because browsers round borders to whole pixels: as padding, its sides came out 1 or 2 pixels
+ * thick at 125% scaling. `overflow: hidden` would smooth the corners a second time and make them fainter. */
+.st-rail-ring {
+  display: none;
+  position: absolute;
+  inset: -1px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: calc(var(--radius) + 1px);
+  pointer-events: none;
+  opacity: 0.8;
+  mask:
+    linear-gradient(#000 0 0) padding-box exclude,
+    linear-gradient(#000 0 0) border-box;
+}
+.st-rail-btn[data-cue] .st-rail-ring {
+  display: block;
+  animation: st-ring-in 1s ease-out;
+}
+/* The colors repeat every 198px along the gradient. At 45 degrees that is 280px to the side: one turn of the loop. */
+.st-rail-ring::before {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px -281px;
+  width: 320px;
+  background: repeating-linear-gradient(
+    45deg in oklab,
+    #cf5f5a 0,
+    #d8955a 33px,
+    #cdb765 66px,
+    #62ab7c 99px,
+    #559cca 132px,
+    #a06fbd 165px,
+    #cf5f5a 197.99px
+  );
+  animation: st-ring 10s linear infinite;
+}
+@keyframes st-ring {
+  to {
+    transform: translateX(280px);
+  }
+}
+@keyframes st-ring-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .st-panel {
   position: relative;
   flex: 1;
@@ -134,5 +186,8 @@
 @media (prefers-reduced-motion: reduce) {
   .st-rail-btn:active {
     transform: none;
+  }
+  .st-rail-ring::before {
+    animation: none;
   }
 }

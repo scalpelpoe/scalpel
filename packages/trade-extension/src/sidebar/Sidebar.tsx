@@ -10,6 +10,7 @@ import { AboutPage } from './pages/AboutPage'
 import { HistoryPage } from './pages/HistoryPage'
 import { LivePage } from './pages/LivePage'
 import { PinnedPage } from './pages/PinnedPage'
+import { SellersPage } from './pages/SellersPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { Banner } from './ui/Banner'
 import { FromScalpelCard } from './ui/FromScalpelCard'
@@ -20,6 +21,7 @@ const PAGE_TITLES: Record<SidebarPage, MessageKey> = {
   bookmarks: 'nav_bookmarks',
   history: 'nav_history',
   live: 'nav_live',
+  sellers: 'nav_sellers',
   pinned: 'nav_pinned',
   settings: 'nav_settings',
   about: 'nav_about',
@@ -71,6 +73,8 @@ function PageContent({ page, bookmarks }: { page: SidebarPage; bookmarks?: Bookm
       return <HistoryPage />
     case 'live':
       return <LivePage />
+    case 'sellers':
+      return <SellersPage />
     case 'pinned':
       return <PinnedPage />
     case 'settings':

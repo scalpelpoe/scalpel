@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { createBookmarksStore } from '../bookmarks/store'
 import { adoptCss } from '../content/shadow'
+import { defaultGetRates } from '../enhancers/equivalent-pricing'
 import { createLiveFindsStore } from '../live-finds/store'
 import type { DropFindsMessage, ShowFindMessage } from '../live-finds/types'
 import { parseTradeLocation } from '../site/location'
@@ -65,6 +66,9 @@ export const mountSidebar: MountSidebar = (host) => {
     searchIcon,
     dropFinds: (id) => tell({ type: 'liveDrop', id }),
     showFind: (id) => tell({ type: 'liveShow', id }),
+    listings: host.listings,
+    showListing: host.showListing,
+    getRates: defaultGetRates,
     copyText: (text) => win.navigator.clipboard.writeText(text),
     isLinked: async () => (await chrome.runtime.sendMessage<unknown, unknown>({ type: 'linkStatus' })) === true,
     now: () => Date.now(),

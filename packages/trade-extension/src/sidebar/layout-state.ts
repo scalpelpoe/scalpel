@@ -3,9 +3,9 @@ import type { SettingsState } from '../settings/store'
 import type { PersistedStore } from '../storage/persist'
 import { clampSidebarWidth, type SidebarSide } from './layout'
 
-export type SidebarPage = 'bookmarks' | 'history' | 'live' | 'pinned' | 'settings' | 'about'
+export const SIDEBAR_PAGES = ['bookmarks', 'history', 'live', 'sellers', 'pinned', 'settings', 'about'] as const
 
-export const SIDEBAR_PAGES: readonly SidebarPage[] = ['bookmarks', 'history', 'live', 'pinned', 'settings', 'about']
+export type SidebarPage = (typeof SIDEBAR_PAGES)[number]
 
 export interface LayoutState {
   side: SidebarSide

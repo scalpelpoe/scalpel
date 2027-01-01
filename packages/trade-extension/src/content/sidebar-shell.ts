@@ -10,6 +10,7 @@ export const RAIL_NAV: ReadonlyArray<{ id: SidebarPage; label: MessageKey; icon:
   { id: 'bookmarks', label: 'nav_bookmarks', icon: 'bookmark' },
   { id: 'history', label: 'nav_history', icon: 'history' },
   { id: 'live', label: 'nav_live', icon: 'lightning' },
+  { id: 'sellers', label: 'nav_sellers', icon: 'shop' },
   { id: 'pinned', label: 'nav_pinned', icon: 'pin' },
   { id: 'settings', label: 'nav_settings', icon: 'settingTwo' },
 ]
@@ -19,6 +20,8 @@ export interface SidebarShell {
   panel: HTMLElement
   /** Marks the rail when the sidebar bundle failed to load (null clears). */
   setFailure(message: string | null): void
+  /** Puts the moving ring around the Sellers button, or takes it away. */
+  setSellersCue(on: boolean): void
   dispose(): void
 }
 
@@ -91,6 +94,12 @@ export function buildSidebarShell(doc: Document, parent: Node, layout: StoreApi<
   const navButtons = RAIL_NAV.map(({ id, label, icon }) => {
     const b = pageButton(doc, layout, id, t(label), 'st-rail-btn')
     b.appendChild(drawIcon(doc, icon))
+    if (id === 'sellers') {
+      const ring = doc.createElement('span')
+      ring.className = 'st-rail-ring'
+      ring.setAttribute('aria-hidden', 'true')
+      b.appendChild(ring)
+    }
     rail.appendChild(b)
     return b
   })
@@ -126,6 +135,14 @@ export function buildSidebarShell(doc: Document, parent: Node, layout: StoreApi<
     setFailure(message) {
       failure = message
       render()
+    },
+    setSellersCue(on) {
+      const b = navButtons.find((n) => n.dataset.page === 'sellers')
+      if (!b) return
+      const label = t(on ? 'nav_sellers_cue' : 'nav_sellers')
+      b.toggleAttribute('data-cue', on)
+      b.title = label
+      b.setAttribute('aria-label', label)
     },
     dispose() {
       off()

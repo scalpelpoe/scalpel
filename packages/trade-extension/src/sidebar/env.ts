@@ -1,11 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { StoreApi } from 'zustand/vanilla'
+import type { Rates } from '../background/prices'
 import type { BookmarksState } from '../bookmarks/store'
 import type { FeatureHealthState } from '../content/health'
 import type { HistoryState } from '../history/store'
-import type { FromScalpelState } from './contract'
+import type { FromScalpelState, SidebarHost } from './contract'
 import type { SettingsState } from '../settings/store'
-import type { TradeLocation } from '../site/location'
+import type { Game, TradeLocation } from '../site/location'
 import type { LiveFindsState } from '../live-finds/store'
 import type { PinsState } from '../pins/store'
 import type { OpenTarget } from '../site/open'
@@ -40,6 +41,12 @@ export interface SidebarEnv {
   dropFinds(id: string | null): void
   /** Goes to a live find in the tab that found it. */
   showFind(id: string): void
+  /** The listings the site loaded for the current search. */
+  listings: SidebarHost['listings']
+  /** Goes to a listing on this page. */
+  showListing(id: string): void
+  /** poe.ninja's rates, as the price conversion on the listings has them; null when there are none. */
+  getRates(game: Game, league: string): Promise<Rates | null>
   copyText(text: string): Promise<void>
   /** Whether this browser is connected to the Scalpel app. Never starts a connection. */
   isLinked(): Promise<boolean>
