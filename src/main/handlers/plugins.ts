@@ -5,7 +5,7 @@ import type { PluginManifest } from '../../plugin-sdk/src/types'
 import type { AppSettings } from '@shared/types'
 import { refreshAppMacros } from '../app-macros'
 import { runMainHotkeyFlow } from '../evaluation'
-import { getOverlayWindow, showOverlay } from '../overlay'
+import { showOverlay } from '../overlay'
 import {
   disposePluginOverlay,
   hidePluginOverlay,
@@ -50,7 +50,9 @@ export interface UnpackedPluginIpc extends InstalledPluginIpc {
 
 export function register(store: Store<AppSettings>, isElevated: () => boolean = () => false): void {
   const notifyHotkeysChanged = (): void => {
-    getOverlayWindow()?.webContents.send('plugin-hotkeys-changed')
+    for (const win of BrowserWindow.getAllWindows()) {
+      win.webContents.send('plugin-hotkeys-changed')
+    }
   }
 
   // Broadcast to ALL windows (not just the overlay) so the standalone app-window
@@ -298,7 +300,9 @@ export function register(store: Store<AppSettings>, isElevated: () => boolean = 
   ipcMain.handle('plugins:uninstall', async (_evt, pluginId: string) => {
     const uninstallResult = uninstallPlugin(pluginId)
     if (uninstallResult.ok) {
-      getOverlayWindow()?.webContents.send('plugin-uninstalled', pluginId)
+      for (const win of BrowserWindow.getAllWindows()) {
+        win.webContents.send('plugin-uninstalled', pluginId)
+      }
       disposePluginOverlay(pluginId)
       clearPluginOverlayAnchor(store, pluginId)
       removePluginHotkey(pluginId)

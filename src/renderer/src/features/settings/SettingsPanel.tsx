@@ -17,6 +17,7 @@ import { usePoeVersion } from '../../shared/poe-version-context'
 import { ProfileManagerTab } from '../profiles/ProfileManagerTab'
 import { m } from '@shared/paraglide/messages.js'
 import { usePluginUpdates } from '../../plugins/use-plugin-updates'
+import { useInstalledPluginIds } from '../../plugins/use-installed-plugin-ids'
 import { scaledPx } from '@renderer/shared/font-scale'
 import type { PanelLayout } from '@renderer/overlay/size'
 
@@ -135,7 +136,13 @@ export function SettingsPanel({
   }
 
   /** Check if a hotkey collides or is a PoE-reserved combo. Collisions block; warnings pass. */
-  const tryHotkey = createTryHotkey(() => settings, currentGame, showError)
+  const installedPluginIds = useInstalledPluginIds()
+  const tryHotkey = createTryHotkey(
+    () => settings,
+    currentGame,
+    showError,
+    () => installedPluginIds,
+  )
 
   const pluginUpdateCount = usePluginUpdates()
 

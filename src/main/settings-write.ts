@@ -28,6 +28,8 @@ import { updateOnlineSyncDir } from './online-sync'
 import { refreshPrices } from './trade/prices'
 import { setUpdateChannel } from './update/updater'
 import { setTradeLinkEnabled, syncFirefoxOrigins } from './handlers/trade-link'
+import { readInstalledIds } from './plugins/installed-list'
+import { pluginIdFromAction } from '@shared/macro-scope'
 import { clampLiveVolume } from '@shared/trade-link/live-volume'
 import type { AppSettings, CheatSheetsSettings, GameVariant, PoeProfile, RuntimeSettings } from '@shared/types'
 import {
@@ -186,6 +188,64 @@ function capturePreviousSettings(store: Store<AppSettings>): RuntimeSettings {
   return getEffectiveSettings(store)
 }
 
+function filterUninstalledPluginMacros(
+  macros: AppSettings['appMacros'],
+  claimedHotkeys: ReadonlySet<string>,
+  installedIds: ReadonlySet<string>,
+): { next: AppSettings['appMacros']; changed: boolean } {
+  const next = macros.filter((m) => {
+    const pluginId = pluginIdFromAction(m.action)
+    if (pluginId === null || installedIds.has(pluginId)) return true
+    return !m.hotkey || !claimedHotkeys.has(m.hotkey)
+  })
+  return { next, changed: next.length !== macros.length }
+}
+
+function pruneOverriddenUninstalledPluginMacros(
+  macros: AppSettings['appMacros'],
+  claimedHotkeys: ReadonlySet<string>,
+): { next: AppSettings['appMacros']; changed: boolean } {
+  if (claimedHotkeys.size === 0) return { next: macros, changed: false }
+  const hasCandidate = macros.some(
+    (m) => pluginIdFromAction(m.action) !== null && Boolean(m.hotkey) && claimedHotkeys.has(m.hotkey),
+  )
+  if (!hasCandidate) return { next: macros, changed: false }
+  return filterUninstalledPluginMacros(macros, claimedHotkeys, new Set(readInstalledIds()))
+}
+
+function pruneOverriddenIncomingAppMacros(macros: AppSettings['appMacros']): {
+  next: AppSettings['appMacros']
+  changed: boolean
+} {
+  const seen = new Set<string>()
+  const hasSharedHotkey = macros.some((m) => {
+    if (!m.hotkey) return false
+    if (seen.has(m.hotkey)) return true
+    seen.add(m.hotkey)
+    return false
+  })
+  if (!hasSharedHotkey || !macros.some((m) => pluginIdFromAction(m.action) !== null && Boolean(m.hotkey))) {
+    return { next: macros, changed: false }
+  }
+  const installedIds = new Set(readInstalledIds())
+  const claimedHotkeys = new Set<string>()
+  for (const m of macros) {
+    if (!m.hotkey) continue
+    const pluginId = pluginIdFromAction(m.action)
+    if (pluginId === null || installedIds.has(pluginId)) claimedHotkeys.add(m.hotkey)
+  }
+  return filterUninstalledPluginMacros(macros, claimedHotkeys, installedIds)
+}
+
+function pruneOverriddenAppMacrosInStore(store: Store<AppSettings>, claimedHotkeys: ReadonlySet<string>): void {
+  const current = (store.get('appMacros') as AppSettings['appMacros'] | undefined) ?? []
+  const { next, changed } = pruneOverriddenUninstalledPluginMacros(current, claimedHotkeys)
+  if (!changed) return
+  store.set('appMacros', next)
+  setAppMacros(withPluginHotkeys(next))
+  broadcastSettingUpdate(null, 'appMacros', next)
+}
+
 export function applySetting<K extends keyof AppSettings>(
   store: Store<AppSettings>,
   key: K,
@@ -194,11 +254,18 @@ export function applySetting<K extends keyof AppSettings>(
 ): void {
   const previous = capturePreviousSettings(store)
   let changes: ProfileChangedSetting[]
+  let prunedAppMacros = false
 
   if (key === ACTIVE_PROFILE_ID_KEY && value) {
     changes = switchActiveProfileById(store, value as string)
   } else if (key === PROFILE_VERSION_KEY) {
     changes = switchActiveProfileByGameVariant(store, value as GameVariant)
+  } else if (key === 'appMacros') {
+    const incoming = (value as AppSettings['appMacros']) ?? []
+    const { next, changed } = pruneOverriddenIncomingAppMacros(incoming)
+    prunedAppMacros = changed
+    store.set(key, next as AppSettings[K])
+    changes = [{ key, value: next } as ProfileChangedSetting]
   } else {
     const stored = key === 'liveNotifyVolume' ? (clampLiveVolume(value) as AppSettings[K]) : value
     store.set(key, stored)
@@ -210,7 +277,15 @@ export function applySetting<K extends keyof AppSettings>(
   }
 
   applyProfileHydrationSideEffects(changes, previous)
-  broadcastSettingUpdates(sender, changes, previous, getEffectiveSettings(store))
+  broadcastSettingUpdates(prunedAppMacros ? null : sender, changes, previous, getEffectiveSettings(store))
+
+  if (key === 'hotkey' || key === 'priceCheckHotkey') {
+    const hotkey = value as string
+    if (hotkey) pruneOverriddenAppMacrosInStore(store, new Set([hotkey]))
+  } else if (key === 'chatCommands') {
+    const claimed = new Set((value as AppSettings['chatCommands']).map((c) => c.hotkey).filter(Boolean))
+    pruneOverriddenAppMacrosInStore(store, claimed)
+  }
 }
 
 /** Dispatch the imperative main-process side effect for a single profile-backed
@@ -255,6 +330,15 @@ export function applyProfileSettingForGame<K extends ProfileSettingKey>(
     applyProfileHydrationSideEffects(changes, previous)
     applyProfileEditSideEffect(key, value)
     broadcastSettingUpdates(sender, changes, previous, getEffectiveSettings(store))
+    if (key === 'cheatSheets') {
+      const cs = value as CheatSheetsSettings
+      const claimed = new Set<string>()
+      if (cs?.globalHotkey) claimed.add(cs.globalHotkey)
+      for (const cat of cs?.categories ?? []) {
+        if (cat.hotkey) claimed.add(cat.hotkey)
+      }
+      pruneOverriddenAppMacrosInStore(store, claimed)
+    }
   }
   return getEffectiveSettings(store)
 }

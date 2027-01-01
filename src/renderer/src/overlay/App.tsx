@@ -54,6 +54,7 @@ import { initManifest, getManifest } from '../shared/manifest'
 import { createTryHotkey } from '../components/primitives/hotkey-collisions'
 import { PluginErrorBanner } from '../plugins/PluginErrorBanner'
 import { usePluginAutoUpdate } from '../plugins/use-plugin-auto-update'
+import { useInstalledPluginIds } from '../plugins/use-installed-plugin-ids'
 import type { BrokenPlugin } from '../plugins/PluginErrorBanner'
 import { restorableView, type View } from './view'
 import { usePanelView } from './usePanelView'
@@ -215,7 +216,13 @@ export default function App(): JSX.Element {
     window.api.setSetting(key, value)
     setSettings((prev) => (prev ? { ...prev, [key]: value } : prev))
   }, [])
-  const regexTryHotkey = createTryHotkey(() => settings as RuntimeSettings, poeVersion ?? 1, showSettingsError)
+  const installedPluginIds = useInstalledPluginIds()
+  const regexTryHotkey = createTryHotkey(
+    () => settings as RuntimeSettings,
+    poeVersion ?? 1,
+    showSettingsError,
+    () => installedPluginIds,
+  )
 
   // Elevation warning
   const [needsElevation, setNeedsElevation] = useState(false)

@@ -41,4 +41,20 @@ describe('withPluginHotkeys', () => {
     expect(actionCounts['plugin:existing']).toBe(1)
     expect(actionCounts['plugin-overlay:existing']).toBe(1)
   })
+
+  it('omits unregistered plugin macros while keeping registered and built-in macros', () => {
+    setPluginHotkey('active', 'Active')
+
+    const result = withPluginHotkeys([
+      { action: 'openRegex', hotkey: 'F1' },
+      { action: 'plugin:active', hotkey: 'F2' },
+      { action: 'plugin:removed', hotkey: 'F3' },
+      { action: 'plugin-overlay:removed', hotkey: 'F4' },
+    ])
+
+    expect(result).toEqual([
+      { action: 'openRegex', hotkey: 'F1' },
+      { action: 'plugin:active', hotkey: 'F2' },
+    ])
+  })
 })

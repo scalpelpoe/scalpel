@@ -106,6 +106,10 @@ vi.mock('./update/updater', () => ({
   setUpdateChannel: vi.fn(),
 }))
 
+vi.mock('./plugins/installed-list', () => ({
+  readInstalledIds: vi.fn(() => []),
+}))
+
 describe('settings-write side effects', () => {
   beforeEach(async () => {
     vi.clearAllMocks()
@@ -559,5 +563,126 @@ describe('applyProfileSettingForGame edit side effects', () => {
     expect(loadFilter).not.toHaveBeenCalled()
     expect(updateOnlineSyncDir).not.toHaveBeenCalled()
     expect(profiles.getProfile(poe2.id)?.filterPath).toBe('C:\\poe2.filter')
+  })
+})
+
+describe('pruning overridden uninstalled plugin macros', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('prunes an uninstalled plugin macro when hotkey claims the same key and broadcasts to all windows', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { getOverlayWindow } = await import('./overlay')
+    const { applySetting } = await import('./settings-write')
+    const { setAppMacros } = await import('./hotkeys')
+    vi.mocked(readInstalledIds).mockReturnValue(['kept-plugin'])
+
+    const send = vi.fn()
+    const sender = { send } as unknown as Electron.WebContents
+    vi.mocked(getOverlayWindow).mockReturnValue({ webContents: sender } as unknown as Electron.BrowserWindow)
+
+    const store = makeStore({
+      appMacros: [
+        { action: 'plugin:removed', hotkey: 'F8' },
+        { action: 'plugin:kept-plugin', hotkey: 'F9' },
+      ],
+    })
+
+    applySetting(store, 'hotkey', 'F8', sender)
+
+    expect(store.get('appMacros')).toEqual([{ action: 'plugin:kept-plugin', hotkey: 'F9' }])
+    expect(setAppMacros).toHaveBeenCalled()
+    expect(send).toHaveBeenCalledWith('setting-updated', 'appMacros', [{ action: 'plugin:kept-plugin', hotkey: 'F9' }])
+  })
+
+  it('prunes an uninstalled plugin macro when chatCommands claims the same key', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { applySetting } = await import('./settings-write')
+    vi.mocked(readInstalledIds).mockReturnValue([])
+
+    const store = makeStore({
+      appMacros: [{ action: 'plugin-overlay:removed', hotkey: 'F7' }],
+    })
+
+    applySetting(store, 'chatCommands', [{ hotkey: 'F7', command: '/hideout' }], null)
+
+    expect(store.get('appMacros')).toEqual([])
+  })
+
+  it('prunes an uninstalled plugin macro when appMacros reuses the same key', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { getOverlayWindow } = await import('./overlay')
+    const { applySetting } = await import('./settings-write')
+    vi.mocked(readInstalledIds).mockReturnValue([])
+
+    const send = vi.fn()
+    const sender = { send } as unknown as Electron.WebContents
+    vi.mocked(getOverlayWindow).mockReturnValue({ webContents: sender } as unknown as Electron.BrowserWindow)
+
+    const store = makeStore({ appMacros: [] })
+    applySetting(
+      store,
+      'appMacros',
+      [
+        { action: 'plugin:removed', hotkey: 'F6' },
+        { action: 'openRegex', hotkey: 'F6' },
+      ],
+      sender,
+    )
+
+    expect(store.get('appMacros')).toEqual([{ action: 'openRegex', hotkey: 'F6' }])
+    expect(send).toHaveBeenCalledWith('setting-updated', 'appMacros', [{ action: 'openRegex', hotkey: 'F6' }])
+  })
+
+  it('prunes an uninstalled plugin macro when active profile cheatSheets claims the same key', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { applyProfileSettingForGame } = await import('./settings-write')
+    vi.mocked(readInstalledIds).mockReturnValue([])
+
+    const profiles = setupProfiles()
+    const poe1 = profiles.createDefault(1)
+    profiles.saveProfile(poe1)
+    const store = makeStore({
+      [PROFILE_VERSION_KEY]: 1,
+      [ACTIVE_PROFILE_ID_KEY]: poe1.id,
+      [LAST_PROFILE_ID_POE1_KEY]: poe1.id,
+      appMacros: [
+        { action: 'plugin:removed', hotkey: 'Ctrl+X' },
+        { action: 'plugin:other', hotkey: 'Ctrl+Y' },
+      ],
+    })
+
+    applyProfileSettingForGame(store, 1, 'cheatSheets', { globalHotkey: 'Ctrl+X', categories: [] }, null)
+
+    expect(store.get('appMacros')).toEqual([{ action: 'plugin:other', hotkey: 'Ctrl+Y' }])
+  })
+
+  it('keeps an uninstalled plugin macro when a different key is written', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { applySetting } = await import('./settings-write')
+    vi.mocked(readInstalledIds).mockReturnValue([])
+
+    const store = makeStore({
+      appMacros: [{ action: 'plugin:removed', hotkey: 'F8' }],
+    })
+
+    applySetting(store, 'hotkey', 'F10', null)
+
+    expect(store.get('appMacros')).toEqual([{ action: 'plugin:removed', hotkey: 'F8' }])
+  })
+
+  it('never prunes an installed plugin macro when another binding shares the key', async () => {
+    const { readInstalledIds } = await import('./plugins/installed-list')
+    const { applySetting } = await import('./settings-write')
+    vi.mocked(readInstalledIds).mockReturnValue(['installed-plugin'])
+
+    const store = makeStore({
+      appMacros: [{ action: 'plugin:installed-plugin', hotkey: 'F8' }],
+    })
+
+    applySetting(store, 'hotkey', 'F8', null)
+
+    expect(store.get('appMacros')).toEqual([{ action: 'plugin:installed-plugin', hotkey: 'F8' }])
   })
 })
