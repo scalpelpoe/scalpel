@@ -19,6 +19,8 @@
  *  Output is plain `a|b|c` -- no quote wrapping, no anchors. */
 
 import { sanitizeBeastState, type BeastState } from './beast-state'
+import type { RegexLanguage } from './regex-language'
+import { beastNamesRUSSIAN } from './vendor/beast/BeastNames.RUSSIAN'
 import { beastRegex, type BeastRegex } from './vendor/beast/GeneratedBeastRegex'
 
 /** A poe.ninja beast price line, normalized by the main process. */
@@ -31,9 +33,33 @@ export interface BeastPriceLine {
   graph?: (number | null)[]
 }
 
+/** Beast data in one client language. `beast` is always the English name, which prices,
+ *  pins and presets use. */
+export interface LocalizedBeast extends BeastRegex {
+  label?: string
+}
+
+/** Upstream only keeps fragments apart from other species. Its "ь-" for the lynx also
+ *  matches the random name above the species, as in "Стойкий дробитель-махина". */
+const RUSSIAN_REGEX_FIXES: Record<string, string> = { 'Farric Lynx Alpha': 'рысь' }
+
+const BEASTS_RUSSIAN: LocalizedBeast[] = beastRegex.map((b) => {
+  const local = beastNamesRUSSIAN[b.beast]
+  return local
+    ? { ...b, label: local.name, recipe: local.recipe, regex: RUSSIAN_REGEX_FIXES[b.beast] ?? local.regex }
+    : b
+})
+
+/** PoE1 has no Turkish client. */
+export function getBeasts(lang: RegexLanguage = 'en'): LocalizedBeast[] {
+  return lang === 'ru' ? BEASTS_RUSSIAN : beastRegex
+}
+
 /** A beast row: static regex data joined with its live price. */
 export interface PricedBeast {
   name: string
+  /** Name in the client's language. */
+  label: string
   regex: string
   recipe: string
   harvest: boolean
@@ -85,13 +111,14 @@ function findAliasedPrice(byName: Map<string, BeastPriceLine>, name: string): Be
  *  Sorted by chaos descending, ties by name ascending. The tie-break is explicit
  *  rather than leaning on Array.sort stability plus upstream keeping its source
  *  array alphabetical. */
-export function buildBeastRows(data: BeastRegex[], prices: BeastPriceLine[]): PricedBeast[] {
+export function buildBeastRows(data: LocalizedBeast[], prices: BeastPriceLine[]): PricedBeast[] {
   const byName = new Map(prices.map((p) => [p.name, p]))
   return data
     .map((b) => {
       const p = byName.get(b.beast) ?? findAliasedPrice(byName, b.beast)
       return {
         name: b.beast,
+        label: b.label ?? b.beast,
         regex: b.regex,
         recipe: b.recipe,
         harvest: b.harvest,
@@ -155,6 +182,9 @@ export function buildBeastRegex(rows: PricedBeast[], state: BeastState): BeastRe
  *  hotkey bound three weeks ago should still paste today's valuable beasts.
  *  Convenience wrapper that bakes in the bundled dataset; buildBeastRows still
  *  takes its data as a parameter so tests can drive it with fixtures. */
-export function deriveBeastPresetRegex(preset: { beast?: BeastState }, lines: BeastPriceLine[]): string {
-  return buildBeastRegex(buildBeastRows(beastRegex, lines), sanitizeBeastState(preset.beast)).regex
+export function deriveBeastPresetRegex(
+  preset: { beast?: BeastState; regexLang?: RegexLanguage },
+  lines: BeastPriceLine[],
+): string {
+  return buildBeastRegex(buildBeastRows(getBeasts(preset.regexLang), lines), sanitizeBeastState(preset.beast)).regex
 }

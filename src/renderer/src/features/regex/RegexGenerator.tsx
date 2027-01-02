@@ -29,7 +29,8 @@ import { TabletGenerator } from './TabletGenerator'
 import { RelicGenerator } from './RelicGenerator'
 import { usePoeVersion } from '../../shared/poe-version-context'
 import { useCurrentLocale } from '../../shared/locale'
-import type { RegexLanguage } from '@shared/data/regex/regex-language'
+import { REGEX_LANGUAGES, resolveRegexLanguage } from '@shared/data/regex/regex-language'
+import { RegexLanguageSelect } from './RegexLanguageSelect'
 import { HotkeyField } from '../../components/primitives/HotkeyField'
 import { PresetColorPicker } from './PresetColorPicker'
 import type { GeneratorHandle, GeneratorKey } from './generator-types'
@@ -80,14 +81,7 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }:
   const poeVersion = usePoeVersion()
   const appLocale = useCurrentLocale()
   const [regexLangOverride, setRegexLangOverride] = usePersistedString<string>(key('regex-lang'), '')
-  const regexLang: RegexLanguage =
-    poeVersion === 2
-      ? regexLangOverride === 'en' || regexLangOverride === 'tr'
-        ? regexLangOverride
-        : appLocale === 'tr'
-          ? 'tr'
-          : 'en'
-      : 'en'
+  const regexLang = resolveRegexLanguage(poeVersion, regexLangOverride, appLocale)
   const maxLength = poeRegexMaxLength(poeVersion)
   const GENERATORS = poeVersion === 2 ? GENERATORS_POE2 : GENERATORS_POE1
   const defaultGenerator = GENERATORS[0].key as GeneratorKey
@@ -292,6 +286,7 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }:
       qualifiers: {},
       nightmare: false,
       regex,
+      regexLang: generator === 'custom' ? undefined : regexLang,
       ...payload,
       ...over,
     }
@@ -630,17 +625,12 @@ export function RegexGenerator({ settings, update, tryHotkey, initialSaveOpen }:
                 {isOverLimit ? m.regex_over_limit() : regex ? m.regex_status_active() : m.regex_status_empty()}
               </span>
             </InfoChip>
-            {poeVersion === 2 && (
-              <InfoChip className="!px-[6px]">
-                <button
-                  type="button"
-                  onClick={() => setRegexLangOverride(regexLang === 'tr' ? 'en' : 'tr')}
-                  title={m.regex_lang_toggle_title()}
-                  className="text-[11px] font-bold uppercase tracking-wider border-none bg-transparent cursor-pointer p-0 text-accent"
-                >
-                  {regexLang.toUpperCase()}
-                </button>
-              </InfoChip>
+            {generator !== 'custom' && (
+              <RegexLanguageSelect
+                value={regexLang}
+                options={REGEX_LANGUAGES[poeVersion]}
+                onChange={setRegexLangOverride}
+              />
             )}
           </div>
           <div className="flex justify-center">

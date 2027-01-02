@@ -63,6 +63,23 @@ async function get(url) {
   return Buffer.from(await res.arrayBuffer())
 }
 
+/** English files are read once for their own target and again for each language's join. */
+const downloads = new Map()
+function download(game, patch, file, sha) {
+  const url = `${ORIGIN}/generated/${game}/${patch}/${file}`
+  if (!downloads.has(url)) {
+    downloads.set(
+      url,
+      get(url).then((buf) => {
+        const actual = crypto.createHash('sha256').update(buf).digest('hex')
+        if (actual !== sha) throw new Error(`sha256 mismatch (got ${actual.slice(0, 12)}, want ${sha.slice(0, 12)})`)
+        return JSON.parse(buf.toString('utf-8'))
+      }),
+    )
+  }
+  return downloads.get(url)
+}
+
 function parseSums(text) {
   const sums = {}
   for (const line of text.split('\n')) {
@@ -164,22 +181,22 @@ function mapModsTarget(language) {
   }
 }
 
-const gemsTarget = {
+const gemsTarget = (language, file, constName) => ({
   game: 'poe1',
-  from: 'gems/Generated.Gems.ENGLISH.json',
-  to: 'gems/Generated.Gems.English.ts',
+  from: `gems/Generated.Gems.${language}.json`,
+  to: `gems/Generated.Gems.${file}.ts`,
   render: (json, header) =>
     renderTokenRegex({
       header,
       importLine: 'import {Regex, GemsTokenOption} from "./GeneratedTypes";',
-      exportLine: 'export const regexGems: Regex<GemsTokenOption>',
+      exportLine: `export const ${constName}: Regex<GemsTokenOption>`,
       json,
       renderOptions: (o) => {
         const tail = o.regexNoTransfiguredMatch ? `, regexNoTransfiguredMatch: ${str(o.regexNoTransfiguredMatch)}` : ''
         return `{c: ${str(o.c)}, support: ${o.support}${tail}}`
       },
     }),
-}
+})
 
 const beastTarget = {
   game: 'poe1',
@@ -242,6 +259,8 @@ const itemBasesTarget = {
 const ITEM_MODS_TYPES = `export interface Affix {
   name: string
   desc: string
+  /** English name, set in the other languages' data. */
+  key?: string
 }
 export interface AffixStat {
   id: string,
@@ -253,6 +272,8 @@ export interface AffixStat {
 
 export interface ItemAffixRegex {
   desc: string,
+  /** English desc, set in the other languages' data. */
+  key?: string,
   regex: string,
   start: number
   end: number
@@ -415,10 +436,274 @@ export const relicRegex: RelicRegex[] = ${JSON.stringify(mods, null, 2)}
   },
 }
 
+// ------------------------------------------------- other game client languages
+
+/** Tab data for one more client language. Selections and presets hold the English ids
+ *  and keys, so each target also reads the English file (`join`) and keys its output by
+ *  those. List a target after the English one it joins: pinned ids must be current. */
+function localizedModsTarget({ name, dir, english, to, parse, renames = {} }) {
+  return (language) => ({
+    game: 'poe2',
+    from: `${name.toLowerCase()}/Generated.${name}.${language}.json`,
+    join: `${name.toLowerCase()}/Generated.${name}.ENGLISH.json`,
+    to: `${dir}/${to}.${language}.ts`,
+    render: (json, header, _ctx, englishJson) => {
+      const pinned = existingIds(`${dir}/${english}`)
+      const keyOf = renamedKey(pinned, renames)
+      const ids = new Map(parse(englishJson).map((m) => [m.id, pinned.get(keyOf(m))]))
+      const entries = parse(json).map((m) => {
+        const id = ids.get(m.id)
+        if (id === undefined) throw new Error(`no English mod for ${language} id ${m.id}`)
+        return [id, { text: collapse(m.name), regex: m.regex }]
+      })
+      if (entries.length !== ids.size) throw new Error(`${language} has ${entries.length} of ${ids.size} mods`)
+      const body = entries.sort(([a], [b]) => a - b).map(([id, mod]) => `  [${id}]: ${JSON.stringify(mod)},`)
+      return [
+        header,
+        '',
+        `export const ${name.toLowerCase()}Mods${language}: Record<number, { text: string; regex: string }> = {`,
+        ...body,
+        '}',
+        '',
+      ].join('\n')
+    },
+  })
+}
+
+const localizedBeastTarget = (language) => ({
+  game: 'poe1',
+  from: `beast/Generated.BeastRegex.${language}.json`,
+  join: 'beast/Generated.BeastRegex.ENGLISH.json',
+  to: `beast/BeastNames.${language}.ts`,
+  render: (json, header, _ctx, englishJson) => {
+    const english = new Map(englishJson.map((b) => [b.id, b.beast]))
+    return [
+      header,
+      '',
+      '/** Keyed by English beast name: presets and poe.ninja prices both use it. */',
+      `export const beastNames${language}: Record<string, { name: string; recipe: string; regex: string }> = {`,
+      ...json.map((b) => {
+        const key = english.get(b.id)
+        if (!key) throw new Error(`no English beast for ${language} id ${b.id}`)
+        return `  ${str(key)}: ${JSON.stringify({ name: b.beast, recipe: b.recipe, regex: b.regex })},`
+      }),
+      '}',
+      '',
+    ].join('\n')
+  },
+})
+
+const localizedItemBasesTarget = (language) => ({
+  game: 'poe1',
+  from: `item/Generated.Basetypes.Item.${language}.json`,
+  join: 'item/Generated.Basetypes.Item.ENGLISH.json',
+  to: `item/ItemBaseNames.${language}.ts`,
+  render: (json, header, ctx, englishJson) => {
+    const names = {}
+    englishJson.forEach((base, i) => {
+      if (!ctx.itemClasses.has(base.name)) return
+      if (json[i]?.name !== base.name || json[i].items.length !== base.items.length)
+        throw new Error(`${language} bases don't line up with English at ${base.name}`)
+      base.items.forEach((item, j) => {
+        names[item] = json[i].items[j]
+      })
+    })
+    return [
+      header,
+      '',
+      '/** English base name to the one this client shows. */',
+      `export const itemBaseNames${language}: Record<string, string> = ${JSON.stringify(names, null, 1)}`,
+      '',
+    ].join('\n')
+  },
+})
+
+/** Same mods in the same order as English, checked by stat ids. `key` is the English
+ *  text that selections are stored under. */
+const localizedItemModsTarget = (language) => ({
+  game: 'poe1',
+  from: `item/Generated.Item.${language}.json`,
+  join: 'item/Generated.Item.ENGLISH.json',
+  to: `item/ItemMods.${language}.ts`,
+  render: (json, header, ctx, englishJson) => {
+    const signature = (mod) =>
+      `${mod?.affixtype}:${mod?.stats
+        .map((s) => s.id)
+        .sort()
+        .join()}:${mod?.affixes.length}`
+    const body = []
+    englishJson.forEach((english, i) => {
+      if (!ctx.itemClasses.has(english.basetype)) return
+      const categoryRegex = english.categoryRegex.map((category, j) => {
+        const local = json[i].categoryRegex[j]
+        const modifiers = category.modifiers.map((mod, k) => {
+          const other = local?.modifiers[k]
+          if (local?.category !== category.category || signature(other) !== signature(mod))
+            throw new Error(`${language} mods don't line up with English at ${english.basetype}: ${mod.desc}`)
+          const affixes = other.affixes.map((a, n) => ({ ...a, key: mod.affixes[n].name }))
+          return { ...other, key: mod.desc, affixes }
+        })
+        return { ...local, modifiers }
+      })
+      body.push(`  ${str(english.basetype)}: ${JSON.stringify({ basetype: english.basetype, categoryRegex })},`)
+    })
+    return [
+      header,
+      "import type { ItemRegex } from './GeneratedItemMods'",
+      '',
+      `export const itemRegex${language}: { [key: string]: ItemRegex } = {`,
+      ...body,
+      '}',
+      '',
+    ].join('\n')
+  },
+})
+
+/** poe.re has no flask data for other languages, and ours is frozen. The item mods hold
+ *  every flask affix name and text though, so each frozen group and tier is matched to
+ *  its item mod by English name and text. */
+const localizedFlaskTarget = (language) => ({
+  game: 'poe1',
+  from: `item/Generated.Item.${language}.json`,
+  join: 'item/Generated.Item.ENGLISH.json',
+  to: `flaskmods/FlaskMods.${language}.ts`,
+  render: (json, header, _ctx, englishJson) => {
+    const plain = (text) => text.replace(/\(?[\d.]+(-[\d.]+\))?/g, '#').replace(/\|/g, ' ')
+    const tiers = []
+    englishJson.forEach((item, i) => {
+      if (!item.basetype.endsWith('Flasks')) return
+      item.categoryRegex.forEach((category, j) =>
+        category.modifiers.forEach((mod, k) => {
+          const local = json[i].categoryRegex[j].modifiers[k]
+          mod.affixes.forEach((affix, l) =>
+            tiers.push({ name: affix.desc, text: plain(affix.name), local, tier: local.affixes[l] }),
+          )
+        }),
+      )
+    })
+    const texts = [...new Set(tiers.map((t) => t.local.desc))]
+    const names = [...new Set(tiers.map((t) => t.tier.desc.toLowerCase()))]
+    const baseFile = readExisting(`item/ItemBaseNames.${language}.ts`)
+    const bases = Object.entries(JSON.parse(baseFile.slice(baseFile.indexOf('= {') + 2)))
+      .filter(([english]) => english.endsWith('Flask'))
+      .map(([, name]) => name.toLowerCase())
+    /** Shortest piece of `text` found in no other name or mod text. "ё" is left out: it is
+     *  often written as "е". */
+    const shortest = (text, others, min) => {
+      for (let length = min; length <= text.length; length++) {
+        for (let start = 0; start + length <= text.length; start++) {
+          const piece = text.slice(start, start + length)
+          if (piece !== piece.trim() || /[ё#|+%()]/.test(piece)) continue
+          if (!others.some((other) => other.includes(piece))) return piece
+        }
+      }
+      return undefined
+    }
+    /** A name that is also a base's first word ("Вечный флакон жизни") only counts in
+     *  front of another word. */
+    const tierRegex = (name) => {
+      const others = [...names.filter((n) => n !== name), ...bases, ...texts.map((t) => t.toLowerCase())]
+      const unique = shortest(name, others, 4)
+      if (unique) return unique
+      const base = bases.find((b) => b.startsWith(`${name} `))
+      return base ? `${name} [^${base[name.length + 1]}]` : name
+    }
+    const words = (text) => new Set(text.toLowerCase().match(/[a-z]+/g))
+    const closeness = (a, b) => {
+      const [x, y] = [words(a), words(b)]
+      return [...x].filter((word) => y.has(word)).length / Math.max(x.size, y.size)
+    }
+    const source = readExisting('flaskmods/GeneratedFlaskMods.ts')
+    const { flaskPrefix, flaskSuffix } = new Function(
+      `${source.slice(source.indexOf('export const')).replace(/export (const \w+): FlaskModGroup\[\]/g, '$1')}
+      return { flaskPrefix, flaskSuffix }`,
+    )()
+    const body = [...flaskPrefix, ...flaskSuffix].map((group) => {
+      const mods = group.mods.map((mod) => {
+        const named = tiers.filter((t) => t.name === mod.name)
+        const [match] = named.sort((a, b) => closeness(b.text, mod.value) - closeness(a.text, mod.value))
+        if (!match) throw new Error(`no ${language} flask mod for ${mod.name}`)
+        return { mod, ...match }
+      })
+      const { local } = mods[0]
+      const own = new Set(mods.map((t) => t.local.desc))
+      const others = [...texts.filter((text) => !own.has(text)).flatMap((text) => text.split('|')), ...names, ...bases]
+      const upstream = new RegExp(local.regex, 'i')
+      const isUnique =
+        local.regex.length > 4 && !others.some((other) => upstream.test(other.replace(/#/g, '0')))
+      const tierRegexes = mods.map(({ tier }) => tierRegex(tier.desc.toLowerCase()))
+      const entry = {
+        text: local.desc.replace(/\|/g, ' '),
+        regex: isUnique
+          ? local.regex
+          : (shortest(
+              local.desc.toLowerCase(),
+              others.map((other) => other.toLowerCase()),
+              6,
+            ) ?? `(${tierRegexes.join('|')})`),
+        tiers: Object.fromEntries(
+          mods.map(({ mod, tier }, i) => [
+            mod.name,
+            { text: tier.name.replace(/\|/g, ' '), regex: tierRegexes[i] },
+          ]),
+        ),
+      }
+      return `  ${str(group.description)}: ${JSON.stringify(entry)},`
+    })
+    return [
+      header,
+      '',
+      '/** Keyed by English group description, then English tier name. */',
+      `export const flaskMods${language}: Record<`,
+      '  string,',
+      '  { text: string; regex: string; tiers: Record<string, { text: string; regex: string }> }',
+      '> = {',
+      ...body,
+      '}',
+      '',
+    ].join('\n')
+  },
+})
+
+/** Client languages the PoE2 tabs and the PoE1 Gems, Beasts and Items tabs support
+ *  besides English. The PoE1 map mods are synced for every language above. */
+const TAB_LANGUAGES = ['RUSSIAN']
+const parseTokens = (json) => json.tokens.map(parseAffixToken)
+const LOCALIZED_TARGETS = [
+  localizedModsTarget({
+    name: 'Waystone',
+    dir: 'waystones',
+    english: 'Waystone.Gen.ts',
+    to: 'Waystone',
+    parse: parseTokens,
+  }),
+  localizedModsTarget({
+    name: 'Tablet',
+    dir: 'tablets',
+    english: 'Tablet.Gen.ts',
+    to: 'Tablet',
+    parse: parseTokens,
+    renames: TABLET_RENAMES,
+  }),
+  localizedModsTarget({
+    name: 'Relic',
+    dir: 'relics',
+    english: 'Relic.Gen.ts',
+    to: 'Relic',
+    parse: (json) => json,
+    renames: RELIC_RENAMES,
+  }),
+  (language) => gemsTarget(language, language, `regexGems${language}`),
+  localizedBeastTarget,
+  localizedItemBasesTarget,
+  localizedItemModsTarget,
+  localizedFlaskTarget,
+]
+
 const WAYSTONE_SOURCE = 'waystone/Generated.Waystone.ENGLISH.min.json'
 const TARGETS = [
   ...LANGUAGES.map(mapModsTarget),
-  gemsTarget,
+  gemsTarget('ENGLISH', 'English', 'regexGems'),
   beastTarget,
   itemBasesTarget,
   itemModsTarget,
@@ -436,6 +721,7 @@ const TARGETS = [
     renames: TABLET_RENAMES,
   }),
   relicTarget,
+  ...TAB_LANGUAGES.flatMap((language) => LOCALIZED_TARGETS.map((target) => target(language))),
 ]
 
 // ---------------------------------------------------------------------- main
@@ -466,22 +752,25 @@ async function sync() {
 
   for (const target of TARGETS) {
     const { patch } = current[target.game]
-    const key = `${target.game}/${target.from}`
+    // Two joined targets can share a source file, and each needs its own record.
+    const key = `${target.game}/${target.from}${target.join ? ` > ${target.to}` : ''}`
     const sha = sums[target.game][target.from]
-    if (!sha) {
+    // A joined target also goes stale when its English side changes.
+    const joinSha = target.join && sums[target.game][target.join]
+    if (!sha || (target.join && !joinSha)) {
       console.warn(`[sync-regex]   ${key} is not published for ${patch}; keeping committed ${target.to}`)
       if (prevFiles[key]) files[key] = prevFiles[key]
       failed++
       continue
     }
-    files[key] = { patch, sha256: sha }
-    if (prevFiles[key]?.sha256 === sha && readExisting(target.to) !== null) continue
+    files[key] = { patch, sha256: sha, ...(joinSha && { joinSha256: joinSha }) }
+    const prev = prevFiles[key]
+    if (prev?.sha256 === sha && prev.joinSha256 === joinSha && readExisting(target.to) !== null) continue
 
     try {
-      const buf = await get(`${ORIGIN}/generated/${target.game}/${patch}/${target.from}`)
-      const actual = crypto.createHash('sha256').update(buf).digest('hex')
-      if (actual !== sha) throw new Error(`sha256 mismatch (got ${actual.slice(0, 12)}, want ${sha.slice(0, 12)})`)
-      const content = target.render(JSON.parse(buf.toString('utf-8')), attribution(target.game, patch), ctx)
+      const json = await download(target.game, patch, target.from, sha)
+      const english = target.join ? await download(target.game, patch, target.join, joinSha) : undefined
+      const content = target.render(json, attribution(target.game, patch), ctx, english)
       if (readExisting(target.to) !== content) {
         const out = path.join(OUTPUT_DIR, target.to)
         fs.mkdirSync(path.dirname(out), { recursive: true })

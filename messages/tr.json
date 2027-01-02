@@ -473,7 +473,7 @@
   "regex_powered_by_poe": "poe.re altyapısıyla",
   "regex_powered_by_poe2": "poe2.re altyapısıyla",
   "regex_clear": "Temizle",
-  "regex_lang_toggle_title": "PoE2 oyun içi regex dili (EN / TR)",
+  "regex_lang_toggle_title": "Regex dili. Oyununun çalıştığı dili seç.",
   "regex_search_chip": "Ara",
   "regex_search_mods_placeholder": "Mod ara...",
   "regex_search_affixes_placeholder": "Özellik ara...",

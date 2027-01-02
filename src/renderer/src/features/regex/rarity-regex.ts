@@ -1,5 +1,5 @@
 import type { RegexLanguage } from '@shared/data/regex/regex-language'
-import { RARITY_TOKENS_TR } from '@shared/data/regex/tr/poe2-tokens-tr'
+import { POE2_CLIENT_TOKENS } from '@shared/data/regex/poe2-client-tokens'
 
 /** Faithful port of poe2.re's generateRarityRegex (src/lib/GenerateRarityRegex.ts).
  *  Shared by the tablet and waystone engines. Output: `"y: n"`, `"y: (n|m)"`, ...;
@@ -14,7 +14,7 @@ export function generateRarityRegex(settings: RaritySettings, lang: RegexLanguag
   if ((settings.normal && settings.magic && settings.rare) || (!settings.normal && !settings.magic && !settings.rare)) {
     return null
   }
-  const tokens = lang === 'tr' ? RARITY_TOKENS_TR : { prefix: 'y: ', normal: 'n', magic: 'm', rare: 'r' }
+  const tokens = POE2_CLIENT_TOKENS[lang].rarity
   const normalRegex = settings.normal ? tokens.normal : ''
   const magicRegex = settings.magic ? tokens.magic : ''
   const rareRegex = settings.rare ? tokens.rare : ''

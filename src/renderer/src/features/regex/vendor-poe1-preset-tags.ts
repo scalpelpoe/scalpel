@@ -1,9 +1,9 @@
 import { VENDOR_POE1_TABS, type VendorPoe1Settings } from '@shared/data/regex/vendor-poe1-toggles'
-import { regexGems } from '@shared/data/regex/vendor/gems/Generated.Gems.English'
+import { getVendorGems } from '@shared/data/regex/vendor-gems'
 import type { RegexPresetTag } from '@shared/types'
 import { TAB_COLORS } from './mapmods-helpers'
 
-const GEM_NAME_BY_ID = new Map(regexGems.tokens.map((t) => [t.id, t.rawText.replaceAll('|', ' ')]))
+const GEM_NAME_BY_ID = new Map(getVendorGems().map((gem) => [gem.id, gem.text]))
 
 /** Auto-tags for a PoE1 vendor selection: one per active toggle (catalog label
  *  verbatim) plus gem names capped at three with a "+N gems" overflow tag. Drives

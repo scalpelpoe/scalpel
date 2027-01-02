@@ -50,7 +50,7 @@ export interface GeneratorProps {
    *  trade) so the container closes its Save/Load panels -- enforcing one-open-at-
    *  a-time across the whole chip row. */
   onPanelOpen?: () => void
-  /** Output language for PoE2 in-game regex generation ('en' or 'tr'). */
+  /** Language of the game client to build the regex for. */
   regexLang?: RegexLanguage
 }
 

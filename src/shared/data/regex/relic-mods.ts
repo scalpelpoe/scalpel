@@ -1,4 +1,6 @@
 import { relicRegex, type RelicRegex } from './vendor/relics/Relic.Gen'
+import { relicModsRUSSIAN } from './vendor/relics/Relic.RUSSIAN'
+import { localizeMods } from './localized-mods'
 import type { RegexLanguage } from './regex-language'
 import { RELIC_MODS_TR } from './tr/relic-mods-tr'
 
@@ -39,17 +41,12 @@ function tokensToMods(data: RelicRegex[]): RelicMod[] {
 
 export const RELIC_MODS: RelicMod[] = tokensToMods(relicRegex)
 
+const RELIC_MODS_BY_LANGUAGE: Record<RegexLanguage, RelicMod[]> = {
+  en: RELIC_MODS,
+  ru: localizeMods(RELIC_MODS, relicModsRUSSIAN),
+  tr: localizeMods(RELIC_MODS, RELIC_MODS_TR),
+}
+
 export function getRelicMods(lang: RegexLanguage = 'en'): RelicMod[] {
-  if (lang === 'en') return RELIC_MODS
-  return RELIC_MODS.map((m) => {
-    const tr = RELIC_MODS_TR[m.id]
-    if (!tr) return m
-    return {
-      ...m,
-      text: tr.text,
-      regex: tr.regex,
-      searchText: tr.searchText,
-      translated: tr.translated,
-    }
-  })
+  return RELIC_MODS_BY_LANGUAGE[lang]
 }

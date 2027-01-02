@@ -473,7 +473,7 @@
   "regex_powered_by_poe": "Com tecnologia poe.re",
   "regex_powered_by_poe2": "Com tecnologia poe2.re",
   "regex_clear": "Limpar",
-  "regex_lang_toggle_title": "Idioma da regex no jogo PoE2 (EN / TR)",
+  "regex_lang_toggle_title": "Idioma da regex. Escolha o idioma em que o seu jogo está.",
   "regex_search_chip": "Pesquisar",
   "regex_search_mods_placeholder": "Pesquisar mods...",
   "regex_search_affixes_placeholder": "Pesquisar afixos...",

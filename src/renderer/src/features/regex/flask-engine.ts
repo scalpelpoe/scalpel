@@ -1,4 +1,6 @@
 import type { FlaskModGroup } from '@shared/data/regex/flask-mods'
+import { poe1ClientTokens } from '@shared/data/regex/poe1-client-tokens'
+import type { RegexLanguage } from '@shared/data/regex/regex-language'
 
 /** Settings shape for the flask regex generator. Ported from poe-vendor-string's
  *  `FlaskSettings`, with one deliberate deviation: upstream has separate
@@ -16,10 +18,11 @@ export interface FlaskSettings {
   matchOpenPrefixSuffix: boolean
 }
 
-const OPEN_PREFIX = '^[a-z]+ F'
-const OPEN_SUFFIX = 'ask$'
-
-export function generateFlaskOutput(modGroups: FlaskModGroup[], settings: FlaskSettings): string {
+export function generateFlaskOutput(
+  modGroups: FlaskModGroup[],
+  settings: FlaskSettings,
+  lang: RegexLanguage = 'en',
+): string {
   const {
     selectedPrefix,
     selectedSuffix,
@@ -51,7 +54,8 @@ export function generateFlaskOutput(modGroups: FlaskModGroup[], settings: FlaskS
   if (filteredPrefixRegex.length > 0 && suffixRegex.length > 0) {
     if (matchBothPrefixAndSuffix) {
       if (matchOpenPrefixSuffix) {
-        return `"${OPEN_PREFIX}|${filteredPrefixRegex}" "${OPEN_SUFFIX}|${suffixRegex}"`
+        const { openPrefix, openSuffix } = poe1ClientTokens(lang).flask
+        return `"${openPrefix}|${filteredPrefixRegex}" "${openSuffix}|${suffixRegex}"`
       } else {
         return `"${filteredPrefixRegex}" "${suffixRegex}"`
       }

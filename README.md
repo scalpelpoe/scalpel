@@ -7,7 +7,7 @@ Path of Exile's first ever fourth-party tool. An overlay to edit your filter, pr
 - **Cross Game Support** - One tool, both games. Switch from PoE1 to PoE2 and back by using your hotkey. If you're in the wrong game it will prompt you to restart.
 - **Filter Editor** - Edit your loot filter in-game quickly and precisely (like a Scalpel, get it). On PoE2, add stack sizes to any currency.
 - **Price Checker** - A price checker that works like you'd expect, when it works. But better. Sometimes. Log in to the trade site and your own listings are marked in the results. On rares, only fractured mods worth paying for are searched as fractured. A ring marks the spot of the checked item (Settings → View).
-- **Regex** - Generate, save and hotkey regex strings. Maps/Waystones, Flask & Custom for now. More coming. Powered by [poe.re](https://poe.re)
+- **Regex** - Generate, save and hotkey regex strings. Maps/Waystones, Flask & Custom for now. More coming. Powered by [poe.re](https://poe.re). Works with English and Russian game clients, plus Turkish in PoE2.
 - **Economy Audit** - Bulk retier items based on current market prices from poe.ninja
 - **Online Filter Sync** - Use and update your FilterBlade filter like you always do, with the speed of local edits.
 - **Macros** - Create chat macros for hideout etc.
@@ -140,3 +140,5 @@ This project is licensed under the [GNU Affero General Public License v3.0](LICE
 Check out [Third Party Notices](THIRD-PARTY-NOTICES.md) for the homies that make the libaries that make apps like Scalpel possible.
 
 Special thanks to VZ and the contributors that make [poe.re](https://github.com/veiset/poe-vendor-string/issues). I genuinely could not have a functioning regex tool without their dedication to finding tens of thousands of unique regex tokens.
+
+Thanks to [Frensis462](https://github.com/Frensis462) for the first Russian regex work in [scalpel-ru](https://github.com/Frensis462/scalpel-ru).

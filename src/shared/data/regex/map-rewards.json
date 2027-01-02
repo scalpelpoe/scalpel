@@ -1,8 +1,8 @@
 {
   "tokens": "https://data.poe.re/generated/poe1/3.30.0.9.2/mapmods/Generated.Map.ENGLISH.json",
-  "tokenSha256": "aa779144e5d1d6d09dae09307f8242b9ecd94aa954d6ac2c76f295eb39e1a672",
+  "tokenSha256": "b4a77d494d0dee970440084d82c7c8ab5b268944a5ae41de99cf86b57a5db887",
   "mods": "https://repoe-fork.github.io/mods.min.json",
-  "modsEtag": "W/\"6b1257d6-164d13e\"",
+  "modsEtag": "W/\"6b320516-164dedf\"",
   "rewards": {
     "10729340": {
       "rarity": 9,

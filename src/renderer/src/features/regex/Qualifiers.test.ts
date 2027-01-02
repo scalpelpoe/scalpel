@@ -38,11 +38,13 @@ describe('buildQualifierRegex', () => {
     expect(atHundred).toContain('[1-9]..')
   })
 
-  it('every exported qualifier has a keyword + suffix so buildQualifierRegex can compose them', () => {
+  it('every exported qualifier has a fragment + suffix so buildQualifierRegex can compose them', () => {
     // Guardrail: if someone adds a new qualifier and forgets a field, we'd silently
     // emit malformed tokens. Catch that at test time.
     for (const q of QUALIFIERS) {
-      expect(q.keyword, `${q.id} keyword`).toBeTruthy()
+      for (const lang of ['en', 'ru'] as const) {
+        expect(buildQualifierRegex({ [q.id]: 45 }, lang), `${q.id} ${lang}`).not.toContain('undefined')
+      }
       expect(q.suffix, `${q.id} suffix`).toBeDefined()
       expect(q.id, 'qualifier id').toBeTruthy()
     }

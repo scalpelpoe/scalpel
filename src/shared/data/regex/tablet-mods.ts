@@ -1,4 +1,6 @@
 import { tabletRegex, type TabletRegex } from './vendor/tablets/Tablet.Gen'
+import { tabletModsRUSSIAN } from './vendor/tablets/Tablet.RUSSIAN'
+import { localizeMods } from './localized-mods'
 import type { RegexLanguage } from './regex-language'
 import { TABLET_MODS_TR } from './tr/tablet-mods-tr'
 
@@ -41,17 +43,12 @@ function tokensToMods(data: TabletRegex[]): TabletMod[] {
 
 export const TABLET_MODS: TabletMod[] = tokensToMods(tabletRegex)
 
+const TABLET_MODS_BY_LANGUAGE: Record<RegexLanguage, TabletMod[]> = {
+  en: TABLET_MODS,
+  ru: localizeMods(TABLET_MODS, tabletModsRUSSIAN),
+  tr: localizeMods(TABLET_MODS, TABLET_MODS_TR),
+}
+
 export function getTabletMods(lang: RegexLanguage = 'en'): TabletMod[] {
-  if (lang === 'en') return TABLET_MODS
-  return TABLET_MODS.map((m) => {
-    const tr = TABLET_MODS_TR[m.id]
-    if (!tr) return m
-    return {
-      ...m,
-      text: tr.text,
-      regex: tr.regex,
-      searchText: tr.searchText,
-      translated: tr.translated,
-    }
-  })
+  return TABLET_MODS_BY_LANGUAGE[lang]
 }

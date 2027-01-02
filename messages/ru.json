@@ -473,7 +473,7 @@
   "regex_powered_by_poe": "Работает на poe.re",
   "regex_powered_by_poe2": "Работает на poe2.re",
   "regex_clear": "Очистить",
-  "regex_lang_toggle_title": "Язык regex в PoE 2 (EN / TR)",
+  "regex_lang_toggle_title": "Язык regex. Выберите язык, на котором запущена игра.",
   "regex_search_chip": "Поиск",
   "regex_search_mods_placeholder": "Поиск свойств…",
   "regex_search_affixes_placeholder": "Поиск аффиксов…",

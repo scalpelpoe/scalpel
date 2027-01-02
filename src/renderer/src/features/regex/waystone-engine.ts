@@ -1,12 +1,6 @@
 import type { WaystoneMod, WaystoneRewardId } from '@shared/data/regex/waystone-mods'
 import type { RegexLanguage } from '@shared/data/regex/regex-language'
-import {
-  WAYSTONE_CORRUPTION_TOKENS_TR,
-  WAYSTONE_QUALIFIER_TOKENS_TR,
-  WAYSTONE_QUANTIFIER_TOKENS_TR,
-  WAYSTONE_REVIVE_PREFIX_TR,
-  WAYSTONE_TIER_PREFIX_TR,
-} from '@shared/data/regex/tr/poe2-tokens-tr'
+import { POE2_CLIENT_TOKENS } from '@shared/data/regex/poe2-client-tokens'
 import { generateBoundedValueRegex, generateNumberRegex } from './waystone-number-regex'
 import { selectedOptionRegex } from './selected-option-regex'
 import { generateRarityRegex, type RaritySettings } from './rarity-regex'
@@ -35,19 +29,6 @@ export interface WaystoneQualifiers {
  *  minimum % the waystone must roll; 0 / null means "no constraint". They generate a
  *  `"<token>.*<numberRegex>%"` part and (in the trade path) a map_filter min. */
 export type WaystoneQuantities = Record<WaystoneRewardId, number | null>
-
-/** Short regex token (a unique substring of each waystone property line) paired with the
- *  quantity field that drives it, producing `"<token>.*<numberRegex>%"`. Tokens are
- *  case-insensitive fragments chosen to match only their property line:
- *    "ack siz" -> P[ack Siz]e, "ffectiv" -> E[ffectiv]eness, "er rar" -> Monst[er Rar]ity,
- *    "m rar" -> Ite[m Rar]ity, "p c" -> Dro[p C]hance. */
-export const WAYSTONE_QUANTIFIER_TOKENS: Array<[keyof WaystoneQuantities, string]> = [
-  ['packSize', 'ack siz.*'],
-  ['monsterEffectiveness', 'ffectiv.*'],
-  ['monsterRarity', 'er rar.*'],
-  ['itemRarity', 'm rar.*'],
-  ['dropChance', 'p c.*'],
-]
 
 export interface WaystoneSelections {
   /** Mod ids the user wants to MATCH (will appear in the positive/good regex group).
@@ -131,8 +112,7 @@ function buildReviveRegex(revives: WaystoneRevives, lang: RegexLanguage): string
       : numbers.length > 2
         ? `[${numbers[0]}-${numbers[numbers.length - 1]}]`
         : `[${numbers.join('')}]`
-  const prefix = lang === 'tr' ? WAYSTONE_REVIVE_PREFIX_TR : 'le: '
-  return regex === '' ? '' : `"${prefix}${regex}"`
+  return regex === '' ? '' : `"${POE2_CLIENT_TOKENS[lang].waystone.revivePrefix}${regex}"`
 }
 
 function buildTierRegex(tier: WaystoneTier, lang: RegexLanguage): string | null {
@@ -158,10 +138,10 @@ function buildTierRegex(tier: WaystoneTier, lang: RegexLanguage): string | null 
   const regexOver10 =
     numbersOver10.length <= 1 ? numbersOver10.join('') : `1[${numbersOver10.map((n) => n.toString()[1]).join('')}]`
 
-  // The "er " (or Turkish "me " for "...Kademe N)") prefix pins each token to the
+  // The prefix ("er " in English) pins each token to the
   // waystone name line so a bare `1[0-6]\)` can't false-match other parenthesized
   // numbers, e.g. "Uncut Skill Gem (Level 16)".
-  const tierPrefix = lang === 'tr' ? WAYSTONE_TIER_PREFIX_TR : 'er '
+  const { tierPrefix } = POE2_CLIENT_TOKENS[lang].waystone
   const under10 = regexUnder10 === '' ? '' : `${tierPrefix}${regexUnder10}\\)`
   const over10 = regexOver10 === '' ? '' : `${tierPrefix}${regexOver10}\\)`
   const result = [under10, over10].filter((s) => s !== '').join('|')
@@ -169,10 +149,18 @@ function buildTierRegex(tier: WaystoneTier, lang: RegexLanguage): string | null 
 }
 
 /** A chosen minimum becomes a bounded [value..modMax] term next to the mod's fragment. */
-function modToken(mod: WaystoneMod, value: number | undefined, round10: boolean, over100: boolean): string {
+function modToken(
+  mod: WaystoneMod,
+  value: number | undefined,
+  round10: boolean,
+  over100: boolean,
+  lang: RegexLanguage,
+): string {
   // The compact crit token matches the damage bonus on line two. A minimum
-  // applies to Critical Hit Chance / kritik vuruş şansı on line one.
-  const target = value && mod.id === 355009668 ? { ...mod, regex: mod.translated ? 'ş ş' : 'it ch' } : mod
+  // applies to Critical Hit Chance on line one.
+  const textLang = mod.translated ? lang : 'en'
+  const critChance = mod.id === 355009668 ? POE2_CLIENT_TOKENS[textLang].waystone.critChance : undefined
+  const target = value && critChance ? { ...mod, regex: critChance } : mod
   return selectedOptionRegex(target, value, (min, max) => generateBoundedValueRegex(min, max, round10, over100))
 }
 
@@ -187,12 +175,12 @@ function buildModifierRegex(
   const wantMods = mods.filter((m) => selections.want.has(m.id))
   const avoidMods = mods.filter((m) => selections.avoid.has(m.id))
 
-  const wantRegex = wantMods.map((m) => modToken(m, selections.wantValues[m.id], round10, over100))
+  const wantRegex = wantMods.map((m) => modToken(m, selections.wantValues[m.id], round10, over100, lang))
 
   const wantWithMode = selections.wantMode === 'any' ? wantRegex.join('|') : wantRegex.map((r) => `"${r}"`).join(' ')
 
   const goodSpecial: string[] = []
-  const qualTokens = lang === 'tr' ? WAYSTONE_QUALIFIER_TOKENS_TR : { delirious: 'delir', anyPack: 'al pac' }
+  const qualTokens = POE2_CLIENT_TOKENS[lang].waystone
   if (qualifiers.delirious) goodSpecial.push(qualTokens.delirious)
   if (qualifiers.anyPack) goodSpecial.push(qualTokens.anyPack)
 
@@ -201,7 +189,7 @@ function buildModifierRegex(
       ? `"${[...goodSpecial, wantWithMode].filter((s) => s !== '').join('|')}"`
       : [...goodSpecial.map((s) => `"${s}"`), wantWithMode].filter((s) => s !== '').join(' ')
 
-  const badRegex = avoidMods.map((m) => modToken(m, selections.avoidValues[m.id], round10, over100)).join('|')
+  const badRegex = avoidMods.map((m) => modToken(m, selections.avoidValues[m.id], round10, over100, lang)).join('|')
 
   const goodPart = goodSpecial.length + wantMods.length > 0 ? goodWithMode : null
   const badPart = badRegex.length > 0 ? `"!${badRegex}"` : null
@@ -214,9 +202,9 @@ function buildModifierRegex(
 
 function buildCorruptionRegex(corruption: WaystoneCorruption, lang: RegexLanguage): string | null {
   if (corruption.uncorrupted && corruption.corrupted) return null
-  const tokens = lang === 'tr' ? WAYSTONE_CORRUPTION_TOKENS_TR : { corrupted: 'corr', uncorrupted: '!corr' }
-  if (corruption.corrupted) return tokens.corrupted
-  if (corruption.uncorrupted) return tokens.uncorrupted
+  const { corrupted } = POE2_CLIENT_TOKENS[lang].waystone
+  if (corruption.corrupted) return corrupted
+  if (corruption.uncorrupted) return `!${corrupted}`
   return null
 }
 
@@ -230,8 +218,7 @@ function buildQuantifierRegexes(
   lang: RegexLanguage,
 ): string[] {
   const out: string[] = []
-  const tokenTable = lang === 'tr' ? WAYSTONE_QUANTIFIER_TOKENS_TR : WAYSTONE_QUANTIFIER_TOKENS
-  for (const [key, token] of tokenTable) {
+  for (const [key, token] of POE2_CLIENT_TOKENS[lang].waystone.quantifiers) {
     const value = quantities[key]
     if (!value || value <= 0) continue
     // Honor the "Match numbers over 100%" toggle here too: yield/quantity stats

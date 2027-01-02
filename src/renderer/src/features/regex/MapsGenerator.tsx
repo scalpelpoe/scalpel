@@ -1,6 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { useRegexTrade } from './useRegexTrade'
-import { MAP_MODS, NIGHTMARE_REGROUPED } from '@shared/data/regex/map-mods'
+import { getMapMods, MAP_MODS, NIGHTMARE_REGROUPED } from '@shared/data/regex/map-mods'
 import { DEFAULT_MAP_STATE, sanitizeMapState, type MapStateSettings } from '@shared/data/regex/map-state'
 import { buildMapRegex } from './regex-engine'
 import { buildMapStateRegex } from './map-state-regex'
@@ -101,6 +101,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
     sharedSavePanel,
     sharedSavedPresets,
     onPanelOpen,
+    regexLang = 'en',
   },
   ref,
 ) {
@@ -187,11 +188,13 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   const selected = tab === 'avoid' ? avoid : want
   const setSelected = tab === 'avoid' ? setAvoid : setWant
 
-  const visibleMods = MAP_MODS.filter((m) => {
+  const mods = getMapMods(regexLang)
+  const visibleMods = mods.filter((m) => {
     // Hiding Nightmare mods never hides a checked one: it still feeds the regex and
     // the tab count, so it stays listed where it can be seen and unchecked.
     if (!showNightmare && m.nightmare && !selected.has(m.id)) return false
-    if (search && !`${m.text} ${formatRewards(m.rewards)}`.toLowerCase().includes(search.toLowerCase())) return false
+    const searchable = `${m.text} ${m.searchText ?? ''} ${formatRewards(m.rewards)}`
+    if (search && !searchable.toLowerCase().includes(search.toLowerCase())) return false
     return true
   })
 
@@ -219,11 +222,11 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   const dangerGrouped = tab === 'want' ? [...regularGroups, ...nightmareGroup] : [...nightmareGroup, ...regularGroups]
   const grouped = arrangeMapMods(dangerGrouped, view.grouping, view.sortByReward, targets)
 
-  const avoidMods = MAP_MODS.filter((m) => avoid.has(m.id))
-  const wantMods = MAP_MODS.filter((m) => want.has(m.id))
-  const qualifierRegex = buildQualifierRegex(qualifiers)
-  const modRegex = buildMapRegex(avoidMods, wantMods, wantMode)
-  const mapStateRegex = buildMapStateRegex(mapState)
+  const avoidMods = mods.filter((m) => avoid.has(m.id))
+  const wantMods = mods.filter((m) => want.has(m.id))
+  const qualifierRegex = buildQualifierRegex(qualifiers, regexLang)
+  const modRegex = buildMapRegex(avoidMods, wantMods, wantMode, regexLang)
+  const mapStateRegex = buildMapStateRegex(mapState, regexLang)
   const regex = [qualifierRegex, modRegex, mapStateRegex].filter(Boolean).join(' ')
   const qualifierCount = QUALIFIERS.filter((q) => qualifiers[q.id] != null && qualifiers[q.id]! > 0).length
   const hasMoreQualifier = ['morecurrency', 'morescarabs', 'moredivcards', 'moremaps'].some(
@@ -250,6 +253,7 @@ export const MapsGenerator = forwardRef<GeneratorHandle, GeneratorProps>(functio
   // ---- Trade search --------------------------------------------------------
   const searchMapTrade = async (tier: number, nightmare: boolean): Promise<void> => {
     setExpandedListing(null)
+    // Trade stats are looked up by English text.
     const avoidTexts = MAP_MODS.filter((m) => avoid.has(m.id)).map((m) => m.text)
     const wantTexts = MAP_MODS.filter((m) => want.has(m.id)).map((m) => m.text)
     const qualObj: Record<string, number> = {}

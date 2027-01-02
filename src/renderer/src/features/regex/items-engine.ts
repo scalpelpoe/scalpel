@@ -30,17 +30,46 @@ import { generateBoundedValueRegex } from './number-regex-current'
 export type ItemsAffixMap = Record<string, ItemAffixRegex>
 
 /** Flatten the dataset into upstream Item.tsx's affixMap: keyed
- *  `${basetype}-${category}-${desc}`, later duplicates overwrite earlier ones. */
+ *  `${basetype}-${category}-${desc}`, later duplicates overwrite earlier ones. The
+ *  desc is always the English one, so a selection works in every language. */
 export function buildItemsAffixMap(itemRegex: Record<string, ItemRegex>): ItemsAffixMap {
   const acc: ItemsAffixMap = {}
   for (const [basetype, item] of Object.entries(itemRegex)) {
     for (const cat of item.categoryRegex) {
       for (const mod of cat.modifiers) {
-        acc[`${basetype}-${cat.category}-${mod.desc}`] = mod
+        acc[`${basetype}-${cat.category}-${mod.key ?? mod.desc}`] = mod
       }
     }
   }
   return acc
+}
+
+/** Magic output is built from names: the base and each affix as they read in the item's
+ *  name. State holds the base in English, and affix names from whichever language was
+ *  active when they were picked, so look both up again in the current one. */
+export function withLocalNames(
+  state: ItemsState,
+  itemRegex: Record<string, ItemRegex>,
+  baseNames: Record<string, string> = {},
+  prefixForm: (name: string) => string = (name) => name,
+): ItemsState {
+  const base = state.itembase
+  if (!base || state.rarity !== 'Magic') return state
+  const names = new Map<string, string>()
+  for (const category of itemRegex[base.baseType]?.categoryRegex ?? []) {
+    for (const mod of category.modifiers) {
+      for (const affix of mod.affixes) names.set(`${category.category}|${affix.key ?? affix.name}`, affix.desc)
+    }
+  }
+  return {
+    ...state,
+    itembase: { ...base, item: baseNames[base.item] ?? base.item },
+    selectedMagicMods: state.selectedMagicMods.map((mod) => {
+      const name = mod.basetype === base.baseType && names.get(`${mod.category}|${mod.affixName}`)
+      if (!name) return mod
+      return { ...mod, affixDesc: mod.affix === 'PREFIX' ? prefixForm(name) : name }
+    }),
+  }
 }
 
 export function buildItemsRegex(affixMap: ItemsAffixMap, state: ItemsState): string {
