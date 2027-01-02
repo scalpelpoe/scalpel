@@ -6,6 +6,7 @@ import { regexRemotePadId } from '@shared/regex-remote-generators'
 import { LIVE_VOLUME_DEFAULT } from '@shared/trade-link/live-volume'
 import { installEarlyDiagnostics, recordMainBreadcrumb, recordMainDiagnostic } from './diagnostics'
 import { installProcessHealthLogging } from './process-health'
+import { holdAppImageMount } from './appimage-mount'
 
 // Prevent unhandled JS exceptions from crashing the native overlay thread
 // electron-overlay-window's tsfn_to_js_proxy calls napi_fatal_error if napi_call_function
@@ -19,6 +20,8 @@ installProcessHealthLogging(app, recordMainBreadcrumb)
 // Platform mechanisms report recoverable failures without importing app code.
 setDiagnosticReporter(recordMainDiagnostic)
 setBreadcrumbReporter(recordMainBreadcrumb)
+
+holdAppImageMount()
 
 // Capture native aborts (the tsfn proxy calling napi_fatal_error, etc.) as local
 // minidumps under userData/Crashpad. A C-level abort never reaches the JS
@@ -774,8 +777,8 @@ app.on('will-quit', () => {
   stopOnlineSync()
   void stopTradeLink()
   recordMainBreadcrumb('will-quit complete')
-  // Let Electron finish shutting down its child processes before the AppImage
-  // runtime unmounts their executables. app.exit() interrupts that teardown.
+  // Let Electron finish shutting down its child processes. app.exit() interrupts
+  // that teardown.
 })
 
 // macOS reopens the running app instead of starting a second instance.
