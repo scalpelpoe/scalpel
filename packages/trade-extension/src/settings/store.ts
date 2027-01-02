@@ -32,6 +32,8 @@ export interface Settings {
   tierEntry: boolean
   /** A slider under the min and max boxes of a unique's mods. */
   rollSliders: boolean
+  /** Says which explicit mods are prefixes and which are suffixes, in the stat filters. */
+  affixChips: boolean
   /** The scroll wheel changes the number box under the pointer. */
   wheelNumbers: boolean
   /** Dragging a number box changes it, like Scalpel's own inputs. */
@@ -67,9 +69,10 @@ export const defaultSettings = (): Settings => ({
     oneLine: false,
   },
   fuzzyStats: false,
-  itemMods: false,
+  itemMods: true,
   tierEntry: true,
   rollSliders: true,
+  affixChips: true,
   wheelNumbers: false,
   scrubNumbers: false,
   compactHeader: false,
@@ -125,6 +128,7 @@ export function normalizeSettings(raw: unknown): Settings {
     itemMods: typeof r.itemMods === 'boolean' ? r.itemMods : d.itemMods,
     tierEntry: typeof r.tierEntry === 'boolean' ? r.tierEntry : d.tierEntry,
     rollSliders: typeof r.rollSliders === 'boolean' ? r.rollSliders : d.rollSliders,
+    affixChips: typeof r.affixChips === 'boolean' ? r.affixChips : d.affixChips,
     wheelNumbers: typeof r.wheelNumbers === 'boolean' ? r.wheelNumbers : d.wheelNumbers,
     scrubNumbers: typeof r.scrubNumbers === 'boolean' ? r.scrubNumbers : d.scrubNumbers,
     compactHeader: typeof r.compactHeader === 'boolean' ? r.compactHeader : d.compactHeader,

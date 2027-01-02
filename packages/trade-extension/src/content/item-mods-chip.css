@@ -1,6 +1,6 @@
 /* The two hosts of item-mods-chip.ts, on top of row.css. */
 
-/* In the open stat box, left of the site's arrow (`right` is set there). Above the list, which has z-index 50. */
+/* At the end of the open stat box (item-mods-chip.ts sets `right`). Above the list, which has z-index 50. */
 :host(#st-item-mods-chip) {
   position: absolute;
   top: calc(50% - 10px);

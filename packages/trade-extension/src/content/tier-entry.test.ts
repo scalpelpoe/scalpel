@@ -128,6 +128,19 @@ afterEach(() => {
 })
 
 describe('a pick', () => {
+  it('says which numbers the boxes have from a tier', async () => {
+    const onPick = vi.fn()
+    entry.stop()
+    entry = startTierEntry(window, { on: () => on, game: () => game, request, onPick, list })
+    const { min, max } = rows()[0]
+    await focus(min)
+    type('t', '2', 'Enter')
+    expect(onPick).toHaveBeenLastCalledWith('poe2', FIRE, { min: 26.5, max: undefined })
+    await focus(max)
+    type('t', '2', 'Enter')
+    expect(onPick).toHaveBeenLastCalledWith('poe2', FIRE, { min: 26.5, max: 30 })
+  })
+
   it('writes the low end in min and the high end in max, and keeps the keys from the page', async () => {
     const { min, max } = rows()[0]
     await focus(min)

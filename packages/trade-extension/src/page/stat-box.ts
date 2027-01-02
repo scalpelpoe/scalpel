@@ -11,7 +11,8 @@ import { type Component, field, findComponent, findStore, type Store } from './v
  * stay the site's own objects, so a pick works as before. Anything unexpected is left alone.
  */
 
-const STAT_BOX = '.multiselect.filter-select-mutate'
+/** The site's box that adds a stat to the search. */
+export const STAT_BOX = '.multiselect.filter-select-mutate'
 
 /**
  * On `window`: the stop function of the copy that runs. A second copy would take the first one's narrower
@@ -209,7 +210,7 @@ export function startStatBox(win: Window): () => void {
       // Also when the next one is swapped right after: for the content script a new box starts out full.
       tell()
     } else if (!box?.contains(event.relatedTarget as Node | null)) {
-      // The site took the focused box away, without a `focusout`, and put it back. The content script may
+      // The site took the focused box away, without a `blur`, and put it back. The content script may
       // have counted it as closed.
       told = null
     }
@@ -221,7 +222,8 @@ export function startStatBox(win: Window): () => void {
     else if (!swapped || swapped.component.props.options !== swapped.ours) apply()
   })
 
-  const onFocusOut = guard((event: FocusEvent) => {
+  // The site drops the focus while the window loses it, and then the browser sends `blur` but no `focusout`.
+  const onBlur = guard((event: FocusEvent) => {
     if (!open?.contains(event.target as Node)) return
     if (open.contains(event.relatedTarget as Node | null)) return
     restore()
@@ -246,14 +248,14 @@ export function startStatBox(win: Window): () => void {
   })
 
   doc.addEventListener('focusin', onFocusIn, true)
-  doc.addEventListener('focusout', onFocusOut, true)
+  doc.addEventListener('blur', onBlur, true)
   win.addEventListener('message', onMessage)
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', onReady)
   else onReady()
 
   return claim(() => {
     doc.removeEventListener('focusin', onFocusIn, true)
-    doc.removeEventListener('focusout', onFocusOut, true)
+    doc.removeEventListener('blur', onBlur, true)
     doc.removeEventListener('DOMContentLoaded', onReady)
     win.removeEventListener('message', onMessage)
     try {

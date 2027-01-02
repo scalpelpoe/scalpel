@@ -27,6 +27,7 @@ interface ToggleRow {
     | 'itemMods'
     | 'tierEntry'
     | 'rollSliders'
+    | 'affixChips'
     | 'wheelNumbers'
     | 'scrubNumbers'
     | 'compactHeader'
@@ -38,6 +39,7 @@ interface ToggleRow {
 const SEARCH_ROWS: readonly ToggleRow[] = [
   { key: 'fuzzyStats', name: 'settings_fuzzyStats', desc: 'settings_fuzzyStats_desc' },
   { key: 'itemMods', name: 'settings_itemMods', desc: 'settings_itemMods_desc' },
+  { key: 'affixChips', name: 'settings_affixChips', desc: 'settings_affixChips_desc' },
   { key: 'tierEntry', name: 'settings_tierEntry', desc: 'settings_tierEntry_desc' },
   { key: 'rollSliders', name: 'settings_rollSliders', desc: 'settings_rollSliders_desc' },
   { key: 'wheelNumbers', name: 'settings_wheelNumbers', desc: 'settings_wheelNumbers_desc' },

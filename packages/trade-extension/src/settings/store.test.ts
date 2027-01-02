@@ -25,12 +25,12 @@ describe('retired sidebarCollapsed (R32)', () => {
 })
 
 describe('itemMods', () => {
-  it('is off by default, also for settings saved before it existed or with another type', () => {
+  it('is on by default, and stays off for settings that were saved with it off', () => {
     const { itemMods: _, ...older } = defaultSettings()
-    expect(defaultSettings().itemMods).toBe(false)
-    expect(normalizeSettings(older).itemMods).toBe(false)
-    expect(normalizeSettings({ ...older, itemMods: 'yes' }).itemMods).toBe(false)
-    expect(normalizeSettings({ ...older, itemMods: true }).itemMods).toBe(true)
+    expect(defaultSettings().itemMods).toBe(true)
+    expect(normalizeSettings(older).itemMods).toBe(true)
+    expect(normalizeSettings({ ...older, itemMods: 'no' }).itemMods).toBe(true)
+    expect(normalizeSettings({ ...older, itemMods: false }).itemMods).toBe(false)
   })
 })
 
@@ -90,5 +90,14 @@ describe('liveMuted', () => {
   it('a complete valid Settings passes through unchanged, key order too', () => {
     const s = { ...defaultSettings(), sidebarWidth: 400, liveMuted: ['a', 'b'] }
     expect(JSON.stringify(normalizeSettings(s))).toBe(JSON.stringify(s))
+  })
+})
+
+describe('affixChips', () => {
+  it('is on for new and older settings, until it is turned off', () => {
+    const { affixChips: _, ...older } = defaultSettings()
+    expect(defaultSettings().affixChips).toBe(true)
+    expect(normalizeSettings(older).affixChips).toBe(true)
+    expect(normalizeSettings({ ...older, affixChips: false }).affixChips).toBe(false)
   })
 })

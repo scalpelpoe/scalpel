@@ -2,6 +2,7 @@ import { defineContentScript } from 'wxt/utils/define-content-script'
 import { PAGE_MATCHES } from '../config'
 import { startContentApp } from '../content/app'
 import '../content/add-mods-line.css'
+import '../content/affix-chips.css'
 import '../content/compact-header.css'
 import '../content/highlight.css'
 import '../content/item-mods.css'
@@ -31,6 +32,7 @@ export default defineContentScript({
       rebuildQuery: (game, title) => requestRebuild(send, game, title),
       requestItemMods: send,
       requestStatTiers: send,
+      requestAffixes: send,
       requestUniqueRolls: send,
       learnItemMods: send,
       requestCopyText: send,

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added prefix and suffix labels to explicit mods in the stat filters. A mod that can be either on your item shows both
+- Searched mods below the tier you asked for are now orange. A high T4 can have the same number as a low T3, but it can't roll as high
+- "Only mods the item can have" is now on by default. If you've used the extension before, you may have to turn it on in the settings
+- Fixed the "mods only" label covering min and max when you change a mod that is already in your search
+- Fixed the "mods only" label staying on a closed stat filter box after you switch to another window
+
 ## 0.2.2
 
 - Added sliders under min and max for the mods on uniques, and adding one fills in its roll range. The orange ends are rolls only corruption can reach

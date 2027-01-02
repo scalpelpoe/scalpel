@@ -140,6 +140,23 @@ describe('the place', () => {
     expect(wrapper().lastElementChild).toBe(host)
   })
 
+  // The site positions neither box, so `right` counts from the row around it. Measured on the PoE2 site.
+  it.each([
+    ['the box that adds a stat: left of its arrow', 1702, '40px'],
+    ['the box of a stat in the search: before min and max, which the arrow is behind', 1568, '134px'],
+  ])('%s', (_, boxRight, right) => {
+    const rect = (left: number, end: number) => () => new DOMRect(left, 341, end - left, 30)
+    const [box] = boxes()
+    box.getBoundingClientRect = rect(1046, boxRight)
+    ;(box.querySelector('.multiselect__select') as HTMLElement).getBoundingClientRect = rect(1662, 1702)
+    document.body.getBoundingClientRect = rect(1046, 1702)
+    const offsetParent = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body)
+    show()
+    expect(chipHost()?.style.right).toBe(right)
+    offsetParent.mockRestore()
+    Reflect.deleteProperty(document.body, 'getBoundingClientRect')
+  })
+
   it('does without a list that is not there', () => {
     wrapper().remove()
     show()

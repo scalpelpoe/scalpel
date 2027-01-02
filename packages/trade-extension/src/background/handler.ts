@@ -5,7 +5,9 @@ import { type HistoryReply, isHistoryChange } from '../history/types'
 import { isDropFinds, isLiveFound, isShowFind } from '../live-finds/types'
 import { type Fixes, type ItemModsReply, resolveItemMods } from '../mod-pools/resolve'
 import type { ModPools } from '../mod-pools/types'
+import { resolveAffixes } from '../mod-tiers/affixes'
 import { resolveStatTiers, type StatTiersReply } from '../mod-tiers/resolve'
+import { resolveSearchedTiers } from '../mod-tiers/searched'
 import type { ModTiers } from '../mod-tiers/types'
 import { resolveUniqueRolls, type UniqueRollsReply } from '../unique-rolls/resolve'
 import type { UniqueRolls } from '../unique-rolls/types'
@@ -19,7 +21,7 @@ import { type Corrections, isLearnRequest } from './corrections'
 import type { HistoryLog } from './history-log'
 import type { LiveFinds } from './live-finds'
 import { isItemModsRequest } from './mod-pools'
-import { isStatTiersRequest } from './mod-tiers'
+import { isAffixesRequest, isSearchedTiersRequest, isStatTiersRequest } from './mod-tiers'
 import { getRates, type PriceDeps } from './prices'
 import { queryFromTitle } from './rebuild-query'
 import type { RemoteJson } from './remote-json'
@@ -125,7 +127,7 @@ export function acceptLinkPort<P extends { name: string; sender?: SenderLike; di
 
 /**
  * The background's `runtime.onMessage` listener. Every message must come from this extension;
- * the page-work messages (inject the sidebar, resolve tier context, an item's mods, a stat's tiers or a unique's rolls, learn from listings, an item's copy text, change the history)
+ * the page-work messages (inject the sidebar, resolve tier context, an item's mods, a stat's tiers, the tiers of a search, its prefixes and suffixes or a unique's rolls, learn from listings, an item's copy text, change the history)
  * additionally only from a trade-site frame, and so do those about the live finds, which get no answer. The link status is for the popup, which may also start a connection,
  * and for trade pages, which only hear how it is. Anything else gets no answer. Returns true when it will answer
  * asynchronously.
@@ -170,6 +172,26 @@ export function createMessageHandler(deps: HandlerDeps) {
         .then((tiers) => (tiers ? resolveStatTiers(tiers, message.statId, message.item) : unavailable))
         // A file that passes the shape check can still be broken inside.
         .catch(() => unavailable)
+        .then(sendResponse)
+      return true
+    }
+    if (isAffixesRequest(message)) {
+      if (!fromTradePage(sender)) return false
+      void deps.modTiers
+        .get(message.game)
+        .then((tiers) => (tiers ? resolveAffixes(tiers, message.item) : null))
+        // A file that passes the shape check can still be broken inside.
+        .catch(() => null)
+        .then(sendResponse)
+      return true
+    }
+    if (isSearchedTiersRequest(message)) {
+      if (!fromTradePage(sender)) return false
+      void deps.modTiers
+        .get(message.game)
+        .then((tiers) => (tiers ? resolveSearchedTiers(tiers, message.stats, message.bases) : null))
+        // A file that passes the shape check can still be broken inside.
+        .catch(() => null)
         .then(sendResponse)
       return true
     }

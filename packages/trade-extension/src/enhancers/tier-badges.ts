@@ -2,7 +2,10 @@ import type { TierContextReply, TierContextRequest } from '../background/tiers'
 import { type Enhancer, type EnhancerContext, isEnabled } from '../content/enhancers'
 import type { Listing } from '../listings/types'
 import { t } from '../messages'
+import { type BelowTier, belowTier } from '../mod-tiers/searched'
+import { createSearchedNumbers, type SearchedNumbers } from '../mod-tiers/searched-numbers'
 import { restoreStyle, saveStyle } from './row-ui'
+import { type AskSearchedTiers, createSearchedTiers, defaultAskSearchedTiers } from './searched-tiers'
 
 /**
  * Tier context on the site's own tier label (R26). Every mod line already carries a native
@@ -13,7 +16,9 @@ import { restoreStyle, saveStyle } from './row-ui'
  *   bold, stronger tiers more opaque;
  * - hover: "T3 of 8, 92% roll". Roll % comes from the DOM alone (displayed value against
  *   the native range). Rank and ladder size come from the background's tier dataset (R28), asked
- *   once per batch of rows; until it answers, or when it cannot, only the roll % is shown.
+ *   once per batch of rows; until it answers, or when it cannot, only the roll % is shown;
+ * - below: a searched mod whose number is high enough but whose tier is lower than the one that the number is the lowest
+ *   roll of. The line gets an attribute (highlight.css has its color), and the hover says which tier was searched for.
  *
  * Roll % rules: a single value against a single range is its position in the range; a mod with
  * as many numbers as ranges ("Adds 6 to 10", "[4—6 to 9—10]") averages the per-pair positions;
@@ -23,6 +28,8 @@ import { restoreStyle, saveStyle } from './row-ui'
 export interface TierBadgesDeps {
   /** Resolves the batch against the dataset; null or a rejection means "no dataset". */
   getTierContext(req: TierContextRequest): Promise<TierContextReply | null>
+  askSearchedTiers?: AskSearchedTiers
+  searchedNumbers?: SearchedNumbers
 }
 
 /** Asks the background; any failure (no chrome.runtime, rejected message) resolves to null. */
@@ -55,6 +62,8 @@ function cleanReply(r: unknown): TierContextReply | null {
 }
 
 const MARK = 'data-st-tier'
+/** On the line of a searched mod that is below the searched tier. */
+const BELOW = 'data-st-below-tier'
 const NUM = /-?\d+(?:\.\d+)?/g
 const RANGE = /(-?\d+(?:\.\d+)?)\s*\u2014\s*(-?\d+(?:\.\d+)?)/g
 const TIER_LABEL = /^\s*[PS](\d+)/
@@ -87,13 +96,19 @@ interface Plan {
   title: string | null
   alpha: number
   rgb: string
+  /** The line, when it is below the searched tier. */
+  below: HTMLElement | null
 }
 
 type ModAnswer = { count: number }
 
 const prevTitle = new WeakMap<Element, string | null>()
 
+const belowText = ({ wanted, isSameList }: BelowTier): string =>
+  t(isSameList ? 'tier_hover_searched' : 'tier_hover_can_roll_worse', { tier: `T${wanted}` })
+
 function clearRow(row: Element): void {
+  for (const line of row.querySelectorAll(`[${BELOW}]`)) line.removeAttribute(BELOW)
   for (const el of row.querySelectorAll(`[${MARK}]`)) {
     el.removeAttribute(MARK)
     restoreStyle(el)
@@ -124,6 +139,10 @@ function requestMods(l: Listing): TierContextRequest['items'][number]['mods'] {
 }
 
 export function createTierBadges(deps: TierBadgesDeps = { getTierContext: defaultGetTierContext }): Enhancer {
+  const searched = createSearchedTiers(
+    deps.askSearchedTiers ?? defaultAskSearchedTiers,
+    deps.searchedNumbers ?? createSearchedNumbers(),
+  )
   /** listing id -> stat id -> ladder size. Listings are immutable, so answers never expire. */
   const answers = new Map<string, Record<string, ModAnswer>>()
   /** Listing ids already asked about (answered, empty or failed this prepare). */
@@ -145,6 +164,9 @@ export function createTierBadges(deps: TierBadgesDeps = { getTierContext: defaul
   const decorate = (row: HTMLElement, listing: Listing, ctx: EnhancerContext): void => {
     const sel = ctx.selectors
     const ans = answers.get(listing.id)
+    const searchedHere = searched.get(listing.item.baseType ?? '', row, () => {
+      if (row.isConnected && row.getAttribute(sel.rowIdAttr) === listing.id) decorate(row, listing, ctx)
+    })
     // Reads.
     const plans: Plan[] = []
     for (const line of row.querySelectorAll<HTMLElement>(sel.modLine)) {
@@ -163,6 +185,10 @@ export function createTierBadges(deps: TierBadgesDeps = { getTierContext: defaul
       if (ofN && roll !== null) title = t('tier_hover_full', { rank: nativeNum, count: ofN.count, roll })
       else if (ofN) title = t('tier_hover_rank', { rank: nativeNum, count: ofN.count })
       else if (roll !== null) title = t('tier_hover_roll', { roll })
+      const tier = statId ? searchedHere?.[statId] : undefined
+      const mod = tier && listing.item.mods.find((m) => m.statIds.includes(statId as string))
+      const below = tier && mod ? belowTier(mod, tier) : null
+      if (below) title = [title, belowText(below)].filter(Boolean).join('. ')
       // Opacity by rank within the ladder; without the dataset, by the site's own tier number.
       let alpha = 1
       if (ofN && ofN.count > 1) alpha = MIN_ALPHA + ((1 - MIN_ALPHA) * (ofN.count - nativeNum)) / (ofN.count - 1)
@@ -172,11 +198,13 @@ export function createTierBadges(deps: TierBadgesDeps = { getTierContext: defaul
         title,
         alpha: Math.round(alpha * 100) / 100,
         rgb: /^\s*P/.test(text) ? PREFIX : SUFFIX,
+        below: below && line,
       })
     }
     // Writes.
     clearRow(row)
-    for (const { el, title, alpha, rgb } of plans) {
+    for (const { el, title, alpha, rgb, below } of plans) {
+      below?.setAttribute(BELOW, '')
       saveStyle(el)
       el.setAttribute(MARK, '')
       el.setAttribute(
@@ -238,6 +266,7 @@ export function createTierBadges(deps: TierBadgesDeps = { getTierContext: defaul
   const self: Enhancer = {
     name: 'tierBadges',
     prepare(ctx) {
+      searched.prepare(ctx)
       epoch++
       if (cachedGame !== ctx.location.game) {
         answers.clear()
@@ -279,6 +308,7 @@ export function createTierBadges(deps: TierBadgesDeps = { getTierContext: defaul
       const id = waitingId.get(row)
       if (id !== undefined) waiting.get(id)?.delete(row)
       waitingId.delete(row)
+      searched.forget(row)
       clearRow(row)
     },
   }

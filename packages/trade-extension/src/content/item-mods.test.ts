@@ -192,6 +192,17 @@ describe('on and off', () => {
     expect(view()).toEqual({ open: null, state: 'off', label: '', rarity: null, asked: false })
   })
 
+  // The site drops the focus while the window loses it, and then the browser sends no `focusout`.
+  it('the box closes when the user goes to another window', async () => {
+    on = true
+    await select(jewel)
+    open()
+    listed(true)
+    expect(view()).toMatchObject({ open: boxes()[0], state: 'filtered' })
+    input().dispatchEvent(new FocusEvent('blur'))
+    expect(view()?.open).toBeNull()
+  })
+
   it('sees a box that was open before the start', () => {
     mods.stop()
     open()

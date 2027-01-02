@@ -123,9 +123,16 @@ export function createItemModsChip(doc: Document, { onShowAll }: { onShowAll(): 
     all = null
   }
 
-  /** Left of the site's arrow, with the input's text ending where the chip starts. */
+  /**
+   * Left of the site's arrow, with the input's text ending where the chip starts. The box of a stat that is already in
+   * the search ends before its min and max, and the arrow is behind those. `right` counts from the row, not the box.
+   */
   const fit = (open: HTMLElement, host: HTMLElement) => {
-    host.style.right = `${open.querySelector<HTMLElement>('.multiselect__select')?.offsetWidth ?? 0}px`
+    const row = (host.offsetParent ?? open).getBoundingClientRect()
+    const box = open.getBoundingClientRect()
+    const arrow = open.querySelector('.multiselect__select')?.getBoundingClientRect()
+    const end = arrow?.width ? Math.min(arrow.left, box.right) : box.right
+    host.style.right = `${row.right - end}px`
     const inputRight = open.querySelector('input')?.getBoundingClientRect().right ?? 0
     const covered = inputRight - host.getBoundingClientRect().left
     open.style.setProperty(ROOM, `${Math.max(0, Math.ceil(covered) + 4)}px`)

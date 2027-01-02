@@ -75,7 +75,7 @@ describe('SettingsPage sections and search', () => {
     const searchBtn = sectionBtn('Search')
     fireEvent.click(searchBtn)
     expect(searchBtn.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getAllByRole('switch')).toHaveLength(6)
+    expect(screen.getAllByRole('switch')).toHaveLength(7)
 
     fireEvent.click(searchBtn)
     expect(searchBtn.getAttribute('aria-expanded')).toBe('false')
@@ -90,7 +90,7 @@ describe('SettingsPage sections and search', () => {
     expect(collapseBtn.disabled).toBe(true)
 
     fireEvent.click(expandBtn)
-    expect(screen.getAllByRole('switch')).toHaveLength(18)
+    expect(screen.getAllByRole('switch')).toHaveLength(19)
     expect(expandBtn.disabled).toBe(true)
     expect(collapseBtn.disabled).toBe(false)
 
@@ -220,7 +220,7 @@ describe('SettingsPage enhancer toggles', () => {
     render(<Sidebar env={makeStoryEnv({ page: 'settings' })} />)
     expandAll()
     const switches = screen.getAllByRole('switch')
-    expect(switches).toHaveLength(18)
+    expect(switches).toHaveLength(19)
     for (const s of switches) expect(s.getAttribute('aria-describedby')).toBeTruthy()
   })
 })
@@ -228,7 +228,6 @@ describe('SettingsPage enhancer toggles', () => {
 describe('SettingsPage options', () => {
   it.each([
     ['Always fuzzy stat search', 'fuzzyStats'],
-    ['Only mods the item can have', 'itemMods'],
     ['Scroll to change numbers', 'wheelNumbers'],
     ['Drag to change numbers', 'scrubNumbers'],
     ['Compact header', 'compactHeader'],
@@ -244,8 +243,10 @@ describe('SettingsPage options', () => {
   })
 
   it.each([
+    ['Only mods the item can have', 'itemMods'],
     ['Search by tiers (when applicable)', 'tierEntry'],
     ['Roll sliders for uniques', 'rollSliders'],
+    ['Prefix and suffix labels', 'affixChips'],
   ])('%s starts on, and saves when turned off', async (name, key) => {
     const mem = createMemoryStorage()
     render(<Sidebar env={makeStoryEnv({ page: 'settings', storage: mem })} />)

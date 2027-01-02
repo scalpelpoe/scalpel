@@ -25,4 +25,14 @@ export interface ModTiers {
   bases: Record<string, [string | null, number]>
   /** As in ModPools. */
   categories: Record<string, { label: string; leaves: string[] }>
+  /** Missing in files from before 2027. */
+  affixes?: PackedAffixes
+}
+
+/** Also has the stats without tiers. */
+export interface PackedAffixes {
+  /** Site ids without their section. */
+  stats: string[]
+  /** Leaf category -> the stats that its prefixes and its suffixes give, as indices in `stats`. */
+  byLeaf: Record<string, { p: number[]; s: number[] }>
 }

@@ -4,6 +4,7 @@ import type { ItemRef } from '../mod-pools/resolve'
 import type { StatTiersReply, TierGroup } from '../mod-tiers/resolve'
 import { STAT_FIELD_EVENT, type StatFieldMessage } from '../page/messages'
 import type { Game } from '../site/location'
+import type { SearchedNumbers } from '../mod-tiers/searched-numbers'
 import { knownFields } from './item-mods'
 import { minMax, setNumber } from './number-fields'
 import type { TierList } from './tier-list'
@@ -40,6 +41,8 @@ export interface TierEntryDeps {
   game(): Game | null
   /** Asks the background which tiers a stat has on an item. */
   request(m: StatTiersRequest): Promise<unknown>
+  /** The numbers that the boxes of a stat now have from a tier. */
+  onPick?: SearchedNumbers['picked']
   list: TierList
 }
 
@@ -74,6 +77,7 @@ interface RowMemory {
 interface Field {
   box: HTMLInputElement
   game: Game
+  statId: string
   /** Its game, stat and item. */
   key: string
   memory: RowMemory
@@ -243,7 +247,7 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
 
   const pick = (row: PickerRow) => {
     if (!field || open?.kind !== 'list') return
-    const { box, memory } = field
+    const { box, game, statId, memory } = field
     memory.last = listKeyOf(open.groups, row)
     close()
 
@@ -255,6 +259,7 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     setNumber(box, String(values[end]))
     if (kept) setNumber(otherBox, String(values[other]))
     field.picked = true
+    deps.onPick?.(game, statId, { min: memory.picks[0]?.value, max: memory.picks[1]?.value })
   }
 
   // --- Keys ---
@@ -404,7 +409,16 @@ export function startTierEntry(win: Window, deps: TierEntryDeps): TierEntry {
     let memory = memories.get(row)
     const comesAlong = isNext && memory?.key === key
     if (memory?.key !== key) memories.set(row, (memory = { key, last: null, picks: [null, null] }))
-    const mine: Field = { box, game, key, memory, reply: null, picked: false, opens: comesAlong ? 'along' : null }
+    const mine: Field = {
+      box,
+      game,
+      statId: question.statId,
+      key,
+      memory,
+      reply: null,
+      picked: false,
+      opens: comesAlong ? 'along' : null,
+    }
     field = mine
     void ask(question).then((reply) => {
       if (field !== mine) return

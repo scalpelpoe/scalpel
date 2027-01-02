@@ -426,6 +426,50 @@ describe('packTiers on a piece of the real data', () => {
   })
 })
 
+describe('the affixes of the file', () => {
+  const affixesOf = (mods, rest = {}) => {
+    const { stats, byLeaf } = pack({ baseItems: { RING, BELT }, mods, ...rest }).file.affixes
+    const named = (places) => places.map((at) => stats[at])
+    return Object.fromEntries(Object.entries(byLeaf).map(([leaf, { p, s }]) => [leaf, { p: named(p), s: named(s) }]))
+  }
+
+  it('says for each type of item which stats its prefixes and suffixes give', () => {
+    const mana = (type, tag) => mod(type, { text: '+(1-9) to maximum Mana', spawn_weights: weights({ [tag]: 1 }) })
+    expect(affixesOf({ LOW, A: mana('suffix', 'ring'), B: mana('prefix', 'belt') })).toEqual({
+      'accessory.belt': { p: ['mana'], s: [] },
+      'accessory.ring': { p: ['life'], s: ['mana'] },
+    })
+  })
+
+  it('has a stat in both when a prefix and a suffix give it', () => {
+    const suffix = { ...LOW, generation_type: 'suffix' }
+    expect(affixesOf({ LOW, suffix })['accessory.ring']).toEqual({ p: ['life'], s: ['life'] })
+  })
+
+  it('lets a base that changes its mods only add stats, not change what the other bases of its type have', () => {
+    const gloves = (name, implicits) => released('Gloves', { name, implicits, tags: ['gloves', 'default'] })
+    const ofFists = (text) => mod('suffix', { text, spawn_weights: weights({}) })
+    const mods = {
+      LOW: life('Hale', 1, LOW.text, { spawn_weights: weights({ gloves: 1 }) }),
+      HandWrapsLife: ofFists(LOW.text),
+      HandWrapsMana: ofFists('+(1-9) to maximum Mana'),
+      HandWrapsImplicit1: mod('unique', {}),
+    }
+    // The odd one first: the order must not matter.
+    const baseItems = { A: gloves('Fists of Stone', ['HandWrapsImplicit1']), B: gloves('Plain Gloves', []) }
+    expect(affixesOf(mods, { game: 'poe2', baseItems })['armour.gloves']).toEqual({ p: ['life'], s: ['mana'] })
+  })
+
+  it('has the stats without a number, which have no tiers, and leaves out implicits', () => {
+    const texts = { 'explicit.frozen': 'Cannot be Frozen', 'explicit.life': LIFE, 'implicit.life': LIFE }
+    const mods = {
+      A: mod('suffix', { text: 'Cannot be Frozen', spawn_weights: onRings }),
+      B: mod('corrupted', { text: LOW.text, spawn_weights: onRings }),
+    }
+    expect(affixesOf(mods, { texts })['accessory.ring']).toEqual({ p: [], s: ['frozen'] })
+  })
+})
+
 describe('findTierLosses', () => {
   /** A file with this many bases, stats, and tiers in all. */
   const file = (bases, stats, tiers) => ({
@@ -442,6 +486,12 @@ describe('findTierLosses', () => {
   it('says nothing when little is gone, and without a last file', () => {
     expect(findTierLosses(last, file(90, 90, 4500))).toEqual([])
     expect(findTierLosses(undefined, last)).toEqual([])
+  })
+  it('compares the prefixes and suffixes only when the last file has them', () => {
+    const affixes = (count) => ({ affixes: { stats: Array(count).fill('stat'), byLeaf: {} } })
+    expect(findTierLosses(last, { ...last, ...affixes(5) })).toEqual([])
+    expect(findTierLosses({ ...last, ...affixes(100) }, { ...last, ...affixes(95) })).toEqual([])
+    expect(findTierLosses({ ...last, ...affixes(100) }, last)).toEqual(['affixes: 100 last time, 0 now'])
   })
   it.each([
     ['bases', file(80, 100, 8000), 'bases: 100 last time, 80 now'],

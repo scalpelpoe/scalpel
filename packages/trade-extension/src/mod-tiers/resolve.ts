@@ -69,6 +69,15 @@ function statKey(data: ModTiers, statId: string): string | undefined {
 const laddersIn = (data: ModTiers, set: number, stat: string | undefined): number[] =>
   stat === undefined ? [] : (own(data.sets[set], stat) ?? [])
 
+/** The lists of tiers that a stat has on a base. */
+export const laddersOf = (data: ModTiers, base: string, statId: string): Tier[][] => {
+  const known = own(data.bases, base)
+  return known ? laddersIn(data, known[1], statKey(data, statId)).map((at) => section(data.ladders[at]).tiers) : []
+}
+
+/** Whether the best tier has the lowest numbers, as with "-32% to Attribute Requirements". */
+export const isLowBest = (tiers: Tier[]): boolean => tiers[0].min < tiers[tiers.length - 1].min
+
 function section({ affix, with: other, source, tiers }: PackedLadder): TierSection {
   return {
     affix: affix === 'p' ? 'prefix' : 'suffix',

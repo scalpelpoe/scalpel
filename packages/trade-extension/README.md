@@ -12,7 +12,7 @@ It adds these to the PoE1 and PoE2 trade sites:
 - Extra info on each listing: price conversion, searched mods, similar listings, max sockets, mod tiers, PoE2 Mageblood legacy effects, and links to the wiki and PoEDB
 - A copy button on PoE2 gear listings, where the site has none. The background builds the text from the listing (`src/shared/listing-copy-text.ts`, which the app uses too), because it needs the list of all bases.
 - Tab names: the bookmark's name, or the item and mods you searched for
-- An option for the stat filter box, "Only mods the item can have": it hides the mods that the item in your search can't have. Type a backtick first to switch it for one search. It's off until you turn it on in the settings.
+- The stat filter box shows only the mods that the item in your search can have ("Only mods the item can have"). Type a backtick first to switch it for one search. It's on until you turn it off in the settings.
 - Tiers in the search form: type `t` in the min or max of a mod to pick from its tiers. `t2`, Tab, `t1`, Enter fills in tier 2 to tier 1. It's on until you turn it off in the settings.
 - A slider under min and max on the mods of a unique, over the range that the mod rolls. When you add such a mod, both boxes get its range. The orange ends are rolls that only corruption reaches. It's on until you turn it off in the settings.
 - `+`, `−` and Not on the mods of a listing: they add the mod to the search form, or take it out. It's on until you turn it off in the settings.
@@ -127,8 +127,17 @@ The option "Search by tiers (when applicable)". A new patch or league needs no w
 - With a base picked, the list has that base's tiers. With a category or no item, it has a list for each item type. When several types have different numbers, nothing is highlighted until you pick one, because tier 2 is not the same number for each.
 - With a number in the other box, the list has only the tiers that make a range with it: in max those that reach min, in min those that start at max or lower. Where low numbers are best and the other number is of a tier, it has all of them, and a pick makes both boxes cover both tiers.
 - After a pick, going straight to the other box brings the list along. The keyboard stays with the box until `t` or an arrow key, so a typed number is a number and Enter searches.
+- A searched mod on a listing is orange when its number is high enough but its tier isn't (part of "Mod tiers"). The min must be exactly the lowest roll of a tier on that base (the max, where low numbers are best), however it got there, so this also works for bookmarks and shared links. When you raise the min after that, the tier still counts, until you go below its lowest roll or search without the mod (`src/mod-tiers/searched-numbers.ts`). That lasts until you reload the page. `src/mod-tiers/searched.ts` compares the roll range that the listing gives with those of the tiers. A line that is two mods ("P6 + P8") is orange when neither is good enough. A mod whose range is not that of a known tier gets no mark.
 
-When the daily job ends with `The tier or roll files look broken. The last ones stay.`, everything else was published and users keep the last tiers. The lines before it give the reason: `poe1 tiers: 40210 last time, 18000 now` is a loss (over 10% of the bases or stats, or over half of the tiers), and `force` takes it if it is real. Any other text is an error in `scripts/mod-pools`, which `force` doesn't get past.
+When the daily job ends with `The tier or roll files look broken. The last ones stay.`, everything else was published and users keep the last tiers. The lines before it give the reason: `poe1 tiers: 40210 last time, 18000 now` is a loss (over 10% of the bases, the stats or the stats of prefixes and suffixes, or over half of the tiers), and `force` takes it if it is real. Any other text is an error in `scripts/mod-pools`, which `force` doesn't get past.
+
+## Prefixes and suffixes
+
+The option "Prefix and suffix labels". A new patch or league needs no work here either.
+
+- `affixes` in the `mod-tiers-` files says for each item type which stats its prefixes and its suffixes give. Unlike the tiers, it also has the stats without a number, and those of essences and of mods that don't roll. A file from before that field, or a mod that isn't in it, gives no chip.
+- A chip goes by the selected base's type, else by all types of the category, else by all types. So a mod can be both without an item, and only a prefix after you pick one. Uniques have no chips.
+- The site has a hidden "explicit" chip in front of these mods, in the list of the stat filter box and on the filters. `src/content/affix-chips.ts` sets an attribute on it, and `affix-chips.css` does the rest. The page script says which mod each row is (`src/page/stat-field.ts`).
 
 ## Roll sliders for uniques
 
@@ -195,7 +204,7 @@ A release that needs new files on the `mod-data` branch, such as the first one w
 3. Check that `mod-tiers-poe1.json`, `mod-tiers-poe2.json`, `mod-tiers-manifest.json`, and the same three of `unique-rolls-`, are on the branch.
 4. Only then upload to the stores.
 
-If the upload comes first, every `t` in a min or max box says "Couldn't load the tiers", and uniques have no sliders, until the files are there.
+If the upload comes first, every `t` in a min or max box says "Couldn't load the tiers", and uniques have no sliders, until the files are there. The prefix and suffix chips need `affixes` in the tier files in the same way.
 
 ## Permissions
 

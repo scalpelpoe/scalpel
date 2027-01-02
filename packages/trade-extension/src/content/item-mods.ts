@@ -209,7 +209,7 @@ export function startItemMods(win: Window, deps: ItemModsDeps): ItemMods {
     if (stopped) return
     // The route can be ahead of `routeChanged`.
     syncGame()
-    // The site can take a focused box away without a `focusout`.
+    // The site can take a focused box away without a `blur`.
     if (box && !box.isConnected) setBox(null)
     const on = isOn()
     // With the filter off no list is up, so there is nothing to keep: turning it on asks again.
@@ -266,7 +266,8 @@ export function startItemMods(win: Window, deps: ItemModsDeps): ItemMods {
     if (next && stale && isOn() && game && item) void ask({ type: 'itemMods', game, item })
   }
   const onFocusIn = (event: FocusEvent) => openAt(event.target)
-  const onFocusOut = (event: FocusEvent) => {
+  // The site drops the focus while the window loses it, and then the browser sends `blur` but no `focusout`.
+  const onBlur = (event: FocusEvent) => {
     if (!box?.contains(event.target as Node) || box.contains(event.relatedTarget as Node | null)) return
     setBox(null)
     update()
@@ -280,7 +281,7 @@ export function startItemMods(win: Window, deps: ItemModsDeps): ItemMods {
 
   win.addEventListener('message', onMessage)
   doc.addEventListener('focusin', onFocusIn, true)
-  doc.addEventListener('focusout', onFocusOut, true)
+  doc.addEventListener('blur', onBlur, true)
   syncGame()
   openAt(doc.activeElement)
 
@@ -306,7 +307,7 @@ export function startItemMods(win: Window, deps: ItemModsDeps): ItemMods {
       stopped = true
       win.removeEventListener('message', onMessage)
       doc.removeEventListener('focusin', onFocusIn, true)
-      doc.removeEventListener('focusout', onFocusOut, true)
+      doc.removeEventListener('blur', onBlur, true)
       postHide(null)
     },
   }

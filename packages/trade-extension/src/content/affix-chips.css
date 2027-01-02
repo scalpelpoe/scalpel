@@ -1,0 +1,32 @@
+/* The site's hidden "explicit" chip, as a prefix or suffix chip or as both (affix-chips.ts). The sizes are those of its
+ * other chips. The colors are those the game has for prefixes and suffixes, darker: the site's are for text. */
+.search-bar i.mutate-type.mutate-type-explicit[data-st-affix] {
+  /* The site's rules are stronger. They also start with another element in each game. */
+  display: inline-block !important;
+  padding: 0 !important;
+  /* Hides its own word. */
+  font-size: 0 !important;
+  white-space: nowrap;
+}
+i.mutate-type-explicit[data-st-affix]::before,
+i.mutate-type-explicit[data-st-affix='ps']::after {
+  display: inline-block;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 3px;
+  font-size: 12.96px;
+  line-height: 16px;
+  vertical-align: top;
+}
+i.mutate-type-explicit[data-st-affix]::before {
+  content: 'prefix';
+  background-color: #a04444;
+}
+i.mutate-type-explicit[data-st-affix='s']::before,
+i.mutate-type-explicit[data-st-affix='ps']::after {
+  content: 'suffix';
+  background-color: #3f6ca8;
+}
+i.mutate-type-explicit[data-st-affix='ps']::after {
+  margin-left: 3px;
+}

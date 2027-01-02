@@ -4,3 +4,13 @@
   margin-left: -8px;
   padding-left: 8px;
 }
+
+/* A searched mod below the tier that its min is the lowest roll of (enhancers/tier-badges.ts). The colors of the line
+ * and of the tier are inline styles. */
+[data-st-highlight][data-st-below-tier] {
+  background-color: rgba(240, 130, 50, 0.16) !important;
+  box-shadow: inset 3px 0 0 #f08232 !important;
+}
+[data-st-below-tier] [data-st-tier] {
+  color: #f08232 !important;
+}

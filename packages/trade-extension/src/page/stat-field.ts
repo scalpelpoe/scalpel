@@ -3,17 +3,22 @@ import {
   STAT_FIELDS_ASK_EVENT,
   STAT_FIELDS_CHANGED_EVENT,
   STAT_FIELDS_EVENT,
+  STAT_OPTION,
+  STAT_OPTIONS_ASK_EVENT,
+  STAT_OPTIONS_EVENT,
   type StatFieldMessage,
   type StatFieldsMessage,
+  type StatOptionsMessage,
 } from './messages'
-import { readItem } from './stat-box'
+import { readItem, STAT_BOX } from './stat-box'
 import { takeOver } from './take-over'
 import { type Component, components, field, findComponent, findStore, type Store } from './vue'
 
 /**
  * The page-world half of typing a tier into a min or max box. Only the site's app knows which stat a box
  * belongs to, so this tells the content script, with the selected item, when such a box gets a `focusin`.
- * The content script sends one itself to ask again. It can also ask for all boxes at once. It only reads.
+ * The content script sends one itself to ask again. It can also ask for all boxes at once, and for the rows of the open
+ * list of stats. It only reads.
  */
 
 /** The group's own min and max are in its header, and the weight box has another class. */
@@ -112,11 +117,36 @@ export function startStatField(win: Window): () => void {
     }
   }
 
+  const onAskOptions = () => {
+    try {
+      const box = doc.activeElement?.closest(STAT_BOX)
+      const site = box && lookUp()
+      const item = site && readItem(site.store.state)
+      if (!item) return
+      const list = findComponent(box.closest('[data-v-app]'), box, (c) => Array.isArray(c.props.options))
+      // What the site's list component draws its rows from.
+      const shown = field(field(list, 'proxy'), 'filteredOptions')
+      if (!Array.isArray(shown) || shown.length !== box.querySelectorAll(STAT_OPTION).length) return
+      const message: StatOptionsMessage = {
+        stats: shown.map((option) => {
+          const id = field(option, 'id')
+          return typeof id === 'string' ? id : null
+        }),
+        item,
+      }
+      doc.dispatchEvent(new CustomEvent(STAT_OPTIONS_EVENT, { detail: JSON.stringify(message) }))
+    } catch {
+      // as above
+    }
+  }
+
   doc.addEventListener('focusin', onFocusIn, true)
   doc.addEventListener(STAT_FIELDS_ASK_EVENT, onAsk)
+  doc.addEventListener(STAT_OPTIONS_ASK_EVENT, onAskOptions)
   return claim(() => {
     doc.removeEventListener('focusin', onFocusIn, true)
     doc.removeEventListener(STAT_FIELDS_ASK_EVENT, onAsk)
+    doc.removeEventListener(STAT_OPTIONS_ASK_EVENT, onAskOptions)
     try {
       unwatch?.()
     } catch {

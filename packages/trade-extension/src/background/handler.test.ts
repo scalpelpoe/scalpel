@@ -267,6 +267,60 @@ describe('background message handler', () => {
     })
   })
 
+  describe('searchedTiers', () => {
+    const stats = [{ statId: 'explicit.stat_1', min: [5], max: [] }]
+    const request = { type: 'searchedTiers', game: 'poe1', stats, bases: ['Iron Ring'] }
+
+    it('is answered only to a trade page, and only a well-formed request', async () => {
+      const { send, fetchJson } = setup()
+      for (const url of [undefined, 'https://example.com/trade', `${EXTENSION_URL}popup.html`])
+        expect(await send(request, { ...TRADE_FRAME, url })).toBe('no reply')
+      expect(await send({ ...request, bases: [1] }, TRADE_FRAME)).toBe('no reply')
+      expect(fetchJson).not.toHaveBeenCalled()
+    })
+
+    it('answers from the file', async () => {
+      const { send } = setup({ modTiers: { get: async () => modTiers } })
+      const [, , , min] = modTiers.ladders[0].tiers[0]
+      const reply = await send({ ...request, stats: [{ statId: 'explicit.stat_1', min: [min], max: [] }] }, TRADE_FRAME)
+      expect(reply).toMatchObject({ 'Iron Ring': { 'explicit.stat_1': { limit: min, ladders: [{ wanted: 1 }] } } })
+    })
+
+    it('answers null when the download fails, the load rejects or the file is broken inside', async () => {
+      for (const over of [
+        {},
+        { modTiers: { get: () => Promise.reject(new Error('no')) } },
+        { modTiers: { get: async () => ({ ...modTiers, sets: [] }) } },
+      ]) {
+        const { send } = setup(over)
+        expect(await send(request, TRADE_FRAME)).toBeNull()
+      }
+    })
+  })
+
+  describe('affixes', () => {
+    const item = { name: null, type: 'Iron Ring', category: null, rarity: null }
+    const request = { type: 'affixes', game: 'poe1', item }
+    const withAffixes = { ...modTiers, affixes: { stats: ['stat_1'], byLeaf: { 'accessory.ring': { p: [0], s: [] } } } }
+
+    it('is answered only to a trade page, and only a well-formed request', async () => {
+      const { send, fetchJson } = setup()
+      for (const url of [undefined, 'https://example.com/trade', `${EXTENSION_URL}popup.html`])
+        expect(await send(request, { ...TRADE_FRAME, url })).toBe('no reply')
+      expect(await send({ ...request, item: 'Iron Ring' }, TRADE_FRAME)).toBe('no reply')
+      expect(fetchJson).not.toHaveBeenCalled()
+    })
+
+    it('answers from the file, and null when it can not', async () => {
+      const ask = (get: () => Promise<unknown>) => setup({ modTiers: { get } as never }).send(request, TRADE_FRAME)
+      expect(await ask(async () => withAffixes)).toEqual({ stat_1: 'p' })
+      expect(await ask(async () => modTiers)).toBeNull()
+      expect(await ask(async () => null)).toBeNull()
+      expect(await ask(() => Promise.reject(new Error('no')))).toBeNull()
+      expect(await ask(async () => ({ ...withAffixes, affixes: { stats: [] } }))).toBeNull()
+    })
+  })
+
   describe('with uniqueRolls', () => {
     const rolls = {
       schemaVersion: 1,

@@ -62,6 +62,7 @@ const requestStatTiers = vi.fn(async (): Promise<unknown> => {
   return { status: 'tiers', groups: [{ label: null, sections }] }
 })
 
+const requestAffixes = vi.fn(async (): Promise<unknown> => null)
 const requestUniqueRolls = vi.fn(
   async (): Promise<unknown> => ({ status: 'rolls', rolls: { 'explicit.life': { min: 50, max: 60, decimals: 0 } } }),
 )
@@ -86,6 +87,7 @@ function start(load: () => Promise<MountSidebar>, storage = createMemoryStorage(
     rebuildQuery: async () => null,
     requestItemMods,
     requestStatTiers,
+    requestAffixes,
     requestUniqueRolls,
     learnItemMods,
     requestCopyText,
@@ -755,6 +757,12 @@ describe('content app lifecycle (R31)', () => {
     const fromPage = (message: Record<string, unknown>) =>
       window.dispatchEvent(new MessageEvent('message', { source: window, data: { source: TAP_SOURCE, ...message } }))
     const pageItem = () => fromPage({ kind: 'item', item })
+    /** Of someone who turned the setting off. */
+    const turnedOff = () => {
+      const storage = createMemoryStorage()
+      storage.data.set('settings', { rev: 1, writer: 'x', data: { itemMods: false } })
+      return storage
+    }
     let posted: unknown[]
     const hides = () =>
       (posted as Array<{ kind: string; hide: unknown }>).filter((m) => m.kind === 'stat-hide').map((m) => m.hide)
@@ -768,8 +776,37 @@ describe('content app lifecycle (R31)', () => {
     })
     afterEach(() => vi.restoreAllMocks())
 
+    it('works without any setting saved', async () => {
+      start(fakeBundle().load)
+      await flush()
+      pageItem()
+      await flush()
+      expect(hides()).toEqual([null, ['a']])
+      searchAndFetch()
+      expect(learnItemMods).toHaveBeenCalledOnce()
+    })
+
+    it('waits for the settings, which can say that it is off', async () => {
+      const storage = turnedOff()
+      const { get } = storage.kv
+      let read = () => {}
+      const reading = new Promise<void>((resolve) => (read = resolve))
+      storage.kv.get = async <T>(key: string) => {
+        await reading
+        return get<T>(key)
+      }
+      start(fakeBundle().load, storage)
+      await flush()
+      pageItem()
+      searchAndFetch()
+      read()
+      await flush()
+      expect(requestItemMods).not.toHaveBeenCalled()
+      expect(learnItemMods).not.toHaveBeenCalled()
+    })
+
     it('follows the setting and the route, and stop() leaves the full list', async () => {
-      const storage = createMemoryStorage()
+      const storage = turnedOff()
       const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
       await settings.hydrate()
       start(fakeBundle().load, storage)
@@ -822,7 +859,7 @@ describe('content app lifecycle (R31)', () => {
 
     it('learns from the results with the setting on, and asks again after a new correction', async () => {
       vi.spyOn(console, 'info').mockImplementation(() => {})
-      const storage = createMemoryStorage()
+      const storage = turnedOff()
       const settings = createSettingsStore({ kv: storage.kv, hub: storage.hub })
       await settings.hydrate()
       start(fakeBundle().load, storage)
@@ -844,7 +881,7 @@ describe('content app lifecycle (R31)', () => {
     })
 
     it('learns from the results after a backtick, with the setting off', async () => {
-      start(fakeBundle().load)
+      start(fakeBundle().load, turnedOff())
       await flush()
       pageItem()
       const input = await flipInBox()
@@ -854,7 +891,7 @@ describe('content app lifecycle (R31)', () => {
     })
 
     it('a backtick in the stat box turns it on for that search', async () => {
-      start(fakeBundle().load)
+      start(fakeBundle().load, turnedOff())
       await flush()
       pageItem()
       const input = await flipInBox()
@@ -864,7 +901,7 @@ describe('content app lifecycle (R31)', () => {
     })
 
     it('the chip shows it, turns it off, and goes with stop()', async () => {
-      start(fakeBundle().load)
+      start(fakeBundle().load, turnedOff())
       await flush()
       pageItem()
       const input = await flipInBox()
@@ -894,7 +931,7 @@ describe('content app lifecycle (R31)', () => {
       const startOld = async () => {
         let alive = true
         const send = (reply: () => Promise<unknown>) => () => (alive ? reply() : orphaned())
-        const old = start(fakeBundle().load, undefined, {
+        const old = start(fakeBundle().load, turnedOff(), {
           requestItemMods: send(requestItemMods),
           learnItemMods: send(learnItemMods),
         })
@@ -923,7 +960,7 @@ describe('content app lifecycle (R31)', () => {
         expect(chips()).toHaveLength(1)
         expect(host()).not.toBeNull()
 
-        start(fakeBundle().load)
+        start(fakeBundle().load, turnedOff())
         expect(chips()).toHaveLength(0)
         expect(document.getElementById('st-item-mods-all')).toBeNull()
         expect(box().hasAttribute('data-st-item-mods')).toBe(false)
@@ -933,7 +970,7 @@ describe('content app lifecycle (R31)', () => {
 
       it('takes over from one that still runs: one chip, one switch for each backtick', async () => {
         const { old, input } = await startOld()
-        const now = start(fakeBundle().load)
+        const now = start(fakeBundle().load, turnedOff())
         expect(chips()).toHaveLength(0)
         await flush()
         // Neither the page's messages nor the focus bring the old one back.
@@ -969,7 +1006,7 @@ describe('content app lifecycle (R31)', () => {
 
       it('a late answer to the old one changes nothing', async () => {
         let answer: (r: unknown) => void = () => {}
-        start(fakeBundle().load, undefined, {
+        start(fakeBundle().load, turnedOff(), {
           requestItemMods: () =>
             new Promise((resolve) => {
               answer = resolve
@@ -979,7 +1016,7 @@ describe('content app lifecycle (R31)', () => {
         await flush()
         pageItem()
         await flipInBox()
-        start(fakeBundle().load)
+        start(fakeBundle().load, turnedOff())
         await flush()
         posted.length = 0
         answer({ status: 'no-data', label: 'Jewel' })
@@ -1270,6 +1307,7 @@ describe('content app lifecycle (R31)', () => {
       rebuildQuery: async () => null,
       requestItemMods,
       requestStatTiers,
+      requestAffixes,
       requestUniqueRolls,
       learnItemMods,
       requestCopyText,

@@ -52,7 +52,7 @@ FIND THE MOD YOU NEED
 • Found a mod you like on a listing? Point at it and click Add to search for it, or Not to leave it out.
 • Pick a tier for min or max. Click the arrow in the box, or type t.
 • Looking for a unique? Drag a slider to set the rolls you want. The orange ends are rolls only corruption can reach.
-• Show only the mods your item or category can have in the stat filter box. Turn it on in the settings, or type ` first for one search.
+• The stat filter box shows only the mods your item or category can have. Click Show all mods, or type ` first, to see the rest.
 
 WITH THE SCALPEL APP (OPTIONAL)
 Scalpel is a free, open-source overlay for Path of Exile. Running it with this extension adds power:

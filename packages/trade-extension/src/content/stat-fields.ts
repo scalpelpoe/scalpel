@@ -1,5 +1,11 @@
 import { isItemRef, type ItemRef } from '../mod-pools/resolve'
-import { STAT_FIELDS_ASK_EVENT, STAT_FIELDS_CHANGED_EVENT, STAT_FIELDS_EVENT } from '../page/messages'
+import {
+  STAT_FIELDS_ASK_EVENT,
+  STAT_FIELDS_CHANGED_EVENT,
+  STAT_FIELDS_EVENT,
+  STAT_OPTIONS_ASK_EVENT,
+  STAT_OPTIONS_EVENT,
+} from '../page/messages'
 import { field } from '../page/vue'
 
 /** The site's search form. The results are outside of it. */
@@ -9,12 +15,12 @@ const SETTLE_MS = 50
 
 export interface StatFields {
   item: ItemRef
-  /** For each `input.minmax` of the page, the id of its stat. */
+  /** For each box or row that was asked for, the id of its stat. */
   stats: unknown[]
 }
 
-/** What the page script says of every min and max box. The page can forge it. */
-export function askStatFields(doc: Document): StatFields | null {
+/** The page can forge the answer. */
+function ask(doc: Document, askEvent: string, answerEvent: string): StatFields | null {
   let answer: StatFields | null = null
   const onAnswer = (event: Event) => {
     try {
@@ -26,14 +32,20 @@ export function askStatFields(doc: Document): StatFields | null {
       // the page can send anything
     }
   }
-  doc.addEventListener(STAT_FIELDS_EVENT, onAnswer)
+  doc.addEventListener(answerEvent, onAnswer)
   try {
-    doc.dispatchEvent(new CustomEvent(STAT_FIELDS_ASK_EVENT))
+    doc.dispatchEvent(new CustomEvent(askEvent))
   } finally {
-    doc.removeEventListener(STAT_FIELDS_EVENT, onAnswer)
+    doc.removeEventListener(answerEvent, onAnswer)
   }
   return answer
 }
+
+/** What the page script says of every `input.minmax` of the page. */
+export const askStatFields = (doc: Document) => ask(doc, STAT_FIELDS_ASK_EVENT, STAT_FIELDS_EVENT)
+
+/** What it says of every row of the open list of stats. */
+export const askStatOptions = (doc: Document) => ask(doc, STAT_OPTIONS_ASK_EVENT, STAT_OPTIONS_EVENT)
 
 export interface StatFieldsWatch {
   /** Call when the setting or the route changes. */

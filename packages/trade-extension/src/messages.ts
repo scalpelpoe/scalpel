@@ -235,6 +235,8 @@ export const messages = {
   tier_hover_full: 'T{rank} of {count}, {roll}% roll',
   tier_hover_rank: 'T{rank} of {count}',
   tier_hover_roll: '{roll}% roll',
+  tier_hover_searched: 'You searched for {tier}',
+  tier_hover_can_roll_worse: 'Can roll worse than the {tier} you searched for',
   link_wiki: 'Wiki',
   link_wiki_title: 'Look up {item} on the wiki',
   link_poedb: 'PoEDB',
@@ -286,7 +288,8 @@ export const messages = {
   settings_maxSockets_desc:
     'Shows sockets and the max on PoE2 listings, and support sockets on granted skills. On PoE1, only when an item has fewer than its max.',
   settings_pinnable_desc: 'Adds a Pin button to each listing. Pins show up in the Pinned tab.',
-  settings_tierBadges_desc: 'Fades the weaker mod tiers. Hover a tier to see how good the roll is.',
+  settings_tierBadges_desc:
+    'Fades the weaker mod tiers, and turns searched mods below your tier orange. Hover a tier to see how good the roll is.',
   settings_itemLinks_desc: 'Adds links to each listing that open the item on the wiki and on PoEDB.',
   settings_magebloodLegacies_desc: 'Shows what each Legacy of mod does on PoE2 Mageblood listings.',
   settings_addMods_desc: 'Adds Add and Remove buttons when hovering mods on a listing to adjust your search.',
@@ -304,6 +307,8 @@ export const messages = {
   settings_rollSliders: 'Roll sliders for uniques',
   settings_rollSliders_desc:
     'Adds a slider under min and max on uniques, and fills in the roll range when you add one. Orange = corruption rolls.',
+  settings_affixChips: 'Prefix and suffix labels',
+  settings_affixChips_desc: 'Labels each explicit mod in the stat filters as a prefix, a suffix or both.',
   settings_wheelNumbers: 'Scroll to change numbers',
   settings_wheelNumbers_desc: 'Hover over an input and scroll to change it.',
   settings_scrubNumbers: 'Drag to change numbers',

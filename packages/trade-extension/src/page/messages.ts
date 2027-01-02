@@ -57,6 +57,20 @@ export interface StatFieldsMessage {
   item: ItemRef
 }
 
+/** The same for the rows of the open "+ Add Stat Filter" list. The answer is a `StatOptionsMessage` as JSON. */
+export const STAT_OPTIONS_ASK_EVENT = 'scalpel-trade-stat-options-ask'
+export const STAT_OPTIONS_EVENT = 'scalpel-trade-stat-options'
+
+/** The rows of that list. */
+export const STAT_OPTION = 'li.multiselect__element'
+
+export interface StatOptionsMessage {
+  /** For each row, the id of its stat; null for the title of a group. */
+  stats: Array<string | null>
+  /** The selected item. */
+  item: ItemRef
+}
+
 /**
  * Content script -> page script, on `document`: look at the site's search form, or change it. `detail` is a `FormAsk`
  * as JSON. The page script answers before the dispatch returns, with a `FormAnswer` as JSON. No answer means that the

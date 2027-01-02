@@ -197,6 +197,44 @@ function mergeTwins(all) {
 }
 
 /**
+ * Which stats the prefixes and the suffixes of each type of item give: `{stats, byLeaf}`, where `byLeaf` has places in
+ * `stats`. Unlike the tiers, these also have the stats without a number, and those of essences and other mods that don't
+ * roll. Bases of one type rarely differ in this.
+ */
+function packAffixes(sources, index, bases) {
+  const affixes = placedMods(sources, index).flatMap(({ mod: id, ids, fits }) => {
+    const type = sources.mods[id]?.generation_type
+    const tails = ids.filter((siteId) => siteId.startsWith('explicit.')).map((siteId) => siteId.slice('explicit.'.length))
+    return AFFIX.test(type) && tails.length ? [{ affix: type[0], tails, fits }] : []
+  })
+  const found = new Map()
+  const addFrom = (isOdd) => {
+    const before = new Map([...found].map(([leaf, { p, s }]) => [leaf, new Set([...p, ...s])]))
+    for (const { category, twins } of bases.values()) {
+      if (!category) continue
+      if (!found.has(category)) found.set(category, { p: new Set(), s: new Set() })
+      for (const base of twins.filter((twin) => changesMods(twin, sources) === isOdd)) {
+        const tags = itemTags(base, sources)
+        for (const { affix, tails, fits } of affixes) {
+          const known = found.get(category)[affix]
+          const fresh = tails.filter((tail) => !known.has(tail) && !before.get(category)?.has(tail))
+          if (fresh.length && fits(base, tags)) for (const tail of fresh) known.add(tail)
+        }
+      }
+    }
+  }
+  addFrom(false)
+  // These only add stats that the other bases of their type don't have. Fists of Stone has a suffix with maximum Life,
+  // and on all other gloves that is a prefix.
+  addFrom(true)
+  const stats = [...new Set([...found.values()].flatMap(({ p, s }) => [...p, ...s]))].sort(byText)
+  const positions = new Map(stats.map((tail, i) => [tail, i]))
+  const places = (tails) => [...tails].map((tail) => positions.get(tail)).sort((a, b) => a - b)
+  const byLeaf = sortedEntries(found).map(([leaf, { p, s }]) => [leaf, { p: places(p), s: places(s) }])
+  return { stats, byLeaf: Object.fromEntries(byLeaf) }
+}
+
+/**
  * @returns {{file: object, report: {unread: number, unsure: Record<string, number>, worst: string[]}}} the file to
  *   write, and what it lacks. `unread` counts the stats that a mod gives and that can't be read. `unsure` counts the
  *   lists that are left out, by reason: one list is a stat on a base. `worst` has the groups that lose the most.
@@ -232,7 +270,8 @@ export function packTiers(sources, index) {
 
   const unsure = {}
   const lost = new Map()
-  const byBase = sortedEntries(basesByName(sources)).map(([name, { category, twins }]) => {
+  const named = basesByName(sources)
+  const byBase = sortedEntries(named).map(([name, { category, twins }]) => {
     const ladders = new Map()
     for (const [tail, lists] of mergeTwins(twins.map(statsOn))) {
       for (const { reason, group } of lists.filter((list) => list.reason)) {
@@ -265,6 +304,7 @@ export function packTiers(sources, index) {
     sets: sets.values,
     bases: Object.fromEntries(bases),
     categories: Object.fromEntries(categories),
+    affixes: packAffixes(sources, index, named),
   }
   const worst = sortedEntries(lost).sort(([, a], [, b]) => b - a)
   const report = {
@@ -275,8 +315,8 @@ export function packTiers(sources, index) {
   return { file, report }
 }
 
-/** How many of each a file has. `tiers` counts them on every base. */
-function countsOf({ stats, ladders, sets, bases }) {
+/** How many of each a file has. `tiers` counts them on every base. Files from before 2027 have no `affixes`. */
+function countsOf({ stats, ladders, sets, bases, affixes }) {
   const inSet = sets.map((set) =>
     Object.values(set)
       .flat()
@@ -287,18 +327,19 @@ function countsOf({ stats, ladders, sets, bases }) {
     bases: withTiers.length,
     stats: stats.length,
     tiers: withTiers.reduce((sum, [, set]) => sum + inSet[set], 0),
+    affixes: affixes?.stats.length ?? 0,
   }
 }
 
 /**
  * Compares with the last file, and gives one line for each count that is much lower: over 10% fewer bases or stats with
- * tiers, or over half of the tiers gone. Without a last file there is nothing to compare.
+ * tiers or stats of prefixes and suffixes, or over half of the tiers gone. Without a last file there is nothing to compare.
  */
 export function findTierLosses(last, next) {
   if (!last) return []
   const before = countsOf(last)
   const after = countsOf(next)
-  const lowest = { bases: 0.9, stats: 0.9, tiers: 0.5 }
+  const lowest = { bases: 0.9, stats: 0.9, tiers: 0.5, affixes: 0.9 }
   return Object.keys(before)
     .filter((kind) => after[kind] < before[kind] * lowest[kind])
     .map((kind) => `${kind}: ${before[kind]} last time, ${after[kind]} now`)

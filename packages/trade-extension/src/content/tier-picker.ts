@@ -1,4 +1,4 @@
-import type { Tier, TierGroup } from '../mod-tiers/resolve'
+import { isLowBest, type Tier, type TierGroup } from '../mod-tiers/resolve'
 
 export interface PickerRow {
   group: number
@@ -43,9 +43,6 @@ const sameKey = (a: ListKey, b: ListKey): boolean =>
   a.label === b.label && a.affix === b.affix && a.with === b.with && a.source === b.source
 
 const sameList = (a: PickerRow, b: PickerRow): boolean => a.group === b.group && a.section === b.section
-
-/** Whether the best tier has the lowest numbers, as with "-32% to Attribute Requirements". */
-const isLowBest = (tiers: Tier[]): boolean => tiers[0].min < tiers[tiers.length - 1].min
 
 /**
  * The tiers that make a range with the number in the other box: for min those that start at it or lower, for max those

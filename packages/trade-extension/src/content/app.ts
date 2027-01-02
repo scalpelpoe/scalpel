@@ -2,12 +2,13 @@ import { createStore } from 'zustand/vanilla'
 import type { LearnRequest } from '../background/corrections'
 import type { CopyTextRequest } from '../background/handler'
 import type { ItemModsRequest } from '../background/mod-pools'
-import type { StatTiersRequest } from '../background/mod-tiers'
+import type { AffixesRequest, StatTiersRequest } from '../background/mod-tiers'
 import type { UniqueRollsRequest } from '../background/unique-rolls'
 import type { Enhancer } from './enhancers'
 import { queryForDeadSearch } from '../bookmarks/dead-search'
 import { createBookmarksStore } from '../bookmarks/store'
 import { createAllEnhancers } from '../enhancers'
+import { createSearchedNumbers } from '../mod-tiers/searched-numbers'
 import { excludedStatIds, filterLabelPatterns, searchedStatIds } from '../enhancers/highlight-stats'
 import { showDeadGroups } from '../enhancers/regroup-similars'
 import { createHistoryStore } from '../history/store'
@@ -32,6 +33,7 @@ import type { ChangeHub, KeyValueStore } from '../storage/kv'
 import type { PersistedStore } from '../storage/persist'
 import { askForLiveSocket, connectTap } from '../tap/connect'
 import { askForLookup } from '../tap/lookup'
+import { startAffixChips } from './affix-chips'
 import { createCurrentSearch } from './current-search'
 import { explainFailedSearch } from './failed-search'
 import { featureHealth } from './health'
@@ -70,6 +72,8 @@ export interface ContentAppDeps {
   requestItemMods(m: ItemModsRequest): Promise<unknown>
   /** Asks the background which tiers a stat has on an item. */
   requestStatTiers(m: StatTiersRequest): Promise<unknown>
+  /** Asks the background which mods are prefixes and which are suffixes on an item. */
+  requestAffixes(m: AffixesRequest): Promise<unknown>
   /** Asks the background how far the mods of a unique roll. */
   requestUniqueRolls(m: UniqueRollsRequest): Promise<unknown>
   /** Hands the background listings from the results, to learn what the item mod filter wrongly hides. */
@@ -237,6 +241,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   routeListeners.add(syncTheme)
   const offTheme = settingsStore.subscribe(syncTheme)
   const searchBar = startSearchBar(win.document)
+  const searchedNumbers = createSearchedNumbers()
   routeListeners.add(() => {
     if (parseTradeLocation(getUrl())?.type !== 'search') searchBar.clear()
   })
@@ -297,7 +302,9 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     mount = startMount({
       win,
       store,
-      enhancers: (deps.enhancers ?? ((pins) => createAllEnhancers({ pins, copy, searchBar })))(pinsStore),
+      enhancers: (deps.enhancers ?? ((pins) => createAllEnhancers({ pins, copy, searchBar, searchedNumbers })))(
+        pinsStore,
+      ),
       selectors: () => table,
       settings: () => settingsStore.getState().settings,
       search,
@@ -316,10 +323,16 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     stopItemMods()
     stopTierEntry()
     stopRollSliders()
+    stopAffixChips()
   })
   const itemModsChip = createItemModsChip(win.document, { onShowAll: () => itemMods.showAll() })
+  /** Not before the settings are read: for someone who turned it off, the default says otherwise. */
+  const filtersMods = () => {
+    const { ready, settings } = settingsStore.getState()
+    return ready && settings.itemMods
+  }
   const itemMods = startItemMods(win, {
-    on: () => settingsStore.getState().settings.itemMods,
+    on: filtersMods,
     game: () => parseTradeLocation(getUrl())?.game ?? null,
     request: deps.requestItemMods,
     render: itemModsChip.render,
@@ -327,7 +340,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   routeListeners.add(itemMods.routeChanged)
   const offItemMods = settingsStore.subscribe(itemMods.settingsChanged)
   const offItemModsLearn = startItemModsLearn(win, {
-    active: () => settingsStore.getState().settings.itemMods || itemMods.used(),
+    active: () => filtersMods() || itemMods.used(),
     where: () => parseTradeLocation(getUrl()),
     send: deps.learnItemMods,
     learned: itemMods.refresh,
@@ -352,8 +365,9 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     offStatPrefix()
   }
 
-  const pageOption = (key: 'tierEntry' | 'rollSliders' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
-    settingsStore.getState().settings[key] && isTradePath(getUrl())
+  const pageOption =
+    (key: 'tierEntry' | 'rollSliders' | 'affixChips' | 'wheelNumbers' | 'scrubNumbers' | 'compactHeader') => () =>
+      settingsStore.getState().settings[key] && isTradePath(getUrl())
   const numberFields = startNumberFields(win.document, {
     wheel: pageOption('wheelNumbers'),
     scrub: pageOption('scrubNumbers'),
@@ -365,6 +379,7 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
     on: pageOption('tierEntry'),
     game: () => parseTradeLocation(getUrl())?.game ?? null,
     request: deps.requestStatTiers,
+    onPick: searchedNumbers.picked,
     list: createTierList(win.document, { onPick: (row) => tierEntry.pick(row) }),
   })
   routeListeners.add(tierEntry.routeChanged)
@@ -393,6 +408,18 @@ export function startContentApp(deps: ContentAppDeps): ContentApp {
   const stopRollSliders = () => {
     offRollSliders()
     rollSliders.stop()
+  }
+
+  const affixChips = startAffixChips(win, {
+    on: pageOption('affixChips'),
+    game: () => parseTradeLocation(getUrl())?.game ?? null,
+    request: deps.requestAffixes,
+  })
+  routeListeners.add(affixChips.sync)
+  const offAffixChips = settingsStore.subscribe(affixChips.sync)
+  const stopAffixChips = () => {
+    offAffixChips()
+    affixChips.stop()
   }
 
   // The look is in compact-header.css.

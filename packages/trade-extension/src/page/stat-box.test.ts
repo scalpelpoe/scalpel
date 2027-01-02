@@ -209,10 +209,19 @@ describe('the stat list', () => {
     expect(site.options()[0].entries[0]).toBe(original[1].entries[1])
   })
 
-  it('puts the original array back on focusout', () => {
+  it('puts the original array back when the focus goes elsewhere', () => {
     site.open()
     hide(noItem, HIDE)
     outside().focus()
+    expect(site.options()).toBe(original)
+  })
+
+  // The site drops the focus while the window loses it, and then the browser sends no `focusout`.
+  it('puts it back when the user goes to another window', () => {
+    site.open()
+    hide(noItem, HIDE)
+    expect(site.options()).not.toBe(original)
+    site.input().dispatchEvent(new FocusEvent('blur'))
     expect(site.options()).toBe(original)
   })
 
