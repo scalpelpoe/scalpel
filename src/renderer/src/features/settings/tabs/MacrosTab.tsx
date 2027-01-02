@@ -26,6 +26,17 @@ const WHEEL_CLICK_TOGGLE_KEY_OPTIONS = [
   { value: 'ScrollLock', label: 'Scroll Lock' },
 ] as const
 
+const wheelClickToggleOptions = () => [
+  ...WHEEL_CLICK_TOGGLE_KEY_OPTIONS,
+  { value: 'Hotkey' as const, label: m.settings_mac_wheel_click_custom_hotkey() },
+]
+
+const wheelClickButtonOptions = () => [
+  { value: 'left' as const, label: m.settings_mac_wheel_click_left() },
+  { value: 'right' as const, label: m.settings_mac_wheel_click_right() },
+  { value: 'split' as const, label: m.settings_mac_wheel_click_split() },
+]
+
 /** Build a sorted list of saved regex presets for the hotkey dropdown.
  *  Each entry includes the preset's name (or a fallback from tags) and its id. */
 function getPresetOptions(presets: RegexPreset[]): Array<{ id: string; label: string }> {
@@ -496,8 +507,7 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
           />
         )}
       </div>
-      {/* Windows only: the main process swallows the wheel with a low-level mouse hook. */}
-      {settings.platform === 'win32' && (
+      {(settings.platform === 'win32' || settings.platform === 'linux') && (
         <div className="mt-[10px]">
           <div className={settings.wheelClickEnabled ? 'grid grid-cols-2 gap-x-2 gap-y-[10px]' : ''}>
             <SettingToggleBox
@@ -507,14 +517,31 @@ export function MacrosTab({ settings, update, updateMany, tryHotkey }: Props): J
               onChange={(val) => update('wheelClickEnabled', val)}
             />
             {settings.wheelClickEnabled && (
-              <SettingSelectBox
-                label={m.settings_mac_wheel_click_toggle_key()}
-                value={settings.wheelClickToggleKey ?? 'CapsLock'}
-                options={WHEEL_CLICK_TOGGLE_KEY_OPTIONS}
-                onChange={(v) => update('wheelClickToggleKey', v)}
-              />
+              <>
+                <SettingSelectBox
+                  label={m.settings_mac_wheel_click_toggle_key()}
+                  value={settings.wheelClickToggleKey ?? 'CapsLock'}
+                  options={wheelClickToggleOptions()}
+                  onChange={(v) => update('wheelClickToggleKey', v)}
+                />
+                <SettingSelectBox
+                  label={m.settings_mac_wheel_click_button()}
+                  value={settings.wheelClickButton ?? 'split'}
+                  options={wheelClickButtonOptions()}
+                  onChange={(v) => update('wheelClickButton', v)}
+                />
+              </>
             )}
           </div>
+          {settings.wheelClickEnabled && settings.wheelClickToggleKey === 'Hotkey' && (
+            <div className="mt-[10px]">
+              <FixedHotkeyRow
+                value={settings.wheelClickHotkey ?? ''}
+                label={m.settings_mac_wheel_click()}
+                onChange={(v) => update('wheelClickHotkey', v)}
+              />
+            </div>
+          )}
         </div>
       )}
     </>

@@ -54,7 +54,9 @@ import {
   setOverlayZoomEnabled,
   setStashScrollEnabled,
   setStashScrollModifier,
+  setWheelClickButton,
   setWheelClickEnabled,
+  setWheelClickHotkey,
   setWheelClickToggleKey,
   pasteRegexToPoESearch,
   sendChatCommand,
@@ -210,6 +212,8 @@ const store = new Store<AppSettings>({
     stashScrollModifier: 'Ctrl',
     wheelClickEnabled: false,
     wheelClickToggleKey: 'CapsLock',
+    wheelClickHotkey: '',
+    wheelClickButton: 'split',
     tradeLinkEnabled: true,
     tradeLinkFirefoxOrigins: [],
     liveNotifyEnabled: true,
@@ -713,6 +717,8 @@ app.whenReady().then(() => {
   setOverlayZoomEnabled(store.get('overlayResizable') ?? false)
   setStashScrollModifier(store.get('stashScrollModifier') ?? 'Ctrl')
   setWheelClickToggleKey(store.get('wheelClickToggleKey'))
+  setWheelClickButton(store.get('wheelClickButton'))
+  setWheelClickHotkey(store.get('wheelClickHotkey') ?? '')
   if (!IS_E2E) setWheelClickEnabled(store.get('wheelClickEnabled') ?? false)
   setOpenSide(store.get('openSide') ?? 'both')
 

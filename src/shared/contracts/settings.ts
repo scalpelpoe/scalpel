@@ -105,7 +105,10 @@ export interface AppSettings {
   stashScrollEnabled: boolean
   stashScrollModifier?: 'Ctrl' | 'Shift' | 'Alt'
   wheelClickEnabled?: boolean
-  wheelClickToggleKey?: 'CapsLock' | 'ScrollLock'
+  wheelClickToggleKey?: 'CapsLock' | 'ScrollLock' | 'Hotkey'
+  /** Accelerator used when wheelClickToggleKey is 'Hotkey'. */
+  wheelClickHotkey?: string
+  wheelClickButton?: 'left' | 'right' | 'split'
   poeVersion: GameVariant
   regexPresetsPoe1: RegexPreset[]
   regexPresetsPoe2: RegexPreset[]
