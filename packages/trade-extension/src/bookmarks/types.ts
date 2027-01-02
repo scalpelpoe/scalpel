@@ -7,7 +7,7 @@ export interface BookmarkFolder {
   icon: string | null
   archivedAt: string | null
   order: number
-  /** The folder it is in. Read it with `folderTree`: that folder can be gone. Version 0.2.0 and older show it as a folder of its own. */
+  /** The folder it is in. Read it with `folderTree`: that folder can be gone. Version 0.2.1 and older show it as a folder of its own. */
   parentId?: string | null
 }
 

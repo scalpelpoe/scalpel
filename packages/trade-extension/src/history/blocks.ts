@@ -11,7 +11,7 @@ export const BLOCK_SIZE = 200
 
 export const blockKey = (n: number): string => `${KEYS.history}:${n}`
 
-/** What `history` holds. `rev` and `writer` are there for 0.2.0 and older, which can't read it without them. */
+/** What `history` holds. `rev` and `writer` are there for 0.2.1 and older, which can't read it without them. */
 export interface StoredHead {
   rev: number
   writer: string
