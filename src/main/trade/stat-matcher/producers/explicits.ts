@@ -374,7 +374,7 @@ export function processExplicits(ctx: MatchContext): StatFilter[] {
       // forced onto the staves id (and unique staves still get the Staves twin).
       matched.statId = resolveStaffBlockAttackStatId(matched.statId, itemInfo?.itemClass)
 
-      // PoE2 publishes several stats under identical text with one id per item class.
+      // PoE2 publishes several stats under identical text, split by item class or unique.
       if (isPoe2) matched.statId = resolvePoe2ClassTwinStatId(matched.statId, itemInfo, isWeapon)
 
       // Determine if this value is fixed or rolled, and capture tier/range for display

@@ -9,11 +9,6 @@ export const STAT_ID_REMAPS: Record<string, string> = {
   // "Socketed Gems are Supported by Level # Chance To Bleed" (capital T) is the wrong variant.
   // The correct one is "supported" (lowercase s) -> stat_2178803872
   'explicit.stat_4197676934': 'explicit.stat_2178803872',
-  // PoE2 1.0 keystones: the catalog lists the zero-listing option id ahead of the plain
-  // one that items index on. Probed 2026-12-12.
-  'explicit.stat_3831171903|4': 'explicit.stat_346029096', // Avatar of Fire
-  'explicit.stat_3831171903|1': 'explicit.stat_2648570028', // Ancestral Bond
-  'explicit.stat_3831171903|11': 'explicit.stat_3849554033', // Whispers of Doom
 }
 
 /** PoE1 "+#% Chance to Block Attack Damage while wielding a Staff":
@@ -86,6 +81,26 @@ const DUSK_VIGIL_SPELL_DAMAGE = { staves: 'explicit.stat_2886964002', own: 'expl
 /** #% increased Critical Hit Chance: weapons only on one id, everything else on the other. */
 const POE2_CRIT_CHANCE = { global: 'explicit.stat_587431675', weapon: 'explicit.stat_2375316951' }
 
+/** Keystones trade2 lists twice under the same text. Flesh Crucible rolls its keystone as
+ *  an option of one shared stat; every other item has the keystone's own stat. The catalog
+ *  order of the two has changed before, so map both ways. Keystones missing here have one
+ *  id. Probed 2027-01-02. */
+const FLESH_CRUCIBLE = /^(?:Foulborn )?Flesh Crucible$/i
+const KEYSTONE_TWINS = [
+  { own: 'explicit.stat_2648570028', option: 'explicit.stat_3831171903|1' }, // Ancestral Bond
+  { own: 'explicit.stat_1875158664', option: 'explicit.stat_3831171903|2' }, // Giant's Blood
+  { own: 'explicit.stat_1683578560', option: 'explicit.stat_3831171903|3' }, // Unwavering Stance
+  { own: 'explicit.stat_346029096', option: 'explicit.stat_3831171903|4' }, // Avatar of Fire
+  { own: 'explicit.stat_2801937280', option: 'explicit.stat_3831171903|5' }, // Blood Magic
+  { own: 'explicit.stat_98977150', option: 'explicit.stat_3831171903|7' }, // Pain Attunement
+  { own: 'explicit.stat_2262736444', option: 'explicit.stat_3831171903|9' }, // Eldritch Battery
+  { own: 'explicit.stat_3849554033', option: 'explicit.stat_3831171903|11' }, // Whispers of Doom
+  { own: 'explicit.stat_2257118425', option: 'explicit.stat_3831171903|20' }, // Vaal Pact
+  { own: 'explicit.stat_326965591', option: 'explicit.stat_3831171903|21' }, // Iron Reflexes
+  { own: 'explicit.stat_4266776872', option: 'explicit.stat_3831171903|22' }, // Glancing Blows
+  { own: 'explicit.stat_1315418254', option: 'explicit.stat_3831171903|33' }, // Zealot's Oath
+]
+
 /** PoE2 only: PoE1 reuses both crit ids for other stats. */
 export function resolvePoe2ClassTwinStatId(
   statId: string,
@@ -95,6 +110,8 @@ export function resolvePoe2ClassTwinStatId(
   if (statId === POE2_CRIT_CHANCE.global || statId === POE2_CRIT_CHANCE.weapon) {
     return isWeapon ? POE2_CRIT_CHANCE.weapon : POE2_CRIT_CHANCE.global
   }
+  const keystone = KEYSTONE_TWINS.find((t) => t.own === statId || t.option === statId)
+  if (keystone) return FLESH_CRUCIBLE.test(item?.name ?? '') ? keystone.option : keystone.own
   const twins = POE2_CLASS_TWINS.find((t) => Object.values(t).includes(statId))
   const resolved = twins?.[item?.itemClass ?? ''] ?? statId
   if (resolved === DUSK_VIGIL_SPELL_DAMAGE.staves && item?.name === 'Dusk Vigil') return DUSK_VIGIL_SPELL_DAMAGE.own

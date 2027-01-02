@@ -7891,14 +7891,12 @@ describe('PoE2 1.0 identical-text twins', () => {
   const CRIT_WEAPON = { id: 'explicit.stat_2375316951', text: '#% increased Critical Hit Chance', type: 'explicit' }
   const FIRE_STAFF = { id: 'explicit.stat_2819922232', text: '#% more Spell Fire Damage', type: 'explicit' }
   const FIRE_WAND = { id: 'explicit.stat_1727490735', text: '#% more Spell Fire Damage', type: 'explicit' }
-  const AVATAR_OPTION = { id: 'explicit.stat_3831171903|4', text: 'Avatar of Fire', type: 'explicit' }
-  const AVATAR = { id: 'explicit.stat_346029096', text: 'Avatar of Fire', type: 'explicit' }
 
   let prevVersion: ReturnType<typeof getPoeVersion>
   beforeEach(() => {
     prevVersion = getPoeVersion()
     setPoeVersion(2)
-    _setStatEntriesForTests([CRIT_GLOBAL, CRIT_WEAPON, FIRE_STAFF, FIRE_WAND, AVATAR_OPTION, AVATAR])
+    _setStatEntriesForTests([CRIT_GLOBAL, CRIT_WEAPON, FIRE_STAFF, FIRE_WAND])
   })
   afterEach(() => {
     _setStatEntriesForTests([])
@@ -7924,8 +7922,46 @@ describe('PoE2 1.0 identical-text twins', () => {
     expect(idOf('20% more Spell Fire Damage', itemClass)).toBe(id)
   })
 
-  it('searches a keystone on the plain id, not the dead option id', () => {
-    expect(idOf('Avatar of Fire', 'Body Armours')).toBe(AVATAR.id)
+  // trade2 lists each of these keystones twice. Flesh Crucible is on the option id, everything else on the plain one.
+  const KEYSTONES: Array<[text: string, plain: string, option: number]> = [
+    ['Ancestral Bond', 'stat_2648570028', 1],
+    ["Giant's Blood", 'stat_1875158664', 2],
+    ['Unwavering Stance', 'stat_1683578560', 3],
+    ['Avatar of Fire', 'stat_346029096', 4],
+    ['Blood Magic', 'stat_2801937280', 5],
+    ['Pain Attunement', 'stat_98977150', 7],
+    ['Eldritch Battery', 'stat_2262736444', 9],
+    ['Whispers of Doom', 'stat_3849554033', 11],
+    ['Vaal Pact', 'stat_2257118425', 20],
+    ['Iron Reflexes', 'stat_326965591', 21],
+    ['Glancing Blows', 'stat_4266776872', 22],
+    ["Zealot's Oath", 'stat_1315418254', 33],
+  ]
+
+  describe.each(['plain', 'option'])('keystones with the %s id first in the catalog', (first) => {
+    const keystoneId = (text: string, name: string, itemClass: string, baseType: string) =>
+      matchItemMods([text], [], undefined, makeItemInfo({ rarity: 'Unique', name, itemClass, baseType })).find(
+        (f) => f.text === text,
+      )?.id
+
+    beforeEach(() => {
+      _setStatEntriesForTests(
+        KEYSTONES.flatMap(([text, plain, option]) => {
+          const pair = [
+            { id: `explicit.${plain}`, text, type: 'explicit' },
+            { id: `explicit.stat_3831171903|${option}`, text, type: 'explicit' },
+          ]
+          return first === 'plain' ? pair : pair.reverse()
+        }),
+      )
+    })
+
+    it.each(KEYSTONES)('searches %s by the id the item carries', (text, plain, option) => {
+      const optionId = `explicit.stat_3831171903|${option}`
+      expect(keystoneId(text, 'Flesh Crucible', 'Jewels', 'Diamond')).toBe(optionId)
+      expect(keystoneId(text, 'Foulborn Flesh Crucible', 'Jewels', 'Diamond')).toBe(optionId)
+      expect(keystoneId(text, "Geofri's Sanctuary", 'Body Armours', 'Revered Vestments')).toBe(`explicit.${plain}`)
+    })
   })
 
   it('leaves the shared crit id alone on a PoE1 weapon', () => {
