@@ -63,14 +63,19 @@ export const messages = {
   bookmarks_drag: 'Drag to reorder',
   bookmarks_folder_menu: 'Folder actions',
   bookmarks_trade_menu: 'Search actions',
+  bookmarks_subfolder_menu: 'Subfolder actions',
+  bookmarks_subfolder_empty: 'No searches yet.',
+  bookmarks_move: 'Move to...',
   bookmarks_trade_completed: 'Done',
   bookmarks_other_game: 'Other game',
 
+  folder_new_sub: 'New subfolder',
   folder_edit: 'Edit folder',
   folder_archive: 'Archive',
   folder_restore: 'Restore',
   folder_delete: 'Delete folder',
   folder_export: 'Export folder',
+  subfolder_delete: 'Delete subfolder',
   folder_delete_confirm: 'Delete "{title}" and all searches in it ({count})? You can\'t undo this.',
 
   trade_open: 'Open',
@@ -87,6 +92,7 @@ export const messages = {
 
   editor_new_title: 'New folder',
   editor_edit_title: 'Edit folder',
+  editor_edit_sub_title: 'Rename subfolder',
   editor_name_label: 'Name',
   editor_name_placeholder: 'Folder name',
   editor_icon_label: 'Icon',
@@ -101,6 +107,9 @@ export const messages = {
   rename_label: 'Title',
   save_title: 'Save search',
   save_folder_label: 'Folder',
+  move_title: 'Move "{title}"',
+  move_submit: 'Move',
+  move_no_folder: 'Not in a folder',
 
   banner_dismiss: 'Dismiss',
 

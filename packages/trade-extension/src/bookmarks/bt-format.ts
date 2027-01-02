@@ -1,5 +1,6 @@
 // Import/export in Better Trading's backup format (MIT; behavior ported by intent) so its users can migrate.
 import type { Game, TradeType } from '../site/location'
+import { type FolderBranch, folderTree, subfolderPath } from './tree'
 import type { BookmarkFolder, BookmarkTrade } from './types'
 
 const SECTION_DELIMITER = '\n--------------------\n'
@@ -41,9 +42,17 @@ interface ParsedFolderExport {
   trades: ParsedTrade[]
   /** Trades in the payload that could not be read (bad loc, unknown type, empty slug). */
   skippedTrades: number
+  /** Its name in the folder above it, when it was exported as a subfolder. */
+  sub: string | null
 }
 
-export type ParsedFolder = ParsedFolderExport & { archivedAt: string | null }
+export type ParsedFolder = Omit<ParsedFolderExport, 'sub'> & {
+  archivedAt: string | null
+  /** The folder it goes in, which comes before it in the list. */
+  parent?: ParsedFolder
+  /** The id of a saved folder it goes in. */
+  into?: string
+}
 
 const gameOf = (v: unknown): Game => (v === '2' ? 'poe2' : 'poe1')
 
@@ -85,6 +94,7 @@ export function parseFolderExport(s: string): ParsedFolderExport | null {
       folder: { title: p.tit, game: folderGame, icon: typeof p.icn === 'string' ? p.icn : null, archivedAt: null },
       trades,
       skippedTrades,
+      sub: typeof p.sub === 'string' ? p.sub : null,
     }
   } catch {
     return null
@@ -102,13 +112,27 @@ export function parseBackup(s: string): {
   let skipped = 0
   let skippedTrades = 0
   const run = (section: string, archivedAt: string | null) => {
+    // A subfolder comes after its folder, and has its name. Without that one it stands alone, under its full name.
+    let top: ParsedFolder | null = null
     for (const line of section.split(LINE_DELIMITER)) {
       if (!line.trim()) continue
       const parsed = parseFolderExport(line)
-      if (parsed) {
-        folders.push({ ...parsed, archivedAt })
-        skippedTrades += parsed.skippedTrades
-      } else skipped++
+      if (!parsed) {
+        skipped++
+        continue
+      }
+      const { sub, ...rest } = parsed
+      const folder: ParsedFolder = { ...rest, archivedAt }
+      if (sub === null) top = folder
+      else if (
+        top?.folder.game === folder.folder.game &&
+        folder.folder.title === subfolderPath(top.folder.title, sub)
+      ) {
+        folder.parent = top
+        folder.folder = { ...folder.folder, title: sub }
+      }
+      folders.push(folder)
+      skippedTrades += parsed.skippedTrades
     }
   }
   run(active, null)
@@ -126,10 +150,16 @@ export function parseBackup(s: string): {
   return { folders, skipped, skippedTrades, error }
 }
 
-export function serializeFolderExport(folder: BookmarkFolder, trades: BookmarkTrade[]): string {
+/** With `parent`, as a subfolder of the folder on the line before. Better Trading has none, so there it is a folder with both names. */
+export function serializeFolderExport(
+  folder: BookmarkFolder,
+  trades: BookmarkTrade[],
+  parent?: BookmarkFolder,
+): string {
   const payload = {
     icn: folder.icon,
-    tit: folder.title,
+    tit: parent ? subfolderPath(parent.title, folder.title) : folder.title,
+    ...(parent ? { sub: folder.title } : {}),
     ver: folder.game === 'poe2' ? '2' : '1',
     trs: trades.map((t) => ({
       tit: t.title,
@@ -141,20 +171,29 @@ export function serializeFolderExport(folder: BookmarkFolder, trades: BookmarkTr
   return `3:${encodeBase64(JSON.stringify(payload))}`
 }
 
-export function serializeBackup(folders: BookmarkFolder[], tradesByFolder: Record<string, BookmarkTrade[]>): string {
+type TradesByFolder = Record<string, BookmarkTrade[]>
+
+/** One folder and its subfolders, a line each. */
+export function serializeBranch({ folder, subs }: FolderBranch, trades: TradesByFolder): string {
+  return [
+    serializeFolderExport(folder, trades[folder.id] ?? []),
+    ...subs.map((s) => serializeFolderExport(s, trades[s.id] ?? [], folder)),
+  ].join(LINE_DELIMITER)
+}
+
+export function serializeBackup(folders: BookmarkFolder[], tradesByFolder: TradesByFolder): string {
   const active: string[] = []
   const archived: string[] = []
-  for (const f of folders) {
-    ;(f.archivedAt ? archived : active).push(serializeFolderExport(f, tradesByFolder[f.id] ?? []))
+  for (const branch of folderTree(folders)) {
+    ;(branch.folder.archivedAt ? archived : active).push(serializeBranch(branch, tradesByFolder))
   }
   return [active.join(LINE_DELIMITER), archived.join(LINE_DELIMITER)].join(SECTION_DELIMITER)
 }
 
 /** Every folder (both games, archived included) with its trades, in saved order: the full backup text. */
 export function serializeAll(data: { folders: BookmarkFolder[]; trades: BookmarkTrade[] }): string {
-  const byOrder = <T extends { order: number }>(a: T, b: T) => a.order - b.order
-  const tradesByFolder: Record<string, BookmarkTrade[]> = Object.create(null)
+  const tradesByFolder: TradesByFolder = Object.create(null)
   for (const tr of data.trades) (tradesByFolder[tr.folderId] ??= []).push(tr)
-  for (const list of Object.values(tradesByFolder)) list.sort(byOrder)
-  return serializeBackup([...data.folders].sort(byOrder), tradesByFolder)
+  for (const list of Object.values(tradesByFolder)) list.sort((a, b) => a.order - b.order)
+  return serializeBackup(data.folders, tradesByFolder)
 }

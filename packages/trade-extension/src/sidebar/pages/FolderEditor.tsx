@@ -11,16 +11,24 @@ export interface FolderDraft {
   icon: string | null
 }
 
+const EDITOR_TITLES = {
+  folder: { new: 'editor_new_title', edit: 'editor_edit_title' },
+  sub: { new: 'folder_new_sub', edit: 'editor_edit_sub_title' },
+} as const
+
 /** Create or edit a folder: a name and an optional icon. */
 export function FolderEditor({
   game,
   initial,
+  sub = false,
   onSave,
   onCancel,
 }: {
   game: Game
   /** Null to create a new folder. */
   initial: FolderDraft | null
+  /** A subfolder shows no icon, so it has none to pick. */
+  sub?: boolean
   onSave: (draft: FolderDraft) => void
   onCancel: () => void
 }): JSX.Element {
@@ -30,7 +38,7 @@ export function FolderEditor({
   const save = () => canSave && onSave({ title: title.trim(), icon })
   return (
     <Dialog
-      title={initial ? t('editor_edit_title') : t('editor_new_title')}
+      title={t(EDITOR_TITLES[sub ? 'sub' : 'folder'][initial ? 'edit' : 'new'])}
       onClose={onCancel}
       actions={
         <>
@@ -61,7 +69,7 @@ export function FolderEditor({
           }}
         />
       </div>
-      <IconPicker game={game} value={icon} onChange={setIcon} />
+      {!sub && <IconPicker game={game} value={icon} onChange={setIcon} />}
     </Dialog>
   )
 }

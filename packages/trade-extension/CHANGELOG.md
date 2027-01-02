@@ -14,6 +14,8 @@
 - Added a copy button in PoE2
 - Added support sockets to granted skills on PoE2 listings
 - Added what each Legacy mod does to PoE2 Mageblood listings
+- Added subfolders to Bookmarks. Make one from a folder's "..." menu
+- Added "Move to" for bookmarks and folders. You can also drag a bookmark or a subfolder into another folder
 - Added a default folder to Bookmarks, so you can save a search without making a folder first
 - Added a text size setting for the sidebar, and made the small text a little bigger
 - Added a search box to the settings

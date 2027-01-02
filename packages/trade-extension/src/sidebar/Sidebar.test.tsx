@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { parseBackup } from '../bookmarks/bt-format'
+import type { BookmarkFolder } from '../bookmarks/types'
 import type { ListingMod } from '../listings/types'
 import { Sidebar } from './Sidebar'
 import {
@@ -253,6 +254,125 @@ describe('Sidebar bookmarks', () => {
     it("can't be stored when storage is read-only", () => {
       render(<Sidebar env={makeStoryEnv({ readOnly: true })} />)
       expect((screen.getByRole('button', { name: /Add current search/ }) as HTMLButtonElement).disabled).toBe(true)
+    })
+  })
+
+  describe('subfolders', () => {
+    const build = folder('Bow', null)
+    const maps = folder('Maps', null)
+    const rings = folder('Rings', null, { parentId: build.id })
+    const open = (over: { folders?: BookmarkFolder[]; initialExpanded?: string[] } = {}) => {
+      const env = makeStoryEnv({
+        folders: over.folders ?? [build, maps, rings],
+        trades: [
+          trade(build, 'Headhunter'),
+          trade(rings, 'Opal Ring'),
+          trade(rings, 'Done ring', { completedAt: 'x' }),
+        ],
+      })
+      render(<Sidebar env={env} bookmarks={{ initialExpanded: over.initialExpanded ?? [build.id] }} />)
+      return { env, data: () => env.bookmarks.getState().data }
+    }
+    const box = (name: string) => within(screen.getByRole('region', { name }))
+    const menu = (name: string, button: string, item: string) => {
+      fireEvent.click(box(name).getAllByRole('button', { name: button })[0])
+      fireEvent.click(screen.getByRole('menuitem', { name: item }))
+    }
+    const pick = (label: string) => {
+      const select = screen.getByLabelText('Folder') as HTMLSelectElement
+      const value = [...select.options].find((o) => o.text === label)?.value
+      fireEvent.change(select, { target: { value } })
+    }
+
+    it('are rows in their folder, which counts their searches too', () => {
+      open()
+      expect(box('Bow').getByRole('region', { name: 'Rings' })).toBeTruthy()
+      expect(box('Bow').getByText('1/3')).toBeTruthy()
+      expect(screen.queryByText('Opal Ring')).toBeNull()
+      fireEvent.click(box('Rings').getByRole('button', { name: /^Rings/ }))
+      expect(box('Rings').getByText('Opal Ring')).toBeTruthy()
+    })
+
+    it('are made from the folder menu, without an icon to pick', () => {
+      const { data } = open({ initialExpanded: [] })
+      menu('Bow', 'Folder actions', 'New subfolder')
+      expect(screen.getByRole('dialog', { name: 'New subfolder' })).toBeTruthy()
+      expect(screen.queryByText('No icon')).toBeNull()
+      fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Boots' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+      expect(data().folders.at(-1)).toMatchObject({ title: 'Boots', parentId: build.id })
+      expect(box('Boots').getByText('No searches yet.')).toBeTruthy()
+    })
+
+    it('"Move to..." moves a search, and opens where it went', () => {
+      const { data } = open()
+      fireEvent.click(box('Bow').getAllByRole('button', { name: 'Search actions' }).at(-1) as HTMLElement)
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move to...' }))
+      const submit = screen.getByRole('button', { name: 'Move' }) as HTMLButtonElement
+      expect(submit.disabled).toBe(true)
+      pick('Bow / Rings')
+      fireEvent.click(submit)
+      expect(data().trades[0].folderId).toBe(rings.id)
+      expect(box('Rings').getByText('Headhunter')).toBeTruthy()
+    })
+
+    it('"Move to..." takes a folder in and out of another, but never one with subfolders', () => {
+      const { data } = open()
+      fireEvent.click(box('Bow').getAllByRole('button', { name: 'Folder actions' })[0])
+      expect((screen.getByRole('menuitem', { name: 'Move to...' }) as HTMLButtonElement).disabled).toBe(true)
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+      const parents = () => data().folders.map((f) => [f.title, f.parentId ?? null])
+      menu('Rings', 'Subfolder actions', 'Move to...')
+      pick('Not in a folder')
+      fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+      expect(parents()).toContainEqual(['Rings', null])
+      menu('Maps', 'Folder actions', 'Move to...')
+      pick('Bow')
+      fireEvent.click(screen.getByRole('button', { name: 'Move' }))
+      expect(parents()).toContainEqual(['Maps', build.id])
+    })
+
+    it('"Move to..." leaves a search where it is when another tab archives the picked folder', () => {
+      const { env, data } = open()
+      fireEvent.click(box('Bow').getAllByRole('button', { name: 'Search actions' }).at(-1) as HTMLElement)
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Move to...' }))
+      pick('Maps')
+      act(() => env.bookmarks.getState().archiveFolder(maps.id, true))
+      const submit = screen.getByRole('button', { name: 'Move' }) as HTMLButtonElement
+      expect(submit.disabled).toBe(true)
+      expect((screen.getByLabelText('Folder') as HTMLSelectElement).value).toBe(build.id)
+      expect(data().trades[0].folderId).toBe(build.id)
+    })
+
+    it('a search can be saved straight to one', () => {
+      const { data } = open()
+      menu('Rings', 'Subfolder actions', 'Add current search')
+      const select = screen.getByLabelText('Folder') as HTMLSelectElement
+      expect([...select.options].map((o) => o.text)).toEqual(['Bow', 'Bow / Rings', 'Maps'])
+      expect(select.value).toBe(rings.id)
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(data().trades.at(-1)?.folderId).toBe(rings.id)
+    })
+
+    it('deleting asks first, and counts what is inside', () => {
+      const { data } = open()
+      menu('Rings', 'Subfolder actions', 'Delete subfolder')
+      expect(screen.getByRole('dialog').textContent).toContain('Delete "Rings" and all searches in it (2)?')
+      fireEvent.click(screen.getByRole('button', { name: 'Delete subfolder' }))
+      expect(data().folders.map((f) => f.title)).toEqual(['Bow', 'Maps'])
+      expect(data().trades.map((t) => t.title)).toEqual(['Headhunter'])
+    })
+
+    it('are archived and deleted with their folder', () => {
+      const old = { ...build, archivedAt: '2026-12-01T00:00:00.000Z' }
+      const { data } = open({ folders: [old, maps, rings] })
+      expect(screen.queryByText('Rings')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'More bookmark actions' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Archived (1)' }))
+      menu('Bow', 'Folder actions', 'Delete folder')
+      expect(screen.getByRole('dialog').textContent).toContain('(3)')
+      fireEvent.click(screen.getByRole('button', { name: 'Delete folder' }))
+      expect(data()).toMatchObject({ folders: [{ title: 'Maps' }], trades: [] })
     })
   })
 

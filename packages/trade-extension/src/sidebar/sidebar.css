@@ -22,6 +22,35 @@
   }
 }
 
+/* Where a held bookmark goes: in a folder (its header), or between two rows (2px apart). */
+[data-drop-mark='into'] {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+[data-drop-mark='before'],
+[data-drop-mark='after'] {
+  position: relative;
+}
+[data-drop-mark='before']::before,
+[data-drop-mark='after']::after {
+  content: '';
+  position: absolute;
+  /* From the left of the row's icon. */
+  left: var(--drop-inset, 22px);
+  right: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+[data-drop-mark='before']::before {
+  top: -2px;
+}
+[data-drop-mark='after']::after {
+  bottom: -2px;
+}
+
 /* ReorderList: the held item, and its grips. */
 .st-dragging {
   position: relative;
@@ -30,7 +59,14 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   user-select: none;
 }
+/* Over another folder: it covers what is under it. */
+.st-drag-away {
+  border-radius: 4px;
+  background: var(--bg-card);
+  opacity: 1;
+}
 .st-folder-grab,
+.st-sub-grab,
 .st-trade-grab {
   touch-action: none;
   user-select: none;

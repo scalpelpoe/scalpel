@@ -29,7 +29,7 @@ Firefox reads two backticks as code and drops them. Keep it to one in the whole 
 Scalpel Trade adds a sidebar and extra listing info to the official Path of Exile trade site. It works with PoE1 and PoE2.
 
 SAVE YOUR SEARCHES
-• Bookmark searches and sort them into folders, with class and currency icons.
+• Bookmark searches and sort them into folders and subfolders, with class and currency icons.
 • Import your folders from Better Trading.
 • Go back to any earlier search: the history keeps them all until you clear it, and you can search it by item, mod or league.
 • Pin listings to keep them in one place, even from different searches.

@@ -57,6 +57,34 @@ export const Folders: Story = {
   },
 }
 
+/** One level of subfolders, and the panel at its narrowest. */
+const subfolders = (width?: number): Story => ({
+  render: () => {
+    const bow = folder('Lightning Arrow', 'deadeye')
+    const flips = folder('Flipping', 'divine')
+    const sub = (title: string) => folder(title, null, { parentId: bow.id })
+    const [rings, boots, jewels, amulets] = ['Rings', 'Boots', 'Cluster jewels', 'Amulets'].map(sub)
+    const env = makeStoryEnv({
+      query: {},
+      folders: [bow, flips, rings, boots, jewels, amulets],
+      trades: [
+        trade(rings, 'Ring (Rare): Life, Fire Res'),
+        trade(rings, 'Opal Ring (Rare): Life, Chaos Res', { completedAt: ago(30) }),
+        trade(rings, 'Vermillion Ring for crafting bases with a long name'),
+        trade(boots, 'Two-Toned Boots (Rare): Movement Speed'),
+        trade(jewels, 'Large Cluster Jewel: Projectile Damage'),
+        trade(bow, 'Mageblood'),
+        trade(bow, 'Headhunter'),
+        trade(flips, 'Awakener Orb'),
+      ],
+    })
+    if (width) env.layout.getState().set({ width })
+    return <SidebarFrame env={env} bookmarks={{ initialExpanded: [bow.id, rings.id, amulets.id] }} />
+  },
+})
+export const Subfolders: Story = subfolders()
+export const SubfoldersNarrow: Story = subfolders(280)
+
 export const PoE2Folders: Story = {
   render: () => {
     const caster = folder('Spirit Walker gear', 'poe2-spirit-walker', { game: 'poe2' })

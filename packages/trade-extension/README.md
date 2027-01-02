@@ -4,7 +4,7 @@ Scalpel Trade is a browser extension (MV3) for the Path of Exile trade site. It 
 
 It adds these to the PoE1 and PoE2 trade sites:
 
-- Bookmarks, with import from Better Trading
+- Bookmarks in folders, with one level of subfolders, and import from Better Trading. A subfolder is a folder with a `parentId` (read it with `folderTree` in `src/bookmarks/tree.ts`), so version 0.2.0 shows it as a folder of its own. In an export it comes after its folder, as "Folder / Subfolder", which is also its name after an import in Better Trading or 0.2.0.
 - Search history: every search you ran on the trade site, with a search box for the item, mods and league. It stays until you clear it or uninstall the extension, and a bookmarks export doesn't include it. The background makes every change (`src/background/history-log.ts`), so two tabs can't undo each other's. `history` in `chrome.storage.local` holds the newest searches, and each full block of 200 moves to `history:0`, `history:1` and so on (`src/history/blocks.ts`). A page loads them only while its History page is open.
 - Pinned listings
 - A Live page in the sidebar: the new listings from the live searches in every open tab, in one list, newest first. "Go to listing" goes to the tab that found it. The extension runs no live search itself: keep the live search tabs open, and the trade site's limit on live searches still counts. If your browser puts a tab to sleep, that search finds nothing. The background keeps the list (`src/background/live-finds.ts`), at most 50 listings, until the browser restarts. It works without the Scalpel app, and muting a search for Scalpel doesn't take it off the list.

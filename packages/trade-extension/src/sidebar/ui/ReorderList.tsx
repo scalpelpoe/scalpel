@@ -1,8 +1,13 @@
 import { type PointerEvent as ReactPointerEvent, type ReactNode, useEffect, useRef } from 'react'
+import { type DropKind, type DropPlace, dropPlaceAt, markPlace, zoneListProps } from './drop-zone'
 
 const ANIMATION_MS = 150
 const EDGE_PX = 28
 const SCROLL_STEP_PX = 10
+/** How long the pointer rests on a zone's header before the zone opens. */
+const HOLD_MS = 600
+/** Over another zone, the held item hangs this far under the pointer: more than half a row, so that the line shows. */
+const HANG_PX = 18
 
 /** Where item `from` lands when dropped with its center at `center`, given the items' original midpoints. */
 export function dropIndex(mids: readonly number[], from: number, center: number): number {
@@ -25,18 +30,29 @@ export function slideFor(k: number, from: number, to: number, shift: number): nu
   return 0
 }
 
+/** Lets a list's items go to other zones (see `drop-zone`). */
+export interface Transfer {
+  kind: DropKind
+  /** The zone this list is in. */
+  zone: string
+  onDrop: (id: string, zone: string, before: string | null) => void
+  /** The pointer rests on a zone's header. */
+  onHold: (zone: string) => void
+}
+
 /**
  * A vertical list reordered by dragging a handle (`handle`, a selector inside each item).
  * Each child must render exactly one root element. This replaces SortableJS, a fifth of the
  * sidebar bundle: the held item follows the pointer as a transform, the others slide aside,
  * and `onReorder` gets the new id order on drop. Escape cancels; the nearest `.st-scroll`
- * scrolls when the pointer nears its edge.
+ * scrolls when the pointer nears its edge. With `transfer`, an item can also go to another list.
  */
 export function ReorderList({
   ids,
   handle,
   disabled = false,
   onReorder,
+  transfer,
   className,
   children,
 }: {
@@ -44,13 +60,14 @@ export function ReorderList({
   handle: string
   disabled?: boolean
   onReorder: (ids: string[]) => void
+  transfer?: Transfer
   className?: string
   children: ReactNode
 }): JSX.Element {
   const list = useRef<HTMLDivElement>(null)
   const active = useRef<((commit: boolean) => void) | null>(null)
-  const latest = useRef({ ids, onReorder })
-  latest.current = { ids, onReorder }
+  const latest = useRef({ ids, onReorder, transfer })
+  latest.current = { ids, onReorder, transfer }
 
   // Unmounting mid-drag drops the drag.
   useEffect(() => () => active.current?.(false), [])
@@ -71,12 +88,15 @@ export function ReorderList({
     const shift = rects[from].height + gap
     const mids = rects.map((r) => r.top + r.height / 2)
     const scroller = root.closest<HTMLElement>('.st-scroll')
-    const startScroll = scroller?.scrollTop ?? 0
+    const startTop = root.getBoundingClientRect().top
     const startY = e.clientY
+    let y = startY
     const pointerId = e.pointerId
     // The list can change under a drag (a store update, a sync from another tab); a drop then is stale.
     const startIds = [...latest.current.ids]
     let to = from
+    let place: DropPlace | null = null
+    let hold: ReturnType<typeof setTimeout> | undefined
 
     els.forEach((el, k) => {
       el.style.transition = k === from ? 'none' : `transform ${ANIMATION_MS}ms ease`
@@ -93,11 +113,34 @@ export function ReorderList({
         if (ev.clientY < r.top + EDGE_PX) scroller.scrollTop -= SCROLL_STEP_PX
         else if (ev.clientY > r.bottom - EDGE_PX) scroller.scrollTop += SCROLL_STEP_PX
       }
-      const dy = ev.clientY - startY + ((scroller?.scrollTop ?? 0) - startScroll)
-      to = dropIndex(mids, from, mids[from] + dy)
+      y = ev.clientY
+      update()
+    }
+    const update = () => {
+      // Scrolling moves the list, and so does a zone above it that opens.
+      const dy = y - startY - (root.getBoundingClientRect().top - startTop)
+      const { transfer } = latest.current
+      const next = transfer
+        ? dropPlaceAt(root.getRootNode() as Document | ShadowRoot, y, transfer.kind, transfer.zone)
+        : null
+      const zone = next?.onHead ? next.zone : null
+      if (zone !== (place?.onHead ? place.zone : null)) {
+        clearTimeout(hold)
+        if (zone !== null) {
+          hold = setTimeout(() => {
+            latest.current.transfer?.onHold(zone)
+            requestAnimationFrame(() => active.current === finish && update())
+          }, HOLD_MS)
+        }
+      }
+      markPlace(place, next)
+      place = next
+      to = next ? from : dropIndex(mids, from, mids[from] + dy)
+      const held = next ? dy + (startY - rects[from].top) + HANG_PX : dy
+      els[from].classList.toggle('st-drag-away', next !== null)
       els.forEach((el, k) => {
-        const y = k === from ? dy : slideFor(k, from, to, shift)
-        el.style.transform = y ? `translateY(${y}px)` : ''
+        const slide = k === from ? held : slideFor(k, from, to, shift)
+        el.style.transform = slide ? `translateY(${slide}px)` : ''
       })
     }
     const onUp = (ev: PointerEvent) => {
@@ -115,6 +158,8 @@ export function ReorderList({
     const win = doc.defaultView
     const finish = (commit: boolean) => {
       active.current = null
+      clearTimeout(hold)
+      markPlace(place, null)
       doc.removeEventListener('pointermove', onMove, true)
       doc.removeEventListener('pointerup', onUp, true)
       doc.removeEventListener('pointercancel', onCancel, true)
@@ -123,9 +168,11 @@ export function ReorderList({
       for (const el of els) {
         el.style.transform = ''
         el.style.transition = ''
-        el.classList.remove('st-dragging')
+        el.classList.remove('st-dragging', 'st-drag-away')
       }
-      if (!commit || to === from) return
+      if (!commit) return
+      if (place) return latest.current.transfer?.onDrop(startIds[from], place.zone, place.before)
+      if (to === from) return
       const now = latest.current.ids
       if (now.length !== startIds.length || now.some((id, k) => id !== startIds[k])) return
       latest.current.onReorder(moved(now, from, to))
@@ -139,7 +186,7 @@ export function ReorderList({
   }
 
   return (
-    <div ref={list} data-reorder-list="" className={className} onPointerDown={start}>
+    <div ref={list} data-reorder-list="" {...zoneListProps(transfer)} className={className} onPointerDown={start}>
       {children}
     </div>
   )
